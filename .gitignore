@@ -13,3 +13,6 @@ coverage/
 # internal notes
 build-plan.md
 tensortonic-report.md
+
+# parallel slice worktrees
+.worktrees/
