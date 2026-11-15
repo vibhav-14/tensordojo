@@ -2,7 +2,15 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ci:
@@ -21,8 +29,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pytest
-        run: python -m pip install "pytest>=8"
+      - name: Install judge with dev dependencies
+        run: python -m pip install -e "./apps/judge[dev]"
 
       - run: pnpm i --frozen-lockfile
       - run: pnpm lint

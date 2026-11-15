@@ -78,8 +78,8 @@ Parallel slices agree through contracts written before the wave starts, not thro
 | Slice              | State       | Notes                                                  |
 | ------------------ | ----------- | ------------------------------------------------------ |
 | 1 Scaffold         | verified    | on `main`; done-check re-run green; review in progress |
-| 2a Seed content    | in progress | coder running                                          |
-| 2b Schema + loader | queued      | starts when 2a lands                                   |
+| 2a Seed content    | merged      | on `main`; validator re-run green (10/10)              |
+| 2b Schema + loader | in progress | branch `slice/2b-schema`                               |
 | 5 Judge worker     | in progress | branch `slice/5-judge`                                 |
 | 7a Web foundation  | in progress | branch `slice/7a-web-foundation`                       |
 | 3 Auth             | queued      |                                                        |

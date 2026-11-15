@@ -8,11 +8,9 @@ next-env.d.ts
 __pycache__/
 .venv/
 .pytest_cache/
+*.egg-info/
 coverage/
 
-# internal notes
-build-plan.md
-tensortonic-report.md
 
 # parallel slice worktrees
 .worktrees/
