@@ -1,0 +1,23 @@
+{
+  "name": "@tensordojo/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.8",
+    "@tensordojo/shared": "workspace:^",
+    "hono": "4.13.18"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15",
+    "vitest": "4.1.0"
+  }
+}

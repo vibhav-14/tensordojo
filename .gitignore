@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+__pycache__/
+.venv/
+.pytest_cache/
+coverage/
+
+# internal notes
+build-plan.md
+tensortonic-report.md

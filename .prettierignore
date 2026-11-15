@@ -1,0 +1,8 @@
+node_modules
+dist
+.next
+next-env.d.ts
+pnpm-lock.yaml
+.venv
+.pytest_cache
+content

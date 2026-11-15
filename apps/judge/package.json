@@ -1,0 +1,10 @@
+{
+  "name": "@tensordojo/judge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "echo \"judge: nothing to build\"",
+    "test": "node scripts/pytest.mjs"
+  }
+}
