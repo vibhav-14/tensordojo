@@ -1,0 +1,67 @@
+import {
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { user } from "./auth.js";
+import { problem } from "./problems.js";
+
+export const verdictEnum = pgEnum("verdict", [
+  "accepted",
+  "wrong_answer",
+  "runtime_error",
+  "time_limit_exceeded",
+  "memory_limit_exceeded",
+  "compile_error",
+  "internal_error",
+]);
+
+const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
+
+// User references cascade and problem references restrict: see the note in auth.ts.
+export const submission = pgTable(
+  "submission",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problem.id, { onDelete: "restrict" }),
+    code: text("code").notNull(),
+    verdict: verdictEnum("verdict").notNull(),
+    passed: integer("passed").notNull(),
+    total: integer("total").notNull(),
+    runtimeMs: integer("runtime_ms"),
+    details: jsonb("details"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("submission_user_problem_created_idx").on(t.userId, t.problemId, t.createdAt.desc()),
+    index("submission_problem_id_idx").on(t.problemId),
+  ],
+);
+
+export const solved = pgTable(
+  "solved",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problem.id, { onDelete: "restrict" }),
+    firstSolvedAt: timestamptz("first_solved_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.problemId] }),
+    index("solved_problem_id_idx").on(t.problemId),
+  ],
+);
