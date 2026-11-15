@@ -1,0 +1,120 @@
+[
+  {
+    "id": "test-1",
+    "name": "small 1-D vector",
+    "inputs": {
+      "logits": [1.0, 2.0, 3.0]
+    },
+    "expected": [0.09003057317038046, 0.24472847105479764, 0.6652409557748218],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "equal logits give a uniform distribution",
+    "inputs": {
+      "logits": [0.5, 0.5, 0.5, 0.5]
+    },
+    "expected": [0.25, 0.25, 0.25, 0.25],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "2-D normalizes each row",
+    "inputs": {
+      "logits": [
+        [1.0, 0.0],
+        [0.0, 3.0]
+      ]
+    },
+    "expected": [
+      [0.7310585786300049, 0.2689414213699951],
+      [0.04742587317756679, 0.9525741268224334]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "large logits do not overflow",
+    "inputs": {
+      "logits": [1000.0, 1001.0, 1002.0]
+    },
+    "expected": [0.09003057317038046, 0.24472847105479764, 0.6652409557748218],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "very negative logits do not collapse to 0/0",
+    "inputs": {
+      "logits": [-1000.0, -1001.0, -999.0]
+    },
+    "expected": [0.24472847105479764, 0.09003057317038046, 0.6652409557748218],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "single element is probability one",
+    "inputs": {
+      "logits": [-42.0]
+    },
+    "expected": [1.0],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "rows are independent, not normalized over the whole matrix",
+    "inputs": {
+      "logits": [
+        [2.0, 1.0, 0.1],
+        [-1.0, 5.0, 2.0],
+        [800.0, 0.0, 800.0]
+      ]
+    },
+    "expected": [
+      [0.6590011388859679, 0.24243297070471392, 0.09856589040931818],
+      [0.0023556330807966807, 0.9503302116973794, 0.04731415522182405],
+      [0.5, 0.0, 0.5]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "normalize along rows, not columns, for a non-square matrix",
+    "inputs": {
+      "logits": [
+        [0.0, 1.0, 2.0, 3.0],
+        [3.0, 2.0, 1.0, 0.0]
+      ]
+    },
+    "expected": [
+      [0.03205860328008499, 0.08714431874203257, 0.23688281808991013, 0.6439142598879724],
+      [0.6439142598879724, 0.23688281808991013, 0.08714431874203257, 0.03205860328008499]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "one dominant logit",
+    "inputs": {
+      "logits": [0.0, -1000.0, 50.0]
+    },
+    "expected": [1.9287498479639178e-22, 0.0, 1.0],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "single column matrix",
+    "inputs": {
+      "logits": [
+        [3.0],
+        [-700.0],
+        [900.0]
+      ]
+    },
+    "expected": [
+      [1.0],
+      [1.0],
+      [1.0]
+    ],
+    "is_public": false
+  }
+]

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "test-1",
+    "name": "simple 1-D",
+    "inputs": {
+      "y_true": [1.0, 2.0, 3.0],
+      "y_pred": [1.5, 2.0, 2.0]
+    },
+    "expected": 0.4166666666666667,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "perfect predictions give zero",
+    "inputs": {
+      "y_true": [4.0, -1.0, 0.5, 9.0],
+      "y_pred": [4.0, -1.0, 0.5, 9.0]
+    },
+    "expected": 0.0,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "2-D averages over all elements",
+    "inputs": {
+      "y_true": [
+        [1.0, 2.0],
+        [3.0, 4.0]
+      ],
+      "y_pred": [
+        [2.0, 2.0],
+        [3.0, 0.0]
+      ]
+    },
+    "expected": 4.25,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "single element",
+    "inputs": {
+      "y_true": [3.0],
+      "y_pred": [-2.0]
+    },
+    "expected": 25.0,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "errors of opposite sign do not cancel",
+    "inputs": {
+      "y_true": [0.0, 0.0, 0.0, 0.0],
+      "y_pred": [2.0, -2.0, 1.0, -1.0]
+    },
+    "expected": 2.5,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "large magnitudes",
+    "inputs": {
+      "y_true": [1000000.0, -1000000.0, 2500000.0],
+      "y_pred": [1001000.0, -999000.0, 2400000.0]
+    },
+    "expected": 3334000000.0,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "2-D with uneven rows of error is a mean, not a sum of row means",
+    "inputs": {
+      "y_true": [
+        [0.0, 0.0, 0.0],
+        [1.0, 1.0, 1.0]
+      ],
+      "y_pred": [
+        [3.0, 0.0, 0.0],
+        [1.0, 1.0, 2.0]
+      ]
+    },
+    "expected": 1.6666666666666667,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "fractional differences",
+    "inputs": {
+      "y_true": [0.1, 0.2, 0.3],
+      "y_pred": [0.15, 0.1, 0.33]
+    },
+    "expected": 0.004466666666666667,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "single column matrix",
+    "inputs": {
+      "y_true": [
+        [2.0],
+        [4.0],
+        [6.0]
+      ],
+      "y_pred": [
+        [1.0],
+        [5.0],
+        [9.0]
+      ]
+    },
+    "expected": 3.6666666666666665,
+    "is_public": false
+  }
+]

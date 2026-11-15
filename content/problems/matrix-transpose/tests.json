@@ -1,0 +1,146 @@
+[
+  {
+    "id": "test-1",
+    "name": "square 2 x 2",
+    "inputs": {
+      "matrix": [
+        [1, 2],
+        [3, 4]
+      ]
+    },
+    "expected": [
+      [1.0, 3.0],
+      [2.0, 4.0]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "wide 2 x 3 becomes tall 3 x 2",
+    "inputs": {
+      "matrix": [
+        [1, 2, 3],
+        [4, 5, 6]
+      ]
+    },
+    "expected": [
+      [1.0, 4.0],
+      [2.0, 5.0],
+      [3.0, 6.0]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "symmetric matrix is unchanged",
+    "inputs": {
+      "matrix": [
+        [2, -1, 0],
+        [-1, 2, -1],
+        [0, -1, 2]
+      ]
+    },
+    "expected": [
+      [2.0, -1.0, 0.0],
+      [-1.0, 2.0, -1.0],
+      [0.0, -1.0, 2.0]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "single row becomes a column",
+    "inputs": {
+      "matrix": [
+        [7.5, -2.0, 0.0, 3.25]
+      ]
+    },
+    "expected": [
+      [7.5],
+      [-2.0],
+      [0.0],
+      [3.25]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "single column becomes a row",
+    "inputs": {
+      "matrix": [
+        [1.0],
+        [-1.0],
+        [9.0]
+      ]
+    },
+    "expected": [
+      [1.0, -1.0, 9.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "1 x 1 matrix",
+    "inputs": {
+      "matrix": [
+        [-42.0]
+      ]
+    },
+    "expected": [
+      [-42.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "tall 4 x 2 is not a reshape",
+    "inputs": {
+      "matrix": [
+        [1, 2],
+        [3, 4],
+        [5, 6],
+        [7, 8]
+      ]
+    },
+    "expected": [
+      [1.0, 3.0, 5.0, 7.0],
+      [2.0, 4.0, 6.0, 8.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "wide 2 x 5 with mixed magnitudes",
+    "inputs": {
+      "matrix": [
+        [1000000000.0, -1e-09, 0.5, -3.0, 2.0],
+        [0.0, 4.0, -1000000.0, 8.0, -0.125]
+      ]
+    },
+    "expected": [
+      [1000000000.0, 0.0],
+      [-1e-09, 4.0],
+      [0.5, -1000000.0],
+      [-3.0, 8.0],
+      [2.0, -0.125]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "non-symmetric square",
+    "inputs": {
+      "matrix": [
+        [0, 1, 2],
+        [3, 4, 5],
+        [6, 7, 8]
+      ]
+    },
+    "expected": [
+      [0.0, 3.0, 6.0],
+      [1.0, 4.0, 7.0],
+      [2.0, 5.0, 8.0]
+    ],
+    "is_public": false
+  }
+]

@@ -1,0 +1,168 @@
+[
+  {
+    "id": "test-1",
+    "name": "two features on different scales",
+    "inputs": {
+      "X": [
+        [1.0, 10.0],
+        [3.0, 30.0],
+        [2.0, 20.0]
+      ]
+    },
+    "expected": [
+      [0.0, 0.0],
+      [1.0, 1.0],
+      [0.5, 0.5]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "constant column becomes zeros",
+    "inputs": {
+      "X": [
+        [5.0, 0.0],
+        [5.0, 4.0],
+        [5.0, 2.0]
+      ]
+    },
+    "expected": [
+      [0.0, 0.0],
+      [0.0, 1.0],
+      [0.0, 0.5]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "negative values",
+    "inputs": {
+      "X": [
+        [-4.0, 1.0, 0.0],
+        [0.0, -1.0, 2.0],
+        [4.0, 0.0, 1.0]
+      ]
+    },
+    "expected": [
+      [0.0, 1.0, 0.0],
+      [0.5, 0.0, 1.0],
+      [1.0, 0.5, 0.5]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "single row: every column is constant",
+    "inputs": {
+      "X": [
+        [3.0, -7.0, 100.0]
+      ]
+    },
+    "expected": [
+      [0.0, 0.0, 0.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "single column",
+    "inputs": {
+      "X": [
+        [2.0],
+        [8.0],
+        [4.0],
+        [6.0]
+      ]
+    },
+    "expected": [
+      [0.0],
+      [1.0],
+      [0.3333333333333333],
+      [0.6666666666666666]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "per column, not global min and max",
+    "inputs": {
+      "X": [
+        [0.0, 1000.0],
+        [1.0, 2000.0],
+        [0.5, 1500.0]
+      ]
+    },
+    "expected": [
+      [0.0, 0.0],
+      [1.0, 1.0],
+      [0.5, 0.5]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "per column, not per row",
+    "inputs": {
+      "X": [
+        [1.0, 2.0, 3.0],
+        [3.0, 2.0, 1.0]
+      ]
+    },
+    "expected": [
+      [0.0, 0.0, 1.0],
+      [1.0, 0.0, 0.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "large offset with a small range",
+    "inputs": {
+      "X": [
+        [1000000000.0, 0.001],
+        [1000000002.0, 0.003],
+        [1000000001.0, 0.002]
+      ]
+    },
+    "expected": [
+      [0.0, 0.0],
+      [1.0, 1.0],
+      [0.5, 0.5]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "1 x 1 matrix",
+    "inputs": {
+      "X": [
+        [-12.5]
+      ]
+    },
+    "expected": [
+      [0.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "repeated extremes",
+    "inputs": {
+      "X": [
+        [1.0, 9.0],
+        [1.0, 3.0],
+        [4.0, 9.0],
+        [4.0, 3.0],
+        [2.0, 5.0]
+      ]
+    },
+    "expected": [
+      [0.0, 1.0],
+      [0.0, 0.0],
+      [1.0, 1.0],
+      [1.0, 0.0],
+      [0.3333333333333333, 0.3333333333333333]
+    ],
+    "is_public": false
+  }
+]

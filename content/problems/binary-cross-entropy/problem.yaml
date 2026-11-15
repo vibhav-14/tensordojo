@@ -1,0 +1,25 @@
+slug: binary-cross-entropy
+title: "Binary Cross-Entropy Loss"
+difficulty: medium
+tags: [loss-functions, probability]
+function:
+  name: binary_cross_entropy
+  parameters:
+    - name: y_true
+      type: "list[float] | list[list[float]]"
+      description: "Target probabilities in [0, 1], usually hard labels 0 or 1. 1-D or 2-D, at least one element."
+      example: "[1, 0, 1]"
+    - name: y_pred
+      type: "list[float] | list[list[float]]"
+      description: "Predicted probabilities in [0, 1], same shape as y_true."
+      example: "[0.9, 0.2, 0.6]"
+    - name: eps
+      type: "float"
+      description: "Clipping bound, 0 < eps < 0.5. Predictions are clipped to [eps, 1 - eps] before taking logs."
+      example: "1e-7"
+  returns:
+    type: "float"
+    description: "The mean binary cross-entropy over every element (natural logarithm)."
+is_premium: false
+visualization: null
+related: [sigmoid, mean-squared-error, accuracy-score]

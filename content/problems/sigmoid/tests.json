@@ -1,0 +1,99 @@
+[
+  {
+    "id": "test-1",
+    "name": "zero maps to one half",
+    "inputs": {
+      "x": 0.0
+    },
+    "expected": 0.5,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "small 1-D array",
+    "inputs": {
+      "x": [-2.0, -0.5, 0.0, 0.5, 2.0]
+    },
+    "expected": [0.11920292202211755, 0.37754066879814546, 0.5, 0.6224593312018546, 0.8807970779778823],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "2-D array keeps its shape",
+    "inputs": {
+      "x": [
+        [1.0, -1.0],
+        [4.0, -4.0]
+      ]
+    },
+    "expected": [
+      [0.7310585786300049, 0.2689414213699951],
+      [0.9820137900379085, 0.017986209962091555]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "negative scalar returns a scalar",
+    "inputs": {
+      "x": -3.25
+    },
+    "expected": 0.037326887344129464,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "very negative inputs do not overflow",
+    "inputs": {
+      "x": [-1000.0, -700.0, -50.0]
+    },
+    "expected": [0.0, 9.85967654375977e-305, 1.9287498479639178e-22],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "very positive inputs saturate at one",
+    "inputs": {
+      "x": [50.0, 700.0, 1000.0]
+    },
+    "expected": [1.0, 1.0, 1.0],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "single-element array stays an array",
+    "inputs": {
+      "x": [7.0]
+    },
+    "expected": [0.9990889488055994],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "symmetry pairs",
+    "inputs": {
+      "x": [-6.0, -0.001, 0.001, 6.0]
+    },
+    "expected": [0.0024726231566347748, 0.49975000002083336, 0.5002499999791666, 0.9975273768433653],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "column vector with mixed extremes",
+    "inputs": {
+      "x": [
+        [-800.0],
+        [0.0],
+        [800.0],
+        [12.5]
+      ]
+    },
+    "expected": [
+      [0.0],
+      [0.5],
+      [1.0],
+      [0.9999962733607158]
+    ],
+    "is_public": false
+  }
+]

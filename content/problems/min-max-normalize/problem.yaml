@@ -1,0 +1,17 @@
+slug: min-max-normalize
+title: "Min-Max Feature Scaling"
+difficulty: easy
+tags: [data-processing]
+function:
+  name: min_max_normalize
+  parameters:
+    - name: X
+      type: "list[list[float]]"
+      description: "A 2-D data matrix with one sample per row and one feature per column (at least 1 x 1)."
+      example: "[[1.0, 10.0], [3.0, 30.0], [2.0, 20.0]]"
+  returns:
+    type: "list[list[float]]"
+    description: "X with every column rescaled to [0, 1]; constant columns become all zeros."
+is_premium: false
+visualization: null
+related: [cosine-similarity-matrix]

@@ -37,7 +37,7 @@ A slice is "done" only when the orchestrator has re-run its done-check on `main`
 
 ## Parallel waves (Phase A — the core loop)
 
-Slices in the same wave own disjoint paths, so they run at the same time. From wave 2 on, each coder works in its own git worktree and branch (`slice/<n>-<name>`).
+Slices in the same wave own disjoint paths, so they run at the same time. From wave 2 on, each coder works in its own git worktree under `.worktrees/` (gitignored) on its own branch (`slice/<n>-<name>`), created by the orchestrator with `git worktree add`.
 
 ```
 Wave 1   [1  scaffold]            [2a seed content]
@@ -60,7 +60,7 @@ Wave 5   [ Phase A end-to-end check: sign up, solve a problem, see it ticked ]
 | 7a Web foundation  | 2    | `apps/web` layout, theme, UI primitives, editor and Markdown/maths components, API client                          | 1          | components render in tests; pages build                                              |
 | 3 Auth             | 3    | `apps/api/src/auth`, `apps/api/src/middleware/session.ts`, `apps/web/app/auth`                                     | 2b, 7a     | sign-up, sign-in, `/api/me`, sign-out pass; unauthenticated call is 401              |
 | 4 Catalogue        | 3    | `apps/api/src/routes/problems.ts`, `tags.ts`, `packages/shared/src/api-types.ts`, `apps/web/app/problems/page.tsx` | 2b, 7a     | no hidden data in responses; list filters work                                       |
-| 6 Run / submit     | 4    | `apps/api/src/routes/execution.ts`, queue client, rate limiter                                                     | 3, 4, 5    | accepted and wrong-answer flows; hidden cases never returned; 429 after limit        |
+| 6 Run / submit     | 4    | `apps/api/src/routes/execution.ts`, judge client, rate limiter                                                     | 3, 4, 5    | accepted and wrong-answer flows; hidden cases never returned; 429 after limit        |
 | 7b Workspace page  | 4    | `apps/web/app/problems/[slug]`                                                                                     | 4, 7a      | browser test solves a seed problem end to end                                        |
 
 ### Contracts pinned up front
@@ -69,23 +69,23 @@ Parallel slices agree through contracts written before the wave starts, not thro
 
 - **Problem content format** — `content/README.md` (folder per problem: `problem.yaml`, `statement.md`, `starter.py`, `solution.py`, `tests.json`).
 - **API envelope** — `{status: "success", data}` or `{status: "error", message, code}`; codes in `packages/shared`.
-- **Judge job and result types** — `packages/shared/src/judge.ts`, owned by slice 5.
+- **Judge request and result types** — `packages/shared/src/judge.ts`, owned by slice 5. The judge is an internal HTTP service (`POST /execute`, shared-secret header) that the API calls synchronously; a queue is deferred until load requires one.
 - **HTTP DTOs** (problem list, problem detail, run, submit) — `packages/shared/src/api-types.ts`, owned by slice 4 and written to the shapes in the wave-3 brief so wave 4 can build both sides at once.
 - **Invariant:** expected outputs, hidden test cases and reference solutions never leave the API.
 
 ## Status
 
-| Slice              | State       | Notes         |
-| ------------------ | ----------- | ------------- |
-| 1 Scaffold         | in progress | coder running |
-| 2a Seed content    | in progress | coder running |
-| 2b Schema + loader | queued      |               |
-| 5 Judge worker     | queued      |               |
-| 7a Web foundation  | queued      |               |
-| 3 Auth             | queued      |               |
-| 4 Catalogue        | queued      |               |
-| 6 Run / submit     | queued      |               |
-| 7b Workspace page  | queued      |               |
+| Slice              | State       | Notes                                                  |
+| ------------------ | ----------- | ------------------------------------------------------ |
+| 1 Scaffold         | verified    | on `main`; done-check re-run green; review in progress |
+| 2a Seed content    | in progress | coder running                                          |
+| 2b Schema + loader | queued      | starts when 2a lands                                   |
+| 5 Judge worker     | in progress | branch `slice/5-judge`                                 |
+| 7a Web foundation  | in progress | branch `slice/7a-web-foundation`                       |
+| 3 Auth             | queued      |                                                        |
+| 4 Catalogue        | queued      |                                                        |
+| 6 Run / submit     | queued      |                                                        |
+| 7b Workspace page  | queued      |                                                        |
 
 States: queued → in progress → reported → verified → reviewed → merged.
 

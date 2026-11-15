@@ -1,0 +1,17 @@
+slug: stable-softmax
+title: "Numerically Stable Softmax"
+difficulty: medium
+tags: [activation-functions, neural-networks, probability]
+function:
+  name: stable_softmax
+  parameters:
+    - name: logits
+      type: "list[float] | list[list[float]]"
+      description: "A 1-D vector of scores, or a 2-D matrix with one vector of scores per row. Every vector has at least one element."
+      example: "[[1.0, 2.0, 3.0], [1000.0, 1000.0, 1000.0]]"
+  returns:
+    type: "list[float] | list[list[float]]"
+    description: "Probabilities with the same shape as logits; each vector along the last axis sums to 1."
+is_premium: false
+visualization: null
+related: [sigmoid, binary-cross-entropy]

@@ -1,0 +1,17 @@
+slug: matrix-transpose
+title: "Matrix Transpose"
+difficulty: easy
+tags: [linear-algebra]
+function:
+  name: matrix_transpose
+  parameters:
+    - name: matrix
+      type: "list[list[float]]"
+      description: "A 2-D array with m rows and n columns (m, n >= 1)."
+      example: "[[1, 2, 3], [4, 5, 6]]"
+  returns:
+    type: "list[list[float]]"
+    description: "The n x m transpose, where result[j][i] equals matrix[i][j]."
+is_premium: false
+visualization: null
+related: [cosine-similarity-matrix, linear-regression-gd-step]

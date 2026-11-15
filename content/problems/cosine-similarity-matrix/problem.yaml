@@ -1,0 +1,21 @@
+slug: cosine-similarity-matrix
+title: "Pairwise Cosine Similarity Matrix"
+difficulty: medium
+tags: [linear-algebra, metrics]
+function:
+  name: cosine_similarity_matrix
+  parameters:
+    - name: A
+      type: "list[list[float]]"
+      description: "A 2-D array with m rows, each a d-dimensional vector (m, d >= 1)."
+      example: "[[1.0, 0.0], [1.0, 1.0]]"
+    - name: B
+      type: "list[list[float]]"
+      description: "A 2-D array with n rows, each a d-dimensional vector (n >= 1, same d as A)."
+      example: "[[0.0, 2.0], [3.0, 0.0], [-1.0, -1.0]]"
+  returns:
+    type: "list[list[float]]"
+    description: "An m x n matrix S where S[i][j] is the cosine similarity of row i of A and row j of B (0 when either row is all zeros)."
+is_premium: false
+visualization: null
+related: [matrix-transpose, min-max-normalize]

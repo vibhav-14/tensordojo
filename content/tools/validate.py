@@ -1,0 +1,308 @@
+"""Check every problem against the TensorDojo content contract.
+
+Usage:
+  python content/tools/validate.py [--root DIR] [--only SLUG]
+
+For each problem folder this checks the files, problem.yaml, statement.md,
+the starter and solution signatures and tests.json, then runs solution.py on
+every case (it must match `expected`) and starter.py on the first case (it
+must not pass). Exits non-zero if any problem fails.
+"""
+
+from __future__ import annotations
+
+import argparse
+import inspect
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+sys.dont_write_bytecode = True  # keep __pycache__ out of content/
+
+from content_lib import (  # noqa: E402
+    CONTENT_ROOT,
+    DEFAULT_ATOL,
+    DEFAULT_RTOL,
+    PROBLEM_FILES,
+    ContentError,
+    call_strict,
+    compare,
+    find_non_finite,
+    load_json_strict,
+    load_module,
+    parse_yaml,
+    problem_dirs,
+    to_json,
+)
+
+KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+DIFFICULTIES = ("easy", "medium", "hard")
+TOP_LEVEL_KEYS = {
+    "slug": True,
+    "title": True,
+    "difficulty": True,
+    "tags": True,
+    "function": True,
+    "tolerance": False,
+    "is_premium": True,
+    "visualization": True,
+    "related": True,
+}
+PARAMETER_KEYS = ("name", "type", "description", "example")
+CASE_KEYS = ("id", "name", "inputs", "expected", "is_public")
+STATEMENT_SECTIONS = ("## Input", "## Output", "## Examples", "## Constraints")
+MIN_PUBLIC_CASES = 3
+MIN_HIDDEN_CASES = 5
+
+
+class Checker:
+    """Collects every error for one problem instead of stopping at the first."""
+
+    def __init__(self) -> None:
+        self.errors: list[str] = []
+
+    def check(self, ok: bool, message: str) -> bool:
+        if not ok:
+            self.errors.append(message)
+        return ok
+
+
+def validate_problem(problem: Path, all_slugs: set[str]) -> list[str]:
+    c = Checker()
+    missing = [name for name in PROBLEM_FILES if not (problem / name).is_file()]
+    if not c.check(not missing, f"missing files: {', '.join(missing)}"):
+        return c.errors
+
+    for name in PROBLEM_FILES:
+        check_text_format(c, problem / name)
+
+    try:
+        meta = parse_yaml((problem / "problem.yaml").read_text(encoding="utf-8"))
+    except ContentError as exc:
+        return c.errors + [f"problem.yaml: {exc}"]
+    if not c.check(isinstance(meta, dict), "problem.yaml: top level must be a mapping"):
+        return c.errors
+    params = check_meta(c, meta, problem.name, all_slugs)
+    check_statement(c, (problem / "statement.md").read_text(encoding="utf-8"))
+
+    try:
+        cases = load_json_strict((problem / "tests.json").read_text(encoding="utf-8"))
+    except (ContentError, ValueError) as exc:
+        return c.errors + [f"tests.json: {exc}"]
+    cases_ok = check_cases(c, cases, params)
+
+    func_name = meta.get("function", {}).get("name") if isinstance(meta.get("function"), dict) else None
+    if not isinstance(func_name, str) or params is None:
+        return c.errors
+    module_prefix = f"tensordojo_validate_{problem.name.replace('-', '_')}"
+    solution = load_function(c, problem / "solution.py", f"{module_prefix}_solution", func_name, params)
+    starter = load_function(c, problem / "starter.py", f"{module_prefix}_starter", func_name, params)
+    if not cases_ok:
+        return c.errors
+
+    rtol, atol = tolerance_of(meta)
+    if solution is not None:
+        for case in cases:
+            run_solution_case(c, solution, case, rtol, atol)
+    if starter is not None:
+        try:
+            result = call_strict(starter, cases[0]["inputs"])
+            c.check(result is None, f"starter.py returned a value on {cases[0]['id']}; it must not pass")
+        except Exception as exc:  # a starter that raises also does not pass
+            c.check(False, f"starter.py raised {type(exc).__name__} on {cases[0]['id']}; it must return None")
+    return c.errors
+
+
+def check_text_format(c: Checker, path: Path) -> None:
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        c.check(False, f"{path.name}: not valid UTF-8")
+        return
+    c.check(not text.startswith("﻿"), f"{path.name}: remove the byte order mark")
+    c.check("\r" not in text, f"{path.name}: use LF line endings")
+    c.check(text.endswith("\n") and not text.endswith("\n\n"), f"{path.name}: must end with exactly one newline")
+    bad = [i for i, line in enumerate(text.split("\n"), 1) if line != line.rstrip()]
+    c.check(not bad, f"{path.name}: trailing whitespace on line(s) {bad[:5]}")
+
+
+def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str]) -> list[str] | None:
+    """Check problem.yaml. Returns the declared parameter names, or None if unusable."""
+    for key, required in TOP_LEVEL_KEYS.items():
+        if required:
+            c.check(key in meta, f"problem.yaml: missing key {key!r}")
+    unknown = sorted(set(meta) - set(TOP_LEVEL_KEYS))
+    c.check(not unknown, f"problem.yaml: unknown key(s) {unknown}")
+
+    slug = meta.get("slug")
+    c.check(slug == folder, f"problem.yaml: slug {slug!r} must equal folder name {folder!r}")
+    c.check(isinstance(slug, str) and bool(KEBAB_RE.match(slug)), "problem.yaml: slug must be kebab-case")
+    c.check(isinstance(meta.get("title"), str) and bool(meta.get("title")), "problem.yaml: title must be a non-empty string")
+    c.check(meta.get("difficulty") in DIFFICULTIES, f"problem.yaml: difficulty must be one of {DIFFICULTIES}")
+    tags = meta.get("tags")
+    c.check(
+        isinstance(tags, list) and bool(tags) and all(isinstance(t, str) and KEBAB_RE.match(t) for t in tags),
+        "problem.yaml: tags must be a non-empty list of kebab-case strings",
+    )
+    c.check(isinstance(meta.get("is_premium"), bool), "problem.yaml: is_premium must be true or false")
+    vis = meta.get("visualization")
+    c.check(vis is None or (isinstance(vis, str) and bool(KEBAB_RE.match(vis))), "problem.yaml: visualization must be null or kebab-case")
+    related = meta.get("related")
+    if c.check(isinstance(related, list), "problem.yaml: related must be a list (may be empty)"):
+        for ref in related:
+            c.check(ref in all_slugs and ref != folder, f"problem.yaml: related slug {ref!r} is not another existing problem")
+    if "tolerance" in meta:
+        check_tolerance(c, meta["tolerance"])
+    return check_function(c, meta.get("function"))
+
+
+def check_tolerance(c: Checker, tol: Any) -> None:
+    if not c.check(isinstance(tol, dict), "problem.yaml: tolerance must be a mapping"):
+        return
+    c.check(set(tol) <= {"rtol", "atol"}, "problem.yaml: tolerance accepts only rtol and atol")
+    for key in ("rtol", "atol"):
+        if key in tol:
+            value = tol[key]
+            c.check(
+                isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0,
+                f"problem.yaml: tolerance.{key} must be a non-negative number",
+            )
+
+
+def check_function(c: Checker, func: Any) -> list[str] | None:
+    if not c.check(isinstance(func, dict), "problem.yaml: function must be a mapping"):
+        return None
+    name = func.get("name")
+    c.check(isinstance(name, str) and name.isidentifier(), "problem.yaml: function.name must be a Python identifier")
+    params = func.get("parameters")
+    if not c.check(isinstance(params, list) and bool(params), "problem.yaml: function.parameters must be a non-empty list"):
+        return None
+    names = []
+    for i, param in enumerate(params):
+        if not c.check(isinstance(param, dict), f"problem.yaml: parameter {i} must be a mapping"):
+            return None
+        for key in PARAMETER_KEYS:
+            c.check(isinstance(param.get(key), str) and bool(param.get(key)), f"problem.yaml: parameter {i} needs a non-empty string {key!r}")
+        c.check(set(param) <= set(PARAMETER_KEYS), f"problem.yaml: parameter {i} has unknown keys")
+        names.append(param.get("name"))
+    c.check(len(set(names)) == len(names), "problem.yaml: parameter names must be unique")
+    returns = func.get("returns")
+    c.check(
+        isinstance(returns, dict) and all(isinstance(returns.get(k), str) and returns.get(k) for k in ("type", "description")),
+        "problem.yaml: function.returns needs string 'type' and 'description'",
+    )
+    if not all(isinstance(n, str) and n.isidentifier() for n in names):
+        c.check(False, "problem.yaml: parameter names must be Python identifiers")
+        return None
+    return names
+
+
+def check_statement(c: Checker, text: str) -> None:
+    lines = text.split("\n")
+    c.check(not any(line.startswith("# ") for line in lines), "statement.md: no top-level '#' title (the app renders it)")
+    positions = []
+    for heading in STATEMENT_SECTIONS:
+        matches = [i for i, line in enumerate(lines) if line.strip() == heading]
+        if c.check(len(matches) == 1, f"statement.md: needs exactly one '{heading}' section"):
+            positions.append(matches[0])
+    c.check(positions == sorted(positions), f"statement.md: sections must appear in order {STATEMENT_SECTIONS}")
+    formula = [i for i, line in enumerate(lines) if line.strip() == "## Formula"]
+    if formula and positions:
+        c.check(formula[0] < positions[0], "statement.md: '## Formula' must come before '## Input'")
+    if positions:
+        c.check(any(line.strip() for line in lines[: positions[0]] if not line.startswith("## ")), "statement.md: start with a short description")
+
+
+def check_cases(c: Checker, cases: Any, params: list[str] | None) -> bool:
+    if not c.check(isinstance(cases, list) and bool(cases), "tests.json: must be a non-empty array"):
+        return False
+    errors_before = len(c.errors)
+    ids = []
+    for i, case in enumerate(cases):
+        if not c.check(isinstance(case, dict), f"tests.json: case {i} must be an object"):
+            continue
+        label = case.get("id", f"#{i}")
+        c.check(set(case) == set(CASE_KEYS), f"tests.json: {label} must have exactly the keys {CASE_KEYS}")
+        ids.append(case.get("id"))
+        c.check(isinstance(case.get("id"), str) and bool(case.get("id")), f"tests.json: case {i} needs a string id")
+        c.check(isinstance(case.get("name"), str) and bool(case.get("name")), f"tests.json: {label} needs a name")
+        c.check(isinstance(case.get("is_public"), bool), f"tests.json: {label} is_public must be true or false")
+        c.check(case.get("expected") is not None, f"tests.json: {label} has no expected value (run gen_expected.py)")
+        inputs = case.get("inputs")
+        if c.check(isinstance(inputs, dict), f"tests.json: {label} inputs must be an object") and params is not None:
+            c.check(set(inputs) == set(params), f"tests.json: {label} input keys {sorted(inputs)} must equal parameters {sorted(params)}")
+        bad = find_non_finite(case)
+        c.check(bad is None, f"tests.json: {label} contains NaN/Infinity at {bad}")
+    dupes = sorted({i for i in ids if ids.count(i) > 1 and isinstance(i, str)})
+    c.check(not dupes, f"tests.json: duplicate ids {dupes}")
+    public = sum(1 for case in cases if isinstance(case, dict) and case.get("is_public") is True)
+    hidden = sum(1 for case in cases if isinstance(case, dict) and case.get("is_public") is False)
+    c.check(public >= MIN_PUBLIC_CASES, f"tests.json: needs at least {MIN_PUBLIC_CASES} public cases, has {public}")
+    c.check(hidden >= MIN_HIDDEN_CASES, f"tests.json: needs at least {MIN_HIDDEN_CASES} hidden cases, has {hidden}")
+    return len(c.errors) == errors_before
+
+
+def load_function(c: Checker, path: Path, module_name: str, func_name: str, params: list[str]) -> Any:
+    try:
+        module = load_module(path, module_name)
+    except Exception as exc:  # syntax or import errors in authored code
+        c.check(False, f"{path.name}: import failed: {type(exc).__name__}: {exc}")
+        return None
+    func = getattr(module, func_name, None)
+    if not c.check(callable(func), f"{path.name}: does not define {func_name}()"):
+        return None
+    signature = list(inspect.signature(func).parameters)
+    if not c.check(signature == params, f"{path.name}: signature {signature} must match problem.yaml parameters {params}"):
+        return None
+    return func
+
+
+def tolerance_of(meta: dict) -> tuple[float, float]:
+    tol = meta.get("tolerance") or {}
+    return float(tol.get("rtol", DEFAULT_RTOL)), float(tol.get("atol", DEFAULT_ATOL))
+
+
+def run_solution_case(c: Checker, solution: Any, case: dict, rtol: float, atol: float) -> None:
+    try:
+        actual = to_json(call_strict(solution, case["inputs"]))
+    except Exception as exc:  # report the failing case with its cause
+        c.check(False, f"solution.py failed on {case['id']}: {type(exc).__name__}: {exc}")
+        return
+    reason = compare(actual, case["expected"], rtol, atol)
+    c.check(reason is None, f"solution.py does not match expected on {case['id']}: {reason}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/)")
+    parser.add_argument("--only", help="validate a single problem by slug")
+    args = parser.parse_args()
+
+    try:
+        problems = problem_dirs(args.root, args.only)
+        all_slugs = {p.name for p in problem_dirs(args.root, None)}
+    except ContentError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    failed = 0
+    for problem in problems:
+        try:
+            errors = validate_problem(problem, all_slugs)
+        except Exception as exc:  # never let one problem crash the whole run
+            errors = [f"validator crashed: {type(exc).__name__}: {exc}"]
+        if errors:
+            failed += 1
+            print(f"FAIL {problem.name}")
+            for error in errors:
+                print(f"  - {error}")
+        else:
+            print(f"OK   {problem.name}")
+    print(f"\n{len(problems) - failed}/{len(problems)} problems OK")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

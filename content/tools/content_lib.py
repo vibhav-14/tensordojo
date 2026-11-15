@@ -1,0 +1,353 @@
+"""Shared helpers for the TensorDojo content tools (stdlib + numpy only).
+
+Provides a strict parser for the small YAML subset used by problem.yaml,
+strict JSON loading (no NaN/Infinity), the canonical tests.json formatter,
+conversion of solution outputs to plain JSON, and output comparison.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import math
+import re
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import numpy as np
+
+CONTENT_ROOT = Path(__file__).resolve().parent.parent
+PROBLEM_FILES = ("problem.yaml", "statement.md", "starter.py", "solution.py", "tests.json")
+DEFAULT_RTOL = 1.0e-6
+DEFAULT_ATOL = 1.0e-8
+
+
+class ContentError(Exception):
+    """A problem file is malformed or breaks the content contract."""
+
+
+# ---------------------------------------------------------------------------
+# YAML subset
+# ---------------------------------------------------------------------------
+# problem.yaml is real YAML, but the tools only need block mappings, block
+# sequences, flow sequences of scalars and scalars. Parsing that subset here
+# keeps the tools dependency-free; anything outside it is rejected loudly so
+# authors never write YAML the app's full parser would read differently.
+
+_KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(.*))?$")
+_INT_RE = re.compile(r"^[-+]?[0-9]+$")
+_FLOAT_RE = re.compile(r"^[-+]?([0-9]+\.[0-9]*|\.[0-9]+|[0-9]+)([eE][-+]?[0-9]+)?$")
+_PLAIN_FORBIDDEN_START = set("&*!|>%@`{}],'\"")
+
+
+def parse_yaml(text: str) -> Any:
+    lines = []
+    for lineno, raw in enumerate(text.split("\n"), 1):
+        body = raw.lstrip(" ")
+        if body.startswith("\t"):
+            raise ContentError(f"line {lineno}: tabs are not allowed for indentation")
+        if not body.strip() or body.startswith("#"):
+            continue
+        if body.strip() in ("---", "..."):
+            raise ContentError(f"line {lineno}: document markers are not supported")
+        lines.append([len(raw) - len(body), body.rstrip(), lineno])
+    if not lines:
+        raise ContentError("file is empty")
+    value, pos = _parse_block(lines, 0, lines[0][0])
+    if pos != len(lines):
+        raise ContentError(f"line {lines[pos][2]}: unexpected indentation")
+    return value
+
+
+def _parse_block(lines: list, pos: int, indent: int) -> tuple[Any, int]:
+    if _is_seq_item(lines[pos][1]):
+        return _parse_sequence(lines, pos, indent)
+    return _parse_mapping(lines, pos, indent)
+
+
+def _is_seq_item(content: str) -> bool:
+    return content == "-" or content.startswith("- ")
+
+
+def _parse_sequence(lines: list, pos: int, indent: int) -> tuple[list, int]:
+    items = []
+    while pos < len(lines) and lines[pos][0] == indent and _is_seq_item(lines[pos][1]):
+        content, lineno = lines[pos][1], lines[pos][2]
+        rest = content[1:].lstrip(" ")
+        if not rest:
+            if pos + 1 < len(lines) and lines[pos + 1][0] > indent:
+                value, pos = _parse_block(lines, pos + 1, lines[pos + 1][0])
+            else:
+                value, pos = None, pos + 1
+        elif _KEY_RE.match(rest):
+            # "- key: value" opens a mapping whose keys align with "key".
+            lines[pos] = [indent + len(content) - len(rest), rest, lineno]
+            value, pos = _parse_mapping(lines, pos, lines[pos][0])
+        else:
+            value, pos = _parse_scalar(rest, lineno), pos + 1
+        items.append(value)
+    return items, pos
+
+
+def _parse_mapping(lines: list, pos: int, indent: int) -> tuple[dict, int]:
+    mapping: dict = {}
+    while pos < len(lines) and lines[pos][0] >= indent:
+        line_indent, content, lineno = lines[pos]
+        if line_indent > indent:
+            raise ContentError(f"line {lineno}: unexpected indentation")
+        match = _KEY_RE.match(content)
+        if not match:
+            raise ContentError(f"line {lineno}: expected 'key: value', got {content!r}")
+        key, rest = match.group(1), (match.group(2) or "").strip()
+        if key in mapping:
+            raise ContentError(f"line {lineno}: duplicate key {key!r}")
+        if rest and not rest.startswith("#"):
+            mapping[key], pos = _parse_scalar(rest, lineno), pos + 1
+            continue
+        nxt = pos + 1
+        if nxt < len(lines) and (
+            lines[nxt][0] > indent or (lines[nxt][0] == indent and _is_seq_item(lines[nxt][1]))
+        ):
+            mapping[key], pos = _parse_block(lines, nxt, lines[nxt][0])
+        else:
+            mapping[key], pos = None, nxt
+    return mapping, pos
+
+
+def _parse_scalar(text: str, lineno: int) -> Any:
+    text = text.strip()
+    if text.startswith('"'):
+        end = _closing_double_quote(text, lineno)
+        _expect_comment_only(text[end + 1 :], lineno)
+        return json.loads(text[: end + 1])
+    if text.startswith("'"):
+        end = _closing_single_quote(text, lineno)
+        _expect_comment_only(text[end + 1 :], lineno)
+        return text[1:end].replace("''", "'")
+    if text.startswith("["):
+        body = _strip_comment(text)
+        if not body.endswith("]"):
+            raise ContentError(f"line {lineno}: flow sequence must close on the same line")
+        inner = body[1:-1].strip()
+        return [_parse_scalar(item, lineno) for item in _split_flow(inner, lineno)] if inner else []
+    if text.startswith("{"):
+        if _strip_comment(text) == "{}":
+            return {}
+        raise ContentError(f"line {lineno}: flow mappings are not supported, use block style")
+    plain = _strip_comment(text)
+    if plain in ("null", "~", "Null", "NULL"):
+        return None
+    if plain in ("true", "True", "TRUE"):
+        return True
+    if plain in ("false", "False", "FALSE"):
+        return False
+    if _INT_RE.match(plain):
+        return int(plain)
+    if _FLOAT_RE.match(plain):
+        return float(plain)
+    if plain[0] in _PLAIN_FORBIDDEN_START or ": " in plain or plain.endswith(":"):
+        raise ContentError(f"line {lineno}: quote this value: {plain!r}")
+    return plain
+
+
+def _closing_double_quote(text: str, lineno: int) -> int:
+    i = 1
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == '"':
+            return i
+        i += 1
+    raise ContentError(f"line {lineno}: unterminated double-quoted string")
+
+
+def _closing_single_quote(text: str, lineno: int) -> int:
+    i = 1
+    while i < len(text):
+        if text[i] == "'":
+            if i + 1 < len(text) and text[i + 1] == "'":
+                i += 2
+                continue
+            return i
+        i += 1
+    raise ContentError(f"line {lineno}: unterminated single-quoted string")
+
+
+def _expect_comment_only(rest: str, lineno: int) -> None:
+    rest = rest.strip()
+    if rest and not rest.startswith("#"):
+        raise ContentError(f"line {lineno}: unexpected text after quoted string: {rest!r}")
+
+
+def _strip_comment(text: str) -> str:
+    in_double = in_single = False
+    for i, ch in enumerate(text):
+        if ch == '"' and not in_single:
+            in_double = not in_double
+        elif ch == "'" and not in_double:
+            in_single = not in_single
+        elif ch == "#" and not in_double and not in_single and (i == 0 or text[i - 1] == " "):
+            return text[:i].rstrip()
+    return text.rstrip()
+
+
+def _split_flow(inner: str, lineno: int) -> list[str]:
+    items, current, quote = [], [], None
+    for ch in inner:
+        if quote:
+            current.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            quote = ch
+            current.append(ch)
+        elif ch in "[]{}":
+            raise ContentError(f"line {lineno}: nested flow collections are not supported")
+        elif ch == ",":
+            items.append("".join(current).strip())
+            current = []
+        else:
+            current.append(ch)
+    items.append("".join(current).strip())
+    if any(not item for item in items):
+        raise ContentError(f"line {lineno}: empty item in flow sequence")
+    return items
+
+
+# ---------------------------------------------------------------------------
+# JSON
+# ---------------------------------------------------------------------------
+
+
+def _reject_constant(name: str) -> Any:
+    raise ContentError(f"{name} is not allowed in tests.json")
+
+
+def load_json_strict(text: str) -> Any:
+    """Parse JSON, rejecting NaN, Infinity and -Infinity."""
+    return json.loads(text, parse_constant=_reject_constant)
+
+
+def dumps_tests(cases: list) -> str:
+    """Canonical tests.json text: 2-space indent, scalar-only lists inline."""
+    return _dump(cases, 0) + "\n"
+
+
+def _dump(obj: Any, level: int) -> str:
+    pad = "  " * level
+    if isinstance(obj, dict):
+        if not obj:
+            return "{}"
+        body = ",\n".join(f"{pad}  {json.dumps(k)}: {_dump(v, level + 1)}" for k, v in obj.items())
+        return "{\n" + body + "\n" + pad + "}"
+    if isinstance(obj, list) and any(isinstance(v, (list, dict)) for v in obj):
+        body = ",\n".join(f"{pad}  {_dump(v, level + 1)}" for v in obj)
+        return "[\n" + body + "\n" + pad + "]"
+    return json.dumps(obj, allow_nan=False)
+
+
+def to_json(value: Any) -> Any:
+    """Convert a solution's return value to plain JSON-compatible Python data."""
+    if isinstance(value, np.ndarray):
+        return to_json(value.tolist())
+    if isinstance(value, np.generic):
+        return to_json(value.item())
+    if isinstance(value, (list, tuple)):
+        return [to_json(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): to_json(v) for k, v in value.items()}
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ContentError(f"output contains a non-finite number: {value}")
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    raise ContentError(f"output has an unsupported type: {type(value).__name__}")
+
+
+def find_non_finite(value: Any, path: str = "$") -> str | None:
+    """Return the JSON path of the first NaN/Infinity in value, if any."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return path
+    if isinstance(value, list):
+        for i, v in enumerate(value):
+            found = find_non_finite(v, f"{path}[{i}]")
+            if found:
+                return found
+    if isinstance(value, dict):
+        for k, v in value.items():
+            found = find_non_finite(v, f"{path}.{k}")
+            if found:
+                return found
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Running solutions
+# ---------------------------------------------------------------------------
+
+
+def load_module(path: Path, name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ContentError(f"cannot import {path.name}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def call_strict(func: Any, inputs: dict) -> Any:
+    """Call func with keyword inputs; overflow, divide-by-zero and invalid
+    operations raise instead of warning, so a reference must be stable."""
+    with np.errstate(over="raise", divide="raise", invalid="raise", under="ignore"):
+        return func(**json.loads(json.dumps(inputs)))
+
+
+def compare(actual: Any, expected: Any, rtol: float, atol: float, path: str = "result") -> str | None:
+    """Return None when actual matches expected, else a short reason."""
+    if actual is None:
+        return f"{path}: returned None"
+    if isinstance(expected, dict) or isinstance(actual, dict):
+        if not (isinstance(expected, dict) and isinstance(actual, dict)):
+            return f"{path}: expected {type(expected).__name__}, got {type(actual).__name__}"
+        if set(actual) != set(expected):
+            return f"{path}: keys {sorted(actual)} != expected {sorted(expected)}"
+        for key in expected:
+            reason = compare(actual[key], expected[key], rtol, atol, f"{path}.{key}")
+            if reason:
+                return reason
+        return None
+    if isinstance(expected, str) or isinstance(actual, str):
+        return None if actual == expected else f"{path}: {actual!r} != expected {expected!r}"
+    try:
+        exp_arr = np.asarray(expected, dtype=float)
+        act_arr = np.asarray(actual, dtype=float)
+    except (ValueError, TypeError):
+        # Ragged structure such as [weights, bias]: compare item by item.
+        if not (isinstance(expected, list) and isinstance(actual, list)):
+            return f"{path}: structure differs from expected"
+        if len(actual) != len(expected):
+            return f"{path}: length {len(actual)} != expected {len(expected)}"
+        for i, (a, e) in enumerate(zip(actual, expected)):
+            reason = compare(a, e, rtol, atol, f"{path}[{i}]")
+            if reason:
+                return reason
+        return None
+    if act_arr.shape != exp_arr.shape:
+        return f"{path}: shape {act_arr.shape} != expected {exp_arr.shape}"
+    if not np.allclose(act_arr, exp_arr, rtol=rtol, atol=atol):
+        diff = float(np.max(np.abs(act_arr - exp_arr))) if act_arr.size else 0.0
+        return f"{path}: values differ (max abs diff {diff:.3g})"
+    return None
+
+
+def problem_dirs(root: Path, only: str | None) -> list[Path]:
+    problems = root / "problems"
+    if not problems.is_dir():
+        raise ContentError(f"no problems directory under {root}")
+    dirs = sorted(p for p in problems.iterdir() if p.is_dir())
+    if only:
+        dirs = [p for p in dirs if p.name == only]
+        if not dirs:
+            raise ContentError(f"no problem named {only!r}")
+    return dirs

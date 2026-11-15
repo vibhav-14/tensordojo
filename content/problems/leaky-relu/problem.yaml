@@ -1,0 +1,21 @@
+slug: leaky-relu
+title: "ReLU and Leaky ReLU"
+difficulty: easy
+tags: [activation-functions, neural-networks]
+function:
+  name: leaky_relu
+  parameters:
+    - name: x
+      type: "float | list[float] | list[list[float]]"
+      description: "A scalar or an array of any shape holding real numbers."
+      example: "[-2.0, 0.0, 3.0]"
+    - name: alpha
+      type: "float"
+      description: "Slope used for negative inputs. alpha = 0 gives the plain ReLU."
+      example: "0.1"
+  returns:
+    type: "float | list[float] | list[list[float]]"
+    description: "The activation of every element, with the same shape as x (a float when x is a scalar)."
+is_premium: false
+visualization: null
+related: [sigmoid]

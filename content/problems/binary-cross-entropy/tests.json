@@ -1,0 +1,130 @@
+[
+  {
+    "id": "test-1",
+    "name": "three confident-ish predictions",
+    "inputs": {
+      "y_true": [1, 0, 1],
+      "y_pred": [0.9, 0.2, 0.6],
+      "eps": 1e-07
+    },
+    "expected": 0.2797765635793423,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "a coin-flip prediction costs log 2",
+    "inputs": {
+      "y_true": [1, 0],
+      "y_pred": [0.5, 0.5],
+      "eps": 1e-07
+    },
+    "expected": 0.6931471805599453,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "2-D averages over every element",
+    "inputs": {
+      "y_true": [
+        [1, 0],
+        [0, 1]
+      ],
+      "y_pred": [
+        [0.8, 0.1],
+        [0.3, 0.7]
+      ],
+      "eps": 1e-07
+    },
+    "expected": 0.26046348871237524,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "exact 0 and 1 predictions need clipping",
+    "inputs": {
+      "y_true": [1, 0, 1, 0],
+      "y_pred": [1.0, 0.0, 0.0, 1.0],
+      "eps": 1e-07
+    },
+    "expected": 8.059047875610752,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "a larger eps changes the clipped loss",
+    "inputs": {
+      "y_true": [1, 0],
+      "y_pred": [0.0, 0.999],
+      "eps": 0.01
+    },
+    "expected": 4.605170185988091,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "negative class term is not dropped",
+    "inputs": {
+      "y_true": [0, 0, 0],
+      "y_pred": [0.1, 0.4, 0.7],
+      "eps": 1e-07
+    },
+    "expected": 0.6067196479165843,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "soft labels use both terms",
+    "inputs": {
+      "y_true": [0.3, 0.8, 0.5],
+      "y_pred": [0.4, 0.6, 0.9],
+      "eps": 1e-07
+    },
+    "expected": 0.8094522019706666,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "single element",
+    "inputs": {
+      "y_true": [1],
+      "y_pred": [0.25],
+      "eps": 1e-06
+    },
+    "expected": 1.3862943611198906,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "mean, not sum, over a column matrix",
+    "inputs": {
+      "y_true": [
+        [1],
+        [1],
+        [0],
+        [0],
+        [1]
+      ],
+      "y_pred": [
+        [0.95],
+        [0.6],
+        [0.05],
+        [0.45],
+        [0.99]
+      ],
+      "eps": 1e-07
+    },
+    "expected": 0.24425990983004273,
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "values inside the clip range are untouched",
+    "inputs": {
+      "y_true": [1, 0],
+      "y_pred": [0.02, 0.97],
+      "eps": 0.01
+    },
+    "expected": 3.7092904513740637,
+    "is_public": false
+  }
+]

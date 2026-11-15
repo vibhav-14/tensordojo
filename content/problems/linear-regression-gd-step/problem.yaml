@@ -1,0 +1,33 @@
+slug: linear-regression-gd-step
+title: "One Gradient Descent Step for Linear Regression"
+difficulty: medium
+tags: [optimization, linear-algebra, loss-functions]
+function:
+  name: linear_regression_gd_step
+  parameters:
+    - name: X
+      type: "list[list[float]]"
+      description: "Feature matrix with n rows (samples) and d columns (features), n, d >= 1."
+      example: "[[1.0, 2.0], [3.0, 4.0]]"
+    - name: y
+      type: "list[float]"
+      description: "Targets, a 1-D array of length n."
+      example: "[5.0, 11.0]"
+    - name: w
+      type: "list[float]"
+      description: "Current weights, a 1-D array of length d."
+      example: "[0.0, 0.0]"
+    - name: b
+      type: "float"
+      description: "Current bias."
+      example: "0.0"
+    - name: lr
+      type: "float"
+      description: "Learning rate (step size), lr >= 0."
+      example: "0.01"
+  returns:
+    type: "[list[float], float]"
+    description: "A two-item list [new_w, new_b]: the updated weight vector (length d) and the updated bias."
+is_premium: false
+visualization: null
+related: [mean-squared-error, matrix-transpose]

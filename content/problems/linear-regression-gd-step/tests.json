@@ -1,0 +1,177 @@
+[
+  {
+    "id": "test-1",
+    "name": "one feature from zero weights",
+    "inputs": {
+      "X": [
+        [1.0],
+        [2.0],
+        [3.0]
+      ],
+      "y": [2.0, 4.0, 6.0],
+      "w": [0.0],
+      "b": 0.0,
+      "lr": 0.1
+    },
+    "expected": [
+      [1.8666666666666665],
+      0.8
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "two features",
+    "inputs": {
+      "X": [
+        [1.0, 2.0],
+        [3.0, 4.0]
+      ],
+      "y": [5.0, 11.0],
+      "w": [0.5, -0.5],
+      "b": 1.0,
+      "lr": 0.01
+    },
+    "expected": [
+      [0.86, 0.010000000000000009],
+      1.15
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "already optimal parameters do not move",
+    "inputs": {
+      "X": [
+        [1.0, 0.0],
+        [0.0, 1.0],
+        [1.0, 1.0]
+      ],
+      "y": [3.0, -1.0, 1.0],
+      "w": [2.0, -2.0],
+      "b": 1.0,
+      "lr": 0.5
+    },
+    "expected": [
+      [2.0, -2.0],
+      1.0
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "zero learning rate keeps parameters",
+    "inputs": {
+      "X": [
+        [2.0, -1.0],
+        [0.5, 3.0]
+      ],
+      "y": [1.0, 2.0],
+      "w": [0.3, 0.7],
+      "b": -0.2,
+      "lr": 0.0
+    },
+    "expected": [
+      [0.3, 0.7],
+      -0.2
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "a single sample",
+    "inputs": {
+      "X": [
+        [4.0, -2.0, 1.0]
+      ],
+      "y": [3.0],
+      "w": [0.1, 0.2, 0.3],
+      "b": 0.5,
+      "lr": 0.05
+    },
+    "expected": [
+      [0.9800000000000001, -0.24000000000000005, 0.52],
+      0.72
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "bias is part of the prediction",
+    "inputs": {
+      "X": [
+        [1.0],
+        [1.0]
+      ],
+      "y": [0.0, 0.0],
+      "w": [0.0],
+      "b": 10.0,
+      "lr": 0.1
+    },
+    "expected": [
+      [-2.0],
+      8.0
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "gradient uses 2/n scaling",
+    "inputs": {
+      "X": [
+        [1.0, 1.0],
+        [2.0, 0.0],
+        [0.0, 3.0],
+        [1.0, -1.0]
+      ],
+      "y": [1.0, 2.0, 3.0, 4.0],
+      "w": [0.0, 0.0],
+      "b": 0.0,
+      "lr": 0.1
+    },
+    "expected": [
+      [0.45, 0.30000000000000004],
+      0.5
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "negative values and a negative bias",
+    "inputs": {
+      "X": [
+        [-1.0, -2.0],
+        [-3.0, 0.5],
+        [2.5, -0.5]
+      ],
+      "y": [-4.0, 1.5, -2.0],
+      "w": [-0.5, 1.5],
+      "b": -3.0,
+      "lr": 0.02
+    },
+    "expected": [
+      [-0.51, 1.455],
+      -2.91
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "large feature values with a tiny step",
+    "inputs": {
+      "X": [
+        [1000.0, 2000.0],
+        [3000.0, -1000.0]
+      ],
+      "y": [500.0, -250.0],
+      "w": [0.001, -0.002],
+      "b": 0.0,
+      "lr": 1e-08
+    },
+    "expected": [
+      [-0.00162, 0.01061],
+      2.48e-06
+    ],
+    "is_public": false
+  }
+]
