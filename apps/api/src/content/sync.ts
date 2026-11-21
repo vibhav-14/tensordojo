@@ -15,6 +15,9 @@ export interface SyncSummary {
   testCases: number;
 }
 
+// Arbitrary constant naming the content-sync advisory lock.
+const SYNC_LOCK_KEY = 7_300_118_265;
+
 /** "linear-algebra" -> "Linear algebra". */
 function tagName(slug: string): string {
   const words = slug.replace(/-/g, " ");
@@ -108,7 +111,11 @@ async function syncTestCases(tx: Db, problemId: string, cases: LoadedTestCase[])
  * A problem whose content hash is unchanged (and that is not archived) is not touched.
  */
 export async function syncProblems(db: Db, problems: LoadedProblem[]): Promise<SyncSummary> {
+  // An empty list would archive the whole catalogue; that is never what a seed means.
+  if (problems.length === 0) throw new Error("syncProblems: no problems to sync");
   return db.transaction(async (tx) => {
+    // Two deploys seeding at once would race on the same rows; the second waits here.
+    await tx.execute(sql`select pg_advisory_xact_lock(${SYNC_LOCK_KEY})`);
     const summary: SyncSummary = {
       created: 0,
       updated: 0,
@@ -175,6 +182,11 @@ export async function syncProblems(db: Db, problems: LoadedProblem[]): Promise<S
       .where(and(eq(problem.isArchived, false), notInArray(problem.slug, contentSlugs)))
       .returning({ id: problem.id });
     summary.archived = archived.length;
+
+    // Archived problems keep their links, so only tags no problem uses at all are removed.
+    await tx
+      .delete(tag)
+      .where(sql`not exists (select 1 from ${problemTag} where ${problemTag.tagId} = ${tag.id})`);
     return summary;
   });
 }

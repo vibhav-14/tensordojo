@@ -17,6 +17,13 @@ export function defaultContentDir(): string {
   return process.env.CONTENT_DIR || DEFAULT_CONTENT_DIR;
 }
 
+/**
+ * Hashed into every content_hash. Bump it whenever the mapping from content files to
+ * database rows changes, so the next sync rewrites every problem instead of skipping
+ * the ones whose files did not change.
+ */
+export const SYNC_FORMAT_VERSION = 1;
+
 const PROBLEM_FILES = {
   meta: "problem.yaml",
   statement: "statement.md",
@@ -24,6 +31,9 @@ const PROBLEM_FILES = {
   solution: "solution.py",
   tests: "tests.json",
 } as const;
+
+/** The five source files of one problem, keyed as in PROBLEM_FILES. */
+export type ProblemFiles = Record<keyof typeof PROBLEM_FILES, string>;
 
 const MIN_PUBLIC_CASES = 3;
 const MIN_HIDDEN_CASES = 5;
@@ -40,13 +50,16 @@ const problemYamlSchema = z.strictObject({
   tags: z.array(kebab).min(1),
   function: z.strictObject({
     name: pythonName,
-    parameters: z.array(
-      z.strictObject({ name: pythonName, type: text, description: text, example: text }),
-    ),
+    parameters: z
+      .array(z.strictObject({ name: pythonName, type: text, description: text, example: text }))
+      .min(1),
     returns: z.strictObject({ type: text, description: text }),
   }),
   tolerance: z
-    .strictObject({ rtol: z.number().nonnegative(), atol: z.number().nonnegative() })
+    .strictObject({
+      rtol: z.number().nonnegative().optional(),
+      atol: z.number().nonnegative().optional(),
+    })
     .optional(),
   is_premium: z.boolean(),
   visualization: kebab.nullable(),
@@ -123,7 +136,7 @@ function zodIssues(file: string, error: z.ZodError): string[] {
 }
 
 async function readProblemFiles(dir: string): Promise<{
-  files?: Record<keyof typeof PROBLEM_FILES, string>;
+  files?: ProblemFiles;
   errors: string[];
 }> {
   const entries = await Promise.all(
@@ -142,7 +155,7 @@ async function readProblemFiles(dir: string): Promise<{
     .map(([key]) => `missing file ${PROBLEM_FILES[key as keyof typeof PROBLEM_FILES]}`);
   if (errors.length > 0) return { errors };
   return {
-    files: Object.fromEntries(entries) as Record<keyof typeof PROBLEM_FILES, string>,
+    files: Object.fromEntries(entries) as ProblemFiles,
     errors,
   };
 }
@@ -158,8 +171,10 @@ function findNonFinite(value: unknown, at: string[]): string | undefined {
   return undefined;
 }
 
-function contentHash(files: Record<keyof typeof PROBLEM_FILES, string>): string {
+/** sha256 over the sync format version and every source file. */
+export function contentHash(files: ProblemFiles, formatVersion = SYNC_FORMAT_VERSION): string {
   const hash = createHash("sha256");
+  hash.update(`format ${formatVersion}\0`);
   for (const key of Object.keys(PROBLEM_FILES) as (keyof typeof PROBLEM_FILES)[]) {
     hash.update(`${PROBLEM_FILES[key]}\0${files[key]}\0`);
   }
@@ -168,7 +183,7 @@ function contentHash(files: Record<keyof typeof PROBLEM_FILES, string>): string 
 
 function parseProblem(
   folder: string,
-  files: Record<keyof typeof PROBLEM_FILES, string>,
+  files: ProblemFiles,
 ): { problem?: LoadedProblem; errors: string[] } {
   let rawMeta: unknown;
   try {
@@ -202,7 +217,14 @@ function parseProblem(
   const m = meta.data;
   if (m.slug !== folder) errors.push(`problem.yaml: slug "${m.slug}" must equal the folder name`);
 
-  const params = m.function.parameters.map((p) => p.name).sort();
+  const paramNames = m.function.parameters.map((p) => p.name);
+  for (const name of new Set(paramNames.filter((n, i) => paramNames.indexOf(n) !== i))) {
+    errors.push(`problem.yaml: duplicate parameter name "${name}"`);
+  }
+  if (m.related.includes(m.slug)) {
+    errors.push(`problem.yaml: related slug "${m.slug}" is the problem itself`);
+  }
+  const params = [...paramNames].sort();
   const seen = new Set<string>();
   for (const c of tests.data) {
     if (seen.has(c.id)) errors.push(`tests.json: duplicate case id "${c.id}"`);
@@ -224,7 +246,7 @@ function parseProblem(
   }
   if (errors.length > 0) return { errors };
 
-  const tolerance = m.tolerance ?? DEFAULT_TOLERANCE;
+  const tolerance = { ...DEFAULT_TOLERANCE, ...m.tolerance };
   return {
     errors,
     problem: {
@@ -267,6 +289,10 @@ export async function loadProblemsFromDisk(
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
     .sort();
+
+  if (folders.length === 0) {
+    throw new ContentError([{ problem: problemsDir, message: "no problem folders found" }]);
+  }
 
   const issues: ContentIssue[] = [];
   const problems: LoadedProblem[] = [];

@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,7 +6,13 @@ import { asc, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { problem, problemTag, submission, tag, testCase, user } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import { ContentError, loadProblemsFromDisk } from "./loader.js";
+import {
+  ContentError,
+  contentHash,
+  loadProblemsFromDisk,
+  SYNC_FORMAT_VERSION,
+  type ProblemFiles,
+} from "./loader.js";
 import { syncProblems } from "./sync.js";
 
 const VALID_FIXTURE = fileURLToPath(new URL("./__fixtures__/valid", import.meta.url));
@@ -180,6 +186,24 @@ describe("rejecting malformed content", () => {
       () => edit("beta", "problem.yaml", (s) => s.replace("related: []", "related: [gamma]")),
       /related slug "gamma" does not exist/,
     ],
+    [
+      "related slug referring to itself",
+      () => edit("beta", "problem.yaml", (s) => s.replace("related: []", "related: [beta]")),
+      /related slug "beta" is the problem itself/,
+    ],
+    [
+      "no parameters",
+      () =>
+        edit("beta", "problem.yaml", (s) =>
+          s.replace(/ {2}parameters:\n[\s\S]*?(?= {2}returns:)/, "  parameters: []\n"),
+        ),
+      /problem\.yaml: function\.parameters: /,
+    ],
+    [
+      "duplicate parameter name",
+      () => edit("beta", "problem.yaml", (s) => s.replace("- name: k", "- name: x")),
+      /duplicate parameter name "x"/,
+    ],
   ])("%s aborts the sync naming the problem and the cause", async (_label, breakBeta, cause) => {
     await seed();
     const before = await snapshot();
@@ -197,12 +221,81 @@ describe("rejecting malformed content", () => {
   });
 });
 
+describe("all-or-nothing sync", () => {
+  // Catches: a database error halfway through leaving some problems written and others not.
+  // The input bypasses the loader so the failure comes from Postgres itself: beta's second
+  // "test-99" violates unique (problem_id, case_key) after alpha has already been updated.
+  it("rolls back every write when one fails partway through", async () => {
+    await seed();
+    const before = await snapshot();
+    const [alpha, beta] = await loadProblemsFromDisk(root);
+    const extra = { ...beta!.testCases[0]!, key: "test-99" };
+    const problems = [
+      { ...alpha!, title: "Changed", contentHash: "changed" },
+      { ...beta!, contentHash: "changed", testCases: [...beta!.testCases, extra, extra] },
+    ];
+
+    await expect(syncProblems(t.db, problems)).rejects.toThrow();
+
+    expect(await snapshot()).toEqual(before);
+  });
+
+  // Catches: an empty or mis-pointed CONTENT_DIR archiving the whole catalogue.
+  it("refuses a content tree with no problems", async () => {
+    await seed();
+    await rm(path.join(root, "problems"), { recursive: true });
+    await mkdir(path.join(root, "problems"));
+    await expect(loadProblemsFromDisk(root)).rejects.toThrow(ContentError);
+    await expect(syncProblems(t.db, [])).rejects.toThrow(/no problems/);
+    expect(await t.db.$count(problem, eq(problem.isArchived, false))).toBe(2);
+  });
+});
+
+describe("content hash", () => {
+  // Catches: an edit to one source file not reaching the database because the hash ignores it.
+  it.each(["problem.yaml", "statement.md", "starter.py", "solution.py", "tests.json"])(
+    "changes when %s changes, for that problem only",
+    async (file) => {
+      const [alphaBefore, betaBefore] = await loadProblemsFromDisk(root);
+      await edit("alpha", file, (s) => `${s}\n`);
+      const [alphaAfter, betaAfter] = await loadProblemsFromDisk(root);
+      expect(alphaAfter!.contentHash).not.toBe(alphaBefore!.contentHash);
+      expect(betaAfter!.contentHash).toBe(betaBefore!.contentHash);
+    },
+  );
+
+  // Catches: a change to how content maps to rows never reaching problems whose files did not
+  // change, because their hashes still match.
+  it("depends on the sync format version", () => {
+    const files: ProblemFiles = {
+      meta: "m",
+      statement: "s",
+      starter: "c",
+      solution: "r",
+      tests: "[]",
+    };
+    expect(contentHash(files)).toBe(contentHash(files, SYNC_FORMAT_VERSION));
+    expect(contentHash(files, SYNC_FORMAT_VERSION + 1)).not.toBe(contentHash(files));
+  });
+});
+
+describe("tolerance", () => {
+  // Catches: a problem setting only rtol being rejected (validate.py accepts it) or losing
+  // the default atol.
+  it("merges a partial tolerance with the defaults", async () => {
+    await edit("beta", "problem.yaml", (s) => s.replace("  atol: 0.0\n", ""));
+    const beta = (await loadProblemsFromDisk(root)).find((p) => p.slug === "beta");
+    expect(beta).toMatchObject({ rtol: 1e-5, atol: 1e-8 });
+  });
+});
+
 describe("syncing edits", () => {
   // Catches: an edit rewriting untouched rows, missing a changed expected value, or leaving
   // stale test cases and tag links behind.
   it("updates exactly the changed statement, edited and removed cases, and removed tag", async () => {
     await seed();
     const before = await snapshot();
+    const [dataProcessing] = await t.db.select().from(tag).where(eq(tag.slug, "data-processing"));
 
     await edit("alpha", "statement.md", (s) =>
       s.replace("Add one to every element.", "Add 1 to each element."),
@@ -227,8 +320,8 @@ describe("syncing edits", () => {
     const changed = (rows: typeof before, others: typeof before) =>
       rows.filter((r) => !others.some((o) => JSON.stringify(o) === JSON.stringify(r)));
     const [alpha] = await t.db.select().from(problem).where(eq(problem.slug, "alpha"));
-    const [dataProcessing] = await t.db.select().from(tag).where(eq(tag.slug, "data-processing"));
-    // Before: the alpha problem row, alpha's test-1 and test-9, and the data-processing link.
+    // Before: the alpha problem row, alpha's test-1 and test-9, the data-processing link, and
+    // the data-processing tag, which no problem uses any more.
     expect(
       changed(before, after)
         .map((r) => `${r.t}:${r.k}`)
@@ -237,6 +330,7 @@ describe("syncing edits", () => {
       [
         `problem:alpha`,
         `problem_tag:${alpha!.id}/${dataProcessing!.id}`,
+        `tag:data-processing`,
         `test_case:${alpha!.id}/test-1`,
         `test_case:${alpha!.id}/test-9`,
       ].sort(),
