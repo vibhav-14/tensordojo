@@ -27,6 +27,7 @@ export interface DbHandle {
 export const MIGRATIONS_DIR = fileURLToPath(new URL("../../drizzle", import.meta.url));
 
 const PGLITE_SCHEME = "pglite://";
+const CONNECT_TIMEOUT_MS = 10_000;
 const PGLITE_IN_MEMORY = "memory";
 
 /**
@@ -50,7 +51,11 @@ export function createDb(url: string): DbHandle {
       close: () => client.close(),
     };
   }
-  const db = drizzlePg({ client: new Pool({ connectionString: url }), schema });
+  const pool = new Pool({ connectionString: url, connectionTimeoutMillis: CONNECT_TIMEOUT_MS });
+  // An idle client losing its connection emits "error" on the pool; unhandled, that would
+  // crash the process. The pool discards the client and the next query reconnects.
+  pool.on("error", (err) => console.error("postgres pool: idle client error", err));
+  const db = drizzlePg({ client: pool, schema });
   return {
     db,
     migrate: () => migratePg(db, { migrationsFolder }),

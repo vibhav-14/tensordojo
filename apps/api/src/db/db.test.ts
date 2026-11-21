@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { sql } from "drizzle-orm";
+import type { Pool } from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDb, problem, solved, submission, testCase, user } from "./index.js";
 import { createTestDb, type TestDb } from "./testing.js";
@@ -76,6 +77,22 @@ describe("migrations", () => {
       await handle.migrate();
       expect(await read()).toEqual(before);
       expect(before.length).toBeGreaterThan(0);
+    } finally {
+      await handle.close();
+    }
+  });
+});
+
+describe("createDb with a postgres:// URL", () => {
+  // Catches: an idle connection dropped by the server crashing the whole API process
+  // (an EventEmitter "error" with no listener throws), and requests hanging forever
+  // when the database is unreachable. No connection is opened here.
+  it("survives pool errors and bounds connection attempts", async () => {
+    const handle = createDb("postgresql://u:p@127.0.0.1:1/none");
+    const pool = (handle.db as unknown as { $client: Pool }).$client;
+    try {
+      expect(() => pool.emit("error", new Error("terminating connection"))).not.toThrow();
+      expect(pool.options.connectionTimeoutMillis).toBeGreaterThan(0);
     } finally {
       await handle.close();
     }
