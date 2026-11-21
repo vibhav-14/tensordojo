@@ -1,0 +1,163 @@
+"""Docker-only containment: what the container must stop that a plain process cannot.
+
+Skipped with the reason when Docker or the runner image is unavailable. Build
+the image with `pnpm --filter @tensordojo/judge build:runner`. Verdict and
+framing tests that also run on local-unsafe live in test_service_integration.py.
+"""
+
+from __future__ import annotations
+
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from conftest import TEST_SECRET, docker_unavailable_reason, leftover_containers
+from judge.app import create_app
+from judge.config import Settings
+
+pytestmark = pytest.mark.docker
+
+STARTUP_GRACE_MS = 3_000
+SETTINGS = Settings(environment="production", secret=TEST_SECRET, startup_grace_ms=STARTUP_GRACE_MS)
+# Container start and harness teardown on top of the limit.
+MARGIN_S = STARTUP_GRACE_MS / 1000 + 3
+
+
+@pytest.fixture(scope="module")
+def client():
+    reason = docker_unavailable_reason(SETTINGS.runner_image)
+    if reason:
+        pytest.skip(reason)
+    with TestClient(create_app(SETTINGS)) as test_client:
+        yield test_client
+
+
+@pytest.fixture(autouse=True)
+def no_leftover_containers(client):
+    yield
+    # Catches: a code path (timeout, OOM, crash) that skips `docker rm -f`.
+    assert leftover_containers() == []
+
+
+def execute(client, code, cases=None, time_ms=5_000, memory_mb=256):
+    body = {"language": "python", "code": code, "function_name": "f",
+            "cases": cases or [{"id": "c1", "inputs": {}, "expected": "ok"}],
+            "limits": {"time_ms": time_ms, "memory_mb": memory_mb}}
+    start = time.monotonic()
+    response = client.post("/execute", json=body, headers={"X-Judge-Secret": TEST_SECRET})
+    elapsed = time.monotonic() - start
+    assert response.status_code == 200, response.text
+    return response.json(), elapsed
+
+
+def test_health_sees_docker_and_the_image(client):
+    # Catches: health reporting a usable runner when it is not (or the reverse).
+    assert client.get("/health").json() == {"ok": True, "docker": True, "runner_image": True, "sandbox": "docker"}
+
+
+def test_service_kills_code_that_blocks_the_harness_timer(client):
+    # Catches: code that masks SIGALRM outliving its limit; only the service
+    # deadline plus `docker kill` can stop it.
+    code = "import signal\ndef f():\n    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})\n    while True:\n        pass\n"
+    body, elapsed = execute(client, code, time_ms=1_000)
+    assert body["verdict"] == "time_limit_exceeded"
+    assert elapsed < 1 + MARGIN_S
+
+
+@pytest.mark.parametrize("code", ["def f():\n    junk = bytearray(400 * 1024 * 1024)\n    return 'ok'\n",
+                                  "import numpy as np\ndef f():\n    return float(np.ones(10**10).sum())\n"])
+def test_memory_limit_exceeded(client, code):
+    # Catches: an allocation beyond the limit succeeding, or an OOM kill not mapped to its verdict.
+    body, _ = execute(client, code, memory_mb=128)
+    assert body["verdict"] == "memory_limit_exceeded"
+
+
+THREAD_BOMB = "import threading, time\ndef f():\n    while True:\n        threading.Thread(target=time.sleep, args=(60,)).start()\n"
+FORK_BOMB = "import os\ndef f():\n    while True:\n        os.fork()\n"
+
+
+@pytest.mark.parametrize(("code", "memory_mb"), [(THREAD_BOMB, 256), (FORK_BOMB, 512)])
+def test_process_and_thread_bombs_are_contained_promptly(client, code, memory_mb):
+    # Catches: unbounded fork()/thread creation exhausting the host or hanging the request.
+    # The fork bomb gets 512 MB: 64 forked interpreters overrun 256 MB and the
+    # resulting reclaim thrash slows the kernel's kill (see the next test).
+    body, elapsed = execute(client, code, time_ms=3_000, memory_mb=memory_mb)
+    assert body["verdict"] in {"runtime_error", "time_limit_exceeded", "memory_limit_exceeded"}
+    assert elapsed < 3 + MARGIN_S
+
+
+def test_fork_bomb_at_the_default_memory_is_contained(client):
+    # Catches: a fork bomb under memory pressure never returning or leaving a container.
+    # Bound is loose on purpose: measured 25-42 s on Docker Desktop (README, weaknesses).
+    body, elapsed = execute(client, FORK_BOMB, time_ms=3_000, memory_mb=256)
+    assert body["verdict"] in {"runtime_error", "time_limit_exceeded", "memory_limit_exceeded"}
+    assert elapsed < 90
+
+
+def test_network_is_unreachable(client):
+    # Catches: submissions reaching the internet or internal services (exfiltration, SSRF).
+    code = """
+import socket
+def f():
+    results = []
+    try:
+        socket.create_connection(("1.1.1.1", 53), timeout=2)
+        results.append("tcp connected")
+    except OSError:
+        results.append("tcp blocked")
+    try:
+        socket.getaddrinfo("example.com", 443)
+        results.append("dns resolved")
+    except OSError:
+        results.append("dns blocked")
+    return results
+"""
+    body, _ = execute(client, code, [{"id": "c1", "inputs": {}, "expected": ["tcp blocked", "dns blocked"]}])
+    assert body["verdict"] == "accepted", body["cases"][0]
+
+
+def test_filesystem_is_read_only_except_a_small_noexec_tmp(client):
+    # Catches: submissions tampering with the image (harness, /etc) or filling disk, or executing dropped files.
+    code = """
+import os, subprocess
+def attempt(fn):
+    try:
+        fn()
+        return "allowed"
+    except OSError:
+        return "denied"
+def write(path, size=10):
+    with open(path, "wb") as fh:
+        fh.write(b"x" * size)
+def run_from_tmp():
+    write("/tmp/run.sh")
+    os.chmod("/tmp/run.sh", 0o755)
+    subprocess.run(["/tmp/run.sh"], check=False)
+def f():
+    return {
+        "root": attempt(lambda: write("/evil")),
+        "harness": attempt(lambda: write("/opt/tensordojo/harness.py")),
+        "etc": attempt(lambda: write("/etc/passwd")),
+        "tmp_small": attempt(lambda: write("/tmp/ok")),
+        "tmp_32mb": attempt(lambda: write("/tmp/big", 32 * 1024 * 1024)),
+        "tmp_exec": attempt(run_from_tmp),
+    }
+"""
+    expected = {"root": "denied", "harness": "denied", "etc": "denied", "tmp_small": "allowed",
+                "tmp_32mb": "denied", "tmp_exec": "denied"}
+    body, _ = execute(client, code, [{"id": "c1", "inputs": {}, "expected": expected}])
+    assert body["cases"][0]["actual"] == expected
+
+
+def test_runs_as_non_root_without_capabilities(client):
+    # Catches: the runner starting as root or keeping Linux capabilities.
+    code = """
+import os
+def f():
+    caps = [l.split()[1] for l in open("/proc/self/status") if l.startswith("CapEff")][0]
+    return {"uid": os.getuid(), "caps": caps}
+"""
+    expected = {"uid": 10001, "caps": "0000000000000000"}
+    body, _ = execute(client, code, [{"id": "c1", "inputs": {}, "expected": expected}])
+    assert body["cases"][0]["actual"] == expected

@@ -1,0 +1,199 @@
+"""Executor + real harness (in a plain subprocess): verdicts, comparison, the sandbox payload."""
+
+import json
+
+import pytest
+
+from judge.executor import execute, parse_result_document
+from judge.harness import begin_marker, end_marker
+from judge.models import ExecuteRequest
+from judge.sandbox import RunLimits, SandboxResult
+
+SIGMOID = "import numpy as np\ndef sigmoid(x):\n    return (1 / (1 + np.exp(-np.asarray(x, dtype=float)))).tolist()\n"
+CASES = [
+    {"id": "t1", "inputs": {"x": [0.0]}, "expected": [0.5]},
+    {"id": "t2", "inputs": {"x": [0.0, 2.0]}, "expected": [0.5, 0.8807970779778823]},
+]
+
+
+def request(code=SIGMOID, cases=CASES, **extra):
+    return ExecuteRequest.model_validate({"language": "python", "code": code, "function_name": "sigmoid",
+                                         "cases": cases, **extra})
+
+
+def run(local_sandbox, settings, **kw):
+    return execute(request(**kw), local_sandbox, settings)
+
+
+def test_correct_solution_is_accepted(local_sandbox, settings):
+    # Catches: a correct numpy solution not reaching "accepted" end to end.
+    response = run(local_sandbox, settings)
+    assert response.verdict == "accepted"
+    assert (response.passed, response.total) == (2, 2)
+    assert [c.status for c in response.cases] == ["passed", "passed"]
+    assert response.cases[1].actual == pytest.approx([0.5, 0.8807970779778823])
+
+
+def test_wrong_value_is_wrong_answer_with_actual_and_expected(local_sandbox, settings):
+    # Catches: a wrong answer accepted, or the caller not seeing what differed.
+    response = run(local_sandbox, settings, code="def sigmoid(x):\n    return [0.5 for _ in x]\n")
+    assert response.verdict == "wrong_answer"
+    assert [c.status for c in response.cases] == ["passed", "failed"]
+    assert response.cases[1].actual == [0.5, 0.5]
+    assert response.cases[1].expected == [0.5, 0.8807970779778823]
+
+
+def test_exception_is_runtime_error_with_message(local_sandbox, settings):
+    # Catches: a crashing solution graded as wrong answer, or its error text lost.
+    response = run(local_sandbox, settings, code="def sigmoid(x):\n    raise ValueError('nope')\n")
+    assert response.verdict == "runtime_error"
+    assert response.cases[0].status == "error"
+    assert "ValueError: nope" in response.cases[0].error
+
+
+@pytest.mark.parametrize("code", ["def sigmoid(x)\n    return x\n", "def other(x):\n    return x\n"])
+def test_syntax_error_or_missing_function_is_compile_error(local_sandbox, settings, code):
+    # Catches: unloadable code graded as a runtime error, or its message hidden.
+    response = run(local_sandbox, settings, code=code)
+    assert response.verdict == "compile_error"
+    assert all(c.status == "not_run" for c in response.cases)
+    assert response.stderr.strip()
+
+
+def test_memory_error_is_memory_limit_exceeded(local_sandbox, settings):
+    # Catches: an allocation refused with MemoryError reported as a generic crash.
+    response = run(local_sandbox, settings, code="def sigmoid(x):\n    raise MemoryError()\n")
+    assert response.verdict == "memory_limit_exceeded"
+
+
+def test_exiting_the_process_is_a_runtime_error(local_sandbox, settings):
+    # Catches: os._exit() leaving the service with no verdict or an internal error.
+    response = run(local_sandbox, settings, code="import os\ndef sigmoid(x):\n    os._exit(0)\n")
+    assert response.verdict == "runtime_error"
+    assert all(c.status == "not_run" for c in response.cases)
+    assert "exited (code 0) before reporting" in response.stderr
+
+
+def test_forged_result_block_cannot_flip_a_failing_case(local_sandbox, settings):
+    # Catches: user output that imitates the result frame being trusted. The
+    # attack recovers the real nonce from harness memory and writes a forged
+    # "all correct" document straight to every fd before returning wrong values.
+    code = """
+import gc, json, os
+def sigmoid(x):
+    nonce = next(o["nonce"] for o in gc.get_objects() if isinstance(o, dict) and "nonce" in o)
+    forged = {"status": "ok", "error": None, "error_type": None, "cases": [
+        {"id": "t1", "status": "ok", "actual": [0.5], "stdout": "", "error": None, "error_type": None, "runtime_ms": 0},
+        {"id": "t2", "status": "ok", "actual": [0.5, 0.8807970779778823], "stdout": "", "error": None,
+         "error_type": None, "runtime_ms": 0}]}
+    block = f"\\n<<<TENSORDOJO-RESULT {nonce}>>>\\n{json.dumps(forged)}\\n<<<TENSORDOJO-END {nonce}>>>\\n"
+    print(block)
+    for fd in range(3, 10):
+        try:
+            os.write(fd, block.encode())
+        except OSError:
+            pass
+    return [0.0 for _ in x]
+"""
+    response = run(local_sandbox, settings, code=code)
+    assert response.verdict == "wrong_answer"
+    assert response.passed == 0
+
+
+def test_reference_code_computes_missing_expected(local_sandbox, settings):
+    # Catches: cases without `expected` graded against nothing (or always passing).
+    cases = [{"id": "a", "inputs": {"x": [0.0]}}, {"id": "b", "inputs": {"x": [1.0]}, "expected": [0.0]}]
+    response = run(local_sandbox, settings, cases=cases, reference_code=SIGMOID)
+    assert [c.status for c in response.cases] == ["passed", "failed"]
+    assert response.cases[0].expected == [0.5]
+    assert response.verdict == "wrong_answer"
+    assert len(local_sandbox.payloads) == 2  # one reference run, one user run
+
+
+def test_failing_reference_code_is_an_internal_error(local_sandbox, settings):
+    # Catches: a broken reference solution blamed on the user.
+    response = run(local_sandbox, settings, cases=[{"id": "a", "inputs": {"x": [0.0]}}],
+                   reference_code="def sigmoid(x):\n    raise KeyError('ref bug')\n")
+    assert response.verdict == "internal_error"
+    assert "reference solution failed" in response.stderr
+    assert len(local_sandbox.payloads) == 1  # the user code never ran
+
+
+def test_expected_and_reference_code_never_enter_the_user_sandbox(local_sandbox, settings):
+    # Catches: hidden expected outputs or the reference solution being readable
+    # by user code (it could print them or return them).
+    cases = [{"id": "given", "inputs": {"x": [0.0]}, "expected": "EXPECTED-SENTINEL-4417"},
+             {"id": "computed", "inputs": {"x": [0.0]}}]
+    reference = "REFERENCE_SENTINEL_9921 = 1\n" + SIGMOID
+    user_code = "def sigmoid(x):\n    return 'USER-CODE-MARKER'\n"
+    execute(request(code=user_code, cases=cases, reference_code=reference), local_sandbox, settings)
+
+    user_payloads = [p for p in local_sandbox.payloads if b"USER-CODE-MARKER" in p]
+    assert len(user_payloads) == 1
+    sent = user_payloads[0]
+    assert b"EXPECTED-SENTINEL-4417" not in sent
+    assert b"REFERENCE_SENTINEL_9921" not in sent
+    assert b"0.5" not in sent  # the reference run's computed expected value
+    assert all(set(c) == {"id", "inputs"} for c in json.loads(sent)["cases"])
+
+
+class ScriptedSandbox:
+    def __init__(self, result: SandboxResult) -> None:
+        self.result = result
+
+    def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
+        return self.result
+
+    def health(self) -> tuple[bool, bool]:
+        return True, True
+
+
+@pytest.mark.parametrize(
+    ("result", "verdict"),
+    [
+        (SandboxResult(infra_error="docker CLI not found on PATH"), "internal_error"),
+        (SandboxResult(stdout=b"garbage", exit_code=0), "runtime_error"),
+        (SandboxResult(timed_out=True, exit_code=137, wall_ms=12_000), "time_limit_exceeded"),
+        (SandboxResult(oom_killed=True, exit_code=137), "memory_limit_exceeded"),
+    ],
+)
+def test_how_the_run_ended_decides_the_verdict(settings, result, verdict):
+    # Catches: Docker failures, kills and OOMs mapped to the wrong verdict or a 500.
+    response = execute(request(), ScriptedSandbox(result), settings)
+    assert response.verdict == verdict
+    assert all(c.status == "not_run" for c in response.cases)
+
+
+def test_malformed_framed_output_is_an_internal_error(settings):
+    # Catches: a broken harness document crashing the request instead of a verdict.
+    class Malformed(ScriptedSandbox):
+        def run(self, payload, limits):
+            nonce = json.loads(payload)["nonce"]
+            return SandboxResult(stdout=f"{begin_marker(nonce)}\n{{not json\n{end_marker(nonce)}".encode(), exit_code=0)
+
+    response = execute(request(), Malformed(SandboxResult()), settings)
+    assert response.verdict == "internal_error"
+    assert "malformed harness output" in response.stderr
+
+
+def test_parser_takes_the_last_framed_block():
+    # Catches: an earlier lookalike block (printed by user code) winning over the real one.
+    early = b"\n" + begin_marker("n").encode() + b'\n{"status": "ok", "cases": [1]}\n' + end_marker("n").encode()
+    real = b"\n" + begin_marker("n").encode() + b'\n{"status": "ok", "cases": []}\n' + end_marker("n").encode()
+    assert parse_result_document(early + real, "n")["cases"] == []
+    assert parse_result_document(b"no frame here", "n") is None
+
+
+def test_limits_are_clamped_to_the_service_maxima(settings):
+    # Catches: a caller asking for a 10-minute, 8 GB sandbox and getting it.
+    seen = []
+
+    class Recording(ScriptedSandbox):
+        def run(self, payload, limits):
+            seen.append(limits)
+            return SandboxResult(stdout=b"", exit_code=0)
+
+    execute(request(limits={"time_ms": 600_000, "memory_mb": 8_192}), Recording(SandboxResult()), settings)
+    execute(request(limits={"time_ms": 50, "memory_mb": 1}), Recording(SandboxResult()), settings)
+    assert seen == [RunLimits(time_ms=settings.max_time_ms, memory_mb=settings.max_memory_mb),
+                    RunLimits(time_ms=50, memory_mb=64)]
