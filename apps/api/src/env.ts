@@ -1,21 +1,32 @@
 import { z } from "zod";
 import type { Db } from "./db/index.js";
 
-const DEV_DEFAULTS = {
-  DATABASE_URL: "postgresql://tensordojo:tensordojo@localhost:5432/tensordojo",
-  JUDGE_SECRET: "dev-judge-secret-not-for-production",
-  BETTER_AUTH_SECRET: "dev-better-auth-secret-not-for-production",
+const DEV_DATABASE_URL = "postgresql://tensordojo:tensordojo@localhost:5432/tensordojo";
+
+const DEV_SECRETS = {
+  // Must equal DEV_DEFAULT_SECRET in apps/judge so the two talk to each other locally.
+  JUDGE_SECRET: "dev-only-judge-secret",
+  BETTER_AUTH_SECRET: "dev-only-better-auth-secret",
 } as const;
 
+const MIN_SECRET_LENGTH = 32;
+const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 // An empty value in a .env file means "not set", not "set to the empty string".
-const optionalString = z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
-const optionalUrl = z.preprocess((v) => (v === "" ? undefined : v), z.url().optional());
+const unsetIfEmpty = (v: unknown) => (v === "" ? undefined : v);
+const optionalString = z.preprocess(unsetIfEmpty, z.string().optional());
+const optionalUrl = z.preprocess(unsetIfEmpty, z.url().optional());
+const nodeEnv = z.enum(["development", "test", "production"]).default("development");
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NODE_ENV: nodeEnv,
+  HOST: z.string().min(1).default("127.0.0.1"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: optionalUrl,
-  WEB_ORIGIN: z.url().default("http://localhost:3000"),
+  WEB_ORIGIN: z
+    .url()
+    .default("http://localhost:3000")
+    .transform((url) => new URL(url).origin),
   JUDGE_URL: z.url().default("http://127.0.0.1:4100"),
   JUDGE_SECRET: optionalString,
   BETTER_AUTH_SECRET: optionalString,
@@ -23,46 +34,94 @@ const envSchema = z.object({
   REDIS_URL: optionalUrl,
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
+  ALLOW_DEV_DEFAULTS: optionalString,
 });
 
-type RequiredInProduction = keyof typeof DEV_DEFAULTS;
+type Secret = keyof typeof DEV_SECRETS;
 
-export type Env = Omit<z.infer<typeof envSchema>, RequiredInProduction> &
-  Record<RequiredInProduction, string>;
+export type Env = Omit<z.infer<typeof envSchema>, Secret | "DATABASE_URL" | "ALLOW_DEV_DEFAULTS"> &
+  Record<Secret | "DATABASE_URL", string>;
 
 export class EnvError extends Error {
   override name = "EnvError";
 }
 
+type Source = Record<string, string | undefined>;
+
+/** True for a URL on this machine: localhost, 127.0.0.1, ::1, or an embedded pglite:// database. */
+export function isLocalUrl(url: string): boolean {
+  if (url.startsWith("pglite://")) return true;
+  return LOCAL_HOSTNAMES.has(new URL(url).hostname);
+}
+
 /**
- * Validates an environment object. Outside production, missing secrets and the
- * database URL fall back to local-development values; in production each one
- * must be set, so a deploy never runs with a published default secret.
+ * The database URL, needing nothing else from the environment, so migrate and seed run in
+ * production without app secrets. Outside production it defaults to the local compose
+ * database; in production it is required and may not be pglite://.
  */
-export function parseEnv(source: Record<string, string | undefined>): Env {
+export function getDatabaseUrl(source: Source = process.env): string {
+  const parsed = z.object({ NODE_ENV: nodeEnv, DATABASE_URL: optionalUrl }).safeParse(source);
+  if (!parsed.success)
+    throw new EnvError(`Invalid environment: DATABASE_URL: ${parsed.error.message}`);
+  const { NODE_ENV, DATABASE_URL } = parsed.data;
+  if (NODE_ENV !== "production") return DATABASE_URL ?? DEV_DATABASE_URL;
+  if (DATABASE_URL === undefined) {
+    throw new EnvError("Missing required environment variable in production: DATABASE_URL");
+  }
+  if (DATABASE_URL.startsWith("pglite:")) {
+    throw new EnvError("DATABASE_URL: pglite:// is for local development only");
+  }
+  return DATABASE_URL;
+}
+
+function checkProductionSecrets(parsed: z.infer<typeof envSchema>): void {
+  const problems = (Object.keys(DEV_SECRETS) as Secret[]).flatMap((key) => {
+    const value = parsed[key];
+    if (value === undefined) return [`${key} is missing`];
+    if (value === DEV_SECRETS[key]) return [`${key} is the development default`];
+    if (value.length < MIN_SECRET_LENGTH) {
+      return [`${key} must be at least ${MIN_SECRET_LENGTH} characters`];
+    }
+    return [];
+  });
+  if (problems.length > 0) {
+    throw new EnvError(`Invalid production environment: ${problems.join("; ")}`);
+  }
+}
+
+// The dev secrets are published in this repo, so they are only safe while nothing but this
+// machine can reach the app.
+function checkDevSecretsStayLocal(parsed: z.infer<typeof envSchema>): void {
+  const defaulted = (Object.keys(DEV_SECRETS) as Secret[]).filter((k) => parsed[k] === undefined);
+  if (defaulted.length === 0 || parsed.ALLOW_DEV_DEFAULTS === "1") return;
+  const remote = (["WEB_ORIGIN", "BETTER_AUTH_URL"] as const).filter((k) => !isLocalUrl(parsed[k]));
+  if (remote.length > 0) {
+    throw new EnvError(
+      `${defaulted.join(", ")} use development defaults but ${remote.join(", ")} is not local; ` +
+        "set real secrets, or ALLOW_DEV_DEFAULTS=1 to override",
+    );
+  }
+}
+
+/**
+ * Validates an environment object. Outside production, missing secrets and the database URL
+ * fall back to local-development values (only while the app's URLs are local); in production
+ * each one must be set, so a deploy never runs with a published default secret.
+ */
+export function parseEnv(source: Source): Env {
   const result = envSchema.safeParse(source);
   if (!result.success) {
     const fields = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
     throw new EnvError(`Invalid environment: ${fields.join("; ")}`);
   }
   const parsed = result.data;
-  const isProduction = parsed.NODE_ENV === "production";
-  const missing = (Object.keys(DEV_DEFAULTS) as RequiredInProduction[]).filter(
-    (key) => parsed[key] === undefined,
-  );
-  if (isProduction && missing.length > 0) {
-    throw new EnvError(
-      `Missing required environment variables in production: ${missing.join(", ")}`,
-    );
-  }
-  if (isProduction && parsed.DATABASE_URL?.startsWith("pglite:")) {
-    throw new EnvError("DATABASE_URL: pglite:// is for local development only");
-  }
+  if (parsed.NODE_ENV === "production") checkProductionSecrets(parsed);
+  else checkDevSecretsStayLocal(parsed);
   return {
     ...parsed,
-    DATABASE_URL: parsed.DATABASE_URL ?? DEV_DEFAULTS.DATABASE_URL,
-    JUDGE_SECRET: parsed.JUDGE_SECRET ?? DEV_DEFAULTS.JUDGE_SECRET,
-    BETTER_AUTH_SECRET: parsed.BETTER_AUTH_SECRET ?? DEV_DEFAULTS.BETTER_AUTH_SECRET,
+    DATABASE_URL: getDatabaseUrl(source),
+    JUDGE_SECRET: parsed.JUDGE_SECRET ?? DEV_SECRETS.JUDGE_SECRET,
+    BETTER_AUTH_SECRET: parsed.BETTER_AUTH_SECRET ?? DEV_SECRETS.BETTER_AUTH_SECRET,
   };
 }
 

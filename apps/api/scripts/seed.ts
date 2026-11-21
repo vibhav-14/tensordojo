@@ -2,7 +2,7 @@
 import { loadProblemsFromDisk } from "../src/content/loader.js";
 import { syncProblems, type SyncSummary } from "../src/content/sync.js";
 import { createDb } from "../src/db/index.js";
-import { getEnv } from "../src/env.js";
+import { getDatabaseUrl } from "../src/env.js";
 
 function formatSummary(s: SyncSummary): string {
   return (
@@ -12,7 +12,7 @@ function formatSummary(s: SyncSummary): string {
 }
 
 const problems = await loadProblemsFromDisk();
-const { db, close } = createDb(getEnv().DATABASE_URL);
+const { db, close } = createDb(getDatabaseUrl());
 try {
   console.log(formatSummary(await syncProblems(db, problems)));
 } finally {
