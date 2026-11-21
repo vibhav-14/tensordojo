@@ -13,9 +13,6 @@ export function SiteFooter() {
           <Link href="/problems" className="hover:text-fg">
             Problems
           </Link>
-          <Link href="/styleguide" className="hover:text-fg">
-            Styleguide
-          </Link>
         </nav>
       </div>
     </footer>
