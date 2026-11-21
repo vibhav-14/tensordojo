@@ -9,6 +9,8 @@ from judge.config import Settings
 from judge.sandbox import LocalUnsafeSandbox, RunLimits, SandboxResult
 
 TEST_SECRET = "test-secret-0123456789"
+# Host names the in-process test clients send (TestClient and httpx base URLs).
+TEST_HOSTS = ("testserver", "judge")
 
 
 class RecordingSandbox:
@@ -28,7 +30,8 @@ class RecordingSandbox:
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings(environment="production", secret=TEST_SECRET, sandbox="local-unsafe", startup_grace_ms=1_000)
+    return Settings(environment="development", secret=TEST_SECRET, sandbox="local-unsafe", startup_grace_ms=1_000,
+                    allowed_hosts=TEST_HOSTS)
 
 
 @pytest.fixture

@@ -12,14 +12,15 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import TEST_SECRET, docker_unavailable_reason, leftover_containers
+from conftest import TEST_HOSTS, TEST_SECRET, docker_unavailable_reason, leftover_containers
 from judge.app import create_app
 from judge.config import Settings
 
 pytestmark = pytest.mark.docker
 
 STARTUP_GRACE_MS = 3_000
-SETTINGS = Settings(environment="production", secret=TEST_SECRET, startup_grace_ms=STARTUP_GRACE_MS)
+SETTINGS = Settings(environment="production", secret=TEST_SECRET, startup_grace_ms=STARTUP_GRACE_MS,
+                    allowed_hosts=TEST_HOSTS)
 # Container start and harness teardown on top of the limit.
 MARGIN_S = STARTUP_GRACE_MS / 1000 + 3
 

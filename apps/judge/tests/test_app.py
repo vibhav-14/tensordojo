@@ -12,7 +12,7 @@ from judge.config import Settings
 from judge.models import MAX_BODY_BYTES, MAX_CODE_BYTES
 from judge.sandbox import RunLimits, SandboxResult
 
-from conftest import TEST_SECRET
+from conftest import TEST_HOSTS, TEST_SECRET
 
 GOOD = {"language": "python", "code": "def f(x):\n    return x\n", "function_name": "f",
         "cases": [{"id": "a", "inputs": {"x": 1}, "expected": 1}]}
@@ -114,7 +114,8 @@ class BlockingSandbox:
 
 def test_returns_503_immediately_when_the_queue_is_full():
     # Catches: a burst of requests piling up unbounded instead of being shed.
-    settings = Settings(environment="production", secret=TEST_SECRET, max_concurrent=1, max_queue=1)
+    settings = Settings(environment="production", secret=TEST_SECRET, max_concurrent=1, max_queue=1,
+                        allowed_hosts=TEST_HOSTS)
     sandbox = BlockingSandbox()
     app = create_app(settings, sandbox)
 
@@ -142,3 +143,13 @@ async def _until(condition, timeout=5.0):
         if loop.time() > end:
             raise AssertionError("condition not reached")
         await asyncio.sleep(0.01)
+
+
+@pytest.mark.parametrize(("host", "status"), [("evil.example", 400), ("rebind.attacker.test:4100", 400),
+                                              ("127.0.0.1:4100", 200), ("localhost", 200), ("[::1]:4100", 200)])
+def test_host_header_must_be_allowed(local_sandbox, host, status):
+    # Catches: DNS rebinding, where a browser page under an attacker's name that
+    # resolves to 127.0.0.1 calls the judge with the public dev secret.
+    settings = Settings(environment="development", secret=TEST_SECRET)
+    client = TestClient(create_app(settings, local_sandbox))
+    assert client.get("/health", headers={"host": host}).status_code == status

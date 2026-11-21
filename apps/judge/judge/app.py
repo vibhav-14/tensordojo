@@ -12,6 +12,7 @@ from typing import TypeVar
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import ValidationError
 
 from judge import executor
@@ -94,6 +95,8 @@ def create_app(settings: Settings, sandbox: Sandbox | None = None) -> FastAPI:
         gate.shutdown()
 
     app = FastAPI(title="TensorDojo judge", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    # Rejects DNS-rebinding requests: a browser page whose name resolves to 127.0.0.1.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
 
     @app.get("/health")
     async def health() -> dict[str, bool | str]:

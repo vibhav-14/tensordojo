@@ -61,3 +61,51 @@ def test_local_unsafe_sandbox_needs_explicit_opt_in():
 def test_sandbox_defaults_to_docker():
     # Catches: production losing isolation because the default backend changed.
     assert Settings.from_env({"JUDGE_SECRET": "s" * 32}).sandbox == "docker"
+
+
+@pytest.mark.parametrize("secret", ["", "short"])
+def test_settings_refuse_weak_secrets_however_constructed(secret):
+    # Catches: an empty secret (hmac compare of b"" with b"" succeeds) disabling auth
+    # when Settings is built directly instead of through from_env.
+    with pytest.raises(ConfigError):
+        Settings(environment="development", secret=secret)
+
+
+def test_local_unsafe_is_refused_outside_development():
+    # Catches: a production deployment running submissions with no isolation.
+    with pytest.raises(ConfigError, match="development"):
+        Settings.from_env({"JUDGE_ENV": "production", "JUDGE_SECRET": "s" * 32,
+                           "JUDGE_SANDBOX": "local-unsafe", "JUDGE_ALLOW_UNSAFE_LOCAL": "1"})
+    with pytest.raises(ConfigError):
+        Settings(environment="production", secret="s" * 32, sandbox="local-unsafe")
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"secret": DEV_DEFAULT_SECRET},  # the public dev secret on a reachable interface
+        {"secret": "s" * 32, "sandbox": "local-unsafe"},  # unisolated runs on a reachable interface
+    ],
+)
+@pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.5", "::"])
+def test_non_loopback_bind_is_refused_with_dev_secret_or_unsafe_sandbox(changes, host):
+    # Catches: anyone on the network running code with a secret printed in the README.
+    with pytest.raises(ConfigError, match="loopback"):
+        Settings(environment="development", host=host, **changes)
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "::1", "127.0.0.2"])
+def test_loopback_bind_is_allowed_for_development(host):
+    Settings(environment="development", host=host, secret=DEV_DEFAULT_SECRET, sandbox="local-unsafe")
+
+
+def test_production_may_bind_any_interface():
+    # Catches: the loopback rule blocking a real deployment behind a private network.
+    assert Settings(secret="s" * 32, host="0.0.0.0").host == "0.0.0.0"
+
+
+def test_allowed_hosts_default_to_loopback_names_and_are_configurable():
+    # Catches: DNS rebinding (a web page whose name resolves to 127.0.0.1) reaching the judge.
+    assert Settings.from_env({"JUDGE_SECRET": "s" * 32}).allowed_hosts == ("localhost", "127.0.0.1", "[::1]")
+    settings = Settings.from_env({"JUDGE_SECRET": "s" * 32, "JUDGE_ALLOWED_HOSTS": "judge, ::1 ,10.0.0.7"})
+    assert settings.allowed_hosts == ("judge", "[::1]", "10.0.0.7")

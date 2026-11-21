@@ -12,7 +12,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import TEST_SECRET, docker_unavailable_reason, leftover_containers
+from conftest import TEST_HOSTS, TEST_SECRET, docker_unavailable_reason, leftover_containers
 from judge.app import create_app
 from judge.config import Settings
 
@@ -23,8 +23,10 @@ OVERHEAD_S = 2.0
 
 @pytest.fixture(scope="module", params=["local-unsafe", "docker"])
 def backend(request):
-    settings = Settings(environment="production", secret=TEST_SECRET, sandbox=request.param,
-                        startup_grace_ms=GRACE_MS[request.param])
+    # local-unsafe is only allowed in development; docker runs as in production.
+    environment = "development" if request.param == "local-unsafe" else "production"
+    settings = Settings(environment=environment, secret=TEST_SECRET, sandbox=request.param,
+                        startup_grace_ms=GRACE_MS[request.param], allowed_hosts=TEST_HOSTS)
     if request.param == "docker":
         reason = docker_unavailable_reason(settings.runner_image)
         if reason:
