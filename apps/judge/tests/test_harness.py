@@ -177,3 +177,18 @@ def test_frame_body_never_contains_marker_text():
     assert data.count(begin_marker("abc")) == 1 and data.count(end_marker("abc")) == 1
     body = data.split(begin_marker("abc"))[1].split(end_marker("abc"))[0]
     assert json.loads(body) == doc
+
+
+def test_output_budget_counts_the_escaped_size():
+    # Catches: "<"-heavy results (6 bytes each once escaped) passing a raw-size
+    # budget, so the framed document blows past the 1 MB cap.
+    doc = run_payload(payload("def f():\n    return '<' * 300_000\n", [{"id": "c1", "inputs": {}}]))
+    assert doc["cases"][0]["error_type"] == OUTPUT_LIMIT_ERROR
+
+
+def test_unencodable_return_is_that_cases_error():
+    # Catches: an int with too many digits for JSON crashing the whole harness.
+    doc = run_payload(payload("def f(n):\n    return 10**n\n",
+                              [{"id": "big", "inputs": {"n": 5000}}, {"id": "ok", "inputs": {"n": 2}}]))
+    assert [c["status"] for c in doc["cases"]] == ["error", "ok"]
+    assert doc["cases"][1]["actual"] == 100

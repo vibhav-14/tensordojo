@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import builtins
 import io
-import json
 import linecache
 import math
 import os
@@ -24,6 +23,8 @@ import signal
 import sys
 import time
 import traceback
+from json import dumps as _json_dumps
+from json import loads as _json_loads
 from typing import Any
 
 SOLUTION_FILENAME = "<solution>"
@@ -217,7 +218,9 @@ def run_payload(payload: dict[str, Any]) -> dict[str, Any]:
             try:
                 value = function(**case["inputs"])
                 runtime_ms = _elapsed_ms(current_start)
-                result = _case_result(current_id, "ok", actual=to_jsonable(value), runtime_ms=runtime_ms)
+                actual = to_jsonable(value)
+                encode(actual)  # e.g. ints past the digit limit fail here, as this case's error
+                result = _case_result(current_id, "ok", actual=actual, runtime_ms=runtime_ms)
             except TimeLimit:
                 raise
             except BaseException as exc:  # noqa: BLE001 - user code may raise anything
@@ -226,7 +229,7 @@ def run_payload(payload: dict[str, Any]) -> dict[str, Any]:
             if os.getpid() != _HARNESS_PID:
                 os._exit(0)  # a fork() child of user code must never report
             result["stdout"] = current_output.getvalue()
-            total_size += len(json.dumps(result, allow_nan=False))
+            total_size += len(encode(result))
             if total_size > TOTAL_OUTPUT_LIMIT:
                 result = _case_result(current_id, "error", stdout=result["stdout"][:CASE_OUTPUT_LIMIT],
                                       runtime_ms=result["runtime_ms"], error_type=OUTPUT_LIMIT_ERROR,
@@ -255,10 +258,19 @@ def _elapsed_ms(start: float) -> int:
     return int((time.perf_counter() - start) * 1000)
 
 
+def encode(value: Any) -> str:
+    """JSON text exactly as framed, so the output budget counts what is sent.
+
+    "<" only occurs inside JSON strings, so escaping it keeps the text valid
+    JSON and guarantees no marker text (e.g. echoed user stdout) appears in it.
+    Bound json functions are used, so user code replacing json.dumps cannot
+    break the report.
+    """
+    return _json_dumps(value, allow_nan=False).replace("<", "\\u003c")
+
+
 def frame(doc: dict[str, Any], nonce: str) -> bytes:
-    # "<" only occurs inside JSON strings, so escaping it keeps the body valid
-    # JSON and guarantees no marker text (e.g. echoed user stdout) appears in it.
-    body = json.dumps(doc, allow_nan=False).replace("<", "\\u003c")
+    body = encode(doc)
     return f"\n{begin_marker(nonce)}\n{body}\n{end_marker(nonce)}\n".encode()
 
 
@@ -270,7 +282,7 @@ def _write_all(fd: int, data: bytes) -> None:
 
 
 def main() -> None:
-    payload = json.loads(sys.stdin.buffer.read())
+    payload = _json_loads(sys.stdin.buffer.read())
     nonce = payload["nonce"]
     # Keep the real stdout private and point fd 1 at stderr, so writes that
     # bypass sys.stdout (os.write, C extensions) cannot land in the result stream.

@@ -2,18 +2,23 @@
 
 Synchronous on purpose: the service runs it in a worker thread, so a request
 cancelled mid-run still finishes its sandbox cleanup.
+
+Everything read back from a sandbox is untrusted: user code can write a whole
+forged result document. It is validated field by field, capped again here,
+and a bad one is the user's runtime_error, never a crash or internal_error.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import math
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from judge import harness
-from judge.compare import values_match
+from judge.compare import NONFINITE_KEY, values_match
 from judge.config import Settings
 from judge.models import CaseResult, ExecuteRequest, ExecuteResponse, Verdict
 from judge.sandbox import RunLimits, Sandbox, SandboxResult
@@ -21,11 +26,24 @@ from judge.sandbox import RunLimits, Sandbox, SandboxResult
 log = logging.getLogger(__name__)
 
 MIN_MEMORY_MB = 64
-STDERR_LIMIT = 10 * 1024
+TEXT_LIMIT = 10 * 1024
+# Room for a 100x100 float matrix; the response stays bounded by the 2 MB read cap anyway.
+ACTUAL_LIMIT_BYTES = 256 * 1024
+TRUNCATION_NOTE = "\n[truncated]"
+REFERENCE_FAILED = "reference solution failed"
+INTERNAL_ERROR = "internal error: the submission could not be judged"
 HARNESS_STATUSES = {"ok", "compile_error", "load_error", "harness_error"}
-HARNESS_CASE_STATUSES = {"ok", "error", "not_run"}
+CASE_STATUSES = {"ok", "error", "not_run"}
+DOC_FIELDS = {"status", "error", "error_type", "cases"}
+CASE_FIELDS = {"id", "status", "actual", "stdout", "error", "error_type", "runtime_ms"}
 
-RunKind = Literal["completed", "exited", "internal"]
+# completed: a valid document; exited: no document; malformed: a corrupt or
+# harness_error document; infra: the sandbox itself failed.
+RunKind = Literal["completed", "exited", "malformed", "infra"]
+
+
+class MalformedOutput(ValueError):
+    """The sandbox produced a result document that breaks the harness contract."""
 
 
 @dataclass
@@ -33,7 +51,7 @@ class RunOutcome:
     kind: RunKind
     result: SandboxResult
     doc: dict[str, Any] | None = None
-    notes: list[str] = field(default_factory=list)
+    detail: str = ""
 
     @property
     def stderr(self) -> str:
@@ -59,8 +77,12 @@ def build_sandbox_payload(code: str, function_name: str, cases: list[tuple[str, 
     }).encode()
 
 
-def parse_result_document(stdout: bytes, nonce: str) -> dict[str, Any] | None:
-    """Return the harness document, None if absent; raise ValueError if malformed.
+def _reject_constant(name: str) -> None:
+    raise MalformedOutput(f"non-standard JSON constant {name}")
+
+
+def parse_result_document(stdout: bytes, nonce: str, case_ids: list[str]) -> dict[str, Any] | None:
+    """Return the validated harness document, None if absent; raise MalformedOutput.
 
     Takes the last framed block: the harness writes it as its final act, so any
     earlier lookalike printed by user code is ignored.
@@ -73,11 +95,66 @@ def parse_result_document(stdout: bytes, nonce: str) -> dict[str, Any] | None:
     body_start = start + len(begin)
     stop = stdout.find(end, body_start)
     if stop < 0:
-        raise ValueError("result document has no end marker")
-    doc = json.loads(stdout[body_start:stop])
-    if not isinstance(doc, dict) or doc.get("status") not in HARNESS_STATUSES or not isinstance(doc.get("cases"), list):
-        raise ValueError("result document has an unexpected shape")
+        raise MalformedOutput("result document has no end marker")
+    try:
+        doc = json.loads(stdout[body_start:stop], parse_constant=_reject_constant)
+    except (ValueError, RecursionError) as exc:  # JSONDecodeError, int digit limit, nesting depth
+        raise MalformedOutput(f"result document is not valid JSON: {type(exc).__name__}") from None
+    _validate_document(doc, case_ids)
     return doc
+
+
+def _validate_document(doc: Any, case_ids: list[str]) -> None:
+    if not isinstance(doc, dict) or set(doc) != DOC_FIELDS or doc["status"] not in HARNESS_STATUSES:
+        raise MalformedOutput("result document has an unexpected shape")
+    if not _optional_str(doc["error"]) or not _optional_str(doc["error_type"]) or not isinstance(doc["cases"], list):
+        raise MalformedOutput("result document has fields of the wrong type")
+    if doc["status"] == "harness_error":
+        return
+    if [c.get("id") if isinstance(c, dict) else None for c in doc["cases"]] != case_ids:
+        raise MalformedOutput("result document case ids do not match the request")
+    for case in doc["cases"]:
+        if set(case) != CASE_FIELDS or case["status"] not in CASE_STATUSES:
+            raise MalformedOutput("result case has an unexpected shape")
+        if not (isinstance(case["stdout"], str) and _optional_str(case["error"]) and _optional_str(case["error_type"])
+                and type(case["runtime_ms"]) is int and case["runtime_ms"] >= 0 and _is_plain_json(case["actual"])):
+            raise MalformedOutput("result case has fields of the wrong type")
+
+
+def _optional_str(value: Any) -> bool:
+    return value is None or isinstance(value, str)
+
+
+def _is_plain_json(value: Any) -> bool:
+    """JSON-native, finite floats only, string dict keys (iterative: no recursion limit)."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, float):
+            if not math.isfinite(item):
+                return False
+        elif isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, dict):
+            if not all(isinstance(k, str) for k in item):
+                return False
+            stack.extend(item.values())
+        elif not (item is None or isinstance(item, (bool, int, str))):
+            return False
+    return True
+
+
+def _has_nonfinite(value: Any) -> bool:
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, dict):
+            if NONFINITE_KEY in item:
+                return True
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+    return False
 
 
 def run_in_sandbox(sandbox: Sandbox, code: str, function_name: str,
@@ -86,34 +163,41 @@ def run_in_sandbox(sandbox: Sandbox, code: str, function_name: str,
     payload = build_sandbox_payload(code, function_name, cases, limits.time_ms, nonce)
     result = sandbox.run(payload, limits)
     if result.infra_error:
-        return RunOutcome("internal", result, notes=[result.infra_error])
+        return RunOutcome("infra", result, detail=result.infra_error)
     try:
-        doc = parse_result_document(result.stdout, nonce)
-        if doc is not None:
-            _check_case_ids(doc, [case_id for case_id, _ in cases])
-    except (ValueError, json.JSONDecodeError) as exc:
-        if result.timed_out or result.oom_killed:
-            return RunOutcome("exited", result)  # killed mid-write; the kill decides the verdict
-        return RunOutcome("internal", result, notes=[f"malformed harness output: {exc}"])
+        doc = parse_result_document(result.stdout, nonce, [case_id for case_id, _ in cases])
+    except MalformedOutput as exc:
+        return RunOutcome("malformed", result, detail=str(exc))
     if doc is None:
-        notes = [] if result.timed_out or result.oom_killed else [
-            f"the program exited (code {result.exit_code}) before reporting results"]
-        return RunOutcome("exited", result, notes=notes)
+        return RunOutcome("exited", result, detail=f"exit code {result.exit_code}")
     if doc["status"] == "harness_error":
-        return RunOutcome("internal", result, doc, notes=[f"harness error: {doc.get('error')}"])
+        return RunOutcome("malformed", result, detail=f"harness error: {doc['error']}")
+    for case in doc["cases"]:
+        _bound_case(case)
     return RunOutcome("completed", result, doc)
 
 
-def _check_case_ids(doc: dict[str, Any], expected_ids: list[str]) -> None:
-    cases = doc["cases"]
-    if doc["status"] == "ok" or cases:
-        if [c.get("id") if isinstance(c, dict) else None for c in cases] != expected_ids:
-            raise ValueError("result document case ids do not match the request")
-        if any(c.get("status") not in HARNESS_CASE_STATUSES for c in cases):
-            raise ValueError("result document has an unknown case status")
+def _bound_case(case: dict[str, Any]) -> None:
+    """Re-apply the output caps the harness should have applied."""
+    case["stdout"] = _truncate(case["stdout"], TEXT_LIMIT)
+    if case["error"] is not None:
+        case["error"] = _truncate(case["error"], TEXT_LIMIT)
+    if case["actual"] is not None and len(json.dumps(case["actual"])) > ACTUAL_LIMIT_BYTES:
+        case.update(status="error", actual=None, error_type=harness.OUTPUT_LIMIT_ERROR,
+                    error=f"{harness.OUTPUT_LIMIT_ERROR}: return value larger than {ACTUAL_LIMIT_BYTES} bytes")
 
 
 def execute(request: ExecuteRequest, sandbox: Sandbox, settings: Settings) -> ExecuteResponse:
+    """Judge one request. Never raises: an unexpected failure is a logged internal_error."""
+    try:
+        return _execute(request, sandbox, settings)
+    except Exception:  # noqa: BLE001 - the caller must always get a verdict
+        log.exception("execute failed unexpectedly")
+        given = {c.id: c.expected for c in request.cases if c.has_expected}
+        return _response(request, given, "internal_error", None, INTERNAL_ERROR, 0)
+
+
+def _execute(request: ExecuteRequest, sandbox: Sandbox, settings: Settings) -> ExecuteResponse:
     limits = clamp_limits(request, settings)
     expected: dict[str, Any] = {c.id: c.expected for c in request.cases if c.has_expected}
 
@@ -123,9 +207,9 @@ def execute(request: ExecuteRequest, sandbox: Sandbox, settings: Settings) -> Ex
         reference = run_in_sandbox(sandbox, request.reference_code, request.function_name, missing, limits)
         problem = _reference_problem(reference)
         if problem:
-            log.error("reference solution failed: %s", problem)
-            return _response(request, expected, "internal_error", None,
-                             f"reference solution failed: {problem}\n{reference.stderr}", reference.result.wall_ms)
+            # Details stay in the log: they can quote the hidden reference source.
+            log.error("reference solution failed: %s; stderr: %s", problem, reference.stderr)
+            return _response(request, expected, "internal_error", None, REFERENCE_FAILED, reference.result.wall_ms)
         for case in reference.doc["cases"]:  # type: ignore[index]
             expected[case["id"]] = case["actual"]
 
@@ -139,50 +223,63 @@ def execute(request: ExecuteRequest, sandbox: Sandbox, settings: Settings) -> Ex
 
 def _reference_problem(outcome: RunOutcome) -> str | None:
     if outcome.kind != "completed":
-        return "; ".join(outcome.notes) or _kill_reason(outcome.result) or "no result"
+        return f"{outcome.kind}: {outcome.detail or _kill_reason(outcome.result)}"
     doc = outcome.doc or {}
     if doc["status"] != "ok":
-        return f"{doc['status']}: {doc.get('error')}"
+        return f"{doc['status']}: {doc['error']}"
     for case in doc["cases"]:
         if case["status"] != "ok":
-            return f"case {case['id']}: {case.get('error') or case['status']}"
+            return f"case {case['id']}: {case['error'] or case['status']}"
+        if _has_nonfinite(case["actual"]):
+            return f"case {case['id']}: non-finite output"
     return None
 
 
-def _kill_reason(result: SandboxResult) -> str | None:
+def _kill_reason(result: SandboxResult) -> str:
     if result.timed_out:
         return "time limit exceeded"
     if result.oom_killed:
         return "memory limit exceeded"
-    return None
+    return "no result"
 
 
 def _grade(request: ExecuteRequest, expected: dict[str, Any], outcome: RunOutcome) -> ExecuteResponse:
     result, doc = outcome.result, outcome.doc
-    stderr = "\n".join(filter(None, [*outcome.notes, outcome.stderr]))
-    if outcome.kind == "internal":
-        return _response(request, expected, "internal_error", None, stderr, result.wall_ms)
+    if outcome.kind == "infra":
+        log.error("sandbox failure: %s; stderr: %s", outcome.detail, outcome.stderr)
+        return _response(request, expected, "internal_error", None, INTERNAL_ERROR, result.wall_ms)
+
+    killed = result.timed_out or result.oom_killed
+    notes = []
+    if outcome.kind == "exited" and not killed:
+        notes.append(f"the program exited ({outcome.detail}) before reporting results")
+    elif outcome.kind == "malformed" and not killed:
+        # Expected when user code tampers with the harness; a harness bug would
+        # look the same, so leave operators a trace.
+        log.warning("user run produced a malformed result document: %s", outcome.detail)
+        notes.append("the program corrupted its result report")
+    if doc and doc["status"] != "ok":
+        notes.append(doc["error"] or "")
+    stderr = "\n".join(filter(None, [*notes, outcome.stderr]))
 
     harness_cases = doc["cases"] if doc and doc["status"] == "ok" else None
-    if doc and doc["status"] != "ok":
-        stderr = "\n".join(filter(None, [doc.get("error"), stderr]))
-    runtime_ms = sum(c.get("runtime_ms", 0) for c in harness_cases) if harness_cases else result.wall_ms
+    runtime_ms = sum(c["runtime_ms"] for c in harness_cases) if harness_cases else result.wall_ms
     return _response(request, expected, _verdict(outcome, harness_cases), harness_cases, stderr, runtime_ms)
 
 
 def _verdict(outcome: RunOutcome, harness_cases: list[dict[str, Any]] | None) -> Verdict | None:
     """The verdict decided by how the run ended, or None to decide from the comparisons."""
     doc, result = outcome.doc, outcome.result
-    error_types = {c.get("error_type") for c in harness_cases or []}
+    error_types = {c["error_type"] for c in harness_cases or []}
     if doc and doc["status"] == "load_error":
-        error_types.add(doc.get("error_type"))
+        error_types.add(doc["error_type"])
     if doc and doc["status"] == "compile_error":
         return "compile_error"
     if result.timed_out or harness.TIME_LIMIT_ERROR in error_types:
         return "time_limit_exceeded"
     if result.oom_killed or "MemoryError" in error_types:
         return "memory_limit_exceeded"
-    if outcome.kind == "exited" or (doc and doc["status"] == "load_error"):
+    if outcome.kind != "completed" or doc["status"] == "load_error":  # type: ignore[index]
         return "runtime_error"
     if any(c["status"] != "ok" for c in harness_cases or []):
         return "runtime_error"
@@ -205,11 +302,11 @@ def _response(request: ExecuteRequest, expected: dict[str, Any], verdict: Verdic
         cases.append(CaseResult(
             id=case.id,
             status=status,
-            actual=ran.get("actual") if ran else None,
+            actual=ran["actual"] if ran else None,
             expected=expected.get(case.id),
-            stdout=str(ran.get("stdout") or "") if ran else "",
-            error=ran.get("error") if ran else None,
-            runtime_ms=int(ran.get("runtime_ms") or 0) if ran else 0,
+            stdout=ran["stdout"] if ran else "",
+            error=ran["error"] if ran else None,
+            runtime_ms=ran["runtime_ms"] if ran else 0,
         ))
     passed = sum(c.status == "passed" for c in cases)
     if verdict is None:
@@ -220,12 +317,12 @@ def _response(request: ExecuteRequest, expected: dict[str, Any], verdict: Verdic
         total=len(cases),
         runtime_ms=runtime_ms,
         cases=cases,
-        stderr=_truncate(stderr, STDERR_LIMIT),
+        stderr=_truncate(stderr, TEXT_LIMIT),
     )
 
 
 def _truncate(text: str, limit: int) -> str:
-    data = text.encode("utf-8")
+    data = text.encode("utf-8", "replace")
     if len(data) <= limit:
         return text
-    return data[:limit].decode("utf-8", "ignore") + "\n[stderr truncated]"
+    return data[:limit].decode("utf-8", "ignore") + TRUNCATION_NOTE

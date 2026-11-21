@@ -23,8 +23,26 @@ def _is_nonfinite_marker(value: Any) -> bool:
 
 
 def _numbers_close(actual: list[Any], expected: list[Any], rtol: float, atol: float) -> bool:
-    a = np.asarray(actual, dtype=np.float64)
-    e = np.asarray(expected, dtype=np.float64)
+    """Elementwise match of two equal-length lists of numbers.
+
+    Pairs of ints compare exactly (float64 would round large ones together);
+    any other pair goes through np.allclose. An int too large for float64
+    cannot match a float.
+    """
+    approximate = []
+    for a, e in zip(actual, expected):
+        if type(a) is int and type(e) is int:
+            if a != e:
+                return False
+        else:
+            approximate.append((a, e))
+    if not approximate:
+        return True
+    try:
+        a = np.asarray([pair[0] for pair in approximate], dtype=np.float64)
+        e = np.asarray([pair[1] for pair in approximate], dtype=np.float64)
+    except OverflowError:
+        return False
     # A non-finite actual never matches, even against a non-finite expected.
     return bool(np.all(np.isfinite(a)) and np.allclose(a, e, rtol=rtol, atol=atol, equal_nan=False))
 

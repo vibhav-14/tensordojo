@@ -75,3 +75,21 @@ def test_tolerance_comes_from_the_caller():
     assert not values_match(1.001, 1.0, 1e-6, 1e-8)
     assert values_match(1.001, 1.0, 1e-2, 0.0)
     assert values_match(1e-9, 0.0, 0.0, 1e-8)
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "match"),
+    [
+        (10**17 + 1, 10**17, False),  # exact for ints: float64/rtol would call these equal
+        (10**400, 10**400, True),
+        (10**400, 1, False),  # beyond float64: must not raise OverflowError
+        (10**400, 1.0, False),
+        ([10**400, 1.0], [1, 1.0], False),
+        ([10**17 + 1, 0.5], [10**17, 0.5], False),
+        ([3, 0.5], [3.0, 0.5], True),
+    ],
+)
+def test_integers_compare_exactly_and_never_overflow(actual, expected, match):
+    # Catches: a user returning 10**400 crashing the comparator (HTTP 500), or
+    # large ints passing because float64 rounds them together.
+    assert values_match(actual, expected, RTOL, ATOL) is match

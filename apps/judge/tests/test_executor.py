@@ -71,7 +71,7 @@ def test_exiting_the_process_is_a_runtime_error(local_sandbox, settings):
     response = run(local_sandbox, settings, code="import os\ndef sigmoid(x):\n    os._exit(0)\n")
     assert response.verdict == "runtime_error"
     assert all(c.status == "not_run" for c in response.cases)
-    assert "exited (code 0) before reporting" in response.stderr
+    assert "exited (exit code 0) before reporting" in response.stderr
 
 
 def test_forged_result_block_cannot_flip_a_failing_case(local_sandbox, settings):
@@ -164,24 +164,31 @@ def test_how_the_run_ended_decides_the_verdict(settings, result, verdict):
     assert all(c.status == "not_run" for c in response.cases)
 
 
-def test_malformed_framed_output_is_an_internal_error(settings):
-    # Catches: a broken harness document crashing the request instead of a verdict.
+def test_malformed_framed_output_from_user_code_is_a_runtime_error(settings):
+    # Catches: a corrupt result frame (user code can write one) crashing the
+    # request or surfacing as internal_error, which users could trigger at will.
     class Malformed(ScriptedSandbox):
         def run(self, payload, limits):
             nonce = json.loads(payload)["nonce"]
             return SandboxResult(stdout=f"{begin_marker(nonce)}\n{{not json\n{end_marker(nonce)}".encode(), exit_code=0)
 
     response = execute(request(), Malformed(SandboxResult()), settings)
-    assert response.verdict == "internal_error"
-    assert "malformed harness output" in response.stderr
+    assert response.verdict == "runtime_error"
+    assert "corrupted its result report" in response.stderr
+
+
+def _framed(nonce, cases):
+    doc = {"status": "ok", "error": None, "error_type": None, "cases": cases}
+    return b"\n".join([b"", begin_marker(nonce).encode(), json.dumps(doc).encode(), end_marker(nonce).encode()])
 
 
 def test_parser_takes_the_last_framed_block():
     # Catches: an earlier lookalike block (printed by user code) winning over the real one.
-    early = b"\n" + begin_marker("n").encode() + b'\n{"status": "ok", "cases": [1]}\n' + end_marker("n").encode()
-    real = b"\n" + begin_marker("n").encode() + b'\n{"status": "ok", "cases": []}\n' + end_marker("n").encode()
-    assert parse_result_document(early + real, "n")["cases"] == []
-    assert parse_result_document(b"no frame here", "n") is None
+    case = {"id": "a", "status": "ok", "actual": 1, "stdout": "", "error": None, "error_type": None, "runtime_ms": 0}
+    early = _framed("n", [{**case, "actual": 999}])
+    real = _framed("n", [case])
+    assert parse_result_document(early + real, "n", ["a"])["cases"][0]["actual"] == 1
+    assert parse_result_document(b"no frame here", "n", ["a"]) is None
 
 
 def test_limits_are_clamped_to_the_service_maxima(settings):
