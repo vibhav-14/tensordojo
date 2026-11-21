@@ -4,6 +4,7 @@ import { migrate as migratePg } from "drizzle-orm/node-postgres/migrator";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
+import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import * as schema from "./schema/index.js";
@@ -38,7 +39,10 @@ export function createDb(url: string): DbHandle {
   const migrationsFolder = MIGRATIONS_DIR;
   if (url.startsWith(PGLITE_SCHEME)) {
     const location = url.slice(PGLITE_SCHEME.length);
-    const client = location === PGLITE_IN_MEMORY ? new PGlite() : new PGlite(location);
+    const inMemory = location === PGLITE_IN_MEMORY;
+    // PGlite creates only the last path segment, so a fresh ./.data/dev would fail.
+    if (!inMemory) mkdirSync(location, { recursive: true });
+    const client = inMemory ? new PGlite() : new PGlite(location);
     const db = drizzlePglite({ client, schema });
     return {
       db,

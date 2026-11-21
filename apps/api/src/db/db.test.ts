@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDb, problem, solved, submission, testCase, user } from "./index.js";
@@ -75,6 +78,22 @@ describe("migrations", () => {
       expect(before.length).toBeGreaterThan(0);
     } finally {
       await handle.close();
+    }
+  });
+});
+
+describe("createDb with a pglite:// URL", () => {
+  // Catches: the documented DATABASE_URL=pglite://./.data/dev failing on a fresh checkout
+  // because PGlite does not create missing parent directories.
+  it("creates a file-backed database in a directory that does not exist yet", async () => {
+    const base = await mkdtemp(path.join(tmpdir(), "tensordojo-pglite-"));
+    const handle = createDb(`pglite://${path.join(base, "nested", "dev")}`);
+    try {
+      await handle.migrate();
+      expect(await handle.db.$count(problem)).toBe(0);
+    } finally {
+      await handle.close();
+      await rm(base, { recursive: true, force: true });
     }
   });
 });
