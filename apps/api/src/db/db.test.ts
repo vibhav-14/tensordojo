@@ -112,7 +112,9 @@ describe("createDb with a pglite:// URL", () => {
       await handle.close();
       await rm(base, { recursive: true, force: true });
     }
-  });
+    // Initialising a file-backed PGlite writes a whole data directory; on a loaded Windows
+    // machine that alone has taken over 9 s.
+  }, 30_000);
 });
 
 describe("constraints", () => {
