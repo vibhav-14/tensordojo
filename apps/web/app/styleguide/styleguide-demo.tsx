@@ -46,6 +46,9 @@ def softmax(x: np.ndarray) -> np.ndarray:
     return exp / exp.sum(axis=-1, keepdims=True)
 `;
 
+const SPLIT_SAMPLE_CODE = `# A second editor, to show that panes never remount
+`;
+
 const SAMPLE_STATEMENT = `## Numerically stable softmax
 
 Given a 2-D array of logits $X \\in \\mathbb{R}^{n \\times k}$, return the softmax of each row:
@@ -107,6 +110,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function StyleguideDemo() {
   const toast = useToast();
   const [code, setCode] = useState(SAMPLE_CODE);
+  const [splitCode, setSplitCode] = useState(SPLIT_SAMPLE_CODE);
   const [runs, setRuns] = useState(0);
   const [submits, setSubmits] = useState(0);
   const [page, setPage] = useState(3);
@@ -334,7 +338,9 @@ export function StyleguideDemo() {
             minPaneWidth={160}
             className="h-full"
             left={<div className="h-full p-4 text-sm text-fg-muted">Statement pane</div>}
-            right={<div className="h-full bg-code p-4 text-sm text-fg-muted">Editor pane</div>}
+            right={
+              <CodeEditor value={splitCode} onChange={setSplitCode} ariaLabel="Split pane code" />
+            }
           />
         </div>
       </Section>

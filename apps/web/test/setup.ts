@@ -17,6 +17,7 @@ if (typeof window !== "undefined") {
   };
   Element.prototype.scrollIntoView ??= function scrollIntoView() {};
   Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.setPointerCapture ??= () => {};
   Element.prototype.releasePointerCapture ??= () => {};
   window.matchMedia ??= (query: string) =>
     ({

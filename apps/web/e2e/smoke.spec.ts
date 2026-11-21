@@ -150,8 +150,45 @@ test.describe("styleguide", () => {
     await page.setViewportSize({ width: 600, height: 900 });
     await page.goto("/styleguide");
     await expect(page.getByRole("separator")).toHaveCount(0);
+    await expect(page.getByText("Statement pane")).toBeVisible();
     await page.getByRole("tab", { name: "Editor" }).click();
-    await expect(page.getByText("Editor pane")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Split pane code" })).toBeVisible();
+    await expect(page.getByText("Statement pane")).toBeHidden();
+  });
+
+  // Remounting would wipe the user's code, cursor and undo history.
+  test("the editor in a split survives tab switches and crossing 768 px", async ({ page }) => {
+    await page.goto("/styleguide");
+    const editor = page.getByRole("textbox", { name: "Split pane code" });
+    await editor.click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("kept = True");
+    await editor.evaluate((el) => el.setAttribute("data-original-instance", ""));
+
+    await page.setViewportSize({ width: 600, height: 900 });
+    await page.getByRole("tab", { name: "Editor" }).click();
+    await page.getByRole("tab", { name: "Statement" }).click();
+    await page.getByRole("tab", { name: "Editor" }).click();
+    await page.setViewportSize({ width: 1280, height: 900 });
+
+    await expect(editor).toHaveAttribute("data-original-instance", "");
+    await expect(editor).toContainText("kept = True");
+  });
+
+  test("splitter pulls its size back inside the bounds when the container shrinks", async ({
+    page,
+  }) => {
+    await page.goto("/styleguide");
+    const separator = page.getByRole("separator", { name: "Resize Statement and Editor" });
+    await separator.focus();
+    await page.keyboard.press("End");
+    const wideMax = Number(await separator.getAttribute("aria-valuemax"));
+    await expect(separator).toHaveAttribute("aria-valuenow", String(wideMax));
+
+    await page.setViewportSize({ width: 800, height: 900 });
+    const narrowMax = Number(await separator.getAttribute("aria-valuemax"));
+    expect(narrowMax).toBeLessThan(wideMax);
+    await expect(separator).toHaveAttribute("aria-valuenow", String(narrowMax));
   });
 });
 
