@@ -1,14 +1,15 @@
 import { fail, ok } from "@tensordojo/shared";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import type { AppEnv } from "./env.js";
 
 export interface AppConfig {
   /** Browser origin allowed to call the API with cookies. */
   webOrigin: string;
 }
 
-export function createApp(config: AppConfig): Hono {
-  const app = new Hono();
+export function createApp(config: AppConfig): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
 
   app.use("/api/*", cors({ origin: config.webOrigin, credentials: true }));
 

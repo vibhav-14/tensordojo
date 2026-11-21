@@ -40,6 +40,16 @@ describe("parseEnv", () => {
     expect(env).toMatchObject({ ...PRODUCTION, PORT: 8080 });
   });
 
+  // Catches: a deploy running against an embedded single-process database file.
+  it("rejects a pglite:// DATABASE_URL in production", () => {
+    expect(() => parseEnv({ ...PRODUCTION, DATABASE_URL: "pglite://./.data/dev" })).toThrow(
+      /DATABASE_URL/,
+    );
+    expect(parseEnv({ DATABASE_URL: "pglite://./.data/dev" }).DATABASE_URL).toBe(
+      "pglite://./.data/dev",
+    );
+  });
+
   // Catches: a typo in a URL surfacing later as a confusing connection error.
   it("rejects a malformed URL naming the variable", () => {
     expect(() => parseEnv({ JUDGE_URL: "not a url" })).toThrow(/JUDGE_URL/);

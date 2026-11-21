@@ -1,9 +1,6 @@
 import { sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/pglite/migrator";
-import type { PgliteDatabase } from "drizzle-orm/pglite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { problem, solved, submission, testCase, user } from "./index.js";
-import { MIGRATIONS_DIR } from "./migrate.js";
+import { createDb, problem, solved, submission, testCase, user } from "./index.js";
 import { createTestDb, type TestDb } from "./testing.js";
 
 let t: TestDb;
@@ -66,11 +63,19 @@ describe("migrations", () => {
 
   // Catches: a deploy re-running migrations and failing or duplicating work.
   it("applying them again is a no-op", async () => {
+    const handle = createDb("pglite://memory");
     const applied = sql`select * from drizzle.__drizzle_migrations order by id`;
-    const before = await rows(applied);
-    await migrate(t.db as unknown as PgliteDatabase, { migrationsFolder: MIGRATIONS_DIR });
-    expect(await rows(applied)).toEqual(before);
-    expect(before.length).toBeGreaterThan(0);
+    const read = async () =>
+      ((await handle.db.execute(applied)) as unknown as { rows: unknown[] }).rows;
+    try {
+      await handle.migrate();
+      const before = await read();
+      await handle.migrate();
+      expect(await read()).toEqual(before);
+      expect(before.length).toBeGreaterThan(0);
+    } finally {
+      await handle.close();
+    }
   });
 });
 

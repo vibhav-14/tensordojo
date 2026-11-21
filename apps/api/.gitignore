@@ -1,0 +1,2 @@
+# Local PGlite databases (DATABASE_URL=pglite://./.data/<name>).
+.data/

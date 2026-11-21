@@ -55,6 +55,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
       `Missing required environment variables in production: ${missing.join(", ")}`,
     );
   }
+  if (isProduction && parsed.DATABASE_URL?.startsWith("pglite:")) {
+    throw new EnvError("DATABASE_URL: pglite:// is for local development only");
+  }
   return {
     ...parsed,
     DATABASE_URL: parsed.DATABASE_URL ?? DEV_DEFAULTS.DATABASE_URL,
