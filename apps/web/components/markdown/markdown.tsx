@@ -14,9 +14,9 @@ const rehypePlugins: [[typeof rehypeKatex, KatexOptions]] = [[rehypeKatex, katex
 
 const components: Components = {
   // Wide tables scroll inside their own box instead of widening the page.
-  table: ({ node: _node, ...props }) => (
+  table: ({ children, className }) => (
     <div className="table-scroll">
-      <table {...props} />
+      <table className={className}>{children}</table>
     </div>
   ),
 };
