@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Builds the sandbox runner image. Works from Git Bash on Windows and on Linux/macOS.
+set -eu
+judge_dir="$(cd "$(dirname "$0")/.." && pwd)"
+image="${JUDGE_RUNNER_IMAGE:-tensordojo-runner:py312}"
+cd "$judge_dir"
+exec docker build -f runner/Dockerfile -t "$image" .
