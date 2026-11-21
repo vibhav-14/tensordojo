@@ -31,7 +31,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
-import { CodeEditor } from "@/components/editor/code-editor";
+import { CodeEditor, EDITOR_EXIT_HINT } from "@/components/editor/code-editor";
 import { Markdown } from "@/components/markdown/markdown";
 import { ResizableSplit } from "@/components/layout/resizable-split";
 import { ChevronDownIcon } from "@/components/icons";
@@ -307,6 +307,10 @@ export function StyleguideDemo() {
             ariaLabel="Solution code"
           />
         </div>
+        {/* Visible copy for sighted keyboard users; the editor already announces it to AT. */}
+        <p className="mt-2 text-xs text-fg-subtle" aria-hidden="true">
+          {EDITOR_EXIT_HINT}
+        </p>
         <p className="mt-3 font-mono text-xs text-fg-muted" aria-live="polite">
           <span data-testid="run-count">Run handler fired {runs} times</span> ·{" "}
           <span data-testid="submit-count">Submit handler fired {submits} times</span>

@@ -118,6 +118,16 @@ test.describe("styleguide", () => {
     await expect(editor.locator(".cm-line").last()).toHaveText("    x");
   });
 
+  test("Escape then Tab moves focus out of the editor", async ({ page }) => {
+    await page.goto("/styleguide");
+    const editor = page.getByRole("textbox", { name: "Solution code" });
+    await editor.click();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Tab");
+    await expect(editor).not.toBeFocused();
+    await expect(editor).toHaveText(/^import numpy/); // Tab did not indent
+  });
+
   test("splitter resizes with the keyboard and remembers the size", async ({ page }) => {
     await page.goto("/styleguide");
     const separator = page.getByRole("separator", { name: "Resize Statement and Editor" });

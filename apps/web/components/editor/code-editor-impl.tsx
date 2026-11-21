@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import {
   EditorView,
@@ -20,7 +20,7 @@ import {
 } from "@codemirror/language";
 import { python } from "@codemirror/lang-python";
 import { tags as t } from "@lezer/highlight";
-import type { CodeEditorProps } from "./code-editor";
+import { EDITOR_EXIT_HINT, type CodeEditorProps } from "./code-editor";
 
 // Every colour is a design-token CSS variable, so a theme flip restyles the editor live
 // without reconfiguring CodeMirror.
@@ -85,6 +85,11 @@ export default function CodeEditorImpl({
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const readOnlyCompartment = useRef(new Compartment());
+  const labelCompartment = useRef(new Compartment());
+  const hintId = useId();
+  // Tab indents inside the editor, so screen-reader users need to hear how to leave it.
+  const contentAttributes = (label: string) =>
+    EditorView.contentAttributes.of({ "aria-label": label, "aria-describedby": hintId });
   // Latest callbacks, read by the keymap so the editor is never rebuilt when a handler changes.
   const handlers = useRef({ onChange, onRun, onSubmit });
   useEffect(() => {
@@ -122,7 +127,7 @@ export default function CodeEditorImpl({
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           tokenTheme,
           readOnlyCompartment.current.of(EditorState.readOnly.of(readOnly)),
-          EditorView.contentAttributes.of({ "aria-label": ariaLabel }),
+          labelCompartment.current.of(contentAttributes(ariaLabel)),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) handlers.current.onChange(update.state.doc.toString());
           }),
@@ -134,8 +139,8 @@ export default function CodeEditorImpl({
       view.destroy();
       viewRef.current = null;
     };
-    // Created once per mount (value and readOnly sync through the effects below).
-  }, [ariaLabel]);
+    // Created once per mount; value, readOnly and ariaLabel sync through the effects below.
+  }, []);
 
   // Controlled value: only push changes that did not come from the editor itself.
   useEffect(() => {
@@ -153,5 +158,18 @@ export default function CodeEditorImpl({
     });
   }, [readOnly]);
 
-  return <div ref={hostRef} className="h-full min-h-0 w-full overflow-hidden" />;
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: labelCompartment.current.reconfigure(contentAttributes(ariaLabel)),
+    });
+  }, [ariaLabel]);
+
+  return (
+    <>
+      <span id={hintId} className="sr-only">
+        {EDITOR_EXIT_HINT}
+      </span>
+      <div ref={hostRef} className="h-full min-h-0 w-full overflow-hidden" />
+    </>
+  );
 }
