@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "echo \"judge: nothing to build\"",
+    "build:runner": "sh scripts/build-runner",
+    "dev": "node scripts/dev.mjs",
     "test": "node scripts/pytest.mjs"
   }
 }
