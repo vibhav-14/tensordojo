@@ -165,6 +165,7 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
@@ -271,10 +272,11 @@
     padding: 0.9em 1em;
     overflow-x: auto;
   }
-  & table {
-    display: block;
+  & .table-scroll {
     max-width: 100%;
     overflow-x: auto;
+  }
+  & table {
     border-collapse: collapse;
     font-size: 0.9rem;
   }

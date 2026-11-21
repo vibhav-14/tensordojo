@@ -54,5 +54,13 @@ describe("Markdown", () => {
       "Output",
     ]);
     expect(table).toHaveTextContent("[0.27, 0.73]");
+    // A wide table must scroll in its own box, not stretch the statement pane.
+    expect(table.parentElement).toHaveClass("table-scroll");
+  });
+
+  it("caps sizes in untrusted maths so a statement cannot draw a giant box", () => {
+    const { container } = render(<Markdown>{String.raw`$\rule{500em}{500em}$`}</Markdown>);
+    const rule = container.querySelector<HTMLElement>(".katex .rule");
+    expect(rule?.style.borderRightWidth).toBe("10em");
   });
 });
