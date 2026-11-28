@@ -11,7 +11,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
 import { ProblemTableSkeleton } from "./catalogue-skeleton";
-import { FilterBar, type FilterPatch } from "./filter-bar";
+import { FilterBar, type ChangeOptions, type FilterPatch } from "./filter-bar";
 import { filtersToSearch, parseFilters, type CatalogueFilters } from "./filters";
 import { ProblemTable } from "./problem-table";
 import { problemListQuery, tagsQuery } from "./queries";
@@ -38,9 +38,10 @@ function CountsSummary({ list, signedIn }: { list: ProblemListDto; signedIn: boo
 }
 
 /**
- * The filterable problem list. Filters live in the URL: changes go through history.pushState,
- * which Next.js syncs into useSearchParams without a server round trip, so links are
- * shareable and back/forward steps through earlier filters.
+ * The filterable problem list. Filters live in the URL: changes go through history.pushState
+ * (replaceState while a search is being typed), which Next.js syncs into useSearchParams
+ * without a server round trip, so links are shareable and back/forward steps through
+ * earlier filters.
  */
 export function Catalogue() {
   const searchParams = useSearchParams();
@@ -58,15 +59,18 @@ export function Catalogue() {
   const tags = useQuery(tagsQuery());
 
   const navigate = useCallback(
-    (next: CatalogueFilters) => {
+    (next: CatalogueFilters, { replace = false }: ChangeOptions = {}) => {
       const search = filtersToSearch(next);
-      window.history.pushState(null, "", search ? `${pathname}?${search}` : pathname);
+      const url = search ? `${pathname}?${search}` : pathname;
+      if (replace) window.history.replaceState(null, "", url);
+      else window.history.pushState(null, "", url);
     },
     [pathname],
   );
   // Any filter change starts again from the first page.
   const changeFilters = useCallback(
-    (patch: FilterPatch) => navigate({ ...filters, ...patch, page: 1 }),
+    (patch: FilterPatch, options?: ChangeOptions) =>
+      navigate({ ...filters, ...patch, page: 1 }, options),
     [filters, navigate],
   );
   const clearFilters = useCallback(() => navigate({ page: 1 }), [navigate]);

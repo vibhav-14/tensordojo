@@ -5,7 +5,7 @@ import type { TagDto } from "@tensordojo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { DIFFICULTIES, MAX_SEARCH_LENGTH, type CatalogueFilters } from "./filters";
+import { DIFFICULTIES, filtersToSearch, MAX_SEARCH_LENGTH, type CatalogueFilters } from "./filters";
 
 const SEARCH_DEBOUNCE_MS = 300;
 // Radix Select needs a non-empty value for "no filter"; not a valid slug, so it cannot collide.
@@ -13,9 +13,14 @@ const ANY = "__any";
 
 export type FilterPatch = Partial<Omit<CatalogueFilters, "page">>;
 
+export interface ChangeOptions {
+  /** Replace the current history entry instead of adding one (a search typed in pauses). */
+  replace?: boolean;
+}
+
 interface FilterBarProps {
   filters: CatalogueFilters;
-  onChange: (patch: FilterPatch) => void;
+  onChange: (patch: FilterPatch, options?: ChangeOptions) => void;
   onClear: () => void;
   tags: TagDto[];
   /** The status filter needs a signed-in user. */
@@ -28,17 +33,21 @@ const orAny = <T extends string>(value: string): T | undefined =>
 
 export function FilterBar({ filters, onChange, onClear, tags, showStatus }: FilterBarProps) {
   const [text, setText] = useState(filters.q ?? "");
-  // Back/forward changes the URL under us: show the search text that belongs to it.
-  const [shownQ, setShownQ] = useState(filters.q);
-  if (filters.q !== shownQ) {
-    setShownQ(filters.q);
-    setText(filters.q ?? "");
+  // When the URL changes (back/forward, or another filter), show the search text that belongs
+  // to it. That also drops any search still waiting on the debounce, which would otherwise
+  // be applied on top of the restored page. Text that already matches is left alone, so a
+  // trailing space being typed survives our own URL update.
+  const url = filtersToSearch(filters);
+  const [shownUrl, setShownUrl] = useState(url);
+  if (url !== shownUrl) {
+    setShownUrl(url);
+    if (text.trim() !== (filters.q ?? "")) setText(filters.q ?? "");
   }
 
   useEffect(() => {
     const q = text.trim() || undefined;
     if (q === filters.q) return;
-    const timer = setTimeout(() => onChange({ q }), SEARCH_DEBOUNCE_MS);
+    const timer = setTimeout(() => onChange({ q }, { replace: true }), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [text, filters.q, onChange]);
 

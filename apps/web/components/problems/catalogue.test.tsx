@@ -1,16 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ProblemListDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Catalogue } from "./catalogue";
+import { parseFilters } from "./filters";
 import { problemListQuery, tagsQuery } from "./queries";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { sessionPrefetchQuery } from "./session-prefetch";
 
-// The catalogue reads its filters from the URL; this page has none.
+// The catalogue reads its filters from the URL; tests set the query string here.
+const nav = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/problems",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
 const list: ProblemListDto = {
@@ -47,11 +49,12 @@ const alice: SessionUser = {
 };
 
 /** Renders with the cache already holding what the server page would have prefetched. */
-function renderWith(viewer: SessionUser | null) {
+function renderWith(viewer: SessionUser | null, data: ProblemListDto = list) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  client.setQueryData(problemListQuery({ page: 1 }, viewer?.id ?? null).queryKey, list);
+  const filters = parseFilters(new URLSearchParams(nav.search));
+  client.setQueryData(problemListQuery(filters, viewer?.id ?? null).queryKey, data);
   client.setQueryData(tagsQuery().queryKey, [
     { slug: "activation-functions", name: "Activation functions", problemCount: 1 },
     { slug: "probability", name: "Probability", problemCount: 1 },
@@ -66,7 +69,10 @@ function renderWith(viewer: SessionUser | null) {
 }
 
 afterEach(() => {
+  nav.search = "";
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe("sessionPrefetchQuery", () => {
@@ -131,5 +137,20 @@ describe("Catalogue", () => {
     const bobsTable = within(screen.getByRole("table"));
     expect(bobsTable.getByText("Not solved")).toBeInTheDocument();
     expect(bobsTable.queryByText("Solved")).not.toBeInTheDocument();
+  });
+
+  // Catches: every pause while typing adding a history entry, so Back steps through
+  // "s", "so", "sof" instead of returning to the previous filters.
+  it("replaces the history entry for a debounced search instead of pushing one", () => {
+    vi.useFakeTimers();
+    const push = vi.spyOn(window.history, "pushState");
+    const replace = vi.spyOn(window.history, "replaceState");
+    renderWith(null);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search problems" }), {
+      target: { value: "soft" },
+    });
+    act(() => vi.advanceTimersByTime(300));
+    expect(replace).toHaveBeenCalledWith(null, "", "/problems?q=soft");
+    expect(push).not.toHaveBeenCalled();
   });
 });
