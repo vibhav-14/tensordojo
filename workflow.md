@@ -51,17 +51,17 @@ Wave 4   [6  run / submit API]  [7b problem workspace page]
 Wave 5   [ Phase A end-to-end check: sign up, solve a problem, see it ticked ]
 ```
 
-| Slice              | Wave           | Owns (paths)                                                                                                                                      | Depends on | Done-check (summary)                                                |
-| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------- |
-| 1 Scaffold         | 1              | repo root config, shells of `apps/*`, `packages/shared`, CI, compose                                                                              | —          | install, build, test, lint, typecheck green; `/api/health` answers  |
-| 2a Seed content    | 1              | `content/`                                                                                                                                        | —          | 10 original problems; `validate.py` passes and catches broken input |
-| 2b Schema + loader | merged         | on `main`; 7 review fixes landed; real Postgres runs in CI only                                                                                   |
-| 5 Judge worker     | merged         | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`)                                           |
-| 7a Web foundation  | merged         | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                                                           |
-| 3 Auth             | merged         | on `main`; 9 review fixes (rate-limit IP, disabled endpoints, input caps, 503 on session-store outage)                                            |
-| 4 Catalogue        | merged         | on `main`; 7 review fixes; wave 3 on main: API 175 / web 110 / 37 e2e green                                                                       |
-| 6 Run / submit     | in fix round 3 | round 2 split hidden cases into a separate judge call; re-review: hidden runtime and verdict were still forgeable channels; fixing                |
-| 7b Workspace page  | in fix round   | review: approve with fixes (bounded output rendering, submit/run race, a11y); wave 4 trial-merge on `integration/wave4` green (API 243 / web 171) |
+| Slice              | Wave   | Owns (paths)                                                                                                                                                | Depends on | Done-check (summary)                                                |
+| ------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------- |
+| 1 Scaffold         | 1      | repo root config, shells of `apps/*`, `packages/shared`, CI, compose                                                                                        | —          | install, build, test, lint, typecheck green; `/api/health` answers  |
+| 2a Seed content    | 1      | `content/`                                                                                                                                                  | —          | 10 original problems; `validate.py` passes and catches broken input |
+| 2b Schema + loader | merged | on `main`; 7 review fixes landed; real Postgres runs in CI only                                                                                             |
+| 5 Judge worker     | merged | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`)                                                     |
+| 7a Web foundation  | merged | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                                                                     |
+| 3 Auth             | merged | on `main`; 9 review fixes (rate-limit IP, disabled endpoints, input caps, 503 on session-store outage)                                                      |
+| 4 Catalogue        | merged | on `main`; 7 review fixes; wave 3 on main: API 175 / web 110 / 37 e2e green                                                                                 |
+| 6 Run / submit     | merged | on `main` after 4 review rounds: hidden cases graded in a separate judge call; only per-case status leaves it; residual channels documented in `mapping.ts` |
+| 7b Workspace page  | merged | on `main`; 9 review fixes; 48 e2e pass including the unmocked solve test                                                                                    |
 
 ### Contracts pinned up front
 
@@ -75,17 +75,17 @@ Parallel slices agree through contracts written before the wave starts, not thro
 
 ## Status
 
-| Slice              | State          | Notes                                                                                                                                             |
-| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Scaffold         | merged         | on `main`; reviewed; non-conflicting fixes applied, API-side fixes after 2b                                                                       |
-| 2a Seed content    | merged         | on `main`; validator re-run green (10/10)                                                                                                         |
-| 2b Schema + loader | merged         | on `main`; 7 review fixes landed; real Postgres runs in CI only                                                                                   |
-| 5 Judge worker     | merged         | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`)                                           |
-| 7a Web foundation  | merged         | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                                                           |
-| 3 Auth             | merged         | on `main`; 9 review fixes (rate-limit IP, disabled endpoints, input caps, 503 on session-store outage)                                            |
-| 4 Catalogue        | merged         | on `main`; 7 review fixes; wave 3 on main: API 175 / web 110 / 37 e2e green                                                                       |
-| 6 Run / submit     | in fix round 3 | round 2 split hidden cases into a separate judge call; re-review: hidden runtime and verdict were still forgeable channels; fixing                |
-| 7b Workspace page  | in fix round   | review: approve with fixes (bounded output rendering, submit/run race, a11y); wave 4 trial-merge on `integration/wave4` green (API 243 / web 171) |
+| Slice              | State  | Notes                                                                                                                                                       |
+| ------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Scaffold         | merged | on `main`; reviewed; non-conflicting fixes applied, API-side fixes after 2b                                                                                 |
+| 2a Seed content    | merged | on `main`; validator re-run green (10/10)                                                                                                                   |
+| 2b Schema + loader | merged | on `main`; 7 review fixes landed; real Postgres runs in CI only                                                                                             |
+| 5 Judge worker     | merged | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`)                                                     |
+| 7a Web foundation  | merged | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                                                                     |
+| 3 Auth             | merged | on `main`; 9 review fixes (rate-limit IP, disabled endpoints, input caps, 503 on session-store outage)                                                      |
+| 4 Catalogue        | merged | on `main`; 7 review fixes; wave 3 on main: API 175 / web 110 / 37 e2e green                                                                                 |
+| 6 Run / submit     | merged | on `main` after 4 review rounds: hidden cases graded in a separate judge call; only per-case status leaves it; residual channels documented in `mapping.ts` |
+| 7b Workspace page  | merged | on `main`; 9 review fixes; 48 e2e pass including the unmocked solve test                                                                                    |
 
 States: queued → in progress → reported → verified → reviewed → merged.
 
@@ -95,6 +95,14 @@ States: queued → in progress → reported → verified → reviewed → merged
 - Before wave 3, `createApp(config, deps)` gained a fixed request-context seam (`db` injected, `user` starts null) so auth and the catalogue can mount routers independently.
 - Wave 2 was trial-merged on `integration/wave2` (full suite green) before review fixes; conflicts were limited to `pnpm-lock.yaml` (regenerated) and `.env.example`.
 - Local Docker is currently unavailable on the main development machine. Container-dependent checks (judge sandbox, real Postgres) run in CI on Ubuntu; locally the judge uses the `local-unsafe` backend (dev only, opt-in) and the database uses PGlite.
+
+### Phase A result
+
+Phase A is complete on `main`: sign up, open a problem, write NumPy code, run it against public and custom cases, submit it for grading by the sandboxed judge, and see it ticked in the catalogue. `apps/web/e2e/solve.spec.ts` proves that path with nothing mocked (real API, database and judge; the judge's Docker sandbox in CI).
+
+Final local results on `main`: API 262, web 181, judge 235 (+24 Docker tests that run in CI), shared 4, browser 48, content 10/10.
+
+Known follow-ups before any public deployment: run CI once (Docker sandbox and real Postgres have only run there by design), configure `TRUSTED_IP_HEADER`/`TRUSTED_PROXIES` for the auth rate limiter, move in-memory rate limits to shared storage before running more than one API instance, gVisor for the judge, and choose a licence.
 
 ## Later phases
 
