@@ -260,11 +260,25 @@ def _grade(request: ExecuteRequest, expected: dict[str, Any], outcome: RunOutcom
         notes.append("the program corrupted its result report")
     if doc and doc["status"] != "ok":
         notes.append(doc["error"] or "")
-    stderr = "\n".join(filter(None, [*notes, outcome.stderr]))
+    stderr = "\n".join(filter(None, [*notes, _user_visible_stderr(doc, outcome.stderr)]))
 
     harness_cases = doc["cases"] if doc and doc["status"] == "ok" else None
     runtime_ms = sum(c["runtime_ms"] for c in harness_cases) if harness_cases else result.wall_ms
     return _response(request, expected, _verdict(outcome, harness_cases), harness_cases, stderr, runtime_ms)
+
+
+def _user_visible_stderr(doc: dict[str, Any] | None, raw: str) -> str:
+    """The process's own stderr, only when the run stopped before any case was called.
+
+    Once a case has run, code can copy its inputs to the real stderr (sys.__stderr__,
+    os.write to fd 1 or 2, output before os._exit), and the caller may be hiding those
+    inputs. Without a document we cannot tell whether a case ran, so that is withheld too.
+    """
+    if doc is not None and doc["status"] in ("compile_error", "load_error"):
+        return raw
+    if raw:
+        log.info("user run stderr withheld from the response: %s", _truncate(raw, TEXT_LIMIT))
+    return ""
 
 
 def _verdict(outcome: RunOutcome, harness_cases: list[dict[str, Any]] | None) -> Verdict | None:
