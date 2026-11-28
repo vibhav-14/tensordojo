@@ -127,7 +127,8 @@ def format_error(exc: BaseException) -> str:
     frames = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename == SOLUTION_FILENAME]
     head = "Traceback (most recent call last):\n" + "".join(traceback.format_list(frames)) if frames else ""
     text = head + "".join(traceback.format_exception_only(type(exc), exc))
-    return text[:ERROR_TEXT_LIMIT]
+    # A message can hold lone surrogates, which the service refuses; replace them, keep the rest.
+    return text.encode("utf-8", "replace").decode("utf-8")[:ERROR_TEXT_LIMIT]
 
 
 class _Timer:

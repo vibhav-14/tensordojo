@@ -29,6 +29,8 @@ MIN_MEMORY_MB = 64
 TEXT_LIMIT = 10 * 1024
 # Room for a 100x100 float matrix; the response stays bounded by the 2 MB read cap anyway.
 ACTUAL_LIMIT_BYTES = 256 * 1024
+# Deepest nesting a returned value may have; pydantic refuses to serialize far deeper ones.
+MAX_JSON_DEPTH = 64
 TRUNCATION_NOTE = "\n[truncated]"
 REFERENCE_FAILED = "reference solution failed"
 INTERNAL_ERROR = "internal error: the submission could not be judged"
@@ -107,7 +109,7 @@ def parse_result_document(stdout: bytes, nonce: str, case_ids: list[str]) -> dic
 def _validate_document(doc: Any, case_ids: list[str]) -> None:
     if not isinstance(doc, dict) or set(doc) != DOC_FIELDS or doc["status"] not in HARNESS_STATUSES:
         raise MalformedOutput("result document has an unexpected shape")
-    if not _optional_str(doc["error"]) or not _optional_str(doc["error_type"]) or not isinstance(doc["cases"], list):
+    if not _optional_text(doc["error"]) or not _optional_text(doc["error_type"]) or not isinstance(doc["cases"], list):
         raise MalformedOutput("result document has fields of the wrong type")
     if doc["status"] == "harness_error":
         return
@@ -116,8 +118,9 @@ def _validate_document(doc: Any, case_ids: list[str]) -> None:
     for case in doc["cases"]:
         if set(case) != CASE_FIELDS or case["status"] not in CASE_STATUSES:
             raise MalformedOutput("result case has an unexpected shape")
-        if not (isinstance(case["stdout"], str) and _optional_str(case["error"]) and _optional_str(case["error_type"])
-                and type(case["runtime_ms"]) is int and case["runtime_ms"] >= 0 and _is_plain_json(case["actual"])):
+        if not (isinstance(case["stdout"], str) and _is_text(case["stdout"]) and _optional_text(case["error"])
+                and _optional_text(case["error_type"]) and type(case["runtime_ms"]) is int
+                and case["runtime_ms"] >= 0 and _is_sendable_json(case["actual"])):
             raise MalformedOutput("result case has fields of the wrong type")
     _validate_status_pattern(doc["status"], [case["status"] for case in doc["cases"]])
 
@@ -139,25 +142,42 @@ def _validate_status_pattern(doc_status: str, statuses: list[str]) -> None:
         raise MalformedOutput("result document stops after a case that did not fail")
 
 
-def _optional_str(value: Any) -> bool:
-    return value is None or isinstance(value, str)
+def _is_text(value: str) -> bool:
+    """Encodable as UTF-8: a lone surrogate survives JSON but would fail the response."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
-def _is_plain_json(value: Any) -> bool:
-    """JSON-native, finite floats only, string dict keys (iterative: no recursion limit)."""
-    stack = [value]
+def _optional_text(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and _is_text(value))
+
+
+def _is_sendable_json(value: Any) -> bool:
+    """JSON-native and safe to send back: finite floats, encodable strings and dict keys, and at
+    most MAX_JSON_DEPTH levels of nesting (far deeper trips pydantic's recursion guard).
+    Iterative, so any depth is safe to check."""
+    stack: list[tuple[Any, int]] = [(value, 0)]
     while stack:
-        item = stack.pop()
+        item, depth = stack.pop()
         if isinstance(item, float):
             if not math.isfinite(item):
                 return False
-        elif isinstance(item, list):
-            stack.extend(item)
-        elif isinstance(item, dict):
-            if not all(isinstance(k, str) for k in item):
+        elif isinstance(item, str):
+            if not _is_text(item):
                 return False
-            stack.extend(item.values())
-        elif not (item is None or isinstance(item, (bool, int, str))):
+        elif isinstance(item, (list, dict)):
+            if depth >= MAX_JSON_DEPTH:
+                return False
+            if isinstance(item, dict):
+                if not all(isinstance(k, str) and _is_text(k) for k in item):
+                    return False
+                stack.extend((v, depth + 1) for v in item.values())
+            else:
+                stack.extend((v, depth + 1) for v in item)
+        elif not (item is None or isinstance(item, (bool, int))):
             return False
     return True
 
@@ -374,5 +394,5 @@ def _response(request: ExecuteRequest, expected: dict[str, Any], verdict: Verdic
 def _truncate(text: str, limit: int) -> str:
     data = text.encode("utf-8", "replace")
     if len(data) <= limit:
-        return text
+        return data.decode("utf-8", "ignore")  # unencodable characters (lone surrogates) replaced
     return data[:limit].decode("utf-8", "ignore") + TRUNCATION_NOTE

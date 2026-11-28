@@ -190,10 +190,14 @@ export function toRunResult(planned: PlannedCase[], res: JudgeExecuteResponse): 
 // frames), patch the harness and forge its report. From the hidden run the API keeps only each
 // case's status, the passed count derived from them, and a verdict derived from them.
 //
-// Accepted residual channel, bounded by the submit rate limit: per hidden case, one of passed,
-// failed or error (with not_run only as a suffix after an error); whether the run hit the time
-// limit, which the judge reports only when the time was really spent; and the response
-// latency, up to the time limit.
+// Accepted residual channel per submission, bounded by the submit rate limit:
+//  - one status per hidden case: passed (only when the value is correct), otherwise failed or
+//    error, with not_run only as a suffix after an error;
+//  - the all-not_run vector (the hidden run ended before any case: an exit, an import error,
+//    a kill or a corrupt report);
+//  - the time-limit bit, which the judge reports only when the time was really spent;
+//  - internal_error from the hidden run, shown generically and not stored;
+//  - the response latency, up to the time limit.
 //
 // Order of precedence the judge uses to pick a run's verdict; two runs combine to the first.
 const VERDICT_PRECEDENCE: SubmissionVerdict[] = [

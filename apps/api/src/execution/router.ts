@@ -106,10 +106,13 @@ function nestsDeeperThan(value: unknown, limit: number): boolean {
   return false;
 }
 
-/** Counts one request for `userId`; once its window is full, a 429 with Retry-After. */
-function rateLimitedResponse(limiter: RateLimiter, userId: string): Response | null {
+/**
+ * Counts one request for `userId` and returns when it was counted (to refund it exactly), or
+ * once the window is full, a 429 with Retry-After.
+ */
+function takeSlot(limiter: RateLimiter, userId: string): number | Response {
   const result = limiter.take(userId);
-  if (result.ok) return null;
+  if (result.ok) return result.at;
   const res = fail(
     `Too many requests. Try again in ${result.retryAfterSeconds} s.`,
     "RATE_LIMITED",
@@ -260,12 +263,12 @@ export function executionRouter({
     const planned = await plannedRunCases(db, problem, body.testCases);
     if (planned instanceof Response) return planned;
     const userId = c.get("user").id;
-    const limited = rateLimitedResponse(runLimiter, userId);
-    if (limited) return limited;
+    const slot = takeSlot(runLimiter, userId);
+    if (slot instanceof Response) return slot;
 
     const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, planned), {
       signal: c.req.raw.signal,
-      onBusy: () => runLimiter.refund(userId),
+      onBusy: () => runLimiter.refund(userId, slot),
     });
     if (judged instanceof Response) return judged;
     return ok<RunResultDto>(toRunResult(planned, judged));
@@ -281,11 +284,11 @@ export function executionRouter({
       await findTestCases(db, problem.id, { includeHidden: true }),
     );
     const userId = c.get("user").id;
-    const limited = rateLimitedResponse(submitLimiter, userId);
-    if (limited) return limited;
+    const slot = takeSlot(submitLimiter, userId);
+    if (slot instanceof Response) return slot;
     const call: JudgeCall = {
       signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(submitDeadlineMs)]),
-      onBusy: () => submitLimiter.refund(userId),
+      onBusy: () => submitLimiter.refund(userId, slot),
     };
 
     // Two judge calls, so hidden inputs never share a sandbox with anything shown to the user.
