@@ -579,6 +579,18 @@ describe("Workspace", () => {
                 actual: null,
                 expected: null,
               }),
+              ...(["error", "not_run"] as const).map((status, i) =>
+                caseResult({
+                  id: `hidden-${i + 2}`,
+                  name: `Hidden test ${i + 2}`,
+                  status,
+                  hidden: true,
+                  inputs: null,
+                  actual: null,
+                  expected: null,
+                  runtimeMs: 0,
+                }),
+              ),
             ],
           }),
           submissionId: "s1",
@@ -589,6 +601,9 @@ describe("Workspace", () => {
       await user.click(submitButton());
       const hidden = await screen.findByRole("list", { name: "Hidden tests" });
       expect(hidden).toHaveTextContent("Hidden test 1 — failed");
+      // The words match the icon: an error or a test that never ran is not "failed".
+      expect(hidden).toHaveTextContent("Hidden test 2 — error");
+      expect(hidden).toHaveTextContent("Hidden test 3 — not run");
       expect(screen.queryByRole("tab", { name: /Case 2/ })).not.toBeInTheDocument();
     });
   });

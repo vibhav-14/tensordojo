@@ -214,7 +214,7 @@ function CaseList({ cases }: { cases: CaseResultDto[] }) {
           {hidden.map((testCase) => (
             <li key={testCase.id} className="flex items-center gap-1.5 text-fg-muted">
               <StatusIcon status={testCase.status} />
-              {testCase.name} — {testCase.status === "passed" ? "passed" : "failed"}
+              {testCase.name} — {STATUS_ICON[testCase.status].label}
             </li>
           ))}
         </ul>
