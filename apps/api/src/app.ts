@@ -1,8 +1,12 @@
 import { fail, ok } from "@tensordojo/shared";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import type { Auth } from "./auth/auth.js";
+import { authRouter } from "./auth/router.js";
+import { catalogueRouter } from "./catalogue/router.js";
 import type { Db } from "./db/index.js";
 import type { AppEnv, Env } from "./env.js";
+import { sessionMiddleware } from "./middleware/session.js";
 
 export interface AppConfig {
   /** Browser origin allowed to call the API with cookies. */
@@ -19,6 +23,8 @@ export function appConfigFromEnv(env: Pick<Env, "WEB_ORIGIN" | "NODE_ENV">): App
 /** Services the routes need; tests pass their own (e.g. a PGlite database from createTestDb). */
 export interface AppDeps {
   db?: Db;
+  /** better-auth instance (createAuth); without it every request stays anonymous. */
+  auth?: Auth;
 }
 
 export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
@@ -33,7 +39,14 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
     await next();
   });
 
+  // Auth: resolve the session for every /api request, then better-auth and /api/me.
+  if (deps.auth) {
+    app.use("/api/*", sessionMiddleware(deps.auth));
+    app.route("/api", authRouter(deps.auth));
+  }
+
   // Feature routers are mounted below, one line each (e.g. app.route("/api", problemsRouter)).
+  app.route("/api", catalogueRouter);
 
   app.get("/api/health", () => ok({ ok: true }));
 
