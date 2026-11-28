@@ -1,0 +1,119 @@
+import type { ApiResponse, ErrorCode } from "@tensordojo/shared";
+
+/** Codes for failures that never reached a well-formed error envelope. */
+export type ClientErrorCode = "TIMEOUT" | "NETWORK" | "BAD_RESPONSE";
+
+export class ApiError extends Error {
+  override readonly name = "ApiError";
+
+  constructor(
+    /** HTTP status, or 0 when no response arrived (timeout, network failure). */
+    readonly status: number,
+    readonly code: ErrorCode | ClientErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_API_URL = "http://localhost:4000";
+const NO_CONTENT = 204;
+
+/**
+ * Where the API lives. In the browser: NEXT_PUBLIC_API_URL. On the server (server components,
+ * route handlers): API_URL, which can point at an internal address, falling back to the public one.
+ */
+export function apiBaseUrl(): string {
+  const publicUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window === "undefined") return process.env.API_URL ?? publicUrl ?? DEFAULT_API_URL;
+  return publicUrl ?? DEFAULT_API_URL;
+}
+
+/**
+ * Plain fetch options pass through, e.g. `cache: "no-store"` or `next: { revalidate: 60 }` from a
+ * server component. `body` is serialised as JSON; `signal` is combined with the timeout.
+ */
+export interface ApiRequestOptions extends Omit<
+  RequestInit,
+  "body" | "method" | "credentials" | "headers"
+> {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+}
+
+function isEnvelope(value: unknown): value is ApiResponse<unknown> {
+  if (typeof value !== "object" || value === null || !("status" in value)) return false;
+  return value.status === "success" || value.status === "error";
+}
+
+/**
+ * Calls the TensorDojo API and returns the envelope's `data` (undefined for 204 or no data).
+ * Throws `ApiError` for an error envelope, a non-envelope response, a timeout or a network
+ * failure. A caller abort rethrows the caller's abort reason unchanged.
+ */
+export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const {
+    method = "GET",
+    body,
+    headers,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    signal,
+    ...passthrough
+  } = options;
+  signal?.throwIfAborted();
+
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const abortError = (): unknown => {
+    if (signal?.aborted) return signal.reason;
+    if (timeout.aborted) {
+      return new ApiError(0, "TIMEOUT", `Request to ${path} timed out after ${timeoutMs} ms`);
+    }
+    return null;
+  };
+
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
+      ...passthrough,
+      method,
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...headers,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: combined,
+    });
+  } catch (cause) {
+    throw abortError() ?? new ApiError(0, "NETWORK", `Could not reach the API (${String(cause)})`);
+  }
+
+  if (response.status === NO_CONTENT) return undefined as T;
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw (
+      abortError() ??
+      new ApiError(
+        response.status,
+        "BAD_RESPONSE",
+        `Expected JSON from ${path} but got HTTP ${response.status}`,
+      )
+    );
+  }
+
+  if (!isEnvelope(payload)) {
+    throw new ApiError(response.status, "BAD_RESPONSE", `Unexpected response shape from ${path}`);
+  }
+  if (payload.status === "error") {
+    throw new ApiError(response.status, payload.code, payload.message);
+  }
+  return ("data" in payload ? payload.data : undefined) as T;
+}
