@@ -105,6 +105,19 @@ describe("getDatabaseUrl", () => {
     );
     expect(() => getDatabaseUrl({ NODE_ENV: "production" })).toThrow(/DATABASE_URL/);
   });
+
+  // Catches: an absolute Windows path (not a valid URL) breaking pglite:// on Windows.
+  it.each(["pglite://C:\\work\\db", "pglite:///home/me/db", "pglite://memory"])(
+    "accepts %s",
+    (url) => {
+      expect(getDatabaseUrl({ DATABASE_URL: url })).toBe(url);
+    },
+  );
+
+  // Catches: a typo surfacing later as a confusing connection error.
+  it("rejects a value that is neither a URL nor pglite://", () => {
+    expect(() => getDatabaseUrl({ DATABASE_URL: "not a url" })).toThrow(/DATABASE_URL/);
+  });
 });
 
 describe("isLocalUrl", () => {

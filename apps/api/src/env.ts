@@ -16,13 +16,21 @@ const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const unsetIfEmpty = (v: unknown) => (v === "" ? undefined : v);
 const optionalString = z.preprocess(unsetIfEmpty, z.string().optional());
 const optionalUrl = z.preprocess(unsetIfEmpty, z.url().optional());
+// pglite://<dir> holds a filesystem path, which on Windows is not a valid URL.
+const optionalDatabaseUrl = z.preprocess(
+  unsetIfEmpty,
+  z
+    .string()
+    .refine((v) => v.startsWith("pglite://") || URL.canParse(v), "must be a URL or pglite://<dir>")
+    .optional(),
+);
 const nodeEnv = z.enum(["development", "test", "production"]).default("development");
 
 const envSchema = z.object({
   NODE_ENV: nodeEnv,
   HOST: z.string().min(1).default("127.0.0.1"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-  DATABASE_URL: optionalUrl,
+  DATABASE_URL: optionalDatabaseUrl,
   WEB_ORIGIN: z
     .url()
     .default("http://localhost:3000")
@@ -60,7 +68,9 @@ export function isLocalUrl(url: string): boolean {
  * database; in production it is required and may not be pglite://.
  */
 export function getDatabaseUrl(source: Source = process.env): string {
-  const parsed = z.object({ NODE_ENV: nodeEnv, DATABASE_URL: optionalUrl }).safeParse(source);
+  const parsed = z
+    .object({ NODE_ENV: nodeEnv, DATABASE_URL: optionalDatabaseUrl })
+    .safeParse(source);
   if (!parsed.success)
     throw new EnvError(`Invalid environment: DATABASE_URL: ${parsed.error.message}`);
   const { NODE_ENV, DATABASE_URL } = parsed.data;
