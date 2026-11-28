@@ -25,8 +25,9 @@ type OutcomeInput = WithoutSeq<FinishedOutcome>;
 
 /**
  * Runs and submits code for one problem. Pressing Run again aborts the run in flight; a
- * submit cannot start while another is in flight. An accepted submit marks the problem solved
- * and refreshes every cached view of it.
+ * submit aborts any run in flight, and neither a run nor another submit can start until it
+ * finishes, so its graded result is never replaced by a late run. An accepted submit marks
+ * the problem solved and refreshes every cached view of it.
  */
 export function useExecution(slug: string) {
   const queryClient = useQueryClient();
@@ -56,6 +57,7 @@ export function useExecution(slug: string) {
 
   const run = useCallback(
     async (body: RunRequestDto) => {
+      if (submitInFlight.current) return;
       runController.current?.abort();
       const controller = new AbortController();
       runController.current = controller;
@@ -79,6 +81,7 @@ export function useExecution(slug: string) {
     async (code: string) => {
       if (submitInFlight.current) return;
       submitInFlight.current = true;
+      runController.current?.abort();
       setSubmitting(true);
       try {
         const result = await submitCode(slug, code);

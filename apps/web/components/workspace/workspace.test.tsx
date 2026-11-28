@@ -361,6 +361,44 @@ describe("Workspace", () => {
       expect(runButton()).not.toHaveAttribute("aria-busy");
     });
 
+    // Catches: a run finishing after a submit and replacing the graded result on screen.
+    it("submit aborts a run in flight, and Run waits while a submit is grading", async () => {
+      let releaseSubmit: (response: Response) => void = () => {};
+      handle = (request) => {
+        if (request.path.endsWith("/run")) {
+          return new Promise<Response>((_resolve, reject) =>
+            request.signal?.addEventListener("abort", () => reject(request.signal?.reason)),
+          );
+        }
+        if (request.path.endsWith("/submit")) {
+          return new Promise<Response>((resolve) => (releaseSubmit = resolve));
+        }
+        return baseRoutes(request);
+      };
+      const { user } = renderWorkspace();
+      await user.click(runButton());
+      await waitFor(() => expect(executions()).toHaveLength(1));
+
+      await user.click(submitButton());
+      await waitFor(() => expect(executions()).toHaveLength(2));
+      expect(executions()[0]!.signal?.aborted).toBe(true);
+      expect(runButton()).toBeDisabled();
+      (await editorBox()).focus();
+      await user.keyboard("{Control>}{Enter}{/Control}");
+      expect(executions()).toHaveLength(2);
+
+      releaseSubmit(
+        ok({
+          ...runResult({ verdict: "wrong_answer", passed: 0 }),
+          submissionId: "s1",
+          firstSolve: false,
+        }),
+      );
+      expect(await screen.findByText("Submission")).toBeVisible();
+      expect(screen.getByRole("img", { name: "Verdict: Wrong answer" })).toBeVisible();
+      expect(runButton()).toBeEnabled();
+    });
+
     // Catches: a double click grading the same code twice.
     it("ignores Submit while a submit is in flight", async () => {
       let release: (response: Response) => void = () => {};

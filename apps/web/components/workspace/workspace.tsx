@@ -118,7 +118,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
   };
 
   const handleRun = () => {
-    if (!canExecute()) return;
+    if (submitting || !canExecute()) return;
     const cases = casesForRun(customCases, parameterNames);
     if (!cases.ok) {
       showConsoleTab("tests");
@@ -180,7 +180,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
               variant="secondary"
               size="sm"
               onClick={handleRun}
-              disabled={sessionLoading}
+              disabled={sessionLoading || submitting}
               aria-busy={running || undefined}
               aria-keyshortcuts="Control+Enter Meta+Enter"
             >
