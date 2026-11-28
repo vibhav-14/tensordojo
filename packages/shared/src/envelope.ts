@@ -6,6 +6,8 @@ export const ERROR_CODES = [
   "NOT_FOUND",
   "VALIDATION",
   "INTERNAL",
+  // A dependency (e.g. the database) is down; the request may succeed if retried later.
+  "UNAVAILABLE",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
