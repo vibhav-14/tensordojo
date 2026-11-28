@@ -1,0 +1,223 @@
+// End to end against the real judge service (apps/judge) on the local-unsafe backend, so it
+// runs without Docker. Needs the judge's virtualenv; see apps/judge/README.md "Setup".
+import type { RunResultDto, SubmitResultDto } from "@tensordojo/shared";
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "../app.js";
+import { createAuth } from "../auth/auth.js";
+import { authClient, TEST_ENV } from "../auth/testing.js";
+import { loadProblemsFromDisk } from "../content/loader.js";
+import { syncProblems } from "../content/sync.js";
+import { solved } from "../db/index.js";
+import { createTestDb, type TestDb } from "../db/testing.js";
+import { createJudgeClient } from "./judge-client.js";
+
+const JUDGE_DIR = fileURLToPath(new URL("../../../judge/", import.meta.url));
+const PYTHON = fileURLToPath(
+  new URL(
+    process.platform === "win32"
+      ? "../../../judge/.venv/Scripts/python.exe"
+      : "../../../judge/.venv/bin/python",
+    import.meta.url,
+  ),
+);
+const JUDGE_PORT = 4610;
+const JUDGE_URL = `http://127.0.0.1:${JUDGE_PORT}`;
+const JUDGE_SECRET = "integration-test-judge-secret";
+const STARTUP_TIMEOUT_MS = 30_000;
+const POLL_INTERVAL_MS = 200;
+// The infinite-loop case waits out the 5 s run limit on top of judge start-up.
+const CASE_TIMEOUT_MS = 30_000;
+const MAX_LOG_CHARS = 20_000;
+
+const CORRECT_SIGMOID = `import numpy as np
+
+
+def sigmoid(x):
+    x = np.asarray(x, dtype=float)
+    z = np.exp(-np.abs(x))
+    out = np.where(x >= 0, 1.0 / (1.0 + z), z / (1.0 + z))
+    return float(out) if out.ndim == 0 else out
+`;
+const WRONG_SIGMOID = `def sigmoid(x):
+    return 0.5
+`;
+
+let judgeProcess: ChildProcess | undefined;
+let judgeLog = "";
+
+async function waitForJudge(): Promise<void> {
+  const deadline = Date.now() + STARTUP_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if (judgeProcess?.exitCode !== null) {
+      throw new Error(`judge exited with ${judgeProcess?.exitCode}:\n${judgeLog}`);
+    }
+    try {
+      if ((await fetch(`${JUDGE_URL}/health`)).ok) return;
+    } catch {
+      // Not listening yet.
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+  }
+  throw new Error(`judge did not answer /health within ${STARTUP_TIMEOUT_MS} ms:\n${judgeLog}`);
+}
+
+describe.skipIf(!existsSync(PYTHON))(
+  "run and submit against the real judge (skipped: apps/judge/.venv is missing)",
+  () => {
+    let t: TestDb;
+    let client: ReturnType<typeof authClient>;
+
+    beforeAll(async () => {
+      judgeProcess = spawn(PYTHON, ["-m", "judge"], {
+        cwd: JUDGE_DIR,
+        env: {
+          ...process.env,
+          JUDGE_ENV: "development",
+          JUDGE_SANDBOX: "local-unsafe",
+          JUDGE_ALLOW_UNSAFE_LOCAL: "1",
+          JUDGE_SECRET,
+          JUDGE_PORT: String(JUDGE_PORT),
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      const collect = (chunk: Buffer) => {
+        judgeLog = (judgeLog + chunk.toString()).slice(-MAX_LOG_CHARS);
+      };
+      judgeProcess.stdout?.on("data", collect);
+      judgeProcess.stderr?.on("data", collect);
+
+      t = await createTestDb();
+      await syncProblems(t.db, await loadProblemsFromDisk());
+      const judge = createJudgeClient({ url: JUDGE_URL, secret: JUDGE_SECRET });
+      const app = createApp(
+        { webOrigin: TEST_ENV.WEB_ORIGIN, exposeErrorDetails: true },
+        { db: t.db, auth: createAuth({ db: t.db, env: TEST_ENV }), judge },
+      );
+      client = authClient(app);
+      await waitForJudge();
+    }, STARTUP_TIMEOUT_MS * 2);
+
+    afterAll(async () => {
+      judgeProcess?.kill();
+      await t?.close();
+    });
+
+    async function newUser() {
+      const { cookie } = await client.signUp();
+      const me = (await (await client.get("/api/me", cookie)).json()) as { data: { id: string } };
+      return { cookie, id: me.data.id };
+    }
+
+    async function dataOf<T>(res: Response): Promise<T> {
+      const body = (await res.json()) as { status: string; data: T };
+      expect(body.status, JSON.stringify(body)).toBe("success");
+      return body.data;
+    }
+
+    const submit = (cookie: string, code: string) =>
+      client.post("/api/problems/sigmoid/submit", { code }, { cookie });
+    const run = (cookie: string, body: unknown) =>
+      client.post("/api/problems/sigmoid/run", body, { cookie });
+
+    // Catches: a payload the real judge rejects, or a correct solution not marked solved.
+    it(
+      "accepts a correct sigmoid and marks it solved",
+      async () => {
+        const { cookie, id } = await newUser();
+
+        const result = await dataOf<SubmitResultDto>(await submit(cookie, CORRECT_SIGMOID));
+
+        expect(result).toMatchObject({
+          verdict: "accepted",
+          passed: 9,
+          total: 9,
+          firstSolve: true,
+        });
+        expect(await t.db.select().from(solved).where(eq(solved.userId, id))).toHaveLength(1);
+      },
+      CASE_TIMEOUT_MS,
+    );
+
+    // Catches: real judge output for hidden cases (actual values, expected) reaching the user.
+    it(
+      "grades a wrong sigmoid as wrong_answer with hidden cases redacted",
+      async () => {
+        const { cookie } = await newUser();
+
+        const result = await dataOf<SubmitResultDto>(await submit(cookie, WRONG_SIGMOID));
+
+        expect(result.verdict).toBe("wrong_answer");
+        const hidden = result.cases.filter((c) => c.hidden);
+        expect(hidden.length).toBeGreaterThan(0);
+        for (const c of hidden) {
+          expect(c).toMatchObject({
+            inputs: null,
+            actual: null,
+            expected: null,
+            stdout: "",
+            error: null,
+          });
+        }
+        expect(result.cases.find((c) => c.id === "test-2")).toMatchObject({
+          status: "failed",
+          actual: 0.5,
+          hidden: false,
+        });
+      },
+      CASE_TIMEOUT_MS,
+    );
+
+    // Catches: custom inputs not graded by the reference solution.
+    it(
+      "computes a custom case's expected value with the reference solution",
+      async () => {
+        const { cookie } = await newUser();
+
+        const result = await dataOf<RunResultDto>(
+          await run(cookie, { code: WRONG_SIGMOID, testCases: [{ inputs: { x: 2.0 } }] }),
+        );
+
+        expect(result.verdict).toBe("wrong_answer");
+        expect(result.cases[0]!.name).toBe("Custom case 1");
+        expect(result.cases[0]!.expected).toBeCloseTo(0.8807970779778823, 10);
+        expect(result.cases[0]!.actual).toBe(0.5);
+      },
+      CASE_TIMEOUT_MS,
+    );
+
+    // Catches: the user's own syntax error hidden behind a generic message.
+    it(
+      "reports a syntax error as compile_error with the user's error in stderr",
+      async () => {
+        const { cookie } = await newUser();
+
+        const result = await dataOf<RunResultDto>(
+          await run(cookie, { code: "def sigmoid(x)\n    return x\n" }),
+        );
+
+        expect(result.verdict).toBe("compile_error");
+        expect(result.stderr).toContain("SyntaxError");
+      },
+      CASE_TIMEOUT_MS,
+    );
+
+    // Catches: a runaway submission hanging the request instead of hitting the time limit.
+    it(
+      "stops an infinite loop with time_limit_exceeded",
+      async () => {
+        const { cookie } = await newUser();
+
+        const result = await dataOf<RunResultDto>(
+          await run(cookie, { code: "def sigmoid(x):\n    while True:\n        pass\n" }),
+        );
+
+        expect(result.verdict).toBe("time_limit_exceeded");
+      },
+      CASE_TIMEOUT_MS,
+    );
+  },
+);
