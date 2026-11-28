@@ -26,8 +26,8 @@ function writeSaved(key: string, code: string, starterCode: string): void {
 
 /**
  * The editor's code for one problem, kept in localStorage. Writes are debounced while typing
- * and flushed when the page is hidden or the workspace unmounts, so a reload never loses the
- * last keystrokes.
+ * and flushed when the page or tab is hidden or the workspace unmounts, so a reload never
+ * loses the last keystrokes.
  */
 export function useSavedCode(slug: string, starterCode: string) {
   const key = codeStorageKey(slug);
@@ -61,9 +61,15 @@ export function useSavedCode(slug: string, starterCode: string) {
   }, [code, flush]);
 
   useEffect(() => {
+    // Mobile browsers often skip pagehide when an app is backgrounded and then killed.
+    const flushWhenHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
     window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flushWhenHidden);
     return () => {
       window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
       flush();
     };
   }, [flush]);

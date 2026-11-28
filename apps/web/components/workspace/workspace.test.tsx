@@ -215,6 +215,16 @@ describe("Workspace", () => {
       expect(localStorage.getItem(codeStorageKey("sigmoid"))).toBe("draft");
     });
 
+    // Catches: switching tabs or apps on mobile (no pagehide) losing the last keystrokes.
+    it("saves at once when the tab is hidden", async () => {
+      renderWorkspace();
+      await replaceCode("draft on a phone");
+      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      document.dispatchEvent(new Event("visibilitychange"));
+      visibility.mockRestore();
+      expect(localStorage.getItem(codeStorageKey("sigmoid"))).toBe("draft on a phone");
+    });
+
     // Catches: reset happening without a confirm, or the old code coming back on reload.
     it("resets to the starter code only after confirming, and forgets the saved code", async () => {
       localStorage.setItem(codeStorageKey("sigmoid"), "mine");
