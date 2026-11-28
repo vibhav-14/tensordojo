@@ -24,6 +24,7 @@ describe("parseFilters", () => {
     "difficulty=extreme",
     "tag=Not%20A%20Slug",
     "status=done",
+    `tag=${"a".repeat(65)}`,
     "q=%20%20%20",
   ])("drops the invalid value in %s", (search) => {
     expect(parse(search)).toEqual({ page: 1 });

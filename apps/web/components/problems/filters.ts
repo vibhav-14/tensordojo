@@ -12,7 +12,8 @@ export interface CatalogueFilters {
 export const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
 const STATUSES = ["solved", "unsolved"] as const;
 const TAG_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-/** The API's limit on the search text. */
+// The API's limits on the tag slug and the search text.
+const MAX_TAG_LENGTH = 64;
 export const MAX_SEARCH_LENGTH = 100;
 
 function oneOf<T extends string>(values: readonly T[], value: string | null): T | undefined {
@@ -30,7 +31,7 @@ export function parseFilters(params: Pick<URLSearchParams, "get">): CatalogueFil
   return {
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
     difficulty: oneOf(DIFFICULTIES, params.get("difficulty")),
-    tag: tag && TAG_SLUG.test(tag) ? tag : undefined,
+    tag: tag && tag.length <= MAX_TAG_LENGTH && TAG_SLUG.test(tag) ? tag : undefined,
     q: q || undefined,
     status: oneOf(STATUSES, params.get("status")),
   };
