@@ -1,6 +1,7 @@
 import { fail, ok } from "@tensordojo/shared";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import type { Db } from "./db/index.js";
 import type { AppEnv, Env } from "./env.js";
 
 export interface AppConfig {
@@ -15,10 +16,24 @@ export function appConfigFromEnv(env: Pick<Env, "WEB_ORIGIN" | "NODE_ENV">): App
   return { webOrigin: env.WEB_ORIGIN, exposeErrorDetails: env.NODE_ENV !== "production" };
 }
 
-export function createApp(config: AppConfig): Hono<AppEnv> {
+/** Services the routes need; tests pass their own (e.g. a PGlite database from createTestDb). */
+export interface AppDeps {
+  db?: Db;
+}
+
+export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   app.use("/api/*", cors({ origin: config.webOrigin, credentials: true }));
+
+  // Every request starts anonymous; the session middleware (auth slice) replaces `user`.
+  app.use("/api/*", async (c, next) => {
+    if (deps.db) c.set("db", deps.db);
+    c.set("user", null);
+    await next();
+  });
+
+  // Feature routers are mounted below, one line each (e.g. app.route("/api", problemsRouter)).
 
   app.get("/api/health", () => ok({ ok: true }));
 

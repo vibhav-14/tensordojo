@@ -124,3 +124,18 @@ describe("unhandled error", () => {
     });
   });
 });
+
+describe("request context", () => {
+  it("starts every request anonymous and exposes the injected database", async () => {
+    const fakeDb = { marker: "db" } as unknown as import("./db/index.js").Db;
+    const withDeps = createApp(
+      { webOrigin: WEB_ORIGIN, exposeErrorDetails: false },
+      { db: fakeDb },
+    );
+    withDeps.get("/api/__context", (c) =>
+      c.json({ user: c.get("user"), db: c.get("db") === fakeDb }),
+    );
+    const res = await withDeps.request("/api/__context");
+    expect(await res.json()).toEqual({ user: null, db: true });
+  });
+});
