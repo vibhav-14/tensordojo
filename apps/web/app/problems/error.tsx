@@ -29,11 +29,10 @@ export default function ProblemsError({
       role="alert"
       className="mx-auto flex w-full max-w-xl flex-1 flex-col items-start justify-center gap-4 px-4 py-20 sm:px-6"
     >
-      <p className="font-mono text-sm text-fg-subtle">ConnectionError</p>
       <h1 className="text-3xl font-semibold tracking-tight">The problem list is unavailable</h1>
       <p className="text-fg-muted">
-        We could not load the catalogue just now. It is usually a brief hiccup, so try again in a
-        moment.
+        Something went wrong while showing the catalogue. Trying again usually helps; if it keeps
+        happening, please report it.
       </p>
       {error.digest ? (
         <p className="font-mono text-xs text-fg-subtle">Reference: {error.digest}</p>
