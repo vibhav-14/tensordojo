@@ -15,6 +15,8 @@ export type RateLimitResult = { ok: true } | { ok: false; retryAfterSeconds: num
 export interface RateLimiter {
   /** Counts one request for `key` if it fits in the window. */
   take(key: string): RateLimitResult;
+  /** Gives back `key`'s latest counted request, for one that ended up costing nothing. */
+  refund(key: string): void;
 }
 
 export function createRateLimiter(
@@ -47,6 +49,9 @@ export function createRateLimiter(
       recent.push(at);
       hits.set(key, recent);
       return { ok: true };
+    },
+    refund(key) {
+      hits.get(key)?.pop();
     },
   };
 }

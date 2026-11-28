@@ -14,9 +14,16 @@ import { z } from "zod";
 import type { Db } from "../db/index.js";
 import type { AppEnv } from "../env.js";
 import { requireUser } from "../middleware/session.js";
-import { JudgeBusyError, JudgeUnavailableError, type JudgeClient } from "./judge-client.js";
 import {
+  JUDGE_TIMEOUT_MS,
+  JudgeBusyError,
+  JudgeUnavailableError,
+  type JudgeClient,
+} from "./judge-client.js";
+import {
+  COMPILE_PROBE,
   buildJudgeRequest,
+  probeOutcome,
   isReferenceFailure,
   planCustomCases,
   planStoredCases,
@@ -163,6 +170,13 @@ function inputKeysError(cases: CustomCase[], parameterNames: string[]): string |
 
 const problemNotFound = () => fail("Problem not found", "NOT_FOUND", 404);
 
+interface JudgeCall {
+  /** Aborts the call: the client disconnected, or the request's deadline passed. */
+  signal: AbortSignal;
+  /** Called when the judge was too busy to run anything, so the attempt can be given back. */
+  onBusy: () => void;
+}
+
 /**
  * Runs `req` on the judge and logs what the user does not see. Judge failures become error
  * responses: busy is 503 RATE_LIMITED, anything else 502 INTERNAL with a generic message.
@@ -171,14 +185,16 @@ async function judgeOrFail(
   c: Context,
   judge: JudgeClient,
   req: JudgeExecuteRequest,
+  { signal, onBusy }: JudgeCall,
 ): Promise<JudgeExecuteResponse | Response> {
   const route = `${c.req.method} ${c.req.path}`;
   let res: JudgeExecuteResponse;
   try {
-    res = await judge.execute(req, { signal: c.req.raw.signal });
+    res = await judge.execute(req, { signal });
   } catch (err) {
     if (err instanceof JudgeBusyError) {
       console.warn(`judge busy on ${route}`);
+      onBusy();
       return fail(JUDGE_BUSY_MESSAGE, "RATE_LIMITED", 503);
     }
     if (err instanceof JudgeUnavailableError) {
@@ -212,12 +228,14 @@ async function plannedRunCases(
 export interface ExecutionDeps {
   judge: JudgeClient;
   rateLimits?: ExecutionRateLimits;
+  /** One deadline for a whole submit, both judge calls included (tests shorten it). */
+  submitDeadlineMs?: number;
 }
 
 /**
  * Running code, mounted under /api. Every route needs a signed-in user, since a run costs
  * judge compute. A run or submit counts against the user's rate limit only once its body and
- * problem are valid, just before the judge is called.
+ * problem are valid, just before the judge is called, and is given back if the judge was busy.
  *  - POST /problems/:slug/run          the public cases, or the caller's own inputs graded
  *                                      against the reference solution;
  *  - POST /problems/:slug/submit       every case, hidden ones reduced to a status; stores a
@@ -227,6 +245,7 @@ export interface ExecutionDeps {
 export function executionRouter({
   judge,
   rateLimits = DEFAULT_RATE_LIMITS,
+  submitDeadlineMs = JUDGE_TIMEOUT_MS,
 }: ExecutionDeps): Hono<AppEnv> {
   const runLimiter = createRateLimiter(rateLimits.run);
   const submitLimiter = createRateLimiter(rateLimits.submit);
@@ -240,10 +259,14 @@ export function executionRouter({
     if (!problem) return problemNotFound();
     const planned = await plannedRunCases(db, problem, body.testCases);
     if (planned instanceof Response) return planned;
-    const limited = rateLimitedResponse(runLimiter, c.get("user").id);
+    const userId = c.get("user").id;
+    const limited = rateLimitedResponse(runLimiter, userId);
     if (limited) return limited;
 
-    const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, planned));
+    const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, planned), {
+      signal: c.req.raw.signal,
+      onBusy: () => runLimiter.refund(userId),
+    });
     if (judged instanceof Response) return judged;
     return ok<RunResultDto>(toRunResult(planned, judged));
   });
@@ -257,24 +280,34 @@ export function executionRouter({
     const { visible, hidden } = planStoredCases(
       await findTestCases(db, problem.id, { includeHidden: true }),
     );
-    const limited = rateLimitedResponse(submitLimiter, c.get("user").id);
+    const userId = c.get("user").id;
+    const limited = rateLimitedResponse(submitLimiter, userId);
     if (limited) return limited;
+    const call: JudgeCall = {
+      signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(submitDeadlineMs)]),
+      onBusy: () => submitLimiter.refund(userId),
+    };
 
     // Two judge calls, so hidden inputs never share a sandbox with anything shown to the user.
-    let visibleRun: RunResultDto | null = null;
-    if (visible.length > 0) {
-      const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, visible));
-      if (judged instanceof Response) return judged;
-      visibleRun = toRunResult(visible, judged);
-    }
+    // Without public cases the first call is a compile probe, used only for a compile error.
+    const first = visible.length > 0 ? visible : COMPILE_PROBE;
+    const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, first), call);
+    if (judged instanceof Response) return judged;
+    const firstRun = toRunResult(first, judged);
+    const visibleRun = visible.length > 0 ? firstRun : probeOutcome(firstRun);
     // A compile error depends on the code alone, so the hidden run would end the same way.
     const skipHidden =
       visibleRun?.verdict === "compile_error" || visibleRun?.verdict === "internal_error";
     let hiddenRun: JudgeExecuteResponse | null = null;
     if (hidden.length > 0 && !skipHidden) {
-      const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, hidden));
-      if (judged instanceof Response) return judged;
-      hiddenRun = judged;
+      const judgedHidden = await judgeOrFail(
+        c,
+        judge,
+        buildJudgeRequest(problem, body.code, hidden),
+        call,
+      );
+      if (judgedHidden instanceof Response) return judgedHidden;
+      hiddenRun = judgedHidden;
     }
     const result = toSubmitResult(visibleRun, hidden, hiddenRun);
 

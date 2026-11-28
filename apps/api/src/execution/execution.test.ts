@@ -8,6 +8,7 @@ import type {
   SubmitResultDto,
 } from "@tensordojo/shared";
 import { and, asc, eq } from "drizzle-orm";
+import { Hono } from "hono";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import { createAuth } from "../auth/auth.js";
@@ -16,8 +17,14 @@ import { loadProblemsFromDisk } from "../content/loader.js";
 import { syncProblems } from "../content/sync.js";
 import { problem, solved, submission, testCase, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import { createJudgeClient, JudgeBusyError, type JudgeClient } from "./judge-client.js";
-import type { ExecutionRateLimits } from "./router.js";
+import type { AppEnv } from "../env.js";
+import {
+  createJudgeClient,
+  JudgeBusyError,
+  JudgeUnavailableError,
+  type JudgeClient,
+} from "./judge-client.js";
+import { executionRouter, type ExecutionRateLimits } from "./router.js";
 
 // Seeding PGlite from the real content tree can be slow while the whole suite runs in parallel.
 const SETUP_TIMEOUT_MS = 60_000;
@@ -31,6 +38,14 @@ const ARCHIVED_SLUG = "matrix-transpose";
 
 type Responder = (req: JudgeExecuteRequest) => JudgeExecuteResponse | Promise<JudgeExecuteResponse>;
 
+/** The case status a real judge run with `verdict` would give every case. */
+function statusFor(verdict: JudgeVerdict): JudgeCaseStatus {
+  if (verdict === "accepted") return "passed";
+  if (verdict === "wrong_answer") return "failed";
+  if (verdict === "internal_error" || verdict === "compile_error") return "not_run";
+  return "error";
+}
+
 /**
  * A judge result for `req`. Every case echoes its inputs in `actual`, `stdout` and `error`, the
  * worst case for leaking hidden data, so redaction tests catch any field passed through.
@@ -40,15 +55,17 @@ function judgeResult(
   verdict: JudgeVerdict = "accepted",
   stderr = "",
 ): JudgeExecuteResponse {
-  const status: JudgeCaseStatus =
-    verdict === "accepted" ? "passed" : verdict === "internal_error" ? "not_run" : "failed";
+  const status = statusFor(verdict);
   const cases = req.cases.map((c) => ({
     id: c.id,
     status,
     actual: c.inputs.x ?? null,
     expected: "expected" in c ? c.expected! : 0.5,
     stdout: `printing ${JSON.stringify(c.inputs)}`,
-    error: status === "failed" ? `ValueError: bad input ${JSON.stringify(c.inputs)}` : null,
+    error:
+      status === "failed" || status === "error"
+        ? `ValueError: bad input ${JSON.stringify(c.inputs)}`
+        : null,
     runtime_ms: 3,
   }));
   return {
@@ -344,7 +361,7 @@ describe("POST /problems/:slug/submit", () => {
       verdict: "wrong_answer",
       passed: 0,
       total: 9,
-      runtimeMs: 27,
+      runtimeMs: 9,
     });
     const details = row.details as Record<string, unknown>[];
     expect(details).toHaveLength(9);
@@ -368,20 +385,82 @@ describe("POST /problems/:slug/submit", () => {
     });
   });
 
-  // Catches: one run's verdict hiding a worse one from the other run, or counts not summed.
+  // Catches: one run's verdict hiding a worse one from the other run, counts not summed, or a
+  // hidden-run verdict that user code can choose (compile_error by a forged report,
+  // memory_limit_exceeded by raising MemoryError) passed on instead of one derived from the
+  // hidden statuses.
   it.each<[JudgeVerdict, JudgeVerdict, JudgeVerdict, number]>([
     ["accepted", "accepted", "accepted", 9],
     ["accepted", "wrong_answer", "wrong_answer", 3],
     ["wrong_answer", "accepted", "wrong_answer", 6],
     ["wrong_answer", "time_limit_exceeded", "time_limit_exceeded", 0],
-    ["runtime_error", "memory_limit_exceeded", "memory_limit_exceeded", 0],
+    ["runtime_error", "accepted", "runtime_error", 6],
+    ["accepted", "memory_limit_exceeded", "runtime_error", 3],
+    ["accepted", "compile_error", "runtime_error", 3],
   ])("combines a public %s and a hidden %s into %s", async (pub, hid, verdict, passed) => {
     const { cookie } = await newUser();
     respond = (req) => judgeResult(req, req.cases[0]!.id === "test-1" ? pub : hid);
 
     const result = await dataOf<SubmitResultDto>(await submit(cookie));
 
-    expect(result).toMatchObject({ verdict, passed, total: 9, runtimeMs: 27 });
+    expect(result).toMatchObject({ verdict, passed, total: 9, runtimeMs: 9 });
+  });
+
+  // Catches: a hidden-run verdict that disagrees with its own statuses (a forged report)
+  // reaching the user instead of the verdict those statuses imply.
+  it.each<[JudgeVerdict, JudgeCaseStatus[], JudgeVerdict]>([
+    ["runtime_error", ["passed", "passed", "passed", "passed", "passed", "passed"], "accepted"],
+    ["accepted", ["passed", "failed", "passed", "passed", "passed", "passed"], "wrong_answer"],
+    [
+      "wrong_answer",
+      ["passed", "error", "not_run", "not_run", "not_run", "not_run"],
+      "runtime_error",
+    ],
+  ])("derives a hidden %s with statuses %j as %s", async (claimed, statuses, verdict) => {
+    const { cookie } = await newUser();
+    respond = (req) => {
+      const res = judgeResult(req);
+      if (req.cases[0]!.id === "test-1") return res;
+      return {
+        ...res,
+        verdict: claimed,
+        cases: res.cases.map((c, i) => ({ ...c, status: statuses[i]! })),
+      };
+    };
+
+    const result = await dataOf<SubmitResultDto>(await submit(cookie));
+
+    expect(result.verdict).toBe(verdict);
+    expect(result.cases.filter((c) => c.hidden).map((c) => c.status)).toEqual(statuses);
+    expect(result.passed).toBe(3 + statuses.filter((s) => s === "passed").length);
+  });
+
+  // Catches: numbers from the hidden run (runtimes user code can plant by patching the
+  // harness timer) reaching the response, the stored submission or the history.
+  it("reports and stores only the public run's runtime", async () => {
+    const { cookie, id } = await newUser();
+    respond = (req) => {
+      const res = judgeResult(req);
+      if (req.cases[0]!.id === "test-1") return res;
+      return {
+        ...res,
+        runtime_ms: 543_210,
+        cases: res.cases.map((c) => ({ ...c, runtime_ms: 98_765 })),
+      };
+    };
+
+    const result = await dataOf<SubmitResultDto>(await submit(cookie));
+    const [row] = await db.select().from(submission).where(eq(submission.userId, id));
+    const history = await dataOf<SubmissionSummaryDto[]>(
+      await client.get("/api/problems/sigmoid/submissions", cookie),
+    );
+
+    expect(result.runtimeMs).toBe(9);
+    expect(row!.runtimeMs).toBe(9);
+    expect(history[0]!.runtimeMs).toBe(9);
+    for (const text of [JSON.stringify(result), JSON.stringify(row), JSON.stringify(history)]) {
+      expect(text).not.toMatch(/543210|98765/);
+    }
   });
 
   // Catches: a compile error hidden on submit, or judge time spent on a run that must fail.
@@ -494,6 +573,121 @@ describe("POST /problems/:slug/submit", () => {
       stderr: "Something went wrong running your code. Please try again.",
     });
     expect(await db.select().from(submission).where(eq(submission.userId, id))).toEqual([]);
+  });
+
+  describe("for a problem with no public case", () => {
+    const SLUG = "min-max-normalize";
+    let hiddenCount = 0;
+
+    beforeAll(async () => {
+      const [row] = await db.select().from(problem).where(eq(problem.slug, SLUG));
+      const updated = await db
+        .update(testCase)
+        .set({ isPublic: false })
+        .where(eq(testCase.problemId, row!.id))
+        .returning({ id: testCase.id });
+      hiddenCount = updated.length;
+    });
+
+    // Catches: a compile error going unexplained when no public run exists to show it, or
+    // being taken from the hidden run, whose report user code can forge.
+    it("shows a compile error from a probe run that holds no hidden input", async () => {
+      const { cookie } = await newUser();
+      respond = (req) => judgeResult(req, "compile_error", "SyntaxError: invalid syntax");
+
+      const result = await dataOf<SubmitResultDto>(await submit(cookie, "def f(:", SLUG));
+
+      expect(requests.map((r) => r.cases)).toEqual([
+        [{ id: "compile-check", inputs: {}, expected: null }],
+      ]);
+      expect(result).toMatchObject({
+        verdict: "compile_error",
+        passed: 0,
+        total: hiddenCount,
+        stderr: "SyntaxError: invalid syntax",
+      });
+      expect(result.cases.map((c) => [c.hidden, c.status])).toEqual(
+        Array(hiddenCount).fill([true, "not_run"]),
+      );
+    });
+
+    // Catches: the probe's own failure (its empty case cannot pass) counted as the verdict.
+    it("ignores a probe that compiles and grades the hidden run", async () => {
+      const { cookie } = await newUser();
+      respond = (req) =>
+        req.cases[0]!.id === "compile-check"
+          ? judgeResult(req, "runtime_error", "TypeError: missing argument")
+          : judgeResult(req);
+
+      const result = await dataOf<SubmitResultDto>(await submit(cookie, "x", SLUG));
+
+      expect(requests).toHaveLength(2);
+      expect(result).toMatchObject({
+        verdict: "accepted",
+        passed: hiddenCount,
+        total: hiddenCount,
+        runtimeMs: 0,
+        stderr: "",
+      });
+    });
+  });
+
+  // Catches: a user charged a submit when the judge was too busy to finish it, after the
+  // public run already succeeded.
+  it("gives back the rate-limit slot when the hidden run finds the judge busy", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const one = { max: 1, windowMs: 60_000 };
+    const c = authClient(buildApp(fakeJudge, { run: one, submit: one }));
+    const { cookie } = await newUser(c);
+    respond = (req) => {
+      if (req.cases[0]!.id !== "test-1") throw new JudgeBusyError();
+      return judgeResult(req);
+    };
+
+    expect((await submit(cookie, SIGMOID_CODE, "sigmoid", c)).status).toBe(503);
+    respond = (req) => judgeResult(req);
+    expect((await submit(cookie, SIGMOID_CODE, "sigmoid", c)).status).toBe(200);
+    expect((await submit(cookie, SIGMOID_CODE, "sigmoid", c)).status).toBe(429);
+  });
+
+  // Catches: each judge call getting a fresh deadline, so a submit can take twice as long
+  // as allowed (and hold a judge slot) before failing.
+  it("applies one deadline to both judge calls", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const signals: AbortSignal[] = [];
+    const slowJudge: JudgeClient = {
+      ...fakeJudge,
+      async execute(req, { signal }) {
+        signals.push(signal!);
+        if (signal!.aborted) throw new JudgeUnavailableError("aborted", { cause: signal!.reason });
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return judgeResult(req);
+      },
+    };
+    const router = executionRouter({ judge: slowJudge, submitDeadlineMs: 5 });
+    const app = new Hono<AppEnv>();
+    app.use("/api/*", async (ctx, next) => {
+      ctx.set("db", db);
+      ctx.set("user", {
+        id: "deadline-user",
+        email: "d@example.com",
+        name: "D",
+        username: null,
+        plan: "free",
+      });
+      await next();
+    });
+    app.route("/api", router);
+
+    const res = await app.request("/api/problems/sigmoid/submit", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: SIGMOID_CODE }),
+    });
+
+    expect(res.status).toBe(502);
+    expect(signals).toHaveLength(2);
+    expect(signals[1]!.aborted).toBe(true);
   });
 
   // Catches: a unique-key error when two accepted submissions race (double click).
@@ -735,6 +929,27 @@ describe("judge failures through the real client", () => {
     ["answering 503 without busy", () => new Response("bad gateway", { status: 503 })],
     ["answering non-JSON", () => new Response("<html>", { status: 200 })],
     ["answering a malformed body", () => Response.json({ verdict: "accepted" })],
+    [
+      // An unbounded runtime would overflow the submission's int column as a 500.
+      "answering a runtime past any time limit",
+      () =>
+        Response.json({
+          verdict: "accepted",
+          passed: 3,
+          total: 3,
+          runtime_ms: 600_001,
+          cases: ["test-1", "test-2", "test-3"].map((id) => ({
+            id,
+            status: "passed",
+            actual: 0.5,
+            expected: 0.5,
+            stdout: "",
+            error: null,
+            runtime_ms: 1,
+          })),
+          stderr: "",
+        }),
+    ],
     [
       "answering for other cases",
       () =>

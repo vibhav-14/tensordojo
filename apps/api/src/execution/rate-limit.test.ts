@@ -44,4 +44,15 @@ describe("createRateLimiter", () => {
     expect(limiter.take("c")).toEqual({ ok: true });
     expect(limiter.take("c")).toEqual({ ok: false, retryAfterSeconds: 59 });
   });
+
+  // Catches: a request the judge refused (busy) still using up the user's window.
+  it("gives back the latest counted request on refund", () => {
+    const { limiter } = limiterAt(0);
+    limiter.take("u");
+    limiter.take("u");
+    limiter.refund("u");
+    expect(limiter.take("u")).toEqual({ ok: true });
+    expect(limiter.take("u")).toEqual({ ok: false, retryAfterSeconds: 60 });
+    limiter.refund("unknown");
+  });
 });

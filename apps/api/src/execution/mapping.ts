@@ -185,9 +185,15 @@ export function toRunResult(planned: PlannedCase[], res: JudgeExecuteResponse): 
   };
 }
 
-// Hidden cases run in a judge call of their own, so no text from that run is ever shown:
-// code can read every input in its sandbox (even at import time, through the harness's
-// frames) and copy them into any output, stderr, error message or return value.
+// Hidden cases run in a judge call of their own, and nothing user code could choose leaves that
+// call: code can read every input in its sandbox (even at import time, through the harness's
+// frames), patch the harness and forge its report. From the hidden run the API keeps only each
+// case's status, the passed count derived from them, and a verdict derived from them.
+//
+// Accepted residual channel, bounded by the submit rate limit: per hidden case, one of passed,
+// failed or error (with not_run only as a suffix after an error); whether the run hit the time
+// limit, which the judge reports only when the time was really spent; and the response
+// latency, up to the time limit.
 //
 // Order of precedence the judge uses to pick a run's verdict; two runs combine to the first.
 const VERDICT_PRECEDENCE: SubmissionVerdict[] = [
@@ -200,12 +206,7 @@ const VERDICT_PRECEDENCE: SubmissionVerdict[] = [
   "accepted",
 ];
 
-/**
- * A hidden case reduced to its status. Showing pass/fail per hidden case is a product choice:
- * it tells the user which tests to think about, at the cost of one bit per case per submission
- * that deliberately failing code could use to probe an input. Runtime is withheld (0): per-case
- * timing would be a finer-grained oracle, and only the aggregate is reported.
- */
+/** A hidden case reduced to its status, the one thing about it the user is shown. */
 function hiddenCaseResult(p: PlannedCase, status: CaseResultDto["status"]): CaseResultDto {
   return {
     id: p.id,
@@ -222,9 +223,25 @@ function hiddenCaseResult(p: PlannedCase, status: CaseResultDto["status"]): Case
 }
 
 /**
+ * The hidden run's verdict, derived from its case statuses so a forged or chosen judge verdict
+ * (compile_error, memory_limit_exceeded from a raised MemoryError) adds nothing to them. Kept as
+ * reported: internal_error (not stored, not the user's doing) and time_limit_exceeded (the judge
+ * reports it only for a service kill or a harness report backed by measured wall time). A real
+ * out-of-memory kill of the hidden run therefore shows as runtime_error.
+ */
+export function hiddenRunVerdict(run: JudgeExecuteResponse): SubmissionVerdict {
+  if (run.verdict === "internal_error" || run.verdict === "time_limit_exceeded") return run.verdict;
+  const statuses = run.cases.map((c) => c.status);
+  if (statuses.every((s) => s === "passed")) return "accepted";
+  if (statuses.every((s) => s === "passed" || s === "failed")) return "wrong_answer";
+  return "runtime_error";
+}
+
+/**
  * A submission's result from a run of the visible cases (null when there are none) and a run
  * of the hidden cases (null when there are none or it was skipped, leaving them not run).
- * `stderr` comes from the visible run only, whose sandbox never held a hidden input.
+ * `stderr` and `runtimeMs` come from the visible run only, whose sandbox never held a hidden
+ * input; nothing numeric comes from the hidden run but its statuses and their count.
  */
 export function toSubmitResult(
   visibleRun: RunResultDto | null,
@@ -232,19 +249,33 @@ export function toSubmitResult(
   hiddenRun: JudgeExecuteResponse | null,
 ): RunResultDto {
   const hiddenStatus = new Map(hiddenRun?.cases.map((r) => [r.id, r.status]));
-  const verdicts = [visibleRun?.verdict, hiddenRun?.verdict].filter((v) => v !== undefined);
+  const hiddenCases = hidden.map((p) =>
+    hiddenCaseResult(p, hiddenStatus.get(p.judge.id) ?? "not_run"),
+  );
+  const verdicts = [visibleRun?.verdict, hiddenRun && hiddenRunVerdict(hiddenRun)];
   const verdict = VERDICT_PRECEDENCE.find((v) => verdicts.includes(v)) ?? "internal_error";
   return {
     verdict,
-    passed: (visibleRun?.passed ?? 0) + (hiddenRun?.passed ?? 0),
+    passed: (visibleRun?.passed ?? 0) + hiddenCases.filter((c) => c.status === "passed").length,
     total: (visibleRun?.total ?? 0) + hidden.length,
-    runtimeMs: (visibleRun?.runtimeMs ?? 0) + (hiddenRun?.runtime_ms ?? 0),
-    cases: [
-      ...(visibleRun?.cases ?? []),
-      ...hidden.map((p) => hiddenCaseResult(p, hiddenStatus.get(p.judge.id) ?? "not_run")),
-    ],
+    runtimeMs: visibleRun?.runtimeMs ?? 0,
+    cases: [...(visibleRun?.cases ?? []), ...hiddenCases],
     stderr: verdict === "internal_error" ? INTERNAL_ERROR_MESSAGE : (visibleRun?.stderr ?? ""),
   };
+}
+
+/**
+ * For a problem with no public case: one empty case, run first so a compile error can be
+ * shown from a sandbox that never held a hidden input. Only its compile error is used.
+ */
+export const COMPILE_PROBE: PlannedCase[] = [
+  { judge: { id: "compile-check", inputs: {}, expected: null }, id: "compile-check", name: "" },
+];
+
+/** The probe's run as an empty visible run when it ended the submission, else null. */
+export function probeOutcome(probe: RunResultDto): RunResultDto | null {
+  if (probe.verdict !== "compile_error" && probe.verdict !== "internal_error") return null;
+  return { ...probe, passed: 0, total: 0, runtimeMs: 0, cases: [] };
 }
 
 /** What a submission row keeps per case: never inputs, expected or actual values, or output. */
