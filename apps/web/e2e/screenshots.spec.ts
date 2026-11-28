@@ -19,19 +19,22 @@ for (const shot of shots) {
     await page.goto(shot.path);
     await page.evaluate(() => document.fonts.ready);
     if (shot.path === "/styleguide") {
-      // CodeMirror measures line heights only once it is on screen; a full-page shot never scrolls.
-      await page.locator(".cm-editor").scrollIntoViewIfNeeded();
-      await page
-        .locator(".cm-lineNumbers .cm-gutterElement")
-        .nth(1)
-        .evaluate(
-          (el) =>
-            new Promise<void>((resolve) => {
-              const check = () =>
-                el.getBoundingClientRect().height > 14 ? resolve() : requestAnimationFrame(check);
-              check();
-            }),
-        );
+      // CodeMirror measures line heights only once it is on screen; a full-page shot never
+      // scrolls, so bring each editor into view until its gutter rows leave the 14 px estimate.
+      for (const editor of await page.locator(".cm-editor").all()) {
+        await editor.scrollIntoViewIfNeeded();
+        await editor
+          .locator(".cm-lineNumbers .cm-gutterElement")
+          .nth(1)
+          .evaluate(
+            (el) =>
+              new Promise<void>((resolve) => {
+                const check = () =>
+                  el.getBoundingClientRect().height > 14 ? resolve() : requestAnimationFrame(check);
+                check();
+              }),
+          );
+      }
       await page.evaluate(() => window.scrollTo(0, 0));
     }
     await page.screenshot({ path: `${outDir}${shot.name}.png`, fullPage: true });
