@@ -49,6 +49,12 @@ describe("CORS", () => {
     expect(res.headers.get("access-control-allow-methods")).toContain("POST");
   });
 
+  // Catches: the browser hiding Retry-After from the web app on a cross-origin 429.
+  it("exposes Retry-After to the web origin", async () => {
+    const res = await app.request("/api/health", { headers: { Origin: WEB_ORIGIN } });
+    expect(res.headers.get("access-control-expose-headers")).toContain("Retry-After");
+  });
+
   // Catches: WEB_ORIGIN from the environment not reaching CORS, or a trailing slash in it
   // making every browser request fail the origin check.
   it("takes the allowed origin from WEB_ORIGIN", async () => {

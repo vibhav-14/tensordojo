@@ -1,25 +1,11 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, test as base } from "./fixtures";
+import { expect, test } from "./fixtures";
 
 // Runs against the suite's API and seeded database (playwright.config.ts). Other specs add
 // users to the same database, so nothing here depends on who else exists, and the signed-in
 // test creates its own user.
-
-// The workspace page (/problems/[slug]) belongs to a later slice. Until it is merged, Next's
-// prefetches and navigations to it 404, and Chrome logs each as a console error. Remove this
-// override once that route exists.
-const PENDING_WORKSPACE_404 = /status of 404.*\/problems\/[a-z0-9-]+(\?|\s|$)/;
-
-// The override inherits { auto: true } and tears down before the base fixture asserts.
-const test = base.extend<{ consoleErrors: string[] }>({
-  consoleErrors: async ({ consoleErrors }, use) => {
-    await use(consoleErrors);
-    const kept = consoleErrors.filter((error) => !PENDING_WORKSPACE_404.test(error));
-    consoleErrors.splice(0, consoleErrors.length, ...kept);
-  },
-});
 
 const ALL_TITLES = [
   "Classification Accuracy",
@@ -149,7 +135,7 @@ test("a signed-in user sees their progress and the status filter", async ({ page
 test("a problem title links to its workspace", async ({ page }) => {
   await openCatalogue(page);
   await page.getByRole("link", { name: "Numerically Stable Softmax" }).click();
-  // The workspace page itself is a later slice; the link target is what this slice owns.
+  // What the workspace shows is covered by workspace.spec.ts; this checks the link target.
   await expect(page).toHaveURL(/\/problems\/stable-softmax$/);
 });
 

@@ -6,6 +6,8 @@ import { authRouter } from "./auth/router.js";
 import { catalogueRouter } from "./catalogue/router.js";
 import type { Db } from "./db/index.js";
 import type { AppEnv, Env } from "./env.js";
+import type { JudgeClient } from "./execution/judge-client.js";
+import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
 import { sessionMiddleware } from "./middleware/session.js";
 
 export interface AppConfig {
@@ -25,12 +27,24 @@ export interface AppDeps {
   db?: Db;
   /** better-auth instance (createAuth); without it every request stays anonymous. */
   auth?: Auth;
+  /** Judge service client (createJudgeClient); without it the run/submit routes are not mounted. */
+  judge?: JudgeClient;
+  /** Overrides the per-user run/submit rate limits (tests). */
+  rateLimits?: ExecutionRateLimits;
 }
 
 export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
-  app.use("/api/*", cors({ origin: config.webOrigin, credentials: true }));
+  app.use(
+    "/api/*",
+    cors({
+      origin: config.webOrigin,
+      credentials: true,
+      // Rate-limited responses tell the browser when to retry; the header is not CORS-safelisted.
+      exposeHeaders: ["Retry-After"],
+    }),
+  );
 
   // Every request starts anonymous; the session middleware (auth slice) replaces `user`.
   app.use("/api/*", async (c, next) => {
@@ -47,6 +61,8 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
 
   // Feature routers are mounted below, one line each (e.g. app.route("/api", problemsRouter)).
   app.route("/api", catalogueRouter);
+  if (deps.judge)
+    app.route("/api", executionRouter({ judge: deps.judge, rateLimits: deps.rateLimits }));
 
   app.get("/api/health", () => ok({ ok: true }));
 

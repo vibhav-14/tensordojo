@@ -63,4 +63,12 @@ describe("Markdown", () => {
     const rule = container.querySelector<HTMLElement>(".katex .rule");
     expect(rule?.style.borderRightWidth).toBe("10em");
   });
+
+  // Catches: a code block too wide for its pane scrolling sideways with no keyboard way to do it.
+  it("makes code blocks reachable by keyboard so they can be scrolled", () => {
+    const { container } = render(<Markdown>{"```python\nx = 1\n```"}</Markdown>);
+    const pre = container.querySelector("pre");
+    expect(pre).toHaveAttribute("tabindex", "0");
+    expect(pre?.querySelector("code")).toHaveTextContent("x = 1");
+  });
 });

@@ -1,0 +1,307 @@
+// Pure translation between stored problems, the judge contract and the HTTP DTOs.
+// Invariant: no DTO carries a hidden case's inputs or expected value, or any text or value
+// produced by a run that had hidden inputs; the reference solution only goes to the judge.
+import type {
+  CaseResultDto,
+  SubmissionVerdict,
+  JudgeCase,
+  JudgeExecuteRequest,
+  JudgeExecuteResponse,
+  RunResultDto,
+} from "@tensordojo/shared";
+import type { JsonValue } from "../db/schema/index.js";
+import { JUDGE_LIMITS } from "./judge-client.js";
+
+/** The judge's `stderr` when the trusted reference solution failed on the given inputs. */
+export const JUDGE_REFERENCE_FAILED = "reference solution failed";
+
+export const REFERENCE_FAILED_MESSAGE =
+  "The reference solution could not handle this input. Check that it matches the input format " +
+  "described in the statement.";
+export const INTERNAL_ERROR_MESSAGE = "Something went wrong running your code. Please try again.";
+
+/** Upper bound on the compile/import error text passed back to the user. */
+export const MAX_STDERR_BYTES = 10 * 1024;
+const TRUNCATION_NOTE = "\n... (truncated)";
+
+export interface ProblemForJudge {
+  functionName: string;
+  referenceSolution: string;
+  rtol: number;
+  atol: number;
+}
+
+export interface StoredCase {
+  caseKey: string;
+  name: string;
+  inputs: Record<string, JsonValue>;
+  expected: JsonValue;
+  isPublic: boolean;
+}
+
+export interface CustomCase {
+  id?: string;
+  inputs: Record<string, JsonValue>;
+}
+
+/** One case of a run: what the judge gets and how its result is labelled for the user. */
+export interface PlannedCase {
+  judge: JudgeCase;
+  id: string;
+  name: string;
+}
+
+/**
+ * Stored cases split into the ones shown in full and the hidden ones. Hidden cases get a
+ * placeholder id and name ("hidden-N", "Hidden test N"); their case key stays in `judge.id`,
+ * which never reaches a DTO. Each list keeps the order it is given in.
+ */
+export function planStoredCases(cases: StoredCase[]): {
+  visible: PlannedCase[];
+  hidden: PlannedCase[];
+} {
+  const judge = (c: StoredCase): JudgeCase => ({
+    id: c.caseKey,
+    inputs: c.inputs,
+    expected: c.expected,
+  });
+  return {
+    visible: cases
+      .filter((c) => c.isPublic)
+      .map((c) => ({ judge: judge(c), id: c.caseKey, name: c.name })),
+    hidden: cases
+      .filter((c) => !c.isPublic)
+      .map((c, i) => ({ judge: judge(c), id: `hidden-${i + 1}`, name: `Hidden test ${i + 1}` })),
+  };
+}
+
+/**
+ * The user's own inputs, without `expected`, so the judge computes it from the reference.
+ * Judge ids are generated (the client's ids need not be unique); the client's id is echoed.
+ */
+export function planCustomCases(cases: CustomCase[]): PlannedCase[] {
+  return cases.map((c, i) => {
+    const judgeId = `custom-${i + 1}`;
+    return {
+      judge: { id: judgeId, inputs: c.inputs },
+      id: c.id ?? judgeId,
+      name: `Custom case ${i + 1}`,
+    };
+  });
+}
+
+export function buildJudgeRequest(
+  problem: ProblemForJudge,
+  code: string,
+  planned: PlannedCase[],
+): JudgeExecuteRequest {
+  const needsReference = planned.some((p) => !("expected" in p.judge));
+  return {
+    language: "python",
+    code,
+    function_name: problem.functionName,
+    cases: planned.map((p) => p.judge),
+    ...(needsReference ? { reference_code: problem.referenceSolution } : {}),
+    tolerance: { rtol: problem.rtol, atol: problem.atol },
+    limits: JUDGE_LIMITS,
+  };
+}
+
+export function isReferenceFailure(res: JudgeExecuteResponse): boolean {
+  return res.verdict === "internal_error" && res.stderr === JUDGE_REFERENCE_FAILED;
+}
+
+/** Cuts `text` to at most `maxBytes` of UTF-8, never splitting a character. */
+export function truncateUtf8(text: string, maxBytes: number): string {
+  const bytes = Buffer.from(text, "utf8");
+  if (bytes.length <= maxBytes) return text;
+  // A partial character at the cut decodes to U+FFFD; drop it.
+  return (
+    bytes
+      .subarray(0, maxBytes)
+      .toString("utf8")
+      .replace(/\uFFFD$/, "") + TRUNCATION_NOTE
+  );
+}
+
+function notRunCase(p: PlannedCase): CaseResultDto {
+  return {
+    id: p.id,
+    name: p.name,
+    status: "not_run",
+    inputs: p.judge.inputs,
+    actual: null,
+    expected: null,
+    stdout: "",
+    error: null,
+    runtimeMs: 0,
+    hidden: false,
+  };
+}
+
+function caseResult(p: PlannedCase, r: JudgeExecuteResponse["cases"][number]): CaseResultDto {
+  return {
+    id: p.id,
+    name: p.name,
+    status: r.status,
+    inputs: p.judge.inputs,
+    actual: r.actual,
+    expected: r.expected,
+    stdout: r.stdout,
+    error: r.error,
+    runtimeMs: r.runtime_ms,
+    hidden: false,
+  };
+}
+
+/**
+ * The user-facing result of a judge run of cases the user may see in full (never hidden ones:
+ * see toSubmitResult). The judge's results are matched to `planned` by id
+ * (the client guarantees the same ids came back). For `internal_error`, the judge's stderr is
+ * replaced: it is not the user's fault and its details are for the server log.
+ */
+export function toRunResult(planned: PlannedCase[], res: JudgeExecuteResponse): RunResultDto {
+  if (isReferenceFailure(res)) {
+    return {
+      verdict: "internal_error",
+      passed: 0,
+      total: planned.length,
+      runtimeMs: 0,
+      cases: planned.map(notRunCase),
+      stderr: REFERENCE_FAILED_MESSAGE,
+    };
+  }
+  const byId = new Map(res.cases.map((r) => [r.id, r]));
+  return {
+    verdict: res.verdict,
+    passed: res.passed,
+    total: res.total,
+    runtimeMs: res.runtime_ms,
+    cases: planned.map((p) => caseResult(p, byId.get(p.judge.id)!)),
+    stderr:
+      res.verdict === "internal_error"
+        ? INTERNAL_ERROR_MESSAGE
+        : truncateUtf8(res.stderr, MAX_STDERR_BYTES),
+  };
+}
+
+// Hidden cases run in a judge call of their own, and nothing user code could choose leaves that
+// call: code can read every input in its sandbox (even at import time, through the harness's
+// frames), patch the harness and forge its report. From the hidden run the API keeps only each
+// case's status, the passed count derived from them, and a verdict derived from them.
+//
+// Accepted residual channel per submission, bounded by the submit rate limit:
+//  - one status per hidden case: passed (only when the value is correct), otherwise failed or
+//    error, with not_run only as a suffix after an error;
+//  - the all-not_run vector (the hidden run ended before any case: an exit, an import error,
+//    a kill or a corrupt report);
+//  - the time-limit bit, which the judge reports only when the time was really spent;
+//  - internal_error from the hidden run, shown generically and not stored;
+//  - the response latency, up to the time limit.
+//
+// Order of precedence the judge uses to pick a run's verdict; two runs combine to the first.
+const VERDICT_PRECEDENCE: SubmissionVerdict[] = [
+  "internal_error",
+  "compile_error",
+  "time_limit_exceeded",
+  "memory_limit_exceeded",
+  "runtime_error",
+  "wrong_answer",
+  "accepted",
+];
+
+/** A hidden case reduced to its status, the one thing about it the user is shown. */
+function hiddenCaseResult(p: PlannedCase, status: CaseResultDto["status"]): CaseResultDto {
+  return {
+    id: p.id,
+    name: p.name,
+    status,
+    inputs: null,
+    actual: null,
+    expected: null,
+    stdout: "",
+    error: null,
+    runtimeMs: 0,
+    hidden: true,
+  };
+}
+
+/**
+ * The hidden run's verdict, derived from its case statuses so a forged or chosen judge verdict
+ * (compile_error, memory_limit_exceeded from a raised MemoryError) adds nothing to them. Kept as
+ * reported: internal_error (not stored, not the user's doing) and time_limit_exceeded (the judge
+ * reports it only for a service kill or a harness report backed by measured wall time). A real
+ * out-of-memory kill of the hidden run therefore shows as runtime_error.
+ */
+export function hiddenRunVerdict(run: JudgeExecuteResponse): SubmissionVerdict {
+  if (run.verdict === "internal_error" || run.verdict === "time_limit_exceeded") return run.verdict;
+  const statuses = run.cases.map((c) => c.status);
+  if (statuses.every((s) => s === "passed")) return "accepted";
+  if (statuses.every((s) => s === "passed" || s === "failed")) return "wrong_answer";
+  return "runtime_error";
+}
+
+/**
+ * A submission's result from a run of the visible cases (null when there are none) and a run
+ * of the hidden cases (null when there are none or it was skipped, leaving them not run).
+ * `stderr` and `runtimeMs` come from the visible run only, whose sandbox never held a hidden
+ * input; nothing numeric comes from the hidden run but its statuses and their count.
+ */
+export function toSubmitResult(
+  visibleRun: RunResultDto | null,
+  hidden: PlannedCase[],
+  hiddenRun: JudgeExecuteResponse | null,
+): RunResultDto {
+  const hiddenStatus = new Map(hiddenRun?.cases.map((r) => [r.id, r.status]));
+  const hiddenCases = hidden.map((p) =>
+    hiddenCaseResult(p, hiddenStatus.get(p.judge.id) ?? "not_run"),
+  );
+  const verdicts = [visibleRun?.verdict, hiddenRun && hiddenRunVerdict(hiddenRun)];
+  const verdict = VERDICT_PRECEDENCE.find((v) => verdicts.includes(v)) ?? "internal_error";
+  return {
+    verdict,
+    passed: (visibleRun?.passed ?? 0) + hiddenCases.filter((c) => c.status === "passed").length,
+    total: (visibleRun?.total ?? 0) + hidden.length,
+    runtimeMs: visibleRun?.runtimeMs ?? 0,
+    cases: [...(visibleRun?.cases ?? []), ...hiddenCases],
+    stderr: verdict === "internal_error" ? INTERNAL_ERROR_MESSAGE : (visibleRun?.stderr ?? ""),
+  };
+}
+
+/**
+ * For a problem with no public case: one empty case, run first so a compile error can be
+ * shown from a sandbox that never held a hidden input. Only its compile error is used.
+ */
+export const COMPILE_PROBE: PlannedCase[] = [
+  { judge: { id: "compile-check", inputs: {}, expected: null }, id: "compile-check", name: "" },
+];
+
+/** The probe's run as an empty visible run when it ended the submission, else null. */
+export function probeOutcome(probe: RunResultDto): RunResultDto | null {
+  if (probe.verdict !== "compile_error" && probe.verdict !== "internal_error") return null;
+  return { ...probe, passed: 0, total: 0, runtimeMs: 0, cases: [] };
+}
+
+/** What a submission row keeps per case: never inputs, expected or actual values, or output. */
+export interface SubmissionCaseDetail {
+  caseKey: string;
+  name: string;
+  isPublic: boolean;
+  status: CaseResultDto["status"];
+  runtimeMs: number;
+}
+
+/** Per-case snapshot of a submit result whose cases are `visible` then `hidden`, in order. */
+export function submissionDetails(
+  visible: PlannedCase[],
+  hidden: PlannedCase[],
+  result: RunResultDto,
+): SubmissionCaseDetail[] {
+  return [...visible, ...hidden].map((p, i) => ({
+    caseKey: p.judge.id,
+    name: p.name,
+    isPublic: i < visible.length,
+    status: result.cases[i]!.status,
+    runtimeMs: result.cases[i]!.runtimeMs,
+  }));
+}

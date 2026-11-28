@@ -29,7 +29,7 @@ const routes: Record<string, Handler> = {
     });
   },
   "/rate-limited": (_req, res) => {
-    res.writeHead(429, { "Content-Type": "application/json" });
+    res.writeHead(429, { "Content-Type": "application/json", "Retry-After": "12" });
     res.end(JSON.stringify({ status: "error", code: "RATE_LIMITED", message: "Slow down" }));
   },
   "/crash": (_req, res) => {
@@ -106,6 +106,14 @@ describe("apiFetch", () => {
   it("turns an error envelope into ApiError with the server's status, code and message", async () => {
     const error = await caught(apiFetch("/rate-limited"));
     expect(error).toMatchObject({ status: 429, code: "RATE_LIMITED", message: "Slow down" });
+  });
+
+  // Catches: a 429 losing its Retry-After, so the workspace can only say "try again later".
+  it("carries the Retry-After seconds on the ApiError", async () => {
+    const error = await caught(apiFetch("/rate-limited"));
+    expect(error).toMatchObject({ retryAfterSeconds: 12 });
+    const other = await caught(apiFetch("/crash"));
+    expect(other).toMatchObject({ retryAfterSeconds: null });
   });
 
   it("reports a non-JSON 500 as BAD_RESPONSE instead of a JSON parse crash", async () => {

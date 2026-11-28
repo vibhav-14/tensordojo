@@ -11,7 +11,7 @@ It runs untrusted code by design. Read the threat model before you deploy it.
 3. The user's code runs in a fresh sandbox. A harness inside it calls the function once per case with the inputs as keyword arguments and writes a single result document framed by a per-run random nonce.
 4. The service compares each result with the expected value (numpy `allclose` for numbers) and decides the verdict.
 
-`expected` values and `reference_code` never enter the sandbox that runs user code. Comparison always happens in the service, so tampering with the harness from inside can only misreport values the user's own function could have returned.
+`expected` values and `reference_code` never enter the sandbox that runs user code. Comparison always happens in the service, so tampering with the harness from inside cannot make a wrong value pass. Everything else the harness reports is the user's word: code can read every case's inputs and the nonce from memory, patch the harness or forge its whole result document, choosing per-case runtimes, statuses, error types and the document status. The service bounds or checks each of those (below), and a caller that hides some inputs must never show anything from a run that held them except what it has decided to accept as a channel.
 
 ## Threat model
 
@@ -30,7 +30,7 @@ Each run gets a new container from `tensordojo-runner:py312` (Python 3.12, numpy
 | no mounts, no `-e`, `--pull never`                       | reading host files or service secrets, pulling an unexpected image          |
 | service deadline + `docker kill`, `timeout` in-container | runaway code; the in-container `timeout` still stops it if the service dies |
 
-Every container has a unique `tensordojo-run-<instance>-*` name and is always removed with `docker rm -f`, also on timeouts, OOM kills and request cancellation. The service reads at most 2 MB from a container and treats everything it reads as hostile: user code can write a forged result document, so every field is validated and the caps (10 KB per case stdout and error, 256 KB per return value, 10 KB stderr) are applied again in the service. A corrupt document from user code is that user's `runtime_error`. Comparison never happens in the container, and expected values never enter it.
+Every container has a unique `tensordojo-run-<instance>-*` name and is always removed with `docker rm -f`, also on timeouts, OOM kills and request cancellation. The service reads at most 2 MB from a container and treats everything it reads as hostile: user code can write a forged result document, so every field is validated and the caps (10 KB per case stdout and error, 256 KB per return value, 10 KB stderr) are applied again in the service. A corrupt document from user code is that user's `runtime_error`, and so is one whose case statuses the harness cannot produce (a `not_run` case before a case that ran, a run that stops after a case that did not fail, or a compile/load failure that also reports case results). Comparison never happens in the container, and expected values never enter it.
 
 ### What it does not defend against
 
@@ -146,7 +146,7 @@ Other statuses: `401 {"error":"unauthorized"}`, `413 {"error":"body_too_large"}`
 | Verdict                 | When                                                                                                                                                |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `compile_error`         | syntax error, or the function is missing or not callable (message in `stderr`)                                                                      |
-| `time_limit_exceeded`   | the run's total time budget was spent                                                                                                               |
+| `time_limit_exceeded`   | the run's total time budget was spent: the service killed the run, or the harness reported it and the measured wall time reached the limit          |
 | `memory_limit_exceeded` | the container was OOM-killed, or the code raised `MemoryError`                                                                                      |
 | `runtime_error`         | any case raised (including `SystemExit`), import-time failure, the process exited early, or it corrupted its result report                          |
 | `accepted`              | every case passed                                                                                                                                   |
@@ -157,4 +157,4 @@ Other statuses: `401 {"error":"unauthorized"}`, `413 {"error":"body_too_large"}`
 
 Same nesting required (ragged values like `[[0.8, 0.1], 1.2]` are compared item by item); numbers via `np.allclose(rtol, atol)`, ints and floats mix and `-0.0 == 0`, two ints compare exactly; bools and strings exact (`true` is not `1`); dicts need the same keys; `null` matches only `null`. Non-finite returns are encoded as `{"$float": "nan" | "inf" | "-inf"}` and never match. Numpy arrays and scalars become lists and numbers, tuples become lists, and a value with no JSON form (or a dict with non-string keys) is a case error.
 
-Each case's `stdout` holds its stdout and stderr interleaved. `runtime_ms` is the sum of case times, or the wall time when a run was killed.
+Top-level `stderr` carries raw process output only for `compile_error` and load failures, when no case ran. Once any case has run it holds only the judge's own notes; whatever user code wrote to the process streams (for example via `sys.__stderr__` or `os.write`) is logged, never returned, because user code can read every case's inputs from memory. Each case's `stdout` holds its stdout and stderr interleaved. Per-case `runtime_ms` is reported by the harness (so forgeable) and capped at the time limit; the top-level `runtime_ms` is their sum capped at the measured wall time, or the wall time itself whenever there is no complete `ok` document (killed, exited, corrupt, compile or load failure).
