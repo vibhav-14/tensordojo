@@ -8,14 +8,15 @@ export { fetchSessionUser, SESSION_QUERY_KEY, type SessionUser } from "./session
 
 /**
  * Who is signed in. `user` is null for visitors and while loading; check `isLoading` before
- * treating null as signed out. If the API cannot be reached the visitor is shown as signed out.
+ * treating null as signed out. If the API cannot be reached the visitor is shown as signed out
+ * and `isError` is true: `user` being null then says nothing about who this is.
  */
-export function useSession(): { user: SessionUser | null; isLoading: boolean } {
-  const { data, isPending } = useQuery({
+export function useSession(): { user: SessionUser | null; isLoading: boolean; isError: boolean } {
+  const { data, isPending, isError } = useQuery({
     queryKey: SESSION_QUERY_KEY,
     queryFn: ({ signal }) => fetchSessionUser({ signal }),
   });
-  return { user: data ?? null, isLoading: isPending };
+  return { user: data ?? null, isLoading: isPending, isError };
 }
 
 /**

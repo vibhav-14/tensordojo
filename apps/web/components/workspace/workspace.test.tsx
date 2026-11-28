@@ -135,17 +135,21 @@ function answer({ run, submit }: { run?: RunResultDto; submit?: SubmitResultDto 
 
 /**
  * Renders the workspace with the cache as the server page leaves it. `"loading"` leaves the
- * session unresolved (its request never answers), like the moment before it loads.
+ * session unresolved (its request never answers), like the moment before it loads; `"error"`
+ * makes the session request fail, as when the API is briefly unreachable.
  */
-function renderWorkspace({ user = ADA as SessionUser | null | "loading" } = {}) {
+function renderWorkspace({ user = ADA as SessionUser | null | "loading" | "error" } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   });
   client.setQueryData(problemDetailKey("sigmoid"), PROBLEM);
-  if (user === "loading") {
+  if (user === "loading" || user === "error") {
     const answered = handle;
-    handle = (request) =>
-      request.path === "/api/session" ? new Promise<Response>(() => {}) : answered(request);
+    const session = () =>
+      user === "loading"
+        ? new Promise<Response>(() => {})
+        : failure(503, "INTERNAL", "Session lookup failed");
+    handle = (request) => (request.path === "/api/session" ? session() : answered(request));
   } else {
     client.setQueryData(SESSION_QUERY_KEY, user);
   }
@@ -436,6 +440,30 @@ describe("Workspace", () => {
       renderWorkspace({ user: "loading" });
       expect(runButton()).toBeDisabled();
       expect(submitButton()).toBeDisabled();
+    });
+  });
+
+  describe("session lookup failed", () => {
+    // Catches: a signed-in user told to sign in because /api/session hiccuped; the run
+    // endpoint decides, and its 401 still reaches a real visitor.
+    it("lets the API decide instead of showing the sign-in prompt", async () => {
+      answer({ run: runResult() });
+      const { user } = renderWorkspace({ user: "error" });
+      await waitFor(() => expect(runButton()).toBeEnabled());
+      await user.click(runButton());
+      expect(await screen.findByRole("img", { name: "Verdict: Accepted" })).toBeVisible();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("still prompts a real visitor to sign in when the API answers 401", async () => {
+      handle = (request) =>
+        request.method === "POST"
+          ? failure(401, "AUTH_REQUIRED", "Sign in first")
+          : baseRoutes(request);
+      const { user } = renderWorkspace({ user: "error" });
+      await waitFor(() => expect(runButton()).toBeEnabled());
+      await user.click(runButton());
+      expect(await screen.findByText("Sign in to keep going")).toBeVisible();
     });
   });
 

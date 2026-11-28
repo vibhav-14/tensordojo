@@ -25,7 +25,8 @@ function ListSkeleton() {
 
 interface SubmissionsPanelProps {
   slug: string;
-  signedIn: boolean;
+  /** Signed in, or the session lookup failed and the API should decide. */
+  mayFetch: boolean;
   sessionLoading: boolean;
   signInHref: string;
 }
@@ -33,14 +34,14 @@ interface SubmissionsPanelProps {
 /** The signed-in user's latest submissions for this problem, newest first. */
 export function SubmissionsPanel({
   slug,
-  signedIn,
+  mayFetch,
   sessionLoading,
   signInHref,
 }: SubmissionsPanelProps) {
-  const submissions = useQuery(submissionsQuery(slug, signedIn));
+  const submissions = useQuery(submissionsQuery(slug, mayFetch));
 
   if (sessionLoading) return <ListSkeleton />;
-  if (!signedIn) {
+  if (!mayFetch) {
     return (
       <EmptyState
         title="Sign in to see your submissions"

@@ -81,6 +81,9 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
   const hydrated = useHydrated();
   const sessionLoading = !hydrated || session.isLoading;
   const user = sessionLoading ? null : session.user;
+  // When the session lookup failed we do not know who this is: let the API decide, since its
+  // 401 is mapped to a sign-in prompt anyway.
+  const mayCallApi = user !== null || (!sessionLoading && session.isError);
   const { code, setCode, reset } = useSavedCode(slug, problem.starterCode);
   const { outcome, running, submitting, solvedNow, run, submit } = useExecution(slug);
   const parameterNames = useMemo(() => problem.parameters.map((p) => p.name), [problem.parameters]);
@@ -110,7 +113,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
   /** True when the visitor may call the API; otherwise explains why not. */
   const canExecute = (): boolean => {
     if (sessionLoading) return false;
-    if (!user) {
+    if (!mayCallApi) {
       setSignInPromptOpen(true);
       return false;
     }
@@ -278,7 +281,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
             <TabsContent value="submissions" className="pt-3">
               <SubmissionsPanel
                 slug={slug}
-                signedIn={user !== null}
+                mayFetch={mayCallApi}
                 sessionLoading={sessionLoading}
                 signInHref={signInHref}
               />
