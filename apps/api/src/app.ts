@@ -1,6 +1,7 @@
 import { fail, ok } from "@tensordojo/shared";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { catalogueRouter } from "./catalogue/router.js";
 import type { Db } from "./db/index.js";
 import type { AppEnv, Env } from "./env.js";
 
@@ -34,6 +35,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   });
 
   // Feature routers are mounted below, one line each (e.g. app.route("/api", problemsRouter)).
+  app.route("/api", catalogueRouter);
 
   app.get("/api/health", () => ok({ ok: true }));
 
