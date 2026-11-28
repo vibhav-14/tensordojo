@@ -97,6 +97,17 @@ def test_raw_process_stderr_from_a_run_case_never_reaches_the_response(local_san
     assert "LEAK2" in caplog.text  # still there for operators
 
 
+def test_a_patched_harness_timer_cannot_plant_runtimes(local_sandbox, settings):
+    # Catches: code replacing the harness's _elapsed_ms to report chosen numbers, a channel
+    # the API would otherwise carry out of a run with hidden inputs.
+    code = "import __main__\n__main__._elapsed_ms = lambda start: 987654321\n" + SIGMOID
+    response = run(local_sandbox, settings, code=code, limits={"time_ms": 2_000, "memory_mb": 256})
+    assert response.verdict == "accepted"
+    assert all(c.runtime_ms <= 2_000 for c in response.cases)
+    assert response.runtime_ms < 2 * 2_000
+    assert "987654321" not in json.dumps(response.model_dump())
+
+
 def test_raw_process_stderr_still_reaches_the_response_when_no_case_ran(local_sandbox, settings):
     # Catches: the leak fix also hiding what a user needs to fix an import-time crash.
     code = "import os\nos.write(2, b'native warning at import\\n')\nraise ImportError('no module named foo')\n"
