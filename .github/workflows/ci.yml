@@ -15,6 +15,19 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: tensordojo
+          POSTGRES_USER: tensordojo
+          POSTGRES_PASSWORD: tensordojo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tensordojo -d tensordojo"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://tensordojo:tensordojo@localhost:5432/tensordojo
     steps:
       - uses: actions/checkout@v4
 
@@ -36,4 +49,28 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
+
+      - name: Migrate and seed a real Postgres 16 (twice, to prove the seed is idempotent)
+        run: |
+          pnpm --filter @tensordojo/api db:migrate
+          pnpm --filter @tensordojo/api db:seed
+          pnpm --filter @tensordojo/api db:seed
+          pnpm --filter @tensordojo/api db:migrate:prod
+          pnpm --filter @tensordojo/api db:seed:prod
+
+      # Without the runner image the judge's Docker sandbox tests skip and prove nothing.
+      - name: Build judge runner image
+        run: docker build -f apps/judge/runner/Dockerfile -t tensordojo-runner:py312 apps/judge
+
       - run: pnpm test
+        env:
+          # Docker sandbox tests must fail, not skip, when the daemon or image is missing.
+          JUDGE_REQUIRE_DOCKER: "1"
+
+      - name: Validate problem content
+        run: python content/tools/validate.py
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @tensordojo/web exec playwright install --with-deps chromium
+
+      - run: pnpm --filter @tensordojo/web test:e2e
