@@ -9,15 +9,6 @@ export interface FriendlyError {
   action: "sign-in" | "retry" | null;
 }
 
-/**
- * Seconds from the response's Retry-After header. `ApiError` does not carry headers yet (see
- * the slice report); this reads the field once it does and is null until then.
- */
-function retryAfterSeconds(error: ApiError): number | null {
-  const value: unknown = (error as ApiError & { retryAfterSeconds?: unknown }).retryAfterSeconds;
-  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.ceil(value) : null;
-}
-
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Turns a failed run or submit into copy for the results panel. Never throws. */
@@ -25,7 +16,7 @@ export function describeError(error: unknown, mode: ExecutionMode): FriendlyErro
   const verb = mode === "run" ? "run" : "submit";
   if (error instanceof ApiError) {
     if (error.status === 429 || error.code === "RATE_LIMITED") {
-      const seconds = retryAfterSeconds(error);
+      const seconds = error.retryAfterSeconds;
       return {
         title: "Slow down a little",
         message: seconds

@@ -3,11 +3,9 @@ import { ApiError } from "@/lib/api";
 import { describeError } from "./errors";
 
 describe("describeError", () => {
-  // Catches: the Retry-After wait not reaching the user once ApiError carries it.
+  // Catches: the Retry-After wait not reaching the user.
   it("names the wait when the error carries Retry-After seconds", () => {
-    const error = Object.assign(new ApiError(429, "RATE_LIMITED", "Too many requests"), {
-      retryAfterSeconds: 12,
-    });
+    const error = new ApiError(429, "RATE_LIMITED", "Too many requests", 12);
     expect(describeError(error, "submit").message).toBe("You can submit again in 12 seconds.");
   });
 

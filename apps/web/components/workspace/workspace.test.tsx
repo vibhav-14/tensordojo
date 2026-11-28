@@ -547,17 +547,16 @@ describe("Workspace", () => {
 
   describe("errors", () => {
     // Catches: a rate limit shown as a crash, without how long to wait.
+    // Through the real apiFetch: the seconds come from the Retry-After header, not the message.
     it("shows how long to wait when rate limited", async () => {
       handle = (request) =>
         request.method === "POST"
-          ? failure(429, "RATE_LIMITED", "Too many runs. Try again in 12 seconds.", {
-              "Retry-After": "12",
-            })
+          ? failure(429, "RATE_LIMITED", "Too many runs.", { "Retry-After": "12" })
           : baseRoutes(request);
       const { user } = renderWorkspace();
       await user.click(runButton());
       expect(await screen.findByText("Slow down a little")).toBeVisible();
-      expect(screen.getByText("Too many runs. Try again in 12 seconds.")).toBeVisible();
+      expect(screen.getByText("You can run again in 12 seconds.")).toBeVisible();
     });
 
     // Catches: an expired session leaving the user stuck with no way back in.
