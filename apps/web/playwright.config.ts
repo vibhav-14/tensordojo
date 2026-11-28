@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-const WEB_PORT = 3300;
-const API_PORT = 4300;
+const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 3300);
+const API_PORT = Number(process.env.E2E_API_PORT ?? 4300);
 const baseURL = `http://localhost:${WEB_PORT}`;
 const apiURL = `http://localhost:${API_PORT}`;
 
