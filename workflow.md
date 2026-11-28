@@ -51,17 +51,17 @@ Wave 4   [6  run / submit API]  [7b problem workspace page]
 Wave 5   [ Phase A end-to-end check: sign up, solve a problem, see it ticked ]
 ```
 
-| Slice              | Wave        | Owns (paths)                                                                                            | Depends on | Done-check (summary)                                                          |
-| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------- |
-| 1 Scaffold         | 1           | repo root config, shells of `apps/*`, `packages/shared`, CI, compose                                    | —          | install, build, test, lint, typecheck green; `/api/health` answers            |
-| 2a Seed content    | 1           | `content/`                                                                                              | —          | 10 original problems; `validate.py` passes and catches broken input           |
-| 2b Schema + loader | merged      | on `main`; 7 review fixes landed; real Postgres runs in CI only                                         |
-| 5 Judge worker     | merged      | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`) |
-| 7a Web foundation  | merged      | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                 |
-| 3 Auth             | in progress | branch `slice/3-auth`                                                                                   |
-| 4 Catalogue        | in progress | branch `slice/4-catalogue`; also pins the HTTP DTOs for wave 4                                          |
-| 6 Run / submit     | 4           | `apps/api/src/routes/execution.ts`, judge client, rate limiter                                          | 3, 4, 5    | accepted and wrong-answer flows; hidden cases never returned; 429 after limit |
-| 7b Workspace page  | 4           | `apps/web/app/problems/[slug]`                                                                          | 4, 7a      | browser test solves a seed problem end to end                                 |
+| Slice              | Wave         | Owns (paths)                                                                                                          | Depends on | Done-check (summary)                                                |
+| ------------------ | ------------ | --------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------- |
+| 1 Scaffold         | 1            | repo root config, shells of `apps/*`, `packages/shared`, CI, compose                                                  | —          | install, build, test, lint, typecheck green; `/api/health` answers  |
+| 2a Seed content    | 1            | `content/`                                                                                                            | —          | 10 original problems; `validate.py` passes and catches broken input |
+| 2b Schema + loader | merged       | on `main`; 7 review fixes landed; real Postgres runs in CI only                                                       |
+| 5 Judge worker     | merged       | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`)               |
+| 7a Web foundation  | merged       | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                               |
+| 3 Auth             | in fix round | verified (API 100 / web 79); review: approve with fixes; trial-merged on `integration/wave3` (API 144 / web 96 green) |
+| 4 Catalogue        | in fix round | verified (API 121 / web 69); review: approve with fixes, no leaks; trial-merged on `integration/wave3`                |
+| 6 Run / submit     | in progress  | branch `slice/6-execution`, cut from `integration/wave3`                                                              |
+| 7b Workspace page  | in progress  | branch `slice/7b-workspace`, cut from `integration/wave3`; run/submit mocked until slice 6 lands                      |
 
 ### Contracts pinned up front
 
@@ -75,22 +75,23 @@ Parallel slices agree through contracts written before the wave starts, not thro
 
 ## Status
 
-| Slice              | State       | Notes                                                                                                   |
-| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------- |
-| 1 Scaffold         | merged      | on `main`; reviewed; non-conflicting fixes applied, API-side fixes after 2b                             |
-| 2a Seed content    | merged      | on `main`; validator re-run green (10/10)                                                               |
-| 2b Schema + loader | merged      | on `main`; 7 review fixes landed; real Postgres runs in CI only                                         |
-| 5 Judge worker     | merged      | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`) |
-| 7a Web foundation  | merged      | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                 |
-| 3 Auth             | in progress | branch `slice/3-auth`                                                                                   |
-| 4 Catalogue        | in progress | branch `slice/4-catalogue`; also pins the HTTP DTOs for wave 4                                          |
-| 6 Run / submit     | queued      |                                                                                                         |
-| 7b Workspace page  | queued      |                                                                                                         |
+| Slice              | State        | Notes                                                                                                                 |
+| ------------------ | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| 1 Scaffold         | merged       | on `main`; reviewed; non-conflicting fixes applied, API-side fixes after 2b                                           |
+| 2a Seed content    | merged       | on `main`; validator re-run green (10/10)                                                                             |
+| 2b Schema + loader | merged       | on `main`; 7 review fixes landed; real Postgres runs in CI only                                                       |
+| 5 Judge worker     | merged       | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`)               |
+| 7a Web foundation  | merged       | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                               |
+| 3 Auth             | in fix round | verified (API 100 / web 79); review: approve with fixes; trial-merged on `integration/wave3` (API 144 / web 96 green) |
+| 4 Catalogue        | in fix round | verified (API 121 / web 69); review: approve with fixes, no leaks; trial-merged on `integration/wave3`                |
+| 6 Run / submit     | in progress  | branch `slice/6-execution`, cut from `integration/wave3`                                                              |
+| 7b Workspace page  | in progress  | branch `slice/7b-workspace`, cut from `integration/wave3`; run/submit mocked until slice 6 lands                      |
 
 States: queued → in progress → reported → verified → reviewed → merged.
 
 ### Environment notes
 
+- Wave 4 started from the trial-merged wave 3 branch while wave 3's fix rounds ran, so four agents worked at once on disjoint paths; parallel Playwright runs use `E2E_WEB_PORT`/`E2E_API_PORT` to avoid port clashes.
 - Before wave 3, `createApp(config, deps)` gained a fixed request-context seam (`db` injected, `user` starts null) so auth and the catalogue can mount routers independently.
 - Wave 2 was trial-merged on `integration/wave2` (full suite green) before review fixes; conflicts were limited to `pnpm-lock.yaml` (regenerated) and `.env.example`.
 - Local Docker is currently unavailable on the main development machine. Container-dependent checks (judge sandbox, real Postgres) run in CI on Ubuntu; locally the judge uses the `local-unsafe` backend (dev only, opt-in) and the database uses PGlite.
