@@ -174,6 +174,7 @@ export function AuthForm({ mode, redirectTo }: { mode: AuthMode; redirectTo: str
           {hasSummary ? (
             <div
               ref={summaryRef}
+              role="group"
               tabIndex={-1}
               aria-labelledby={ids.summary}
               className="rounded-md border border-danger/60 bg-danger/10 p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"

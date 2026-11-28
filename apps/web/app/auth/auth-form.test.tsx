@@ -63,8 +63,7 @@ describe("AuthForm", () => {
     await user.type(screen.getByLabelText("Password"), "short");
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
-    const summary = screen.getByRole("heading", { name: "Check the highlighted fields" });
-    expect(summary.parentElement).toHaveFocus();
+    expect(screen.getByRole("group", { name: "Check the highlighted fields" })).toHaveFocus();
     for (const label of ["Name", "Email", "Password"]) {
       const input = screen.getByLabelText(label);
       expect(input).toHaveAttribute("aria-invalid", "true");
@@ -92,10 +91,11 @@ describe("AuthForm", () => {
     await user.type(screen.getByLabelText("Password"), "wrong password");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
-    const summary = await screen.findByRole("heading", {
-      name: "That email and password do not match an account.",
-    });
-    expect(summary.parentElement).toHaveFocus();
+    expect(
+      await screen.findByRole("group", {
+        name: "That email and password do not match an account.",
+      }),
+    ).toHaveFocus();
     expect(router.replace).not.toHaveBeenCalled();
   });
 

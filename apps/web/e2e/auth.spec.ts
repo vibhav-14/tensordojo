@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
@@ -68,3 +69,20 @@ test("sign up, keep the session, sign out, sign back in, and refuse an open redi
 
   forgivePendingProblemsPage(consoleErrors);
 });
+
+// Catches: unlabeled fields, error text or the error summary failing contrast, in either theme.
+for (const theme of ["dark", "light"] as const) {
+  test(`no WCAG AA violations on /auth with errors showing in ${theme} theme`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
+    for (const path of ["/auth", "/auth?mode=signup"]) {
+      await page.goto(path);
+      await page.getByRole("button", { name: /^(Sign in|Create account)$/ }).click();
+      await expect(page.getByRole("group", { name: "Check the highlighted fields" })).toBeFocused();
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(
+        results.violations.map((v) => `${path}: ${v.id} (${v.nodes.length})`),
+        "axe violations",
+      ).toEqual([]);
+    }
+  });
+}
