@@ -164,4 +164,15 @@ describe("Catalogue", () => {
     expect(push).toHaveBeenCalledWith(null, "", "/problems?page=2");
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
   });
+
+  // Catches: "0 / 2 solved" under the Not solved filter, which reads as no progress at all.
+  it.each([
+    { search: "status=unsolved", solved: 0, text: "2 not solved" },
+    { search: "status=solved", solved: 2, text: "2 solved" },
+  ])("summarises progress sensibly under $search", ({ search, solved, text }) => {
+    nav.search = search;
+    renderWith(alice, { ...list, counts: { easy: 1, medium: 1, hard: 0, solved } });
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ \/ \d+ solved/)).not.toBeInTheDocument();
+  });
 });

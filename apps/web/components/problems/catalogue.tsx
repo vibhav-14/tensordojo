@@ -16,9 +16,24 @@ import { filtersToSearch, parseFilters, type CatalogueFilters } from "./filters"
 import { ProblemTable } from "./problem-table";
 import { problemListQuery, tagsQuery } from "./queries";
 
-function CountsSummary({ list, signedIn }: { list: ProblemListDto; signedIn: boolean }) {
-  const { easy, medium, hard, solved } = list.counts;
-  const all = easy + medium + hard;
+/** "x / y solved", or under a status filter (where every row has that status) just "y solved". */
+function progressText(counts: ProblemListDto["counts"], status: CatalogueFilters["status"]) {
+  const all = counts.easy + counts.medium + counts.hard;
+  if (status === "solved") return `${all} solved`;
+  if (status === "unsolved") return `${all} not solved`;
+  return `${counts.solved} / ${all} solved`;
+}
+
+function CountsSummary({
+  list,
+  signedIn,
+  status,
+}: {
+  list: ProblemListDto;
+  signedIn: boolean;
+  status: CatalogueFilters["status"];
+}) {
+  const { easy, medium, hard } = list.counts;
   return (
     <p aria-live="polite" className="text-sm text-fg-muted tabular-nums">
       <span className="sr-only">
@@ -28,9 +43,7 @@ function CountsSummary({ list, signedIn }: { list: ProblemListDto; signedIn: boo
       {signedIn ? (
         <>
           {" · "}
-          <span className="text-fg">
-            {solved} / {all} solved
-          </span>
+          <span className="text-fg">{progressText(list.counts, status)}</span>
         </>
       ) : null}
     </p>
@@ -85,7 +98,7 @@ export function Catalogue() {
     const pageCount = Math.ceil(data.total / data.pageSize);
     body = (
       <>
-        <CountsSummary list={data} signedIn={user !== null} />
+        <CountsSummary list={data} signedIn={user !== null} status={filters.status} />
         {data.items.length > 0 ? (
           <div
             aria-busy={list.isPlaceholderData}
