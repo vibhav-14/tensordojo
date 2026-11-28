@@ -34,11 +34,20 @@ export function useSession(): { user: SessionUser | null; isLoading: boolean } {
   return { user: data ?? null, isLoading: isPending };
 }
 
-/** Refetches the session; call after signing in or out so every consumer updates. */
-export function useRefreshSession(): () => Promise<void> {
+/**
+ * Call after signing in: marks every cached query stale (problem lists fetched while signed
+ * out have no solved ticks, for instance) and refetches the ones on screen, the session first.
+ */
+export function useAfterSignIn(): () => Promise<void> {
   const queryClient = useQueryClient();
-  return useCallback(
-    () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
-    [queryClient],
-  );
+  return useCallback(() => queryClient.invalidateQueries(), [queryClient]);
+}
+
+/**
+ * Call after signing out: drops every cached result, so nothing of the previous user stays
+ * in memory for whoever uses the browser next, and refetches what is on screen as a visitor.
+ */
+export function useAfterSignOut(): () => Promise<void> {
+  const queryClient = useQueryClient();
+  return useCallback(() => queryClient.resetQueries(), [queryClient]);
 }

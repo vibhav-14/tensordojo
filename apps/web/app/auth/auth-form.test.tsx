@@ -18,13 +18,16 @@ const api = vi.hoisted(() => {
 type Handler = (body: Record<string, unknown>) => Response;
 
 /** Answers like the API: auth-config, the session probe, and the given auth endpoints. */
-function fakeApi(routes: Record<string, Handler>, { google = false } = {}) {
+function fakeApi(
+  routes: Record<string, Handler>,
+  { google = false, session = null as Record<string, unknown> | null } = {},
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const { pathname } = new URL(request.url);
     if (pathname === "/api/auth-config")
       return Response.json({ status: "success", data: { google } });
-    if (pathname === "/api/session") return Response.json({ status: "success", data: null });
+    if (pathname === "/api/session") return Response.json({ status: "success", data: session });
     const handler = routes[pathname];
     if (handler) return handler(request.method === "POST" ? await request.json() : {});
     return Response.json({ message: "Not found" }, { status: 404 });
@@ -119,6 +122,51 @@ describe("AuthForm", () => {
         password: "correct horse battery",
       }),
     );
+  });
+
+  // Catches: a signed-in visitor (e.g. following an old "sign in" link) being asked to sign
+  // in again instead of continuing to where the link was going.
+  it("sends a visitor who is already signed in to the redirect target", async () => {
+    fakeApi({}, { session: { id: "u1", email: "ada@example.com", name: "Ada" } });
+
+    renderForm("signin", "/problems/softmax");
+
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/problems/softmax"));
+  });
+
+  // Catches: an offline visitor seeing a spinner forever, or a misleading "wrong password".
+  it("says the server cannot be reached when the request fails", async () => {
+    const user = userEvent.setup();
+    fakeApi({});
+    const reachable = api.fetch;
+    api.fetch = async (input, init) => {
+      if (new Request(input, init).url.includes("/api/auth/"))
+        throw new TypeError("Failed to fetch");
+      return reachable(input, init);
+    };
+    renderForm("signin");
+
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("group", { name: /can.t reach the server/i })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  });
+
+  // Catches: lists fetched while signed out (no solved ticks) being shown after signing in.
+  it("marks cached problem lists stale after signing in", async () => {
+    const user = userEvent.setup();
+    fakeApi({ "/api/auth/sign-in/email": () => Response.json({ token: "t", user: { id: "u1" } }) });
+    const client = renderForm("signin");
+    client.setQueryData(["problems", "list", ""], { items: [] });
+
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.type(screen.getByLabelText("Password"), "correct horse battery");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalled());
+    expect(client.getQueryState(["problems", "list", ""])?.isInvalidated).toBe(true);
   });
 
   // Catches: a Google button that cannot work being offered, or a configured one hidden.
