@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, useState } from "react";
 import type { CaseResultDto, RunResultDto, SubmitResultDto } from "@tensordojo/shared";
 import { AlertIcon, CheckIcon, ClockIcon, CrossIcon } from "@/components/icons";
 import { Badge, VerdictBadge } from "@/components/ui/badge";
@@ -35,25 +35,89 @@ function StatusIcon({ status }: { status: CaseResultDto["status"] }) {
 const blockClasses =
   "rounded-md border border-border bg-code px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]";
 
-function Labelled({ label, children }: { label: string; children: ReactNode }) {
+// Output is untrusted and can be huge (a print in a loop, a 256 KB array). These keep the
+// page responsive: long blocks are cut until asked for, big arrays are not split per value.
+const MAX_BLOCK_CHARS = 10_000;
+const MAX_HIGHLIGHTED_VALUES = 200;
+const MAX_LISTED_INDICES = 10;
+
+/** A labelled block of output, cut at MAX_BLOCK_CHARS behind a "Show full output" toggle. */
+function OutputBlock({
+  label,
+  text,
+  className,
+}: {
+  label: string;
+  text: string;
+  className?: string;
+}) {
+  const labelId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const long = text.length > MAX_BLOCK_CHARS;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <p className="text-xs font-medium text-fg-muted">{label}</p>
-      {children}
+      <p id={labelId} className="text-xs font-medium text-fg-muted">
+        {label}
+      </p>
+      <pre aria-labelledby={labelId} className={cn(blockClasses, className)}>
+        {long && !expanded ? `${text.slice(0, MAX_BLOCK_CHARS)}…` : text}
+      </pre>
+      {long ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {expanded
+            ? "Show less"
+            : `Show full output (${text.length.toLocaleString("en")} characters)`}
+        </Button>
+      ) : null}
     </div>
   );
 }
 
+function describeIndices(indices: number[]): string {
+  if (indices.length === 1) return `Differs at index ${indices[0]}`;
+  const listed = indices.slice(0, MAX_LISTED_INDICES).join(", ");
+  const more = indices.length > MAX_LISTED_INDICES ? ", …" : "";
+  return `Differs at ${indices.length.toLocaleString("en")} indices: ${listed}${more}`;
+}
+
 const highlight = "rounded-sm bg-wrong/15 font-semibold text-wrong underline decoration-wrong";
 
-/** Actual output, with the values that differ from the expected output highlighted. */
+/**
+ * Actual output, with the values that differ from the expected output highlighted. Arrays too
+ * big to split into one element per value fall back to plain text plus the summary.
+ */
 function ActualValue({ expected, actual }: { expected: unknown; actual: unknown }) {
+  const labelId = useId();
   const mismatch = findMismatch(expected, actual);
-  if (mismatch.kind === "flat" && mismatch.indices.length > 0 && Array.isArray(actual)) {
+  const text = formatValue(actual);
+  const small = text.length <= MAX_BLOCK_CHARS;
+  const summary =
+    mismatch.kind === "flat" && mismatch.indices.length > 0 ? (
+      <p className="text-xs text-wrong">{describeIndices(mismatch.indices)}</p>
+    ) : null;
+  const label = (
+    <p id={labelId} className="text-xs font-medium text-fg-muted">
+      Your output
+    </p>
+  );
+
+  if (
+    small &&
+    mismatch.kind === "flat" &&
+    Array.isArray(actual) &&
+    actual.length <= MAX_HIGHLIGHTED_VALUES
+  ) {
     const differs = new Set(mismatch.indices);
     return (
-      <>
-        <pre className={blockClasses}>
+      <div className="flex min-w-0 flex-col gap-1">
+        {label}
+        <pre aria-labelledby={labelId} className={blockClasses}>
           [
           {actual.map((value, index) => (
             <span key={index}>
@@ -65,18 +129,25 @@ function ActualValue({ expected, actual }: { expected: unknown; actual: unknown 
           ))}
           ]
         </pre>
-        <p className="text-xs text-wrong">
-          {mismatch.indices.length === 1 ? "Differs at index " : "Differs at indices "}
-          {mismatch.indices.join(", ")}
-        </p>
-      </>
+        {summary}
+      </div>
     );
   }
-  const scalarDiffers = mismatch.kind === "scalar" && mismatch.differs;
+  if (small && mismatch.kind === "scalar" && mismatch.differs) {
+    return (
+      <div className="flex min-w-0 flex-col gap-1">
+        {label}
+        <pre aria-labelledby={labelId} className={blockClasses}>
+          <span className={highlight}>{text}</span>
+        </pre>
+      </div>
+    );
+  }
   return (
-    <pre className={blockClasses}>
-      <span className={scalarDiffers ? highlight : undefined}>{formatValue(actual)}</span>
-    </pre>
+    <div className="flex min-w-0 flex-col gap-1">
+      <OutputBlock label="Your output" text={text} />
+      {summary}
+    </div>
   );
 }
 
@@ -91,34 +162,20 @@ function CaseDetail({ testCase }: { testCase: CaseResultDto }) {
           {formatRuntime(testCase.runtimeMs)}
         </span>
       </p>
-      {testCase.inputs ? (
-        <Labelled label="Inputs">
-          <pre className={blockClasses}>{formatValue(testCase.inputs)}</pre>
-        </Labelled>
-      ) : null}
+      {testCase.inputs ? <OutputBlock label="Inputs" text={formatValue(testCase.inputs)} /> : null}
       {showComparison ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Labelled label="Expected">
-            <pre className={blockClasses}>{formatValue(testCase.expected)}</pre>
-          </Labelled>
-          <Labelled label="Your output">
-            {testCase.status === "failed" ? (
-              <ActualValue expected={testCase.expected} actual={testCase.actual} />
-            ) : (
-              <pre className={blockClasses}>{formatValue(testCase.actual)}</pre>
-            )}
-          </Labelled>
+          <OutputBlock label="Expected" text={formatValue(testCase.expected)} />
+          {testCase.status === "failed" ? (
+            <ActualValue expected={testCase.expected} actual={testCase.actual} />
+          ) : (
+            <OutputBlock label="Your output" text={formatValue(testCase.actual)} />
+          )}
         </div>
       ) : null}
-      {testCase.stdout ? (
-        <Labelled label="Printed output">
-          <pre className={blockClasses}>{testCase.stdout}</pre>
-        </Labelled>
-      ) : null}
+      {testCase.stdout ? <OutputBlock label="Printed output" text={testCase.stdout} /> : null}
       {testCase.error ? (
-        <Labelled label="Error">
-          <pre className={cn(blockClasses, "text-error")}>{testCase.error}</pre>
-        </Labelled>
+        <OutputBlock label="Error" text={testCase.error} className="text-error" />
       ) : null}
     </div>
   );
@@ -215,16 +272,14 @@ function Banner({
       {verdict === "internal_error" ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-fg-muted">
-            {result.stderr || "The judge hit a problem on its side."}
+            {result.stderr.slice(0, MAX_BLOCK_CHARS) || "The judge hit a problem on its side."}
           </p>
           <Button size="sm" variant="secondary" onClick={onRetry}>
             Retry
           </Button>
         </div>
       ) : result.stderr ? (
-        <pre className={cn(blockClasses, "text-error")} aria-label="Error output">
-          {result.stderr}
-        </pre>
+        <OutputBlock label="Error output" text={result.stderr} className="text-error" />
       ) : null}
     </div>
   );

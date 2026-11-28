@@ -42,3 +42,14 @@ describe("formatRelativeTime", () => {
     expect(formatRelativeTime(iso, now)).toBe(text);
   });
 });
+
+describe("formatValue depth guard", () => {
+  // Catches: a deeply nested result (user code can return anything) overflowing the stack.
+  it("stops at a safe depth instead of recursing 10,000 levels", () => {
+    let deep: unknown = 1;
+    for (let i = 0; i < 10_000; i++) deep = [deep, 2];
+    const text = formatValue(deep);
+    expect(text).toContain("[…]");
+    expect(text.length).toBeLessThan(20_000);
+  });
+});

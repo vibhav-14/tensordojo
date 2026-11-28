@@ -1,21 +1,29 @@
 const INDENT = "  ";
+/** Deeper than any real answer; user code can return anything, so recursion stops here. */
+const MAX_DEPTH = 64;
 
 const isPrimitive = (value: unknown) => value === null || typeof value !== "object";
 
 /**
  * JSON with short arrays kept on one line, so a matrix reads as rows instead of one number per
- * line the way JSON.stringify(value, null, 2) prints it.
+ * line the way JSON.stringify(value, null, 2) prints it. Nesting past MAX_DEPTH prints as
+ * `[…]` or `{…}`.
  */
-export function formatValue(value: unknown, indent = ""): string {
+export function formatValue(value: unknown, indent = "", depth = 0): string {
   const inner = indent + INDENT;
   if (Array.isArray(value)) {
+    if (depth >= MAX_DEPTH) return "[…]";
     if (value.every(isPrimitive)) return `[${value.map((v) => formatValue(v)).join(", ")}]`;
-    return `[\n${value.map((v) => inner + formatValue(v, inner)).join(",\n")}\n${indent}]`;
+    const items = value.map((v) => inner + formatValue(v, inner, depth + 1));
+    return `[\n${items.join(",\n")}\n${indent}]`;
   }
   if (value !== null && typeof value === "object") {
+    if (depth >= MAX_DEPTH) return "{…}";
     const entries = Object.entries(value);
     if (entries.length === 0) return "{}";
-    const lines = entries.map(([k, v]) => `${inner}${JSON.stringify(k)}: ${formatValue(v, inner)}`);
+    const lines = entries.map(
+      ([k, v]) => `${inner}${JSON.stringify(k)}: ${formatValue(v, inner, depth + 1)}`,
+    );
     return `{\n${lines.join(",\n")}\n${indent}}`;
   }
   return JSON.stringify(value) ?? String(value);
