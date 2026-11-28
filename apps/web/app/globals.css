@@ -182,6 +182,12 @@
   display: none;
 }
 
+/* Full-height app pages (the problem workspace) fill the window, so the site footer would only
+   add a page scroll under them. */
+main:has([data-full-height]) + footer {
+  display: none;
+}
+
 @keyframes skeleton-pulse {
   50% {
     opacity: 0.5;

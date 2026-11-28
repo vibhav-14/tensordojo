@@ -293,7 +293,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem-1px)] min-h-[30rem] flex-col">
+    <div data-full-height className="flex h-[calc(100dvh-3.5rem-1px)] min-h-[30rem] flex-col">
       <ResizableSplit
         left={<ProblemStatement problem={problem} solved={problem.solved || solvedNow} />}
         right={editorPane}

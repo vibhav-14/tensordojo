@@ -7,6 +7,7 @@ export default function Loading() {
   return (
     <div
       aria-busy="true"
+      data-full-height
       className="flex h-[calc(100dvh-3.5rem-1px)] min-h-[30rem] flex-col md:flex-row"
     >
       <span className="sr-only">Loading problem</span>
