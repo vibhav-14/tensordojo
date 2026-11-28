@@ -18,25 +18,27 @@ for (const shot of shots) {
     await page.setViewportSize({ width: shot.width, height: 800 });
     await page.goto(shot.path);
     await page.evaluate(() => document.fonts.ready);
-    if (shot.path === "/styleguide") {
-      // CodeMirror measures line heights only once it is on screen; a full-page shot never
-      // scrolls, so bring each editor into view until its gutter rows leave the 14 px estimate.
-      for (const editor of await page.locator(".cm-editor").all()) {
-        await editor.scrollIntoViewIfNeeded();
-        await editor
-          .locator(".cm-lineNumbers .cm-gutterElement")
-          .nth(1)
-          .evaluate(
-            (el) =>
-              new Promise<void>((resolve) => {
-                const check = () =>
-                  el.getBoundingClientRect().height > 14 ? resolve() : requestAnimationFrame(check);
-                check();
-              }),
-          );
-      }
-      await page.evaluate(() => window.scrollTo(0, 0));
+    // A fullPage capture briefly resizes the viewport, and CodeMirror re-measures off-screen
+    // editors wrongly when that happens. Make the viewport as tall as the page instead, so every
+    // editor is really on screen, and wait until each has measured its line heights.
+    const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: shot.width, height: pageHeight });
+    for (const editor of await page.locator(".cm-editor").all()) {
+      await editor.evaluate(
+        (el) =>
+          new Promise<void>((resolve) => {
+            const check = () => {
+              const rows = [...el.querySelectorAll(".cm-lineNumbers .cm-gutterElement")]
+                .map((row) => row.getBoundingClientRect().height)
+                .filter((height) => height > 0);
+              // 14 px is CodeMirror's estimate before it has measured a real line.
+              if (rows.length > 0 && rows.every((height) => height > 14)) resolve();
+              else requestAnimationFrame(check);
+            };
+            check();
+          }),
+      );
     }
-    await page.screenshot({ path: `${outDir}${shot.name}.png`, fullPage: true });
+    await page.screenshot({ path: `${outDir}${shot.name}.png` });
   });
 }
