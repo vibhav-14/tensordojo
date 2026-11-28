@@ -246,12 +246,15 @@ describe("GET /api/problems", () => {
     { query: "page=0", field: "page" },
     { query: "page=abc", field: "page" },
     { query: "page=1.5", field: "page" },
+    { query: "page=10001", field: "page" },
+    { query: "page=1e300", field: "page" },
     { query: "pageSize=101", field: "pageSize" },
     { query: "pageSize=0", field: "pageSize" },
     { query: "difficulty=extreme", field: "difficulty" },
     { query: "tag=Not%20A%20Slug", field: "tag" },
     { query: `q=${"x".repeat(101)}`, field: "q" },
     { query: "status=done", field: "status" },
+    { query: "q=soft%00max", field: "q" },
   ])("rejects $query with a VALIDATION envelope naming $field", async ({ query, field }) => {
     const res = await anonymous.request(`/api/problems?${query}`);
     expect(res.status).toBe(400);
