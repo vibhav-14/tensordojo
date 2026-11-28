@@ -51,17 +51,17 @@ Wave 4   [6  run / submit API]  [7b problem workspace page]
 Wave 5   [ Phase A end-to-end check: sign up, solve a problem, see it ticked ]
 ```
 
-| Slice              | Wave         | Owns (paths)                                                                                                       | Depends on | Done-check (summary)                                                          |
-| ------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------ | ---------- | ----------------------------------------------------------------------------- |
-| 1 Scaffold         | 1            | repo root config, shells of `apps/*`, `packages/shared`, CI, compose                                               | —          | install, build, test, lint, typecheck green; `/api/health` answers            |
-| 2a Seed content    | 1            | `content/`                                                                                                         | —          | 10 original problems; `validate.py` passes and catches broken input           |
-| 2b Schema + loader | in fix round | verified on PGlite; review: approve with fixes (7 should-fix)                                                      |
-| 5 Judge worker     | in fix round | 139 tests pass locally, Docker tests skip; security review: approve with fixes (10 should-fix, no escape found)    |
-| 7a Web foundation  | in fix round | 37 unit + 17 e2e pass; review: approve with fixes (5 should-fix, no XSS found)                                     |
-| 3 Auth             | 3            | `apps/api/src/auth`, `apps/api/src/middleware/session.ts`, `apps/web/app/auth`                                     | 2b, 7a     | sign-up, sign-in, `/api/me`, sign-out pass; unauthenticated call is 401       |
-| 4 Catalogue        | 3            | `apps/api/src/routes/problems.ts`, `tags.ts`, `packages/shared/src/api-types.ts`, `apps/web/app/problems/page.tsx` | 2b, 7a     | no hidden data in responses; list filters work                                |
-| 6 Run / submit     | 4            | `apps/api/src/routes/execution.ts`, judge client, rate limiter                                                     | 3, 4, 5    | accepted and wrong-answer flows; hidden cases never returned; 429 after limit |
-| 7b Workspace page  | 4            | `apps/web/app/problems/[slug]`                                                                                     | 4, 7a      | browser test solves a seed problem end to end                                 |
+| Slice              | Wave        | Owns (paths)                                                                                            | Depends on | Done-check (summary)                                                          |
+| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------- |
+| 1 Scaffold         | 1           | repo root config, shells of `apps/*`, `packages/shared`, CI, compose                                    | —          | install, build, test, lint, typecheck green; `/api/health` answers            |
+| 2a Seed content    | 1           | `content/`                                                                                              | —          | 10 original problems; `validate.py` passes and catches broken input           |
+| 2b Schema + loader | merged      | on `main`; 7 review fixes landed; real Postgres runs in CI only                                         |
+| 5 Judge worker     | merged      | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`) |
+| 7a Web foundation  | merged      | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                 |
+| 3 Auth             | in progress | branch `slice/3-auth`                                                                                   |
+| 4 Catalogue        | in progress | branch `slice/4-catalogue`; also pins the HTTP DTOs for wave 4                                          |
+| 6 Run / submit     | 4           | `apps/api/src/routes/execution.ts`, judge client, rate limiter                                          | 3, 4, 5    | accepted and wrong-answer flows; hidden cases never returned; 429 after limit |
+| 7b Workspace page  | 4           | `apps/web/app/problems/[slug]`                                                                          | 4, 7a      | browser test solves a seed problem end to end                                 |
 
 ### Contracts pinned up front
 
@@ -75,22 +75,23 @@ Parallel slices agree through contracts written before the wave starts, not thro
 
 ## Status
 
-| Slice              | State        | Notes                                                                                                           |
-| ------------------ | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| 1 Scaffold         | merged       | on `main`; reviewed; non-conflicting fixes applied, API-side fixes after 2b                                     |
-| 2a Seed content    | merged       | on `main`; validator re-run green (10/10)                                                                       |
-| 2b Schema + loader | in fix round | verified on PGlite; review: approve with fixes (7 should-fix)                                                   |
-| 5 Judge worker     | in fix round | 139 tests pass locally, Docker tests skip; security review: approve with fixes (10 should-fix, no escape found) |
-| 7a Web foundation  | in fix round | 37 unit + 17 e2e pass; review: approve with fixes (5 should-fix, no XSS found)                                  |
-| 3 Auth             | queued       |                                                                                                                 |
-| 4 Catalogue        | queued       |                                                                                                                 |
-| 6 Run / submit     | queued       |                                                                                                                 |
-| 7b Workspace page  | queued       |                                                                                                                 |
+| Slice              | State       | Notes                                                                                                   |
+| ------------------ | ----------- | ------------------------------------------------------------------------------------------------------- |
+| 1 Scaffold         | merged      | on `main`; reviewed; non-conflicting fixes applied, API-side fixes after 2b                             |
+| 2a Seed content    | merged      | on `main`; validator re-run green (10/10)                                                               |
+| 2b Schema + loader | merged      | on `main`; 7 review fixes landed; real Postgres runs in CI only                                         |
+| 5 Judge worker     | merged      | on `main`; 10 security fixes landed; 215 tests pass, Docker suite runs in CI (`JUDGE_REQUIRE_DOCKER=1`) |
+| 7a Web foundation  | merged      | on `main`; 5 review fixes landed; 52 unit + 20 e2e pass                                                 |
+| 3 Auth             | in progress | branch `slice/3-auth`                                                                                   |
+| 4 Catalogue        | in progress | branch `slice/4-catalogue`; also pins the HTTP DTOs for wave 4                                          |
+| 6 Run / submit     | queued      |                                                                                                         |
+| 7b Workspace page  | queued      |                                                                                                         |
 
 States: queued → in progress → reported → verified → reviewed → merged.
 
 ### Environment notes
 
+- Before wave 3, `createApp(config, deps)` gained a fixed request-context seam (`db` injected, `user` starts null) so auth and the catalogue can mount routers independently.
 - Wave 2 was trial-merged on `integration/wave2` (full suite green) before review fixes; conflicts were limited to `pnpm-lock.yaml` (regenerated) and `.env.example`.
 - Local Docker is currently unavailable on the main development machine. Container-dependent checks (judge sandbox, real Postgres) run in CI on Ubuntu; locally the judge uses the `local-unsafe` backend (dev only, opt-in) and the database uses PGlite.
 
