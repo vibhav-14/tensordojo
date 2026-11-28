@@ -9,12 +9,12 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/cn";
+import { useSession } from "@/lib/session";
 import { ProblemTableSkeleton } from "./catalogue-skeleton";
 import { FilterBar, type FilterPatch } from "./filter-bar";
 import { filtersToSearch, parseFilters, type CatalogueFilters } from "./filters";
 import { ProblemTable } from "./problem-table";
 import { problemListQuery, tagsQuery } from "./queries";
-import { useViewer } from "./use-viewer";
 
 function CountsSummary({ list, signedIn }: { list: ProblemListDto; signedIn: boolean }) {
   const { easy, medium, hard, solved } = list.counts;
@@ -46,7 +46,7 @@ export function Catalogue() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
-  const { user } = useViewer();
+  const { user } = useSession();
   const list = useQuery({ ...problemListQuery(filters), placeholderData: keepPreviousData });
   const tags = useQuery(tagsQuery());
 

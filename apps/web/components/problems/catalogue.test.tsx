@@ -4,7 +4,8 @@ import type { ProblemListDto } from "@tensordojo/shared";
 import { describe, expect, it, vi } from "vitest";
 import { Catalogue } from "./catalogue";
 import { problemListQuery, tagsQuery } from "./queries";
-import { viewerQuery, type Viewer } from "./use-viewer";
+import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
+import { sessionPrefetchQuery } from "./session-prefetch";
 
 // The catalogue reads its filters from the URL; this page has none.
 vi.mock("next/navigation", () => ({
@@ -37,7 +38,7 @@ const list: ProblemListDto = {
   counts: { easy: 1, medium: 1, hard: 0, solved: 1 },
 };
 
-const alice: Viewer = {
+const alice: SessionUser = {
   id: "alice",
   email: "alice@example.com",
   name: "Alice",
@@ -46,20 +47,28 @@ const alice: Viewer = {
 };
 
 /** Renders with the cache already holding what the server page would have prefetched. */
-function renderWith(viewer: Viewer | null) {
+function renderWith(viewer: SessionUser | null) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(problemListQuery({ page: 1 }).queryKey, list);
   client.setQueryData(tagsQuery().queryKey, [
     { slug: "activation-functions", name: "Activation functions", problemCount: 1 },
     { slug: "probability", name: "Probability", problemCount: 1 },
   ]);
-  client.setQueryData(viewerQuery().queryKey, viewer);
+  client.setQueryData(SESSION_QUERY_KEY, viewer);
   render(
     <QueryClientProvider client={client}>
       <Catalogue />
     </QueryClientProvider>,
   );
 }
+
+describe("sessionPrefetchQuery", () => {
+  // Catches: the server prefetch filling a cache entry useSession() never reads, so the
+  // header and the status filter would flash signed out and refetch on every page load.
+  it("uses the same query key as useSession", () => {
+    expect(sessionPrefetchQuery().queryKey).toEqual(SESSION_QUERY_KEY);
+  });
+});
 
 describe("Catalogue", () => {
   // Catches: signed-in users losing the status filter, solved count or solved marks.

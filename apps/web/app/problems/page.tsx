@@ -5,7 +5,7 @@ import { Catalogue } from "@/components/problems/catalogue";
 import { CatalogueIntro } from "@/components/problems/catalogue-intro";
 import { parseFilters, toSearchParams } from "@/components/problems/filters";
 import { problemListQuery, tagsQuery } from "@/components/problems/queries";
-import { viewerQuery } from "@/components/problems/use-viewer";
+import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
 
 export const metadata: Metadata = {
   title: "Problems",
@@ -29,7 +29,7 @@ export default async function ProblemsPage({
   await Promise.all([
     queryClient.prefetchQuery(problemListQuery(filters, cookie)),
     queryClient.prefetchQuery(tagsQuery()),
-    queryClient.prefetchQuery(viewerQuery(cookie)),
+    queryClient.prefetchQuery(sessionPrefetchQuery(cookie)),
   ]);
 
   return (
