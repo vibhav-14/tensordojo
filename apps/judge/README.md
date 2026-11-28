@@ -21,7 +21,7 @@ Each run gets a new container from `tensordojo-runner:py312` (Python 3.12, numpy
 
 | Flag                                                     | Stops                                                                       |
 | -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `--network none`                                         | network access: exfiltration, calling internal services, downloads          |
+| `--network none`, `--ipc none`                           | network access: exfiltration, calling internal services, downloads          |
 | `--read-only`, `--tmpfs /tmp:...,noexec,size=16m`        | changing the image, filling the disk, running dropped binaries              |
 | `--memory N --memory-swap N`                             | exhausting host memory (the container is OOM-killed instead)                |
 | `--pids-limit 64`, `--cpus 1`                            | fork and thread bombs, hogging every CPU                                    |
@@ -30,7 +30,7 @@ Each run gets a new container from `tensordojo-runner:py312` (Python 3.12, numpy
 | no mounts, no `-e`, `--pull never`                       | reading host files or service secrets, pulling an unexpected image          |
 | service deadline + `docker kill`, `timeout` in-container | runaway code; the in-container `timeout` still stops it if the service dies |
 
-Every container has a unique `tensordojo-run-*` name and is always removed with `docker rm -f`, also on timeouts, OOM kills and request cancellation. Outputs are capped (1 MB result document, 10 KB per case stdout, 10 KB stderr), and the service reads at most 2 MB from a container.
+Every container has a unique `tensordojo-run-<instance>-*` name and is always removed with `docker rm -f`, also on timeouts, OOM kills and request cancellation. The service reads at most 2 MB from a container and treats everything it reads as hostile: user code can write a forged result document, so every field is validated and the caps (10 KB per case stdout and error, 256 KB per return value, 10 KB stderr) are applied again in the service. A corrupt document from user code is that user's `runtime_error`. Comparison never happens in the container, and expected values never enter it.
 
 ### What it does not defend against
 
@@ -39,33 +39,36 @@ Every container has a unique `tensordojo-run-*` name and is always removed with 
 - **Do not share a host with the database or other services.** If the sandbox is ever escaped, everything on that host (database files, `.env` secrets, other containers) is exposed. Run the judge on its own machine or VM with nothing worth stealing and no credentials beyond its own secret.
 - **Side channels and resource timing.** Users can measure CPU time and see other load on the host. Results are not constant-time.
 - **CPU-heavy denial of service** is bounded per run (one CPU, time limit) and per service (`JUDGE_MAX_CONCURRENT`, `JUDGE_MAX_QUEUE`), not per user. Rate limiting belongs in the API.
-- **Hard crashes of the service.** If the judge process is SIGKILLed mid-run, the in-container `timeout` stops the workload, but the stopped container is not removed. Clean up with `docker ps -a --filter name=tensordojo-run- -q | xargs docker rm -f`.
+- **Hard crashes of the service.** If the judge process is SIGKILLed mid-run, the in-container `timeout` stops the workload, but the stopped container stays until the next start of the same instance sweeps it, which needs a stable `JUDGE_INSTANCE_ID`. Otherwise clean up with `docker ps -a --filter name=tensordojo-run- -q | xargs docker rm -f`.
+- **Fork bombs under memory pressure.** 64 forked interpreters overrun a 256 MB limit and the kernel's reclaim thrash slows the container's kill: measured 25 to 42 s on Docker Desktop before the request returned (5.7 s at 512 MB). The bomb stays contained; only the request is slow. A seccomp profile that denies process creation would fix it.
 
 ### `local-unsafe` backend: development only
 
-`JUDGE_SANDBOX=local-unsafe` runs the same harness, payload, deadline, output caps and nonce framing in a plain subprocess, with **no isolation at all**. Submissions can read and write any file, use the network and start processes as the user running the judge. There is no memory limit. It only exists so the service can be developed and tested on a machine without Docker.
+`JUDGE_SANDBOX=local-unsafe` runs the same harness, payload, deadline, output caps and nonce framing in a plain subprocess, with **no isolation at all**. Submissions can read and write any file, use the network and start processes as the user running the judge. There is no memory limit. The child gets an empty working directory and a minimal environment, but same-user code can still read the judge's own environment (for example `/proc/<ppid>/environ` on Linux), so any secret the judge holds is readable. Everything the run starts is killed when it ends (a Job Object on Windows, a process group on POSIX, which `setsid` escapes). It only exists so the service can be developed and tested on a machine without Docker.
 
-It refuses to start unless `JUDGE_ALLOW_UNSAFE_LOCAL=1` is also set, logs a warning on every start, and reports `"sandbox": "local-unsafe"` from `/health`. Never expose it to untrusted users, never use it in production.
+It refuses to start unless `JUDGE_ENV=development` and `JUDGE_ALLOW_UNSAFE_LOCAL=1` are set, only binds a loopback address, logs a warning on every start, and reports `"sandbox": "local-unsafe"` from `/health`. Never expose it to untrusted users, never use it in production.
 
 ## Configuration
 
 All configuration is through environment variables. The judge does not read `.env` itself.
 
-| Variable                   | Default                   | Meaning                                                                                                                                                        |
-| -------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `JUDGE_ENV`                | `production`              | `production` or `development`. In production the service refuses to start without a strong `JUDGE_SECRET`.                                                     |
-| `JUDGE_SECRET`             | none                      | Shared secret the API sends in `X-Judge-Secret`. At least 16 characters in production. In development it falls back to `dev-only-judge-secret` with a warning. |
-| `JUDGE_HOST`               | `127.0.0.1`               | Bind address.                                                                                                                                                  |
-| `JUDGE_PORT`               | `4100`                    | Bind port.                                                                                                                                                     |
-| `JUDGE_SANDBOX`            | `docker`                  | `docker` or `local-unsafe` (see above).                                                                                                                        |
-| `JUDGE_ALLOW_UNSAFE_LOCAL` | unset                     | Must be `1` for `JUDGE_SANDBOX=local-unsafe`.                                                                                                                  |
-| `JUDGE_DOCKER_RUNTIME`     | unset                     | Passed as `docker run --runtime`, for example `runsc` for gVisor.                                                                                              |
-| `JUDGE_RUNNER_IMAGE`       | `tensordojo-runner:py312` | Runner image; pin a digest in production.                                                                                                                      |
-| `JUDGE_MAX_TIME_MS`        | `30000`                   | Upper clamp for `limits.time_ms`.                                                                                                                              |
-| `JUDGE_MAX_MEMORY_MB`      | `512`                     | Upper clamp for `limits.memory_mb` (lower clamp is 64).                                                                                                        |
-| `JUDGE_MAX_CONCURRENT`     | `4`                       | Sandbox runs at once.                                                                                                                                          |
-| `JUDGE_MAX_QUEUE`          | `16`                      | Requests allowed to wait for a slot; more get `503 {"error":"busy"}` at once.                                                                                  |
-| `JUDGE_STARTUP_GRACE_MS`   | `3000`                    | Added to the time limit for container start before the service kills a run. Raise it under gVisor.                                                             |
+| Variable                   | Default                   | Meaning                                                                                                                                                                                            |
+| -------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `JUDGE_ENV`                | `production`              | `production` or `development`. In production the service refuses to start without a strong `JUDGE_SECRET`.                                                                                         |
+| `JUDGE_SECRET`             | none                      | Shared secret the API sends in `X-Judge-Secret`, at least 16 characters. In development it falls back to `dev-only-judge-secret` with a warning, and then only a loopback `JUDGE_HOST` is allowed. |
+| `JUDGE_HOST`               | `127.0.0.1`               | Bind address.                                                                                                                                                                                      |
+| `JUDGE_ALLOWED_HOSTS`      | `localhost,127.0.0.1,::1` | Host header names accepted (comma-separated); blocks DNS rebinding. Add the name the API uses, e.g. `judge`.                                                                                       |
+| `JUDGE_INSTANCE_ID`        | random per process        | 1-32 lowercase letters/digits in container names. Set it stable per deployment so a restart removes this instance's leftovers.                                                                     |
+| `JUDGE_PORT`               | `4100`                    | Bind port.                                                                                                                                                                                         |
+| `JUDGE_SANDBOX`            | `docker`                  | `docker` or `local-unsafe` (see above).                                                                                                                                                            |
+| `JUDGE_ALLOW_UNSAFE_LOCAL` | unset                     | Must be `1` for `JUDGE_SANDBOX=local-unsafe`.                                                                                                                                                      |
+| `JUDGE_DOCKER_RUNTIME`     | unset                     | Passed as `docker run --runtime`, for example `runsc` for gVisor.                                                                                                                                  |
+| `JUDGE_RUNNER_IMAGE`       | `tensordojo-runner:py312` | Runner image; pin a digest in production.                                                                                                                                                          |
+| `JUDGE_MAX_TIME_MS`        | `30000`                   | Upper clamp for `limits.time_ms`.                                                                                                                                                                  |
+| `JUDGE_MAX_MEMORY_MB`      | `512`                     | Upper clamp for `limits.memory_mb` (lower clamp is 64).                                                                                                                                            |
+| `JUDGE_MAX_CONCURRENT`     | `4`                       | Sandbox runs at once.                                                                                                                                                                              |
+| `JUDGE_MAX_QUEUE`          | `16`                      | Requests allowed to wait for a slot; more get `503 {"error":"busy"}` at once.                                                                                                                      |
+| `JUDGE_STARTUP_GRACE_MS`   | `3000`                    | Added to the time limit for container start before the service kills a run. Raise it under gVisor.                                                                                                 |
 
 ## Setup
 
@@ -92,7 +95,8 @@ pnpm --filter @tensordojo/judge test     # or: cd apps/judge && .venv/Scripts/py
 ```
 
 - Unit tests need no Docker: comparator, harness, request validation, auth, the busy queue, and the check that expected values never reach the user's sandbox.
-- `tests/test_service_integration.py` runs the real service on both backends. The Docker half, and all of `tests/test_docker_integration.py` (network, filesystem, memory, pids, non-root), skip with the reason when the daemon or the runner image is missing. Build the image first to run them.
+- `tests/test_service_integration.py` runs the real service on both backends. The Docker half, and all of `tests/test_docker_integration.py` (network, filesystem, memory, pids, non-root), skip with the reason when the daemon or the runner image is missing. Build the image first to run them. Set `JUDGE_REQUIRE_DOCKER=1` (CI does) to make them fail instead of skip.
+- `tests/test_docker_sandbox.py` drives `DockerSandbox` through a fake `docker` on PATH: every isolation flag, user input only on stdin, kill on deadline, OOM, inspect failure, always removing the container.
 
 ## API
 
@@ -139,18 +143,18 @@ Other statuses: `401 {"error":"unauthorized"}`, `413 {"error":"body_too_large"}`
 
 ### Verdicts
 
-| Verdict                 | When                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| `compile_error`         | syntax error, or the function is missing or not callable (message in `stderr`)             |
-| `time_limit_exceeded`   | the run's total time budget was spent                                                      |
-| `memory_limit_exceeded` | the container was OOM-killed, or the code raised `MemoryError`                             |
-| `runtime_error`         | any case raised (including `SystemExit`), import-time failure, or the process exited early |
-| `accepted`              | every case passed                                                                          |
-| `wrong_answer`          | otherwise                                                                                  |
-| `internal_error`        | Docker or the image missing, a failing `reference_code`, malformed harness output          |
+| Verdict                 | When                                                                                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compile_error`         | syntax error, or the function is missing or not callable (message in `stderr`)                                                                      |
+| `time_limit_exceeded`   | the run's total time budget was spent                                                                                                               |
+| `memory_limit_exceeded` | the container was OOM-killed, or the code raised `MemoryError`                                                                                      |
+| `runtime_error`         | any case raised (including `SystemExit`), import-time failure, the process exited early, or it corrupted its result report                          |
+| `accepted`              | every case passed                                                                                                                                   |
+| `wrong_answer`          | otherwise                                                                                                                                           |
+| `internal_error`        | Docker or the image missing, a failing or non-finite `reference_code` result, a service bug. `stderr` is a generic message; details are only logged |
 
 ### Comparison
 
-Same nesting required (ragged values like `[[0.8, 0.1], 1.2]` are compared item by item); numbers via `np.allclose(rtol, atol)`, ints and floats mix and `-0.0 == 0`; bools and strings exact (`true` is not `1`); dicts need the same keys; `null` matches only `null`. Non-finite returns are encoded as `{"$float": "nan" | "inf" | "-inf"}` and never match. Numpy arrays and scalars become lists and numbers, tuples become lists, and a value with no JSON form (or a dict with non-string keys) is a case error.
+Same nesting required (ragged values like `[[0.8, 0.1], 1.2]` are compared item by item); numbers via `np.allclose(rtol, atol)`, ints and floats mix and `-0.0 == 0`, two ints compare exactly; bools and strings exact (`true` is not `1`); dicts need the same keys; `null` matches only `null`. Non-finite returns are encoded as `{"$float": "nan" | "inf" | "-inf"}` and never match. Numpy arrays and scalars become lists and numbers, tuples become lists, and a value with no JSON form (or a dict with non-string keys) is a case error.
 
 Each case's `stdout` holds its stdout and stderr interleaved. `runtime_ms` is the sum of case times, or the wall time when a run was killed.

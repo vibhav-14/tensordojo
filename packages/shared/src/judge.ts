@@ -65,6 +65,7 @@ export type JudgeCaseStatus = "passed" | "failed" | "error" | "not_run";
 export interface JudgeCaseResult {
   id: string;
   status: JudgeCaseStatus;
+  /** At most 256 KB serialized; a larger return value makes the case an error. */
   actual: JsonValue;
   /** Includes hidden expected values: the API decides what users may see. */
   expected: JsonValue;
@@ -83,7 +84,7 @@ export interface JudgeExecuteResponse {
   /** Sum of per-case runtimes, or the wall time when the run was killed. */
   runtime_ms: number;
   cases: JudgeCaseResult[];
-  /** Compile/load errors and process stderr, truncated to 10 KB. */
+  /** Compile/load errors and process stderr, truncated to 10 KB. Generic text for `internal_error`. */
   stderr: string;
 }
 
