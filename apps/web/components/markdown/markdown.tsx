@@ -13,6 +13,12 @@ const katexOptions: KatexOptions = { maxSize: 10, maxExpand: 1000 };
 const rehypePlugins: [[typeof rehypeKatex, KatexOptions]] = [[rehypeKatex, katexOptions]];
 
 const components: Components = {
+  // A code block wider than its pane scrolls sideways; focusable so keyboard users can too.
+  pre: ({ children, className }) => (
+    <pre tabIndex={0} className={className}>
+      {children}
+    </pre>
+  ),
   // Wide tables scroll inside their own box instead of widening the page.
   table: ({ children, className }) => (
     <div className="table-scroll">

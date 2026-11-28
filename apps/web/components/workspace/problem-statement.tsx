@@ -53,9 +53,7 @@ export function ProblemStatement({
         ) : null}
       </header>
 
-      {/* Code blocks wrap instead of scrolling sideways in the narrow pane; a scrolling block
-          would also need to be keyboard-focusable. Important, to beat the unlayered prose rule. */}
-      <Markdown className="[&_pre]:whitespace-pre-wrap!">{problem.statementMd}</Markdown>
+      <Markdown>{problem.statementMd}</Markdown>
 
       <section aria-labelledby="signature-heading" className="flex flex-col gap-3">
         <SectionHeading id="signature-heading">Function signature</SectionHeading>
