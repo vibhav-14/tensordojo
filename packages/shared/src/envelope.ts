@@ -1,5 +1,14 @@
-export type ErrorCode =
-  "AUTH_REQUIRED" | "PRO_REQUIRED" | "RATE_LIMITED" | "NOT_FOUND" | "VALIDATION";
+/** Every error code the API sends; clients branch on these. */
+export const ERROR_CODES = [
+  "AUTH_REQUIRED",
+  "PRO_REQUIRED",
+  "RATE_LIMITED",
+  "NOT_FOUND",
+  "VALIDATION",
+  "INTERNAL",
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
 
 export interface ApiSuccess<T> {
   status: "success";

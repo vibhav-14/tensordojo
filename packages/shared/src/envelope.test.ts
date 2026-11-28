@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fail, ok } from "./index.js";
+import { ERROR_CODES, fail, ok } from "./index.js";
 
 describe("ok", () => {
   // Catches: clients reading `data` get a different shape or a non-JSON body.
@@ -28,5 +28,19 @@ describe("fail", () => {
       code: "AUTH_REQUIRED",
       message: "Sign in first",
     });
+  });
+});
+
+describe("ERROR_CODES", () => {
+  // Catches: a code renamed or dropped on the server while clients still branch on it.
+  it("lists the six codes clients can branch on", () => {
+    expect([...ERROR_CODES].sort()).toEqual([
+      "AUTH_REQUIRED",
+      "INTERNAL",
+      "NOT_FOUND",
+      "PRO_REQUIRED",
+      "RATE_LIMITED",
+      "VALIDATION",
+    ]);
   });
 });
