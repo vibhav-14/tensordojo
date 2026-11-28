@@ -2,10 +2,21 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page, Request } from "@playwright/test";
 import type { RunResultDto, SubmitResultDto } from "@tensordojo/shared";
+import { E2E_CLIENT_IP_HEADER } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // The problem detail comes from the real API (server-side, seeded catalogue). Run, submit and
-// submissions are mocked in the browser: the API on this branch does not serve them yet.
+// submissions are mocked in the browser, so the tests need no judge and can stage any outcome,
+// failures included.
+
+const randomOctet = () => 1 + Math.floor(Math.random() * 254);
+
+// A fresh client address per test, so sign-ups do not share the auth API's rate-limit bucket
+// (see E2E_CLIENT_IP_HEADER in playwright.config.ts).
+test.beforeEach(async ({ page }) => {
+  const ip = `10.${randomOctet()}.${randomOctet()}.${randomOctet()}`;
+  await page.setExtraHTTPHeaders({ [E2E_CLIENT_IP_HEADER]: ip });
+});
 
 const PASSWORD = "correct horse battery";
 const SOLUTION = [
@@ -93,28 +104,55 @@ const SOFTMAX_WRONG_ANSWER: RunResultDto = {
   ],
 };
 
+interface Reply {
+  status: number;
+  body: unknown;
+  headers?: Record<string, string>;
+}
+
+const success = (data: unknown): Reply => ({ status: 200, body: { status: "success", data } });
+const apiError = (
+  status: number,
+  code: string,
+  message: string,
+  headers?: Record<string, string>,
+): Reply => ({ status, body: { status: "error", code, message }, headers });
+
 /**
  * Answers one cross-origin API path in the browser, CORS preflight included, as the real API
- * would. `data` may depend on the request, so a test can check what was sent.
+ * would. The reply may depend on the request (a test can check what was sent) and may arrive
+ * late; a reply to a request the page has since aborted is dropped.
  */
-async function mockApi(page: Page, path: string, data: unknown | ((r: Request) => unknown)) {
+async function mockApi(page: Page, path: string, reply: (r: Request) => Reply | Promise<Reply>) {
   await page.route(`**${path}`, async (route) => {
     const request = route.request();
-    const headers = {
+    const cors = {
       "access-control-allow-origin": request.headers()["origin"] ?? "*",
       "access-control-allow-credentials": "true",
       "access-control-allow-headers": "content-type, accept",
       "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-expose-headers": "Retry-After",
     };
-    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
-    const body = typeof data === "function" ? data(request) : data;
-    await route.fulfill({
-      status: 200,
-      headers,
-      contentType: "application/json",
-      body: JSON.stringify({ status: "success", data: body }),
-    });
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const { status, body, headers } = await reply(request);
+    await route
+      .fulfill({
+        status,
+        headers: { ...cors, ...headers },
+        contentType: "application/json",
+        body: JSON.stringify(body),
+      })
+      .catch((error: unknown) => {
+        if (!request.failure()) throw error;
+      });
   });
+}
+
+/** The browser logs every non-2xx response as a console error; drop the ones a test staged. */
+function forgiveStagedStatuses(consoleErrors: string[], path: string) {
+  const staged = new RegExp(`status of (401|429|502) .*${path}`);
+  const kept = consoleErrors.filter((error) => !staged.test(error));
+  consoleErrors.splice(0, consoleErrors.length, ...kept);
 }
 
 const editor = (page: Page) => page.getByRole("textbox", { name: "Solution code" });
@@ -173,12 +211,12 @@ test("sign up from the prompt, run, add a bad custom case, submit and keep the c
   page,
 }) => {
   const runBodies: unknown[] = [];
-  await mockApi(page, "/api/problems/sigmoid/run", (request: Request) => {
+  await mockApi(page, "/api/problems/sigmoid/run", (request) => {
     runBodies.push(request.postDataJSON());
-    return ACCEPTED_RUN;
+    return success(ACCEPTED_RUN);
   });
-  await mockApi(page, "/api/problems/sigmoid/submit", ACCEPTED_SUBMIT);
-  await mockApi(page, "/api/problems/sigmoid/submissions", []);
+  await mockApi(page, "/api/problems/sigmoid/submit", () => success(ACCEPTED_SUBMIT));
+  await mockApi(page, "/api/problems/sigmoid/submissions", () => success([]));
 
   // Signed out: Run explains why it cannot run yet.
   await openProblem(page, "sigmoid");
@@ -227,6 +265,106 @@ test("sign up from the prompt, run, add a bad custom case, submit and keep the c
   await expect(editor(page)).toContainText("np.exp(-np.asarray(x, dtype=float))");
 });
 
+test("maps rate limits, outages, judge errors and expired sessions to what to do next", async ({
+  page,
+  consoleErrors,
+}) => {
+  const replies: Reply[] = [
+    apiError(429, "RATE_LIMITED", "Too many runs.", { "Retry-After": "7" }),
+    apiError(502, "INTERNAL", "Judge unavailable"),
+    success({
+      ...ACCEPTED_RUN,
+      verdict: "internal_error",
+      passed: 0,
+      cases: [],
+      stderr: "The judge restarted. Try again.",
+    }),
+    apiError(401, "AUTH_REQUIRED", "Sign in first"),
+  ];
+  await mockApi(page, "/api/problems/sigmoid/run", () => replies.shift()!);
+  await signUpAndReturn(page, "sigmoid");
+  const banner = page.locator("#workspace-verdict");
+
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(banner).toContainText("You can run again in 7 seconds.");
+
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(banner).toContainText("The judge is unavailable");
+  await banner.getByRole("button", { name: "Try again" }).click();
+
+  await expect(banner).toContainText("Judge error");
+  await expect(banner).toContainText("The judge restarted. Try again.");
+  await banner.getByRole("button", { name: "Retry" }).click();
+
+  await expect(banner).toContainText("Sign in to keep going");
+  await expect(banner.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    "/auth?redirect=%2Fproblems%2Fsigmoid",
+  );
+  expect(replies).toEqual([]);
+  forgiveStagedStatuses(consoleErrors, "/api/problems/sigmoid/run");
+});
+
+test("running again aborts the run still in flight", async ({ page }) => {
+  let secondArrived: () => void = () => {};
+  const second = new Promise<void>((resolve) => (secondArrived = resolve));
+  let calls = 0;
+  await mockApi(page, "/api/problems/sigmoid/run", async () => {
+    calls += 1;
+    if (calls === 1) {
+      await second;
+      return success(ACCEPTED_RUN);
+    }
+    secondArrived();
+    return success({ ...ACCEPTED_RUN, verdict: "wrong_answer", passed: 2 });
+  });
+  await signUpAndReturn(page, "sigmoid");
+
+  const firstFailed = page.waitForEvent("requestfailed", (r) => r.url().endsWith("/run"));
+  await page.getByRole("button", { name: "Run" }).click();
+  await expect(page.getByText("Running your code…")).toBeVisible();
+  await page.getByRole("button", { name: "Run" }).click();
+
+  expect((await firstFailed).failure()?.errorText).toBe("net::ERR_ABORTED");
+  const banner = page.locator("#workspace-verdict");
+  await expect(banner.getByRole("img", { name: "Verdict: Wrong answer" })).toBeVisible();
+  await expect(banner).toContainText("2 / 3 passed");
+});
+
+test("reset to the starter code only after confirming", async ({ page }) => {
+  await openProblem(page, "sigmoid");
+  await setCode(page, "mine = 1\n");
+  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Keep my code" }).click();
+  await expect(editor(page)).toContainText("mine = 1");
+
+  await page.getByRole("button", { name: "Reset" }).click();
+  const dialog = page.getByRole("dialog", { name: "Reset to the starter code?" });
+  await dialog.getByRole("button", { name: "Reset code" }).click();
+  await expect(editor(page)).toContainText("def sigmoid(x: float | list) -> float | list:");
+  await expect(editor(page)).not.toContainText("mine = 1");
+
+  await page.reload();
+  await expect(editor(page)).toContainText("def sigmoid(x: float | list)");
+  await expect(editor(page)).not.toContainText("mine = 1");
+});
+
+// Catches: the site footer below a full-height workspace adding a page scroll on desktop.
+test("fills the window under the header at 1280 px with no footer and no page scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openProblem(page, "sigmoid");
+  await expect(page.getByRole("contentinfo")).toBeHidden();
+  const scroll = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  );
+  expect(scroll, "page taller than the window").toBeLessThanOrEqual(0);
+
+  await page.goto("/problems");
+  await expect(page.getByRole("contentinfo")).toBeVisible();
+});
+
 test("at 375 px the Statement and Code tabs keep the editor's code", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/problems/sigmoid");
@@ -261,14 +399,12 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-// One account for all three checks: the auth API allows three sign-ups per ten seconds, and
-// the whole suite shares that budget.
 test("with a wrong answer showing: screenshot at 1280 px dark, no WCAG A/AA violations in either theme", async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("tensordojo-theme", "dark"));
   await page.setViewportSize({ width: 1280, height: 860 });
-  await mockApi(page, "/api/problems/stable-softmax/run", SOFTMAX_WRONG_ANSWER);
+  await mockApi(page, "/api/problems/stable-softmax/run", () => success(SOFTMAX_WRONG_ANSWER));
   await signUpAndReturn(page, "stable-softmax");
   await page.getByRole("button", { name: "Run" }).click();
   await expect(page.getByText("Differs at index 1")).toBeVisible();
