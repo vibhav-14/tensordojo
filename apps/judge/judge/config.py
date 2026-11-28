@@ -7,6 +7,7 @@ unsafe combination can never reach the running service.
 from __future__ import annotations
 
 import ipaddress
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -15,6 +16,7 @@ MIN_SECRET_LENGTH = 16
 ENVIRONMENTS = ("development", "production")
 SANDBOXES = ("docker", "local-unsafe")
 DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "[::1]")
+INSTANCE_ID_PATTERN = re.compile(r"[a-z0-9]{1,32}")
 
 
 class ConfigError(ValueError):
@@ -36,6 +38,7 @@ class Settings:
     docker_runtime: str | None = None
     startup_grace_ms: int = 3_000
     sandbox: str = "docker"
+    instance_id: str | None = None
 
     def __post_init__(self) -> None:
         if self.environment not in ENVIRONMENTS:
@@ -51,6 +54,8 @@ class Settings:
         if (self.using_dev_secret or self.sandbox == "local-unsafe") and not _is_loopback(self.host):
             raise ConfigError(f"JUDGE_HOST={self.host} is not a loopback address; the development secret "
                               "and the local-unsafe sandbox may only listen on loopback")
+        if self.instance_id is not None and not INSTANCE_ID_PATTERN.fullmatch(self.instance_id):
+            raise ConfigError("JUDGE_INSTANCE_ID must be 1-32 lowercase letters or digits")
         if not self.allowed_hosts:
             raise ConfigError("JUDGE_ALLOWED_HOSTS must name at least one host")
 
@@ -84,6 +89,7 @@ class Settings:
             docker_runtime=env.get("JUDGE_DOCKER_RUNTIME") or None,
             startup_grace_ms=_int(env, "JUDGE_STARTUP_GRACE_MS", cls.startup_grace_ms, minimum=0),
             sandbox=sandbox,
+            instance_id=env.get("JUDGE_INSTANCE_ID") or None,
         )
 
 

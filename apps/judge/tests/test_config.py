@@ -109,3 +109,14 @@ def test_allowed_hosts_default_to_loopback_names_and_are_configurable():
     assert Settings.from_env({"JUDGE_SECRET": "s" * 32}).allowed_hosts == ("localhost", "127.0.0.1", "[::1]")
     settings = Settings.from_env({"JUDGE_SECRET": "s" * 32, "JUDGE_ALLOWED_HOSTS": "judge, ::1 ,10.0.0.7"})
     assert settings.allowed_hosts == ("judge", "[::1]", "10.0.0.7")
+
+
+@pytest.mark.parametrize("instance_id", ["", "UPPER", "has-dash", "x" * 33, "a b"])
+def test_instance_id_must_be_a_safe_name_fragment(instance_id):
+    # Catches: an instance id that breaks container names or widens the sweep's name filter.
+    with pytest.raises(ConfigError):
+        Settings(secret="s" * 32, instance_id=instance_id)
+
+
+def test_instance_id_is_read_from_the_environment():
+    assert Settings.from_env({"JUDGE_SECRET": "s" * 32, "JUDGE_INSTANCE_ID": "judge1"}).instance_id == "judge1"

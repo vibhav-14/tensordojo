@@ -12,7 +12,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import TEST_HOSTS, TEST_SECRET, docker_unavailable_reason, leftover_containers
+from conftest import TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
 from judge.app import create_app
 from judge.config import Settings
 
@@ -27,9 +27,7 @@ MARGIN_S = STARTUP_GRACE_MS / 1000 + 3
 
 @pytest.fixture(scope="module")
 def client():
-    reason = docker_unavailable_reason(SETTINGS.runner_image)
-    if reason:
-        pytest.skip(reason)
+    require_docker(SETTINGS.runner_image)
     with TestClient(create_app(SETTINGS)) as test_client:
         yield test_client
 

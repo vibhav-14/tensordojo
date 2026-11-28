@@ -5,10 +5,10 @@ through the Docker CLI. `LocalUnsafeSandbox` (development only): the same
 harness, payload, wall-clock kill, output caps and nonce framing in a plain
 subprocess, with NO isolation at all.
 
-The Docker CLI (argument lists, never a shell string) is used instead of the Docker
-SDK: no extra dependency, it talks to Docker Desktop's named pipe and Linux
-sockets alike, and every command it runs can be copied into a terminal when
-an operator debugs a run.
+The Docker CLI (argument lists, never a shell string) is used instead of the
+Docker SDK: no extra dependency, it talks to Docker Desktop's named pipe and
+Linux sockets alike, and every command it runs can be copied into a terminal
+when an operator debugs a run. Error text from Docker is logged, never returned.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import secrets
 import shutil
 import signal
 import subprocess
@@ -24,9 +25,9 @@ import tempfile
 import threading
 import time
 import uuid
-from pathlib import Path
-from dataclasses import dataclass
 from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
 from typing import IO, Protocol
 
 from judge.config import Settings
@@ -40,9 +41,11 @@ STDOUT_KEEP_BYTES = 2 * 1024 * 1024
 STDERR_KEEP_BYTES = 10 * 1024
 DOCKER_COMMAND_TIMEOUT_S = 30
 HEALTH_TIMEOUT_S = 5
+HEALTH_CACHE_S = 5.0
 # Extra seconds the in-container `timeout` waits beyond the service deadline;
 # it only matters if the service dies mid-run and cannot kill the container.
 BACKSTOP_EXTRA_S = 5
+STOPPED_STATES = ("created", "exited", "dead")
 
 
 @dataclass(frozen=True)
@@ -67,6 +70,10 @@ class Sandbox(Protocol):
 
     def health(self) -> tuple[bool, bool]:
         """(docker daemon reachable, runner image present)."""
+        ...
+
+    def sweep(self) -> None:
+        """Remove leftovers of earlier runs that belong to this instance."""
         ...
 
 
@@ -95,14 +102,50 @@ def _feed(pipe: IO[bytes], payload: bytes) -> None:
         pipe.write(payload)
         pipe.close()
     except (BrokenPipeError, OSError):
-        pass  # the container exited before reading everything; its result says why
+        pass  # the process exited before reading everything; its result says why
+
+
+def _collect(proc: subprocess.Popen[bytes], payload: bytes, deadline_s: float, kill: Callable[[], object],
+             after_exit: Callable[[], object] | None = None) -> tuple[_Drain, _Drain, bool]:
+    """Feed the payload, drain both pipes with caps, and enforce the deadline.
+
+    `after_exit` runs once the process has ended and before the pipes are
+    drained to EOF, so leftover children holding the pipes cannot stall it.
+    """
+    assert proc.stdin and proc.stdout and proc.stderr
+    out = _Drain(proc.stdout, STDOUT_KEEP_BYTES, tail=True)
+    err = _Drain(proc.stderr, STDERR_KEEP_BYTES, tail=False)
+    feeder = threading.Thread(target=_feed, args=(proc.stdin, payload), daemon=True)
+    for thread in (out, err, feeder):
+        thread.start()
+    timed_out = False
+    try:
+        proc.wait(timeout=deadline_s)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        kill()
+        try:
+            proc.wait(timeout=DOCKER_COMMAND_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+    if after_exit:
+        after_exit()
+    out.join(DOCKER_COMMAND_TIMEOUT_S)
+    err.join(DOCKER_COMMAND_TIMEOUT_S)
+    return out, err, timed_out
 
 
 class DockerSandbox:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
+        # Names carry an instance id so a sweep only ever touches this instance's containers.
+        self._name_prefix = f"{CONTAINER_PREFIX}{settings.instance_id or secrets.token_hex(4)}-"
+        self._health_lock = threading.Lock()
+        self._health_cache: tuple[float, tuple[bool, bool]] | None = None
 
     def build_argv(self, name: str, limits: RunLimits) -> list[str]:
+        """The `docker run` command. Only service-controlled values: user input goes to stdin."""
         memory = f"{limits.memory_mb}m"
         backstop_s = (limits.time_ms + self._settings.startup_grace_ms) / 1000 + BACKSTOP_EXTRA_S
         argv = [
@@ -110,6 +153,7 @@ class DockerSandbox:
             "--name", name,
             "--pull", "never",
             "--network", "none",
+            "--ipc", "none",
             "--read-only",
             "--tmpfs", "/tmp:rw,noexec,nosuid,size=16m",
             "--memory", memory, "--memory-swap", memory,
@@ -130,23 +174,27 @@ class DockerSandbox:
         return argv
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
-        if shutil.which("docker") is None:
+        docker = shutil.which("docker")
+        if docker is None:
             return SandboxResult(infra_error="docker CLI not found on PATH")
-        name = f"{CONTAINER_PREFIX}{uuid.uuid4().hex}"
+        name = f"{self._name_prefix}{uuid.uuid4().hex}"
         deadline_s = (limits.time_ms + self._settings.startup_grace_ms) / 1000
         start = time.monotonic()
         proc: subprocess.Popen[bytes] | None = None
         try:
-            proc = subprocess.Popen(self.build_argv(name, limits), stdin=subprocess.PIPE,
+            proc = subprocess.Popen([docker, *self.build_argv(name, limits)[1:]], stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             out, err, timed_out = _collect(proc, payload, deadline_s, lambda: _docker("kill", name))
             wall_ms = int((time.monotonic() - start) * 1000)
-            state = _inspect_state(name)
             stderr = bytes(err.data)
-            if state is None or state.get("Error") or str(state.get("StartedAt", "")).startswith("0001-"):
-                detail = (state or {}).get("Error") or stderr.decode("utf-8", "replace").strip()
+            state = _inspect_state(name)
+            if state is None:
+                return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=timed_out,
+                                     infra_error=f"could not inspect container {name} after the run")
+            if state.get("Error") or str(state.get("StartedAt", "")).startswith("0001-"):
+                detail = state.get("Error") or stderr.decode("utf-8", "replace").strip()
                 return SandboxResult(stderr=stderr, wall_ms=wall_ms,
-                                     infra_error=f"runner container did not start: {detail}")
+                                     infra_error=f"runner container {name} did not start: {detail}")
             return SandboxResult(stdout=bytes(out.data), stderr=stderr, exit_code=state.get("ExitCode"),
                                  timed_out=timed_out, oom_killed=bool(state.get("OOMKilled")), wall_ms=wall_ms)
         except OSError as exc:
@@ -159,12 +207,95 @@ class DockerSandbox:
                 _remove(name)
 
     def health(self) -> tuple[bool, bool]:
+        """Cached for a few seconds: health checks poll often and each probe spawns processes."""
+        with self._health_lock:
+            now = time.monotonic()
+            if self._health_cache and now - self._health_cache[0] < HEALTH_CACHE_S:
+                return self._health_cache[1]
+            result = self._probe()
+            self._health_cache = (now, result)
+            return result
+
+    def _probe(self) -> tuple[bool, bool]:
         if shutil.which("docker") is None:
             return False, False
         docker_ok = _docker("version", "--format", "{{.Server.Version}}", timeout=HEALTH_TIMEOUT_S) is not None
         image_ok = docker_ok and _docker("image", "inspect", self._settings.runner_image,
                                          timeout=HEALTH_TIMEOUT_S) is not None
         return docker_ok, image_ok
+
+    def sweep(self) -> None:
+        """Remove stopped containers left by an earlier run of this instance (e.g. after a crash).
+
+        Useful when JUDGE_INSTANCE_ID is stable across restarts; with the random
+        default a fresh process owns no earlier containers and this is a no-op.
+        """
+        status_filters = [arg for state in STOPPED_STATES for arg in ("--filter", f"status={state}")]
+        listing = _docker("ps", "-a", "--filter", f"name={self._name_prefix}", *status_filters,
+                          "--format", "{{.Names}}")
+        for name in (listing or "").split():
+            if name.startswith(self._name_prefix):  # the name filter is a substring match
+                log.info("removing leftover container %s", name)
+                _remove(name)
+
+
+class _WindowsJob:
+    """A Job Object that kills every process in it when terminated or closed.
+
+    Windows has no process groups that a kill reaches; a job holds the harness
+    and everything user code starts from it.
+    """
+
+    _KILL_ON_JOB_CLOSE = 0x2000
+    _EXTENDED_LIMIT_INFORMATION = 9
+
+    def __init__(self) -> None:
+        import ctypes
+        from ctypes import wintypes
+
+        class BasicLimits(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                        ("SchedulingClass", wintypes.DWORD)]
+
+        class ExtendedLimits(ctypes.Structure):
+            _fields_ = [("BasicLimitInformation", BasicLimits), ("IoInfo", ctypes.c_uint64 * 6),
+                        ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                        ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        kernel32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        self._kernel32 = kernel32
+        self._handle = kernel32.CreateJobObjectW(None, None)
+        if not self._handle:
+            raise OSError(ctypes.get_last_error(), "CreateJobObjectW failed")
+        limits = ExtendedLimits()
+        limits.BasicLimitInformation.LimitFlags = self._KILL_ON_JOB_CLOSE
+        if not kernel32.SetInformationJobObject(self._handle, self._EXTENDED_LIMIT_INFORMATION,
+                                                ctypes.byref(limits), ctypes.sizeof(limits)):
+            self.close()
+            raise OSError(ctypes.get_last_error(), "SetInformationJobObject failed")
+
+    def assign(self, proc: subprocess.Popen[bytes]) -> None:
+        import ctypes
+
+        if not self._kernel32.AssignProcessToJobObject(self._handle, int(proc._handle)):  # type: ignore[attr-defined]
+            raise OSError(ctypes.get_last_error(), "AssignProcessToJobObject failed")
+
+    def terminate(self) -> None:
+        self._kernel32.TerminateJobObject(self._handle, 1)
+
+    def close(self) -> None:
+        if self._handle:
+            self._kernel32.CloseHandle(self._handle)
+            self._handle = None
 
 
 class LocalUnsafeSandbox:
@@ -174,7 +305,11 @@ class LocalUnsafeSandbox:
     Kept to the Docker contract where it can be: same payload on stdin, same
     wall-clock deadline, same output caps. No memory limit, no network or
     filesystem restriction. The child gets an empty working directory and only
-    the environment Python needs to start, so service secrets are not inherited.
+    the environment Python needs to start, so service secrets are not inherited
+    (though same-user code can still read the parent's environment, e.g. via
+    /proc/<ppid>/environ on Linux). Everything the run starts is killed when it
+    ends: a process group on POSIX (unless user code calls setsid), a Job
+    Object on Windows.
     """
 
     _harness = Path(__file__).resolve().parent / "harness.py"
@@ -187,7 +322,8 @@ class LocalUnsafeSandbox:
         deadline_s = (limits.time_ms + self._settings.startup_grace_ms) / 1000
         env = {k: os.environ[k] for k in self._passed_env if k in os.environ}
         start = time.monotonic()
-        with tempfile.TemporaryDirectory(prefix="tensordojo-local-") as workdir:
+        with tempfile.TemporaryDirectory(prefix="tensordojo-local-", ignore_cleanup_errors=True) as workdir:
+            job = _WindowsJob() if os.name == "nt" else None
             try:
                 proc = subprocess.Popen(
                     [sys.executable, "-I", "-B", str(self._harness)], cwd=workdir, env=env,
@@ -195,57 +331,38 @@ class LocalUnsafeSandbox:
                     # Own process group on POSIX, so a kill reaches forked children too.
                     start_new_session=os.name == "posix")
             except OSError as exc:
+                if job:
+                    job.close()
                 return SandboxResult(infra_error=f"could not start the harness: {exc}")
             try:
-                out, err, timed_out = _collect(proc, payload, deadline_s, lambda: _kill_tree(proc))
+                if job:
+                    job.assign(proc)  # before the payload is fed, so user code has not run yet
+                kill = lambda: _kill_tree(proc, job)  # noqa: E731
+                out, err, timed_out = _collect(proc, payload, deadline_s, kill, after_exit=kill)
             finally:
-                _kill_tree(proc)
+                _kill_tree(proc, job)
                 proc.wait()
+                if job:
+                    job.close()
             return SandboxResult(stdout=bytes(out.data), stderr=bytes(err.data), exit_code=proc.returncode,
                                  timed_out=timed_out, wall_ms=int((time.monotonic() - start) * 1000))
 
     def health(self) -> tuple[bool, bool]:
         return False, False
 
+    def sweep(self) -> None:
+        pass  # nothing outlives a local run
 
-def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
-    """Kill the harness and anything user code started from it."""
-    if os.name == "posix":
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass
+
+def _kill_tree(proc: subprocess.Popen[bytes], job: _WindowsJob | None) -> None:
+    """Kill the harness and anything user code started from it, even after the harness exited."""
+    if job is not None:
+        job.terminate()
         return
-    if proc.poll() is None:
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True,
-                       timeout=DOCKER_COMMAND_TIMEOUT_S, check=False)
-        if proc.poll() is None:
-            proc.kill()
-
-
-def _collect(proc: subprocess.Popen[bytes], payload: bytes, deadline_s: float,
-             kill: Callable[[], object]) -> tuple[_Drain, _Drain, bool]:
-    """Feed the payload, drain both pipes with caps, and enforce the deadline."""
-    assert proc.stdin and proc.stdout and proc.stderr
-    out = _Drain(proc.stdout, STDOUT_KEEP_BYTES, tail=True)
-    err = _Drain(proc.stderr, STDERR_KEEP_BYTES, tail=False)
-    feeder = threading.Thread(target=_feed, args=(proc.stdin, payload), daemon=True)
-    for thread in (out, err, feeder):
-        thread.start()
-    timed_out = False
     try:
-        proc.wait(timeout=deadline_s)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        kill()
-        try:
-            proc.wait(timeout=DOCKER_COMMAND_TIMEOUT_S)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
-    out.join(DOCKER_COMMAND_TIMEOUT_S)
-    err.join(DOCKER_COMMAND_TIMEOUT_S)
-    return out, err, timed_out
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
 
 
 def make_sandbox(settings: Settings) -> Sandbox:
@@ -256,8 +373,11 @@ def make_sandbox(settings: Settings) -> Sandbox:
 
 def _docker(*args: str, timeout: float = DOCKER_COMMAND_TIMEOUT_S) -> str | None:
     """Run a docker CLI command; return stdout, or None if it failed."""
+    docker = shutil.which("docker")
+    if docker is None:
+        return None
     try:
-        done = subprocess.run(["docker", *args], capture_output=True, timeout=timeout, check=False)
+        done = subprocess.run([docker, *args], capture_output=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         log.warning("docker %s failed: %s", args[0], exc)
         return None
@@ -269,15 +389,19 @@ def _inspect_state(name: str) -> dict | None:
     if raw is None:
         return None
     try:
-        return json.loads(raw)
+        state = json.loads(raw)
     except json.JSONDecodeError:
         return None
+    return state if isinstance(state, dict) else None
 
 
 def _remove(name: str) -> None:
+    docker = shutil.which("docker")
     for _ in range(3):
+        if docker is None:
+            break
         try:
-            done = subprocess.run(["docker", "rm", "-f", name], capture_output=True,
+            done = subprocess.run([docker, "rm", "-f", name], capture_output=True,
                                   timeout=DOCKER_COMMAND_TIMEOUT_S, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             log.error("removing container %s failed: %s", name, exc)

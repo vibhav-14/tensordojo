@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+import os
 import subprocess
 
 import pytest
@@ -26,6 +27,9 @@ class RecordingSandbox:
 
     def health(self) -> tuple[bool, bool]:
         return self._inner.health()
+
+    def sweep(self) -> None:
+        self._inner.sweep()
 
 
 @pytest.fixture
@@ -53,6 +57,20 @@ def docker_unavailable_reason(runner_image: str) -> str | None:
     if image.returncode != 0:
         return f"runner image {runner_image} missing: run `pnpm --filter @tensordojo/judge build:runner`"
     return None
+
+
+def require_docker(runner_image: str) -> None:
+    """Skip the calling test when Docker cannot be exercised here.
+
+    With JUDGE_REQUIRE_DOCKER=1 (set in CI) the test fails instead, so a
+    missing daemon or image cannot turn the sandbox tests into silent skips.
+    """
+    reason = docker_unavailable_reason(runner_image)
+    if reason is None:
+        return
+    if os.environ.get("JUDGE_REQUIRE_DOCKER") == "1":
+        pytest.fail(f"JUDGE_REQUIRE_DOCKER=1 but {reason}", pytrace=False)
+    pytest.skip(reason)
 
 
 def leftover_containers() -> list[str]:

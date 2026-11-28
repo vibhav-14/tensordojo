@@ -91,6 +91,7 @@ def create_app(settings: Settings, sandbox: Sandbox | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        await asyncio.to_thread(sandbox.sweep)
         yield
         gate.shutdown()
 
