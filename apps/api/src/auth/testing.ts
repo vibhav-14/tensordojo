@@ -40,20 +40,33 @@ export function uniqueEmail(): string {
 export interface PostOptions {
   cookie?: string;
   origin?: string;
-  ip?: string;
+  /** The client address to send; null sends none. Defaults to a fresh one. */
+  ip?: string | null;
+  headers?: Record<string, string>;
 }
 
-export function authClient(app: App, webOrigin = TEST_ENV.WEB_ORIGIN) {
-  function post(path: string, body: unknown, { cookie, origin, ip }: PostOptions = {}) {
+export interface ClientOptions {
+  webOrigin?: string;
+  /** The header carrying the client address (TRUSTED_IP_HEADER in the app's env). */
+  ipHeader?: string;
+}
+
+export function authClient(
+  app: App,
+  { webOrigin = TEST_ENV.WEB_ORIGIN, ipHeader = "x-forwarded-for" }: ClientOptions = {},
+) {
+  function post(path: string, body: unknown, options: PostOptions = {}) {
+    const { cookie, origin, ip = nextIp(), headers } = options;
     return app.request(path, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         origin: origin ?? webOrigin,
-        "x-forwarded-for": ip ?? nextIp(),
+        ...(ip === null ? {} : { [ipHeader]: ip }),
         ...(cookie ? { cookie } : {}),
+        ...headers,
       },
-      body: JSON.stringify(body),
+      body: typeof body === "string" ? body : JSON.stringify(body),
     });
   }
 

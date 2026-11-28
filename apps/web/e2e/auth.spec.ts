@@ -1,17 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { E2E_CLIENT_IP_HEADER } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 const PASSWORD = "correct horse battery";
 const NAME = "Ada Learner";
-// /problems is built by the catalogue slice; until it is merged, landing there logs a 404.
-// Remove this and its call once /problems exists.
-const PENDING_PROBLEMS_PAGE_404 = /status of 404 .* http:\/\/localhost:\d+\/problems$/;
+const randomOctet = () => 1 + Math.floor(Math.random() * 254);
 
-function forgivePendingProblemsPage(consoleErrors: string[]) {
-  const kept = consoleErrors.filter((e) => !PENDING_PROBLEMS_PAGE_404.test(e));
-  consoleErrors.splice(0, consoleErrors.length, ...kept);
-}
+// A fresh client address per test (and per retry), so the API's sign-in rate limiter treats
+// each test as its own client; see E2E_CLIENT_IP_HEADER in playwright.config.ts.
+test.beforeEach(async ({ page }) => {
+  const ip = `10.${randomOctet()}.${randomOctet()}.${randomOctet()}`;
+  await page.setExtraHTTPHeaders({ [E2E_CLIENT_IP_HEADER]: ip });
+});
 
 async function fillAndSubmit(page: Page, fields: Record<string, string>, submit: string) {
   for (const [label, value] of Object.entries(fields)) {
@@ -23,7 +24,6 @@ async function fillAndSubmit(page: Page, fields: Record<string, string>, submit:
 // One journey, in order: each step depends on the session state the previous one left.
 test("sign up, keep the session, sign out, sign back in, and refuse an open redirect", async ({
   page,
-  consoleErrors,
 }) => {
   const email = `e2e-${Date.now()}-${test.info().workerIndex}@example.com`;
   const accountMenu = page.getByRole("button", { name: `Account menu for ${NAME}` });
@@ -66,8 +66,6 @@ test("sign up, keep the session, sign out, sign back in, and refuse an open redi
   await fillAndSubmit(page, { Email: email, Password: PASSWORD }, "Sign in");
   await expect(page).toHaveURL("/problems");
   await expect(accountMenu).toBeVisible();
-
-  forgivePendingProblemsPage(consoleErrors);
 });
 
 // Catches: unlabeled fields, error text or the error summary failing contrast, in either theme.

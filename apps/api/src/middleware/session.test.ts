@@ -1,5 +1,5 @@
 import { ok } from "@tensordojo/shared";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { authClient, createAuthApp } from "../auth/testing.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import { requireUser } from "./session.js";
@@ -114,5 +114,62 @@ describe("sessionMiddleware", () => {
       .filter((c) => c.startsWith("tensordojo.session_token="));
     expect(sessionCookies).toHaveLength(1);
     expect(sessionCookies[0]).toMatch(/Max-Age=0/i);
+  });
+});
+
+describe("caching", () => {
+  // Catches: a shared cache or the browser serving one visitor's identity to another, or a
+  // stale "signed out" answer after signing in.
+  it.each(["/api/session", "/api/me"])("%s is sent with Cache-Control: no-store", async (path) => {
+    const { cookie } = await client.signUp();
+
+    const signedIn = await client.get(path, cookie);
+    const anonymous = await client.get(path);
+
+    expect(signedIn.headers.get("cache-control")).toBe("no-store");
+    expect(anonymous.headers.get("cache-control")).toBe("no-store");
+  });
+});
+
+describe("when the session store fails", () => {
+  let brokenDb: TestDb;
+  let broken: ReturnType<typeof authClient>;
+  let cookie: string;
+
+  beforeAll(async () => {
+    brokenDb = await createTestDb();
+    broken = authClient(createAuthApp(brokenDb.db));
+    ({ cookie } = await broken.signUp());
+    await brokenDb.close();
+  });
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // Catches: a database outage surfacing as a generic 500, or as a silent "signed out" that
+  // makes signed-in users think their session is gone.
+  it("answers 503 UNAVAILABLE and logs the cause", async () => {
+    const res = await broken.get("/api/session", cookie);
+
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      status: "error",
+      code: "UNAVAILABLE",
+      message: expect.any(String),
+    });
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  // Catches: health checks failing (and the orchestrator restarting the API) just because
+  // a probe carried a cookie while the session lookup was down.
+  it("leaves /api/health alone", async () => {
+    const res = await broken.get("/api/health", cookie);
+
+    expect(res.status).toBe(200);
   });
 });

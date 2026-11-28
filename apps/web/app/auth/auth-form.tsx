@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
-import { useRefreshSession } from "@/lib/session";
+import { useAfterSignIn, useSession } from "@/lib/session";
 import { DEFAULT_REDIRECT } from "./redirect";
 
 export type AuthMode = "signin" | "signup";
@@ -23,6 +23,7 @@ const MAX_PASSWORD_LENGTH = 128;
 const MAX_NAME_LENGTH = 80;
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HTTP_TOO_MANY_REQUESTS = 429;
+const UNREACHABLE_MESSAGE = "We can't reach the server. Check your connection and try again.";
 const FIELD_LABELS: Record<Field, string> = { name: "Name", email: "Email", password: "Password" };
 
 const COPY = {
@@ -91,7 +92,8 @@ function authHref(mode: AuthMode, redirectTo: string): string {
 
 export function AuthForm({ mode, redirectTo }: { mode: AuthMode; redirectTo: string }) {
   const router = useRouter();
-  const refreshSession = useRefreshSession();
+  const afterSignIn = useAfterSignIn();
+  const { user } = useSession();
   const copy = COPY[mode];
   const ids = { form: useId(), summary: useId() };
   const fieldId = (field: Field) => `${ids.form}-${field}`;
@@ -108,6 +110,11 @@ export function AuthForm({ mode, redirectTo }: { mode: AuthMode; redirectTo: str
   useEffect(() => {
     if (failedAttempts > 0) summaryRef.current?.focus();
   }, [failedAttempts]);
+
+  // Already signed in (e.g. an old "sign in" link): carry on to where the link was going.
+  useEffect(() => {
+    if (user) router.replace(redirectTo);
+  }, [user, router, redirectTo]);
 
   const fieldsInError = (Object.keys(fieldErrors) as Field[]).filter((f) => fieldErrors[f]);
 
@@ -129,21 +136,21 @@ export function AuthForm({ mode, redirectTo }: { mode: AuthMode; redirectTo: str
 
     setSubmitting(true);
     const email = values.email.trim();
-    const { error } =
+    const request =
       mode === "signup"
-        ? await authClient.signUp.email({
-            name: values.name.trim(),
-            email,
-            password: values.password,
-          })
-        : await authClient.signIn.email({ email, password: values.password });
-    if (error) {
+        ? authClient.signUp.email({ name: values.name.trim(), email, password: values.password })
+        : authClient.signIn.email({ email, password: values.password });
+    const failure = await request.then(
+      ({ error }) => (error ? describeFailure(mode, error) : null),
+      () => UNREACHABLE_MESSAGE, // fetch rejected: offline, DNS, or the API is down
+    );
+    if (failure) {
       setSubmitting(false);
-      setFormError(describeFailure(mode, error));
+      setFormError(failure);
       setFailedAttempts((n) => n + 1);
       return;
     }
-    await refreshSession();
+    await afterSignIn();
     router.replace(redirectTo);
   }
 

@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
@@ -10,15 +10,13 @@ const apiURL = `http://localhost:${API_PORT}`;
 
 // The header asks the API who is signed in on every page, so every spec runs against a real
 // API backed by a throwaway file-based PGlite database (migrate and seed run as separate
-// processes, so in-memory would not do). Workers inherit the variable, so only the main
-// process creates the directory, and it clears out earlier runs' copies first.
-const DB_DIR_PREFIX = "tensordojo-e2e-";
-if (!process.env.E2E_DB_DIR) {
-  for (const name of readdirSync(tmpdir()).filter((n) => n.startsWith(DB_DIR_PREFIX))) {
-    rmSync(join(tmpdir(), name), { recursive: true, force: true });
-  }
-  process.env.E2E_DB_DIR = mkdtempSync(join(tmpdir(), DB_DIR_PREFIX));
-}
+// processes, so in-memory would not do). The directory is unique to this run: workers inherit
+// the variable, so only the main process creates it, and the global teardown deletes it.
+process.env.E2E_DB_DIR ??= mkdtempSync(join(tmpdir(), "tensordojo-e2e-"));
+
+// auth.spec sends a fresh client address per test in this header, so better-auth's sign-in
+// limiter (3 per 10 s per client) does not trip across tests, retries or repeats.
+export const E2E_CLIENT_IP_HEADER = "x-e2e-client-ip";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -28,6 +26,7 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  globalTeardown: "./e2e/teardown.ts",
   webServer: [
     {
       command: "pnpm db:migrate && pnpm db:seed && pnpm exec tsx src/index.ts",
@@ -42,6 +41,7 @@ export default defineConfig({
         DATABASE_URL: `pglite://${process.env.E2E_DB_DIR}`,
         WEB_ORIGIN: baseURL,
         BETTER_AUTH_URL: apiURL,
+        TRUSTED_IP_HEADER: E2E_CLIENT_IP_HEADER,
         // Empty means unset: keeps Google off whatever a local .env says.
         GOOGLE_CLIENT_ID: "",
         GOOGLE_CLIENT_SECRET: "",

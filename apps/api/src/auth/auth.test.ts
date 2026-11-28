@@ -1,13 +1,16 @@
+import { handleOAuthUserInfo } from "better-auth/oauth2";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { user } from "../db/index.js";
+import { account, user } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import { parseEnv } from "../env.js";
+import { createAuth } from "./auth.js";
 import {
   authClient,
   cookieFrom,
   createAuthApp,
   nextIp,
+  TEST_ENV,
   TEST_PASSWORD,
   uniqueEmail,
 } from "./testing.js";
@@ -80,19 +83,38 @@ describe("sign-up", () => {
     expect(await testDb.db.select().from(user).where(eq(user.email, email))).toEqual([]);
   });
 
-  // Catches: a signed-in user upgrading themselves through better-auth's update-user endpoint.
-  it.each([{ plan: "pro" }, { username: "admin" }])(
-    "refuses update-user setting %o",
-    async (field) => {
-      const { email, cookie } = await signUp();
+  // Catches: oversized names or addresses stored and shown back on profiles and pages.
+  it.each([
+    { field: "name", body: { name: "n".repeat(81) } },
+    { field: "email", body: { email: `${"e".repeat(243)}@example.com` } },
+  ])("rejects a $field over the limit", async ({ body }) => {
+    const email = typeof body.email === "string" ? body.email : uniqueEmail();
 
-      const res = await post("/api/auth/update-user", field, { cookie });
+    const { res } = await signUp(email, body);
 
-      expect(res.status).toBe(400);
-      const [row] = await testDb.db.select().from(user).where(eq(user.email, email));
-      expect(row).toMatchObject({ plan: "free", username: null });
-    },
-  );
+    expect(res.status).toBe(400);
+    expect(await testDb.db.select().from(user).where(eq(user.email, email))).toEqual([]);
+  });
+
+  // Catches: the limits rejecting values that are exactly at them.
+  it("accepts an 80-character name and a 254-character email", async () => {
+    const email = `${"e".repeat(242)}@example.com`;
+
+    const { res } = await signUp(email, { name: "n".repeat(80) });
+
+    expect(res.status).toBe(200);
+  });
+
+  // Catches: multi-megabyte bodies reaching better-auth's JSON parser and password hasher.
+  it("rejects a body over 16 KB with 413", async () => {
+    const res = await post("/api/auth/sign-up/email", {
+      email: uniqueEmail(),
+      password: "p".repeat(17 * 1024),
+      name: "Ada Learner",
+    });
+
+    expect(res.status).toBe(413);
+  });
 
   // Catches: passwords below the minimum length being accepted.
   it("rejects a password shorter than 8 characters", async () => {
@@ -103,6 +125,62 @@ describe("sign-up", () => {
     });
 
     expect(res.status).toBe(400);
+  });
+});
+
+describe("endpoints not offered in Phase A", () => {
+  // Catches: better-auth endpoints nobody has reviewed for this app staying reachable, e.g.
+  // update-user renaming accounts, set-password or link-social attaching credentials, or
+  // email endpoints that cannot work without outbound mail.
+  it.each([
+    ["POST", "/update-user"],
+    ["POST", "/get-access-token"],
+    ["POST", "/refresh-token"],
+    ["GET", "/account-info"],
+    ["POST", "/link-social"],
+    ["POST", "/unlink-account"],
+    ["POST", "/set-password"],
+    ["POST", "/send-verification-email"],
+    ["GET", "/verify-email"],
+    ["POST", "/request-password-reset"],
+  ])("%s %s returns 404", async (method, path) => {
+    const { cookie } = await signUp();
+    const url = `/api/auth${path}`;
+
+    const res =
+      method === "GET"
+        ? await get(url, cookie)
+        : await post(
+            url,
+            { name: "Renamed", providerId: "google", email: "x@example.com" },
+            { cookie },
+          );
+
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("account linking", () => {
+  // Catches: email squatting turning into account takeover. Someone signs up unverified with
+  // a victim's address; when the victim later signs in with Google, better-auth must not
+  // attach their Google identity to the squatter's account. Driven through better-auth's
+  // own OAuth handler, since a real Google round trip is not available in tests.
+  it("does not link a Google identity to an unverified local account", async () => {
+    const { email } = await signUp();
+    const context = await createAuth({ db: testDb.db, env: TEST_ENV }).$context;
+
+    const result = await handleOAuthUserInfo(
+      { context } as unknown as Parameters<typeof handleOAuthUserInfo>[0],
+      {
+        userInfo: { id: "google-123", email, emailVerified: true, name: "Victim", image: null },
+        account: { providerId: "google", accountId: "google-123" },
+      },
+    );
+
+    expect(result).toMatchObject({ error: "account not linked" });
+    expect(await testDb.db.select().from(account).where(eq(account.providerId, "google"))).toEqual(
+      [],
+    );
   });
 });
 
