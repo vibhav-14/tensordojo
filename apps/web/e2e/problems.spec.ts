@@ -3,7 +3,9 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test as base } from "./fixtures";
 
-// Runs in the "catalogue" project: the real API over a seeded database (playwright.config.ts).
+// Runs against the suite's API and seeded database (playwright.config.ts). Other specs add
+// users to the same database, so nothing here depends on who else exists, and the signed-in
+// test creates its own user.
 
 // The workspace page (/problems/[slug]) belongs to a later slice. Until it is merged, Next's
 // prefetches and navigations to it 404, and Chrome logs each as a console error. Remove this
@@ -104,14 +106,17 @@ test("a search that matches nothing offers to clear the filters", async ({ page 
 test("the back button restores the previous filters", async ({ page }) => {
   await openCatalogue(page);
   const search = page.getByRole("searchbox", { name: "Search problems" });
+  await choose(page, "Topic", "Probability (2)");
+  await expect(page).toHaveURL(/\?tag=probability$/);
+  // A typed search replaces the current entry rather than adding one.
   await search.fill("soft");
-  await expect(page).toHaveURL(/\?q=soft$/);
+  await expect(page).toHaveURL(/\?q=soft&tag=probability$/);
   await choose(page, "Difficulty", "Easy");
-  await expect(page).toHaveURL(/\?q=soft&difficulty=easy$/);
+  await expect(page).toHaveURL(/\?q=soft&difficulty=easy&tag=probability$/);
   await expect(page.getByText("No problems match")).toBeVisible();
 
   await page.goBack();
-  await expect(page).toHaveURL(/\?q=soft$/);
+  await expect(page).toHaveURL(/\?q=soft&tag=probability$/);
   await expect(page.getByRole("combobox", { name: "Difficulty" })).toHaveText("All difficulties");
   await expect(search).toHaveValue("soft");
   await expect(titles(page)).toHaveText(["Numerically Stable Softmax"]);
@@ -120,6 +125,25 @@ test("the back button restores the previous filters", async ({ page }) => {
   await expect(page).toHaveURL(/\/problems$/);
   await expect(search).toHaveValue("");
   await expect(titles(page)).toHaveText(ALL_TITLES);
+});
+
+test("a signed-in user sees their progress and the status filter", async ({ page }) => {
+  const email = `catalogue-${Date.now()}-${test.info().workerIndex}@example.com`;
+  await page.goto("/auth?mode=signup");
+  await page.getByLabel("Name", { exact: true }).fill("Catalogue Tester");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
+  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(page).toHaveURL("/problems");
+
+  // A brand-new user: nothing solved yet, whoever else the shared database holds.
+  await expect(page.getByText("0 / 10 solved")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Status" })).toBeAttached();
+  await expect(page.getByRole("table").getByText("Not solved")).toHaveCount(10);
+  await choose(page, "Status", "Not solved");
+  await expect(page).toHaveURL(/\/problems\?status=unsolved$/);
+  await expect(page.getByText("10 not solved")).toBeVisible();
+  await expect(titles(page)).toHaveCount(10);
 });
 
 test("a problem title links to its workspace", async ({ page }) => {
