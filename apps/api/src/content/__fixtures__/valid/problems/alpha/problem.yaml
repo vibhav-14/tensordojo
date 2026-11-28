@@ -1,0 +1,17 @@
+slug: alpha
+title: "Add One"
+difficulty: easy
+tags: [data-processing, linear-algebra]
+function:
+  name: add_one
+  parameters:
+    - name: x
+      type: "float | list[float]"
+      description: "A scalar or an array."
+      example: "[1.0, 2.0]"
+  returns:
+    type: "float | list[float]"
+    description: "x plus one, element-wise."
+is_premium: false
+visualization: null
+related: [beta]

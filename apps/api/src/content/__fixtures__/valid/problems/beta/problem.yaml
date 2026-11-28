@@ -1,0 +1,24 @@
+slug: beta
+title: "Scale a Vector"
+difficulty: medium
+tags: [linear-algebra]
+function:
+  name: scale
+  parameters:
+    - name: x
+      type: "list[float]"
+      description: "A vector."
+      example: "[1.0, 2.0]"
+    - name: k
+      type: "float"
+      description: "The scale factor."
+      example: "2.0"
+  returns:
+    type: "list[float]"
+    description: "k times x."
+tolerance:
+  rtol: 1.0e-5
+  atol: 0.0
+is_premium: true
+visualization: vector-scale
+related: []

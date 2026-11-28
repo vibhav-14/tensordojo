@@ -1,0 +1,82 @@
+[
+  {
+    "id": "test-1",
+    "name": "case 1",
+    "inputs": {
+      "x": [1.0],
+      "k": 2.0
+    },
+    "expected": [2.0],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "case 2",
+    "inputs": {
+      "x": [1.0, 2.0],
+      "k": 0.5
+    },
+    "expected": [0.5, 1.0],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "case 3",
+    "inputs": {
+      "x": [0.0],
+      "k": 3.0
+    },
+    "expected": [0.0],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "case 4",
+    "inputs": {
+      "x": [-1.0],
+      "k": 2.0
+    },
+    "expected": [-2.0],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "case 5",
+    "inputs": {
+      "x": [4.0],
+      "k": 0.25
+    },
+    "expected": [1.0],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "case 6",
+    "inputs": {
+      "x": [1.0, 1.0],
+      "k": -1.0
+    },
+    "expected": [-1.0, -1.0],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "case 7",
+    "inputs": {
+      "x": [2.0],
+      "k": 1.0
+    },
+    "expected": [2.0],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "case 8",
+    "inputs": {
+      "x": [3.0],
+      "k": 0.0
+    },
+    "expected": [0.0],
+    "is_public": false
+  }
+]
