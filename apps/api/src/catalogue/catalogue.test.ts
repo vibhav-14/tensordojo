@@ -432,21 +432,30 @@ const searchable = (values: unknown[]) =>
 // Shorter fragments (0.5, [1], true) occur by coincidence in any statement.
 const MIN_FORBIDDEN_LENGTH = 6;
 
+const keysOf = (value: object) => Object.keys(value).sort();
+
 describe("secrecy", () => {
   // Catches: any response carrying a hidden case's inputs, an expected value or a line of the
   // reference solution, through a new field, a careless select or a mapper that spreads a row.
   it("no list, detail or tags response contains hidden inputs, expected values or solutions", async () => {
     const problems = await t.db.select().from(problem);
     const cases = await t.db.select().from(testCase);
+    const list = await getData<ProblemListDto>(alice, "/api/problems");
+    const tags = await getData<TagDto[]>(alice, "/api/tags");
 
-    // What the API may legitimately show, read straight from the database, so coincidences
-    // with public text (an example output in a statement) are not reported as leaks.
-    const allowed = searchable([
-      ...problems.flatMap((p) => [p.title, p.statementMd, p.starterCode, p.functionMetadata]),
-      ...cases.filter((c) => c.isPublic).map((c) => c.inputs),
-    ]);
-    const forbiddenFor = (p: (typeof problems)[number]) => {
+    expect(searchable([list, tags])).not.toMatch(/"expected"|referenceSolution|"isPublic"/);
+    for (const p of problems) {
       const own = cases.filter((c) => c.problemId === p.id);
+      // What this problem may legitimately show, read straight from the database, so a
+      // coincidence with its own public text (an example output in the statement) is not a
+      // leak. Per problem, so another problem's public data cannot excuse a leak here.
+      const allowed = searchable([
+        p.title,
+        p.statementMd,
+        p.starterCode,
+        p.functionMetadata,
+        ...own.filter((c) => c.isPublic).map((c) => c.inputs),
+      ]);
       const kinds = {
         hiddenInputs: own
           .filter((c) => !c.isPublic)
@@ -454,32 +463,63 @@ describe("secrecy", () => {
         expected: own.map((c) => JSON.stringify(c.expected)),
         solution: p.referenceSolution.split("\n").map((line) => line.trim()),
       };
-      return Object.fromEntries(
-        Object.entries(kinds).map(([kind, strings]) => [
-          kind,
-          strings.filter((s) => s.length >= MIN_FORBIDDEN_LENGTH && !allowed.includes(s)),
-        ]),
-      ) as typeof kinds;
-    };
+      const detail = await getData<ProblemDetailDto>(alice, `/api/problems/${p.slug}`);
+      const served = searchable([detail, list, tags]);
+      expect(JSON.stringify(detail)).not.toMatch(/"expected"|referenceSolution|"isPublic"/);
 
-    const responses: unknown[] = [
-      await getData(alice, "/api/problems"),
-      await getData(alice, "/api/tags"),
-    ];
-    for (const p of problems) responses.push(await getData(alice, `/api/problems/${p.slug}`));
-    const served = searchable(responses);
-
-    expect(served).not.toMatch(/"expected"|referenceSolution|reference_solution|"isPublic"/);
-    for (const p of problems) {
-      const forbidden = forbiddenFor(p);
-      // Each kind must have something left to look for, or this test could pass vacuously.
-      for (const [kind, strings] of Object.entries(forbidden)) {
-        expect(strings.length, `${p.slug}: forbidden ${kind} strings`).toBeGreaterThan(0);
+      for (const [kind, strings] of Object.entries(kinds)) {
+        const forbidden = strings.filter(
+          (s) => s.length >= MIN_FORBIDDEN_LENGTH && !allowed.includes(s),
+        );
+        // Each kind must have something left to look for, or this test could pass vacuously.
+        expect(forbidden.length, `${p.slug}: forbidden ${kind} strings`).toBeGreaterThan(0);
         expect(
-          strings.filter((s) => served.includes(s)),
+          forbidden.filter((s) => served.includes(s)),
           `${p.slug}: ${kind} served`,
         ).toEqual([]);
       }
+    }
+  });
+
+  // Catches: a field added to a DTO (or a row spread into one) without anyone deciding it may
+  // be public; every new key has to be added here on purpose.
+  it("every DTO has exactly its documented keys", async () => {
+    const tagKeys = ["name", "problemCount", "slug"];
+    const list = await getData<ProblemListDto>(alice, "/api/problems");
+    expect(keysOf(list)).toEqual(["counts", "items", "page", "pageSize", "total"]);
+    expect(keysOf(list.counts)).toEqual(["easy", "hard", "medium", "solved"]);
+    for (const item of list.items) {
+      expect(keysOf(item)).toEqual(["difficulty", "isPremium", "slug", "solved", "tags", "title"]);
+    }
+    for (const tag of await getData<TagDto[]>(alice, "/api/tags")) {
+      expect(keysOf(tag)).toEqual(tagKeys);
+    }
+    for (const { slug } of list.items) {
+      const detail = await getData<ProblemDetailDto>(alice, `/api/problems/${slug}`);
+      expect(keysOf(detail)).toEqual([
+        "difficulty",
+        "functionName",
+        "isPremium",
+        "nextSlug",
+        "parameters",
+        "prevSlug",
+        "publicTestCases",
+        "related",
+        "returns",
+        "slug",
+        "solved",
+        "starterCode",
+        "statementMd",
+        "tags",
+        "title",
+      ]);
+      for (const tag of detail.tags) expect(keysOf(tag)).toEqual(tagKeys);
+      for (const c of detail.publicTestCases) expect(keysOf(c)).toEqual(["id", "inputs", "name"]);
+      for (const param of detail.parameters) {
+        expect(keysOf(param)).toEqual(["description", "example", "name", "type"]);
+      }
+      expect(keysOf(detail.returns)).toEqual(["description", "type"]);
+      for (const r of detail.related) expect(keysOf(r)).toEqual(["difficulty", "slug", "title"]);
     }
   });
 });
