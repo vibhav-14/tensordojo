@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
-import type { FriendlyError } from "./errors";
+import type { ExecutionMode, FriendlyError } from "./errors";
 import { findMismatch, formatValue } from "./format";
 import type { Outcome } from "./use-execution";
 import { VERDICTS, formatRuntime, needsDetailLabel } from "./verdicts";
@@ -236,9 +236,12 @@ function Banner({
   const accepted = verdict === "accepted";
   const firstSolve = mode === "submit" && "firstSolve" in result && result.firstSolve;
   return (
+    // Named briefly: the status region in the workspace already announces the full verdict.
     <div
       id={VERDICT_BANNER_ID}
       tabIndex={-1}
+      role="group"
+      aria-label={mode === "run" ? "Run result" : "Submission result"}
       className={cn(
         "relative flex flex-col gap-2 rounded-lg border px-4 py-3",
         accepted ? "border-accepted/40 bg-accepted/5" : "border-border bg-surface",
@@ -286,10 +289,12 @@ function Banner({
 }
 
 function ErrorNotice({
+  mode,
   error,
   onRetry,
   signInHref,
 }: {
+  mode: ExecutionMode;
   error: FriendlyError;
   onRetry: () => void;
   signInHref: string;
@@ -298,6 +303,8 @@ function ErrorNotice({
     <div
       id={VERDICT_BANNER_ID}
       tabIndex={-1}
+      role="group"
+      aria-label={mode === "run" ? "Run failed" : "Submission failed"}
       className="flex flex-col items-start gap-2 rounded-lg border border-danger/40 bg-danger/5 px-4 py-3"
     >
       <p className="flex items-center gap-2 text-sm font-semibold">
@@ -349,7 +356,12 @@ export function ResultsPanel({ outcome, busyLabel, onRetry, signInHref }: Result
         </p>
       ) : null}
       {outcome.status === "error" ? (
-        <ErrorNotice error={outcome.error} onRetry={onRetry} signInHref={signInHref} />
+        <ErrorNotice
+          mode={outcome.mode}
+          error={outcome.error}
+          onRetry={onRetry}
+          signInHref={signInHref}
+        />
       ) : (
         // Keyed by run, so case selection starts fresh with each result.
         <div key={outcome.seq} className="flex flex-col gap-4">

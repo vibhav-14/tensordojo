@@ -302,7 +302,8 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
         className="flex-1"
       />
 
-      <div aria-live="polite" className="sr-only">
+      {/* The one place the verdict is spoken; the focused banner only carries a short name. */}
+      <div role="status" className="sr-only">
         {/* Keyed so the same verdict twice in a row is announced twice. */}
         <p key={outcome.seq}>{announce(outcome)}</p>
       </div>

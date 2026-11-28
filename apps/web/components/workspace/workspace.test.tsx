@@ -464,8 +464,10 @@ describe("Workspace", () => {
       const { user } = renderWorkspace();
       await user.click(runButton());
 
-      const banner = await screen.findByText("1 / 2 passed · 12 ms");
-      expect(banner.closest("[tabindex='-1']")).toHaveFocus();
+      await screen.findByText("1 / 2 passed · 12 ms");
+      // Focus lands on the banner, which a screen reader names briefly; the full sentence is
+      // announced once, by the status region.
+      expect(screen.getByRole("group", { name: "Run result" })).toHaveFocus();
       expect(screen.getByRole("img", { name: "Verdict: Wrong answer" })).toBeVisible();
       // The first failing case opens by default.
       expect(screen.getByRole("tab", { name: "Case 2, failed" })).toHaveAttribute(
@@ -474,11 +476,10 @@ describe("Workspace", () => {
       );
       expect(screen.getByText("Differs at index 1")).toBeVisible();
       expect(screen.getByText("debug line")).toBeVisible();
-      await waitFor(() =>
-        expect(
-          screen.getByText(/Run finished: Wrong answer, 1 of 2 tests passed/),
-        ).toBeInTheDocument(),
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Run finished: Wrong answer, 1 of 2 tests passed.",
       );
+      expect(screen.getAllByText(/Run finished/)).toHaveLength(1);
     });
 
     // Catches: an error verdict shown without the traceback the user needs.
@@ -631,6 +632,7 @@ describe("Workspace", () => {
       const { user } = renderWorkspace();
       await user.click(runButton());
       expect(await screen.findByText("The judge is unavailable")).toBeVisible();
+      expect(screen.getByRole("group", { name: "Run failed" })).toHaveFocus();
       await user.click(screen.getByRole("button", { name: "Try again" }));
       await waitFor(() => expect(executions()).toHaveLength(2));
     });
