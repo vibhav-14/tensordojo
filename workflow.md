@@ -94,7 +94,7 @@ States: queued → in progress → reported → verified → reviewed → merged
 - Wave 4 started from the trial-merged wave 3 branch while wave 3's fix rounds ran, so four agents worked at once on disjoint paths; parallel Playwright runs use `E2E_WEB_PORT`/`E2E_API_PORT` to avoid port clashes.
 - Before wave 3, `createApp(config, deps)` gained a fixed request-context seam (`db` injected, `user` starts null) so auth and the catalogue can mount routers independently.
 - Wave 2 was trial-merged on `integration/wave2` (full suite green) before review fixes; conflicts were limited to `pnpm-lock.yaml` (regenerated) and `.env.example`.
-- Local Docker is currently unavailable on the main development machine. Container-dependent checks (judge sandbox, real Postgres) run in CI on Ubuntu; locally the judge uses the `local-unsafe` backend (dev only, opt-in) and the database uses PGlite.
+- Local Docker is currently unavailable on the main development machine; CI is the source of truth for container checks. Container-dependent checks (judge sandbox, real Postgres) run in CI on Ubuntu; locally the judge uses the `local-unsafe` backend (dev only, opt-in) and the database uses PGlite.
 
 ### Phase A result
 
@@ -102,7 +102,9 @@ Phase A is complete on `main`: sign up, open a problem, write NumPy code, run it
 
 Final local results on `main`: API 262, web 181, judge 235 (+24 Docker tests that run in CI), shared 4, browser 48, content 10/10.
 
-Known follow-ups before any public deployment: run CI once (Docker sandbox and real Postgres have only run there by design), configure `TRUSTED_IP_HEADER`/`TRUSTED_PROXIES` for the auth rate limiter, move in-memory rate limits to shared storage before running more than one API instance, gVisor for the judge, and choose a licence.
+First CI run on GitHub (2026-11-28) passed in about 8 minutes: real Postgres 16 migrated and seeded twice (second seed a no-op), judge 259 passed with the Docker sandbox suite running instead of skipping, content 10/10, browser 48 including the solve test grading real code in the Docker sandbox.
+
+Known follow-ups before any public deployment: configure `TRUSTED_IP_HEADER`/`TRUSTED_PROXIES` for the auth rate limiter, move in-memory rate limits to shared storage before running more than one API instance, gVisor for the judge, and choose a licence.
 
 ## Later phases
 
