@@ -1,6 +1,6 @@
 // End to end against the real judge service (apps/judge) on the local-unsafe backend, so it
 // runs without Docker. Needs the judge's virtualenv; see apps/judge/README.md "Setup".
-import type { RunResultDto, SubmitResultDto } from "@tensordojo/shared";
+import type { RunResultDto, SubmissionSummaryDto, SubmitResultDto } from "@tensordojo/shared";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import { createAuth } from "../auth/auth.js";
 import { authClient, TEST_ENV } from "../auth/testing.js";
 import { loadProblemsFromDisk } from "../content/loader.js";
 import { syncProblems } from "../content/sync.js";
-import { problem, solved, testCase } from "../db/index.js";
+import { problem, solved, submission, testCase } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import { createJudgeClient } from "./judge-client.js";
 
@@ -66,6 +66,33 @@ while _frame is not None:
     if isinstance(_payload, dict) and "cases" in _payload:
         _inputs = [c["inputs"] for c in _payload["cases"]]
     _frame = _frame.f_back
+`;
+// Sets HIDDEN when this sandbox runs sigmoid's 6 hidden cases (submit's second judge call),
+// and _harness to the harness module, whose functions user code can replace.
+const IN_HIDDEN_RUN = String.raw`import sys
+_harness = sys.modules["__main__"]
+HIDDEN = False
+_frame = sys._getframe()
+while _frame is not None:
+    _payload = _frame.f_locals.get("payload")
+    if isinstance(_payload, dict) and "cases" in _payload:
+        HIDDEN = len(_payload["cases"]) == 6
+    _frame = _frame.f_back
+`;
+const PLANTED_RUNTIME = 4097;
+// Writes a forged "compile_error" result document with the real nonce to the harness's
+// private result stream, then exits before the harness writes the real one.
+const FORGE_COMPILE_ERROR = String.raw`import os
+def _forge_compile_error():
+    frame = sys._getframe()
+    while frame is not None and "result_fd" not in frame.f_locals:
+        frame = frame.f_back
+    names = frame.f_locals
+    cases = [_harness._case_result(c["id"], "not_run") for c in names["payload"]["cases"]]
+    doc = {"status": "compile_error", "error": "SyntaxError: forged", "error_type": "SyntaxError",
+           "cases": cases}
+    os.write(names["result_fd"], _harness.frame(doc, names["payload"]["nonce"]))
+    os._exit(0)
 `;
 const HOSTILE_SUBMISSIONS: [string, string][] = [
   [
@@ -292,6 +319,87 @@ describe.skipIf(!existsSync(PYTHON))(
         const body = (await res.json()) as { data: SubmitResultDto };
         const serialized = JSON.stringify({ ...body.data, submissionId: null });
         for (const needle of needles) expect(serialized, needle).not.toContain(needle);
+      },
+      CASE_TIMEOUT_MS,
+    );
+
+    // Catches: a number planted in the hidden run (a patched harness timer, under the judge's
+    // per-case cap so it survives) reaching the response, the stored row or the history.
+    it(
+      "keeps runtimes planted in the hidden run out of the response, the row and the history",
+      async () => {
+        const { cookie, id } = await newUser();
+        const code = `${IN_HIDDEN_RUN}
+if HIDDEN:
+    _harness._elapsed_ms = lambda start: ${PLANTED_RUNTIME}
+${CORRECT_SIGMOID}`;
+
+        const result = await dataOf<SubmitResultDto>(await submit(cookie, code));
+        const [row] = await t.db.select().from(submission).where(eq(submission.userId, id));
+        const history = await dataOf<SubmissionSummaryDto[]>(
+          await client.get("/api/problems/sigmoid/submissions", cookie),
+        );
+
+        expect(result.verdict).toBe("accepted");
+        const visibleRuntime = result.cases
+          .filter((c) => !c.hidden)
+          .reduce((sum, c) => sum + c.runtimeMs, 0);
+        expect(result.runtimeMs).toBeLessThanOrEqual(visibleRuntime);
+        expect(row!.runtimeMs).toBe(result.runtimeMs);
+        expect(history[0]!.runtimeMs).toBe(result.runtimeMs);
+        // Ids, timestamps and the row's copy of the submitted code are left out: the code holds
+        // the number itself, and the others' digits could contain it by chance.
+        const withoutIds = (value: object) =>
+          JSON.stringify({
+            ...value,
+            id: null,
+            submissionId: null,
+            userId: null,
+            createdAt: null,
+            code: null,
+          });
+        for (const value of [result, row!, history[0]!]) {
+          expect(withoutIds(value)).not.toContain(String(PLANTED_RUNTIME));
+        }
+      },
+      CASE_TIMEOUT_MS,
+    );
+
+    // Catches: a verdict the hidden run's code chose (an instant fake time limit, a raised
+    // MemoryError, a forged compile_error report) shown instead of one derived from statuses.
+    it.each<[string, string, string[]]>([
+      [
+        "raises the harness's TimeLimit at once",
+        "if HIDDEN and len(_calls) == 2:\n        raise _harness.TimeLimit()",
+        ["passed", "error", "not_run", "not_run", "not_run", "not_run"],
+      ],
+      [
+        "raises MemoryError",
+        "if HIDDEN and len(_calls) == 2:\n        raise MemoryError()",
+        ["passed", "error", "passed", "passed", "passed", "passed"],
+      ],
+      [
+        "forges a compile_error report",
+        "if HIDDEN:\n        _forge_compile_error()",
+        ["not_run", "not_run", "not_run", "not_run", "not_run", "not_run"],
+      ],
+    ])(
+      "derives the hidden verdict when the hidden run %s",
+      async (_, hook, hiddenStatuses) => {
+        const { cookie } = await newUser();
+        const code = `${IN_HIDDEN_RUN}
+${FORGE_COMPILE_ERROR}
+_calls = []
+${CORRECT_SIGMOID.replace(
+  "def sigmoid(x):",
+  `def sigmoid(x):\n    _calls.append(1)\n    ${hook}`,
+)}`;
+
+        const result = await dataOf<SubmitResultDto>(await submit(cookie, code));
+
+        expect(result.cases.filter((c) => c.hidden).map((c) => c.status)).toEqual(hiddenStatuses);
+        expect(result.verdict).toBe("runtime_error");
+        expect(result.stderr).toBe("");
       },
       CASE_TIMEOUT_MS,
     );

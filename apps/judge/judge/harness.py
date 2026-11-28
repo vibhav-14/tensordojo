@@ -5,9 +5,13 @@ function once per case with keyword arguments, and writes a single result
 document to the real stdout between nonce-framed markers.
 
 The payload holds only the user code, the function name, case ids and inputs,
-the time budget and the nonce. Expected values never reach this process, so a
-user who tampers with the harness from inside can at most misreport values
-their own function could have returned; comparison happens in the service.
+the time budget and the nonce. Expected values never reach this process and
+comparison happens in the service, so tampering cannot make a wrong value pass.
+Everything else in the document is the user's word: code can read the payload
+(every case's inputs, the nonce) from this process's memory, patch these
+functions or forge the whole document, choosing the return values, per-case
+runtimes, statuses and error types and the document status. The service bounds
+or checks each of those, and callers must treat them as untrusted.
 
 Standard library plus numpy only: the runner image installs nothing else.
 """

@@ -61,12 +61,18 @@ const verdictSchema = z.enum([
   "internal_error",
 ]);
 const count = z.number().int().min(0);
+/**
+ * Upper bound on any runtime the judge reports; the judge caps runtimes at the time limit and
+ * the measured wall time, so a larger value is a broken judge (and would overflow storage).
+ */
+export const MAX_REPORTED_RUNTIME_MS = 600_000;
+const runtime = count.max(MAX_REPORTED_RUNTIME_MS);
 
 const executeResponseSchema = z.object({
   verdict: verdictSchema,
   passed: count,
   total: count,
-  runtime_ms: count,
+  runtime_ms: runtime,
   cases: z.array(
     z.object({
       id: z.string(),
@@ -75,7 +81,7 @@ const executeResponseSchema = z.object({
       expected: z.unknown(),
       stdout: z.string(),
       error: z.string().nullable(),
-      runtime_ms: count,
+      runtime_ms: runtime,
     }),
   ),
   stderr: z.string(),
