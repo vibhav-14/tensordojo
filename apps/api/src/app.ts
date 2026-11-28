@@ -36,7 +36,15 @@ export interface AppDeps {
 export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
-  app.use("/api/*", cors({ origin: config.webOrigin, credentials: true }));
+  app.use(
+    "/api/*",
+    cors({
+      origin: config.webOrigin,
+      credentials: true,
+      // Rate-limited responses tell the browser when to retry; the header is not CORS-safelisted.
+      exposeHeaders: ["Retry-After"],
+    }),
+  );
 
   // Every request starts anonymous; the session middleware (auth slice) replaces `user`.
   app.use("/api/*", async (c, next) => {

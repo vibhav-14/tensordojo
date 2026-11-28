@@ -3,6 +3,12 @@ import type { ApiResponse, ErrorCode } from "@tensordojo/shared";
 /** Codes for failures that never reached a well-formed error envelope. */
 export type ClientErrorCode = "TIMEOUT" | "NETWORK" | "BAD_RESPONSE";
 
+/** Whole seconds from a Retry-After header, or null when absent or not a positive number. */
+function retryAfter(response: Response): number | null {
+  const seconds = Number(response.headers.get("Retry-After"));
+  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
+}
+
 export class ApiError extends Error {
   override readonly name = "ApiError";
 
@@ -11,6 +17,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: ErrorCode | ClientErrorCode,
     message: string,
+    /** Seconds from a Retry-After header (429/503 responses), else null. */
+    readonly retryAfterSeconds: number | null = null,
   ) {
     super(message);
   }
@@ -113,7 +121,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     throw new ApiError(response.status, "BAD_RESPONSE", `Unexpected response shape from ${path}`);
   }
   if (payload.status === "error") {
-    throw new ApiError(response.status, payload.code, payload.message);
+    throw new ApiError(response.status, payload.code, payload.message, retryAfter(response));
   }
   return ("data" in payload ? payload.data : undefined) as T;
 }

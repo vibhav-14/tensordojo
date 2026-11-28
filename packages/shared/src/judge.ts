@@ -84,7 +84,11 @@ export interface JudgeExecuteResponse {
   /** Sum of per-case runtimes, or the wall time when the run was killed. */
   runtime_ms: number;
   cases: JudgeCaseResult[];
-  /** Compile/load errors and process stderr, truncated to 10 KB. Generic text for `internal_error`. */
+  /**
+   * Compile/load errors, plus raw process stderr only when no case ran; once any case has run it
+   * holds only the judge's own notes (raw stderr is logged, never returned). Truncated to 10 KB.
+   * Generic text for `internal_error`.
+   */
   stderr: string;
 }
 
