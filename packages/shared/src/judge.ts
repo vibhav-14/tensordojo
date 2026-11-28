@@ -73,6 +73,7 @@ export interface JudgeCaseResult {
   stdout: string;
   /** Exception type, message and user-code traceback lines, or null. */
   error: string | null;
+  /** Reported by the harness, so forgeable by user code; capped at the run's time limit. */
   runtime_ms: number;
 }
 
@@ -81,7 +82,10 @@ export interface JudgeExecuteResponse {
   verdict: JudgeVerdict;
   passed: number;
   total: number;
-  /** Sum of per-case runtimes, or the wall time when the run was killed. */
+  /**
+   * Sum of per-case runtimes capped at the measured wall time, or the wall time whenever there is
+   * no complete `ok` document (killed, exited, corrupt, compile or load failure).
+   */
   runtime_ms: number;
   cases: JudgeCaseResult[];
   /**
