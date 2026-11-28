@@ -10,13 +10,14 @@ export interface RateLimit {
   windowMs: number;
 }
 
-export type RateLimitResult = { ok: true } | { ok: false; retryAfterSeconds: number };
+/** `at` identifies the counted request, so it can be refunded exactly. */
+export type RateLimitResult = { ok: true; at: number } | { ok: false; retryAfterSeconds: number };
 
 export interface RateLimiter {
   /** Counts one request for `key` if it fits in the window. */
   take(key: string): RateLimitResult;
-  /** Gives back `key`'s latest counted request, for one that ended up costing nothing. */
-  refund(key: string): void;
+  /** Gives back the request `take` counted at `at`, for one that ended up costing nothing. */
+  refund(key: string, at: number): void;
 }
 
 export function createRateLimiter(
@@ -48,10 +49,12 @@ export function createRateLimiter(
       }
       recent.push(at);
       hits.set(key, recent);
-      return { ok: true };
+      return { ok: true, at };
     },
-    refund(key) {
-      hits.get(key)?.pop();
+    refund(key, at) {
+      const times = hits.get(key);
+      const index = times?.indexOf(at) ?? -1;
+      if (index >= 0) times!.splice(index, 1);
     },
   };
 }
