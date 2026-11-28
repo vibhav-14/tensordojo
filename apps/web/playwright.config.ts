@@ -5,6 +5,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 3300);
 const API_PORT = Number(process.env.E2E_API_PORT ?? 4300);
+const JUDGE_PORT = Number(process.env.E2E_JUDGE_PORT ?? API_PORT + 10);
+
+// The judge grades real submissions in solve.spec. Locally it runs in its unisolated dev mode
+// (Docker may be unavailable); CI sets E2E_JUDGE_SANDBOX=docker to exercise the real sandbox.
+const JUDGE_SANDBOX = process.env.E2E_JUDGE_SANDBOX ?? "local-unsafe";
 const baseURL = `http://localhost:${WEB_PORT}`;
 const apiURL = `http://localhost:${API_PORT}`;
 
@@ -29,6 +34,20 @@ export default defineConfig({
   globalTeardown: "./e2e/teardown.ts",
   webServer: [
     {
+      command: "node scripts/dev.mjs",
+      cwd: "../judge",
+      url: `http://127.0.0.1:${JUDGE_PORT}/health`,
+      timeout: 60_000,
+      reuseExistingServer: false,
+      env: {
+        JUDGE_ENV: "development",
+        JUDGE_HOST: "127.0.0.1",
+        JUDGE_PORT: String(JUDGE_PORT),
+        JUDGE_SANDBOX,
+        ...(JUDGE_SANDBOX === "local-unsafe" ? { JUDGE_ALLOW_UNSAFE_LOCAL: "1" } : {}),
+      },
+    },
+    {
       command: "pnpm db:migrate && pnpm db:seed && pnpm exec tsx src/index.ts",
       cwd: "../api",
       url: `http://127.0.0.1:${API_PORT}/api/health`,
@@ -42,6 +61,7 @@ export default defineConfig({
         WEB_ORIGIN: baseURL,
         BETTER_AUTH_URL: apiURL,
         TRUSTED_IP_HEADER: E2E_CLIENT_IP_HEADER,
+        JUDGE_URL: `http://127.0.0.1:${JUDGE_PORT}`,
         // Empty means unset: keeps Google off whatever a local .env says.
         GOOGLE_CLIENT_ID: "",
         GOOGLE_CLIENT_SECRET: "",

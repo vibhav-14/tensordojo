@@ -74,3 +74,6 @@ jobs:
         run: pnpm --filter @tensordojo/web exec playwright install --with-deps chromium
 
       - run: pnpm --filter @tensordojo/web test:e2e
+        env:
+          # The end-to-end solve test grades real code in the Docker sandbox, not the dev mode.
+          E2E_JUDGE_SANDBOX: docker
