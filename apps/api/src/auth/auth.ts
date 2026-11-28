@@ -1,11 +1,30 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { account, session, user, verification, type Db } from "../db/index.js";
 import { EnvError, type Env } from "../env.js";
 
 export const AUTH_BASE_PATH = "/api/auth";
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
+const MAX_NAME_LENGTH = 80;
+// RFC 5321's limit on a forward path.
+const MAX_EMAIL_LENGTH = 254;
+
+// better-auth endpoints Phase A does not offer: profile and credential changes, linking, and
+// email flows that need outbound mail. Each one comes back when a slice reviews and uses it.
+const DISABLED_PATHS = [
+  "/update-user",
+  "/get-access-token",
+  "/refresh-token",
+  "/account-info",
+  "/link-social",
+  "/unlink-account",
+  "/set-password",
+  "/send-verification-email",
+  "/verify-email",
+  "/request-password-reset",
+];
 
 export type AuthEnv = Pick<
   Env,
@@ -43,6 +62,20 @@ function clientIpConfig(env: AuthEnv) {
   return { ipAddressHeaders: TRUSTED_IP_HEADER, trustedProxies: TRUSTED_PROXIES };
 }
 
+/** Caps what a new user row may hold, whichever sign-in method creates it. */
+function checkUserLimits(user: { name: string; email: string }): void {
+  if (user.name.length > MAX_NAME_LENGTH) {
+    throw new APIError("BAD_REQUEST", {
+      message: `Name must be ${MAX_NAME_LENGTH} characters or fewer`,
+    });
+  }
+  if (user.email.length > MAX_EMAIL_LENGTH) {
+    throw new APIError("BAD_REQUEST", {
+      message: `Email must be ${MAX_EMAIL_LENGTH} characters or fewer`,
+    });
+  }
+}
+
 /** The better-auth instance behind /api/auth/*: email and password, plus Google when configured. */
 export function createAuth({ db, env }: { db: Db; env: AuthEnv }) {
   const production = env.NODE_ENV === "production";
@@ -62,8 +95,30 @@ export function createAuth({ db, env }: { db: Db; env: AuthEnv }) {
       // TODO(phase B): send a verification email and set requireEmailVerification once
       // outbound mail exists. Until then any address can sign up unverified.
       requireEmailVerification: false,
+      // Accepted trade-off: sign-up answers "already exists" for a registered email, so the
+      // endpoint reveals which addresses have accounts (rate limiting slows harvesting). Hiding
+      // it needs verification mail to tell the real owner instead; sign-in stays generic.
     },
     socialProviders: googleProvider(env),
+    account: {
+      accountLinking: {
+        // Never attach a Google identity to a local account whose email nobody has proven.
+        // TODO(phase B): until email verification ships, anyone can sign up unverified with
+        // someone else's address and squat it; the owner then cannot sign up or link Google.
+        requireLocalEmailVerified: true,
+      },
+    },
+    disabledPaths: DISABLED_PATHS,
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            checkUserLimits(user);
+            return { data: user };
+          },
+        },
+      },
+    },
     user: {
       additionalFields: {
         // input: false keeps sign-up and update-user bodies from setting these.

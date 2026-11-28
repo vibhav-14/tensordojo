@@ -1,5 +1,6 @@
-import { ok } from "@tensordojo/shared";
+import { fail, ok } from "@tensordojo/shared";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { AppEnv } from "../env.js";
 import { requireUser } from "../middleware/session.js";
 import { isGoogleEnabled, type Auth } from "./auth.js";
@@ -11,8 +12,18 @@ import { isGoogleEnabled, type Auth } from "./auth.js";
  *                     "who is this?" on every page without logging a failed request;
  *  - GET /auth-config which sign-in methods the web app should offer.
  */
+// Far above any real auth request; stops large bodies before JSON parsing and hashing.
+const MAX_AUTH_BODY_BYTES = 16 * 1024;
+
 export function authRouter(auth: Auth): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
+  router.use(
+    "/auth/*",
+    bodyLimit({
+      maxSize: MAX_AUTH_BODY_BYTES,
+      onError: () => fail("Request body too large", "VALIDATION", 413),
+    }),
+  );
   router.on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw));
   router.get("/me", requireUser, (c) => ok(c.get("user")));
   router.get("/session", (c) => ok(c.get("user")));
