@@ -16,10 +16,12 @@ export interface ListParams {
 }
 
 /**
- * The catalogue order: difficulty (enum order easy, medium, hard), then title, with the
- * unique slug as a tiebreaker so pages never overlap. Shared by the list and prev/next.
+ * The catalogue order: difficulty (enum order easy, medium, hard), then title ignoring case,
+ * with the unique slug as a tiebreaker so pages never overlap. Shared by the list and
+ * prev/next. The "C" collation makes the order the same on every Postgres build and PGlite;
+ * its limit is that letters outside ASCII sort by code point, so "Évaluer" comes after "Z".
  */
-const CATALOGUE_ORDER = sql`${problem.difficulty} asc, ${problem.title} asc, ${problem.slug} asc`;
+const CATALOGUE_ORDER = sql`${problem.difficulty} asc, lower(${problem.title}) collate "C" asc, ${problem.slug} collate "C" asc`;
 
 const notArchived = eq(problem.isArchived, false);
 

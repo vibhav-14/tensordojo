@@ -334,6 +334,42 @@ describe("GET /api/tags", () => {
   });
 });
 
+describe("title order", () => {
+  let orderDb: TestDb;
+  let app: Requester;
+
+  beforeAll(async () => {
+    orderDb = await createTestDb();
+    // Under a byte-order ("C") collation, uppercase letters sort before every lowercase one.
+    const sigmoid = content.find((p) => p.slug === "sigmoid")!;
+    await syncProblems(orderDb.db, [
+      ...content,
+      {
+        ...sigmoid,
+        slug: "lowercase-title",
+        title: "an unusual lowercase title",
+        relatedSlugs: [],
+      },
+    ]);
+    app = createApp(config, { db: orderDb.db });
+  }, SETUP_TIMEOUT_MS);
+
+  afterAll(async () => {
+    await orderDb?.close();
+  });
+
+  // Catches: the list and prev/next ordering titles by case (and so by database collation).
+  it("ignores letter case in the list and in prev/next", async () => {
+    const list = await getData<ProblemListDto>(app, "/api/problems?difficulty=easy");
+    expect(list.items.map((i) => i.title)[0]).toBe("an unusual lowercase title");
+    const first = await getData<ProblemDetailDto>(app, "/api/problems/lowercase-title");
+    expect({ prevSlug: first.prevSlug, nextSlug: first.nextSlug }).toEqual({
+      prevSlug: null,
+      nextSlug: "accuracy-score",
+    });
+  });
+});
+
 describe("archived problems", () => {
   let archivedDb: TestDb;
   let app: Requester;
