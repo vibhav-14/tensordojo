@@ -273,6 +273,28 @@ describe.skipIf(!existsSync(PYTHON))(
       CASE_TIMEOUT_MS,
     );
 
+    // Catches: a return value the judge cannot send back (a lone surrogate, deep nesting)
+    // breaking its response, so the user could force a 502 "judge unavailable" at will.
+    it.each([
+      // Python source with the escape \ud800, which Python keeps as a lone surrogate.
+      ["a lone surrogate", 'def sigmoid(x):\n    return "\\ud800"\n'],
+      [
+        "300 levels of nesting",
+        "def sigmoid(x):\n    v = 1\n    for _ in range(300):\n        v = [v]\n    return v\n",
+      ],
+    ])(
+      "grades a return value with %s as runtime_error",
+      async (_, code) => {
+        const { cookie } = await newUser();
+
+        const res = await run(cookie, { code });
+
+        expect(res.status).toBe(200);
+        expect((await dataOf<RunResultDto>(res)).verdict).toBe("runtime_error");
+      },
+      CASE_TIMEOUT_MS,
+    );
+
     // Catches: a runaway submission hanging the request instead of hitting the time limit.
     it(
       "stops an infinite loop with time_limit_exceeded",
