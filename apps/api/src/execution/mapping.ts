@@ -1,8 +1,9 @@
 // Pure translation between stored problems, the judge contract and the HTTP DTOs.
-// Invariant: a hidden case's inputs, expected and actual values, output and error never reach
-// a DTO, and the reference solution is only ever sent to the judge.
+// Invariant: no DTO carries a hidden case's inputs or expected value, or any text or value
+// produced by a run that had hidden inputs; the reference solution only goes to the judge.
 import type {
   CaseResultDto,
+  SubmissionVerdict,
   JudgeCase,
   JudgeExecuteRequest,
   JudgeExecuteResponse,
@@ -48,18 +49,30 @@ export interface PlannedCase {
   judge: JudgeCase;
   id: string;
   name: string;
-  hidden: boolean;
 }
 
-/** Stored cases in order; hidden ones are numbered "Hidden test N" among themselves. */
-export function planStoredCases(cases: StoredCase[]): PlannedCase[] {
-  let hiddenCount = 0;
-  return cases.map((c) => {
-    const judge: JudgeCase = { id: c.caseKey, inputs: c.inputs, expected: c.expected };
-    if (c.isPublic) return { judge, id: c.caseKey, name: c.name, hidden: false };
-    hiddenCount += 1;
-    return { judge, id: c.caseKey, name: `Hidden test ${hiddenCount}`, hidden: true };
+/**
+ * Stored cases split into the ones shown in full and the hidden ones. Hidden cases get a
+ * placeholder id and name ("hidden-N", "Hidden test N"); their case key stays in `judge.id`,
+ * which never reaches a DTO. Each list keeps the order it is given in.
+ */
+export function planStoredCases(cases: StoredCase[]): {
+  visible: PlannedCase[];
+  hidden: PlannedCase[];
+} {
+  const judge = (c: StoredCase): JudgeCase => ({
+    id: c.caseKey,
+    inputs: c.inputs,
+    expected: c.expected,
   });
+  return {
+    visible: cases
+      .filter((c) => c.isPublic)
+      .map((c) => ({ judge: judge(c), id: c.caseKey, name: c.name })),
+    hidden: cases
+      .filter((c) => !c.isPublic)
+      .map((c, i) => ({ judge: judge(c), id: `hidden-${i + 1}`, name: `Hidden test ${i + 1}` })),
+  };
 }
 
 /**
@@ -73,7 +86,6 @@ export function planCustomCases(cases: CustomCase[]): PlannedCase[] {
       judge: { id: judgeId, inputs: c.inputs },
       id: c.id ?? judgeId,
       name: `Custom case ${i + 1}`,
-      hidden: false,
     };
   });
 }
@@ -104,7 +116,12 @@ export function truncateUtf8(text: string, maxBytes: number): string {
   const bytes = Buffer.from(text, "utf8");
   if (bytes.length <= maxBytes) return text;
   // A partial character at the cut decodes to U+FFFD; drop it.
-  return bytes.subarray(0, maxBytes).toString("utf8").replace(/�$/, "") + TRUNCATION_NOTE;
+  return (
+    bytes
+      .subarray(0, maxBytes)
+      .toString("utf8")
+      .replace(/\uFFFD$/, "") + TRUNCATION_NOTE
+  );
 }
 
 function notRunCase(p: PlannedCase): CaseResultDto {
@@ -123,21 +140,6 @@ function notRunCase(p: PlannedCase): CaseResultDto {
 }
 
 function caseResult(p: PlannedCase, r: JudgeExecuteResponse["cases"][number]): CaseResultDto {
-  // Exception messages and printed output can echo a hidden case's inputs, so they go too.
-  if (p.hidden) {
-    return {
-      id: p.id,
-      name: p.name,
-      status: r.status,
-      inputs: null,
-      actual: null,
-      expected: null,
-      stdout: "",
-      error: null,
-      runtimeMs: r.runtime_ms,
-      hidden: true,
-    };
-  }
   return {
     id: p.id,
     name: p.name,
@@ -153,7 +155,8 @@ function caseResult(p: PlannedCase, r: JudgeExecuteResponse["cases"][number]): C
 }
 
 /**
- * The user-facing result of a judge run. The judge's results are matched to `planned` by id
+ * The user-facing result of a judge run of cases the user may see in full (never hidden ones:
+ * see toSubmitResult). The judge's results are matched to `planned` by id
  * (the client guarantees the same ids came back). For `internal_error`, the judge's stderr is
  * replaced: it is not the user's fault and its details are for the server log.
  */
@@ -182,6 +185,68 @@ export function toRunResult(planned: PlannedCase[], res: JudgeExecuteResponse): 
   };
 }
 
+// Hidden cases run in a judge call of their own, so no text from that run is ever shown:
+// code can read every input in its sandbox (even at import time, through the harness's
+// frames) and copy them into any output, stderr, error message or return value.
+//
+// Order of precedence the judge uses to pick a run's verdict; two runs combine to the first.
+const VERDICT_PRECEDENCE: SubmissionVerdict[] = [
+  "internal_error",
+  "compile_error",
+  "time_limit_exceeded",
+  "memory_limit_exceeded",
+  "runtime_error",
+  "wrong_answer",
+  "accepted",
+];
+
+/**
+ * A hidden case reduced to its status. Showing pass/fail per hidden case is a product choice:
+ * it tells the user which tests to think about, at the cost of one bit per case per submission
+ * that deliberately failing code could use to probe an input. Runtime is withheld (0): per-case
+ * timing would be a finer-grained oracle, and only the aggregate is reported.
+ */
+function hiddenCaseResult(p: PlannedCase, status: CaseResultDto["status"]): CaseResultDto {
+  return {
+    id: p.id,
+    name: p.name,
+    status,
+    inputs: null,
+    actual: null,
+    expected: null,
+    stdout: "",
+    error: null,
+    runtimeMs: 0,
+    hidden: true,
+  };
+}
+
+/**
+ * A submission's result from a run of the visible cases (null when there are none) and a run
+ * of the hidden cases (null when there are none or it was skipped, leaving them not run).
+ * `stderr` comes from the visible run only, whose sandbox never held a hidden input.
+ */
+export function toSubmitResult(
+  visibleRun: RunResultDto | null,
+  hidden: PlannedCase[],
+  hiddenRun: JudgeExecuteResponse | null,
+): RunResultDto {
+  const hiddenStatus = new Map(hiddenRun?.cases.map((r) => [r.id, r.status]));
+  const verdicts = [visibleRun?.verdict, hiddenRun?.verdict].filter((v) => v !== undefined);
+  const verdict = VERDICT_PRECEDENCE.find((v) => verdicts.includes(v)) ?? "internal_error";
+  return {
+    verdict,
+    passed: (visibleRun?.passed ?? 0) + (hiddenRun?.passed ?? 0),
+    total: (visibleRun?.total ?? 0) + hidden.length,
+    runtimeMs: (visibleRun?.runtimeMs ?? 0) + (hiddenRun?.runtime_ms ?? 0),
+    cases: [
+      ...(visibleRun?.cases ?? []),
+      ...hidden.map((p) => hiddenCaseResult(p, hiddenStatus.get(p.judge.id) ?? "not_run")),
+    ],
+    stderr: verdict === "internal_error" ? INTERNAL_ERROR_MESSAGE : (visibleRun?.stderr ?? ""),
+  };
+}
+
 /** What a submission row keeps per case: never inputs, expected or actual values, or output. */
 export interface SubmissionCaseDetail {
   caseKey: string;
@@ -191,14 +256,16 @@ export interface SubmissionCaseDetail {
   runtimeMs: number;
 }
 
+/** Per-case snapshot of a submit result whose cases are `visible` then `hidden`, in order. */
 export function submissionDetails(
-  planned: PlannedCase[],
+  visible: PlannedCase[],
+  hidden: PlannedCase[],
   result: RunResultDto,
 ): SubmissionCaseDetail[] {
-  return planned.map((p, i) => ({
+  return [...visible, ...hidden].map((p, i) => ({
     caseKey: p.judge.id,
     name: p.name,
-    isPublic: !p.hidden,
+    isPublic: i < visible.length,
     status: result.cases[i]!.status,
     runtimeMs: result.cases[i]!.runtimeMs,
   }));

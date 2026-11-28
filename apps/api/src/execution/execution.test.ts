@@ -247,33 +247,42 @@ describe("POST /problems/:slug/run", () => {
     const long = await dataOf<RunResultDto>(await run(cookie, { code: SIGMOID_CODE }));
     expect(Buffer.byteLength(long.stderr)).toBeLessThanOrEqual(10 * 1024 + 32);
     expect(long.stderr.startsWith("é".repeat(100))).toBe(true);
-    expect(long.stderr).not.toContain("�");
+    expect(long.stderr).not.toContain("\uFFFD");
   });
 });
 
 describe("POST /problems/:slug/submit", () => {
-  // Catches: hidden cases skipped on submit, expected values missing, or the reference
-  // solution sent where the judge does not need it.
-  it("sends every case with its stored expected value and no reference", async () => {
+  // Catches: hidden cases skipped on submit, expected values missing, the reference solution
+  // sent where the judge does not need it, or hidden inputs sharing a sandbox with public
+  // cases, whose output is shown (code can read every input of its sandbox at import time).
+  it("grades public and hidden cases in separate judge calls, with expected values", async () => {
     const { cookie } = await newUser();
     const cases = await sigmoidCases();
+    const asJudgeCase = (c: (typeof cases)[number]) => ({
+      id: c.caseKey,
+      inputs: c.inputs,
+      expected: c.expected,
+    });
 
     expect((await submit(cookie)).status).toBe(200);
 
-    expect(requests).toHaveLength(1);
-    expect(requests[0]!.cases).toEqual(
-      cases.map((c) => ({ id: c.caseKey, inputs: c.inputs, expected: c.expected })),
-    );
-    expect(requests[0]).not.toHaveProperty("reference_code");
-    expect(requests[0]).toMatchObject({
-      function_name: "sigmoid",
-      tolerance: { rtol: 1e-6, atol: 1e-8 },
-      limits: { time_ms: 5000, memory_mb: 256 },
-    });
+    expect(requests.map((r) => r.cases)).toEqual([
+      cases.filter((c) => c.isPublic).map(asJudgeCase),
+      cases.filter((c) => !c.isPublic).map(asJudgeCase),
+    ]);
+    for (const req of requests) {
+      expect(req).not.toHaveProperty("reference_code");
+      expect(req).toMatchObject({
+        function_name: "sigmoid",
+        tolerance: { rtol: 1e-6, atol: 1e-8 },
+        limits: { time_ms: 5000, memory_mb: 256 },
+      });
+    }
   });
 
-  // Catches: any hidden input, expected value, output or error reaching the browser.
-  it("redacts every hidden case in the response", async () => {
+  // Catches: any hidden input or expected value reaching the browser through a hidden case's
+  // fields or through anything the hidden run printed, including its top-level stderr.
+  it("shows nothing from the hidden run but each hidden case's status", async () => {
     const { cookie } = await newUser();
     const cases = await sigmoidCases();
     const hidden = cases.filter((c) => !c.isPublic);
@@ -286,17 +295,22 @@ describe("POST /problems/:slug/submit", () => {
       ])
       .filter((n) => n.length >= 4 && !publicJson.includes(n));
     expect(needles.length).toBeGreaterThanOrEqual(hidden.length * 2);
-    respond = (req) => judgeResult(req, "wrong_answer");
+    respond = (req) =>
+      judgeResult(req, "wrong_answer", `LEAK ${JSON.stringify(req.cases.map((c) => c.inputs))}`);
 
     const result = await dataOf<SubmitResultDto>(await submit(cookie));
 
     const serialized = JSON.stringify(result);
     for (const needle of needles) expect(serialized).not.toContain(needle);
+    // The visible run's stderr is shown: its sandbox held only public inputs.
+    expect(result.stderr).toBe(
+      `LEAK ${JSON.stringify(cases.filter((c) => c.isPublic).map((c) => c.inputs))}`,
+    );
     const hiddenResults = result.cases.filter((c) => c.hidden);
     expect(hiddenResults).toHaveLength(hidden.length);
     hiddenResults.forEach((c, i) => {
       expect(c).toEqual({
-        id: hidden[i]!.caseKey,
+        id: `hidden-${i + 1}`,
         name: `Hidden test ${i + 1}`,
         status: "failed",
         inputs: null,
@@ -304,7 +318,7 @@ describe("POST /problems/:slug/submit", () => {
         expected: null,
         stdout: "",
         error: null,
-        runtimeMs: 3,
+        runtimeMs: 0,
         hidden: true,
       });
     });
@@ -337,12 +351,84 @@ describe("POST /problems/:slug/submit", () => {
     for (const d of details) {
       expect(Object.keys(d).sort()).toEqual(["caseKey", "isPublic", "name", "runtimeMs", "status"]);
     }
+    expect(details[0]).toEqual({
+      caseKey: "test-1",
+      name: "zero maps to one half",
+      isPublic: true,
+      status: "failed",
+      runtimeMs: 3,
+    });
+    // No per-case timing for hidden cases: it would be an oracle on their inputs.
     expect(details[3]).toEqual({
       caseKey: "test-4",
       name: "Hidden test 1",
       isPublic: false,
       status: "failed",
-      runtimeMs: 3,
+      runtimeMs: 0,
+    });
+  });
+
+  // Catches: one run's verdict hiding a worse one from the other run, or counts not summed.
+  it.each<[JudgeVerdict, JudgeVerdict, JudgeVerdict, number]>([
+    ["accepted", "accepted", "accepted", 9],
+    ["accepted", "wrong_answer", "wrong_answer", 3],
+    ["wrong_answer", "accepted", "wrong_answer", 6],
+    ["wrong_answer", "time_limit_exceeded", "time_limit_exceeded", 0],
+    ["runtime_error", "memory_limit_exceeded", "memory_limit_exceeded", 0],
+  ])("combines a public %s and a hidden %s into %s", async (pub, hid, verdict, passed) => {
+    const { cookie } = await newUser();
+    respond = (req) => judgeResult(req, req.cases[0]!.id === "test-1" ? pub : hid);
+
+    const result = await dataOf<SubmitResultDto>(await submit(cookie));
+
+    expect(result).toMatchObject({ verdict, passed, total: 9, runtimeMs: 27 });
+  });
+
+  // Catches: a compile error hidden on submit, or judge time spent on a run that must fail.
+  it("shows a compile error from the public run and skips the hidden run", async () => {
+    const { cookie } = await newUser();
+    respond = (req) => judgeResult(req, "compile_error", "SyntaxError: invalid syntax");
+
+    const result = await dataOf<SubmitResultDto>(await submit(cookie, "def sigmoid(:"));
+
+    expect(requests).toHaveLength(1);
+    expect(result).toMatchObject({
+      verdict: "compile_error",
+      passed: 0,
+      total: 9,
+      stderr: "SyntaxError: invalid syntax",
+    });
+    expect(result.cases.filter((c) => c.hidden).map((c) => c.status)).toEqual(
+      Array(6).fill("not_run"),
+    );
+  });
+
+  // Catches: a hidden case run first, in the visible order, or numbered out of order, when an
+  // author places a hidden case before the public ones.
+  it("orders public cases first whatever the authored positions", async () => {
+    const { cookie } = await newUser();
+    const [relu] = await db.select().from(problem).where(eq(problem.slug, "leaky-relu"));
+    const reluCases = await db
+      .select()
+      .from(testCase)
+      .where(eq(testCase.problemId, relu!.id))
+      .orderBy(asc(testCase.position));
+    const firstHidden = reluCases.find((c) => !c.isPublic)!;
+    await db.update(testCase).set({ position: -1 }).where(eq(testCase.id, firstHidden.id));
+
+    const result = await dataOf<SubmitResultDto>(await submit(cookie, "x", "leaky-relu"));
+
+    const publicKeys = reluCases.filter((c) => c.isPublic).map((c) => c.caseKey);
+    expect(requests[0]!.cases.map((c) => c.id)).toEqual(publicKeys);
+    expect(requests[1]!.cases[0]!.id).toBe(firstHidden.caseKey);
+    expect(result.cases.map((c) => c.hidden)).toEqual(
+      reluCases.map((_, i) => i >= publicKeys.length),
+    );
+    const [row] = await db.select().from(submission).where(eq(submission.id, result.submissionId));
+    const details = row!.details as { caseKey: string; name: string }[];
+    expect(details[publicKeys.length]).toMatchObject({
+      caseKey: firstHidden.caseKey,
+      name: "Hidden test 1",
     });
   });
 
@@ -386,6 +472,25 @@ describe("POST /problems/:slug/submit", () => {
       verdict: "internal_error",
       submissionId: "",
       firstSolve: false,
+      stderr: "Something went wrong running your code. Please try again.",
+    });
+    expect(await db.select().from(submission).where(eq(submission.userId, id))).toEqual([]);
+  });
+
+  // Catches: a judge failure on the hidden run stored as a graded attempt, or its text shown.
+  it("stores nothing when only the hidden run hits an internal error", async () => {
+    const { cookie, id } = await newUser();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    respond = (req) =>
+      req.cases[0]!.id === "test-1"
+        ? judgeResult(req)
+        : judgeResult(req, "internal_error", "docker: runner image missing");
+
+    const result = await dataOf<SubmitResultDto>(await submit(cookie));
+
+    expect(result).toMatchObject({
+      verdict: "internal_error",
+      submissionId: "",
       stderr: "Something went wrong running your code. Please try again.",
     });
     expect(await db.select().from(submission).where(eq(submission.userId, id))).toEqual([]);
@@ -535,6 +640,47 @@ describe("errors", () => {
     expect(await res.json()).toMatchObject({ code: "VALIDATION" });
   });
 
+  describe("deeply nested inputs", () => {
+    const nested = (depth: number) => "[".repeat(depth) + "]".repeat(depth);
+    const runBody = (depth: number) =>
+      `{"code":"x","testCases":[{"inputs":{"x":${nested(depth)}}}]}`;
+    // Sent as text: building the 100k-deep body as an object would overflow the test itself.
+    const postRaw = (cookie: string, path: string, body: string) =>
+      buildApp(fakeJudge).request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie },
+        body,
+      });
+
+    // Catches: recursion in validation or JSON.stringify overflowing the stack (a 500) on a
+    // body that parses fine.
+    it.each([
+      ["a run with inputs 33 levels deep", "run", runBody(33)],
+      ["a run with inputs 100k levels deep", "run", runBody(100_000)],
+      ["a submit with a body 100k levels deep", "submit", `{"code":${nested(100_000)}}`],
+    ])("rejects %s with 400 VALIDATION", async (_, route, body) => {
+      const { cookie } = await newUser();
+
+      const res = await postRaw(cookie, `/api/problems/sigmoid/${route}`, body);
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        code: "VALIDATION",
+        message: expect.stringContaining("at most 32 levels"),
+      });
+      expect(requests).toEqual([]);
+    });
+
+    // Catches: the depth limit counting the body's own nesting against the input.
+    it("accepts inputs exactly 32 levels deep", async () => {
+      const { cookie } = await newUser();
+
+      const res = await postRaw(cookie, "/api/problems/sigmoid/run", runBody(32));
+
+      expect(res.status).toBe(200);
+    });
+  });
+
   // Catches: a full judge queue surfacing as a crash instead of a retryable answer.
   it("answers 503 RATE_LIMITED when the judge is busy", async () => {
     const { cookie } = await newUser();
@@ -680,6 +826,26 @@ describe("rate limits", () => {
     expect(requests).toHaveLength(2);
     expect((await run(bob.cookie, { code: SIGMOID_CODE }, "sigmoid", c)).status).toBe(200);
     expect((await submit(alice.cookie, SIGMOID_CODE, "sigmoid", c)).status).toBe(200);
+  });
+
+  // Catches: a typo or a stale link using up the user's runs without reaching the judge.
+  it("does not count requests refused with 400 or 404", async () => {
+    const one = { max: 1, windowMs: 60_000 };
+    const c = authClient(buildApp(fakeJudge, { run: one, submit: one }));
+    const { cookie } = await newUser(c);
+
+    expect((await run(cookie, { code: "" }, "sigmoid", c)).status).toBe(400);
+    expect(
+      (await run(cookie, { code: "x", testCases: [{ inputs: { y: 1 } }] }, "sigmoid", c)).status,
+    ).toBe(400);
+    expect((await run(cookie, { code: SIGMOID_CODE }, "no-such-problem", c)).status).toBe(404);
+    expect((await submit(cookie, "", "sigmoid", c)).status).toBe(400);
+    expect((await submit(cookie, SIGMOID_CODE, "no-such-problem", c)).status).toBe(404);
+
+    expect((await run(cookie, { code: SIGMOID_CODE }, "sigmoid", c)).status).toBe(200);
+    expect((await run(cookie, { code: SIGMOID_CODE }, "sigmoid", c)).status).toBe(429);
+    expect((await submit(cookie, SIGMOID_CODE, "sigmoid", c)).status).toBe(200);
+    expect((await submit(cookie, SIGMOID_CODE, "sigmoid", c)).status).toBe(429);
   });
 });
 

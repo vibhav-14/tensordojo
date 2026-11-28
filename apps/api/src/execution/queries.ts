@@ -37,7 +37,11 @@ export async function findExecutableProblem(
   };
 }
 
-/** The problem's test cases in authored order; only public ones unless `includeHidden`. */
+/**
+ * The problem's test cases, public ones first, each group in authored order; only public ones
+ * unless `includeHidden`. Public-first means no judge call ever runs a hidden case before a
+ * public one whose output is shown.
+ */
 export async function findTestCases(
   db: Db,
   problemId: string,
@@ -54,7 +58,7 @@ export async function findTestCases(
     })
     .from(testCase)
     .where(includeHidden ? ofProblem : and(ofProblem, eq(testCase.isPublic, true)))
-    .orderBy(asc(testCase.position));
+    .orderBy(desc(testCase.isPublic), asc(testCase.position));
 }
 
 export interface NewSubmission {

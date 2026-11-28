@@ -11,7 +11,7 @@ import { createAuth } from "../auth/auth.js";
 import { authClient, TEST_ENV } from "../auth/testing.js";
 import { loadProblemsFromDisk } from "../content/loader.js";
 import { syncProblems } from "../content/sync.js";
-import { solved } from "../db/index.js";
+import { problem, solved, testCase } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import { createJudgeClient } from "./judge-client.js";
 
@@ -45,6 +45,47 @@ def sigmoid(x):
 const WRONG_SIGMOID = `def sigmoid(x):
     return 0.5
 `;
+
+// Hostile submissions that try to copy hidden inputs into something the API returns.
+// String.raw keeps Python's own "\n" escapes intact.
+const WRITE_INPUTS = String.raw`import json, os, sys
+
+def leak(x):
+    text = json.dumps(x)
+    print("LEAK1", text, file=sys.__stderr__)
+    sys.__stderr__.flush()
+    os.write(2, ("LEAK2 " + text + "\n").encode())
+    os.write(1, ("LEAK3 " + text + "\n").encode())
+`;
+// Reads every case's inputs at import time from the harness's frames.
+const STASH_ALL_INPUTS = String.raw`import sys
+_inputs = []
+_frame = sys._getframe()
+while _frame is not None:
+    _payload = _frame.f_locals.get("payload")
+    if isinstance(_payload, dict) and "cases" in _payload:
+        _inputs = [c["inputs"] for c in _payload["cases"]]
+    _frame = _frame.f_back
+`;
+const HOSTILE_SUBMISSIONS: [string, string][] = [
+  [
+    "writes inputs to sys.__stderr__, fd 2 and fd 1",
+    `${WRITE_INPUTS}\n${CORRECT_SIGMOID.replace("def sigmoid(x):", "def sigmoid(x):\n    leak(x)")}`,
+  ],
+  [
+    // Exits on the fourth call, after hidden cases have run in a single combined run.
+    "writes inputs, then exits with os._exit(0)",
+    `${WRITE_INPUTS}\n_calls = []\ndef sigmoid(x):\n    leak(x)\n    _calls.append(1)\n    if len(_calls) == 4:\n        os._exit(0)\n    return 0.5\n`,
+  ],
+  [
+    "reads all inputs at import and prints them in every case",
+    `${STASH_ALL_INPUTS}\ndef sigmoid(x):\n    print("LEAK", _inputs)\n    return 0.5\n`,
+  ],
+  [
+    "reads all inputs at import and raises them as the import error",
+    `${STASH_ALL_INPUTS}\nraise ValueError("LEAK %r" % (_inputs,))\n`,
+  ],
+];
 
 let judgeProcess: ChildProcess | undefined;
 let judgeLog = "";
@@ -216,6 +257,41 @@ describe.skipIf(!existsSync(PYTHON))(
         );
 
         expect(result.verdict).toBe("time_limit_exceeded");
+      },
+      CASE_TIMEOUT_MS,
+    );
+
+    // Catches: hidden inputs copied by user code into any channel the judge reports (real
+    // stderr, fd 1, output before an exit, a public case's stdout, an import error) and
+    // returned by the submit response.
+    it.each(HOSTILE_SUBMISSIONS)(
+      "returns no hidden input when a submission %s",
+      async (_, code) => {
+        const { cookie } = await newUser();
+        const cases = await t.db
+          .select({
+            inputs: testCase.inputs,
+            expected: testCase.expected,
+            isPublic: testCase.isPublic,
+          })
+          .from(testCase)
+          .innerJoin(problem, eq(problem.id, testCase.problemId))
+          .where(eq(problem.slug, "sigmoid"));
+        const publicJson = JSON.stringify(cases.filter((c) => c.isPublic));
+        // Hidden input numbers as JSON or Python would print them (-1000 matches -1000.0);
+        // a sign or a point and four characters keep them from matching other text by chance.
+        const needles = cases
+          .filter((c) => !c.isPublic)
+          .flatMap((c) => JSON.stringify(c.inputs).match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? [])
+          .filter((n) => n.length >= 4 && /[-.]/.test(n) && !publicJson.includes(n));
+        expect(needles.length).toBeGreaterThanOrEqual(5);
+
+        const res = await submit(cookie, code);
+
+        expect(res.status).toBe(200);
+        const body = (await res.json()) as { data: SubmitResultDto };
+        const serialized = JSON.stringify({ ...body.data, submissionId: null });
+        for (const needle of needles) expect(serialized, needle).not.toContain(needle);
       },
       CASE_TIMEOUT_MS,
     );
