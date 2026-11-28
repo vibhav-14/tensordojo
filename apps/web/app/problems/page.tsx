@@ -26,11 +26,12 @@ export default async function ProblemsPage({
   const filters = parseFilters(toSearchParams(await searchParams));
   const cookie = (await headers()).get("cookie") ?? undefined;
   const queryClient = new QueryClient();
-  await Promise.all([
-    queryClient.prefetchQuery(problemListQuery(filters, cookie)),
+  // The list's cache key holds the viewer id, so the session has to be known first.
+  const [viewer] = await Promise.all([
+    queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => null),
     queryClient.prefetchQuery(tagsQuery()),
-    queryClient.prefetchQuery(sessionPrefetchQuery(cookie)),
   ]);
+  await queryClient.prefetchQuery(problemListQuery(filters, viewer?.id ?? null, cookie));
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">

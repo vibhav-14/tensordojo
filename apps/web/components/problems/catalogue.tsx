@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ProblemListDto } from "@tensordojo/shared";
 import { AlertIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -46,8 +46,15 @@ export function Catalogue() {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
-  const { user } = useSession();
-  const list = useQuery({ ...problemListQuery(filters), placeholderData: keepPreviousData });
+  const { user, isLoading: sessionLoading } = useSession();
+  const viewerId = user?.id ?? null;
+  const list = useQuery({
+    ...problemListQuery(filters, viewerId),
+    // Keep the old page on screen while the next loads, but never across users.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === viewerId ? previous : undefined,
+    enabled: !sessionLoading,
+  });
   const tags = useQuery(tagsQuery());
 
   const navigate = useCallback(

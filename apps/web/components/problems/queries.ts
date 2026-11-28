@@ -7,13 +7,19 @@ import { filtersToSearch, type CatalogueFilters } from "./filters";
 const TAGS_STALE_MS = 5 * 60_000;
 
 /**
- * `cookie` forwards the visitor's session when a server component renders the page, so the
- * solved flags are theirs; in the browser the cookie travels with the request on its own.
+ * The solved flags belong to the signed-in user, so their id (null for a visitor) is part of
+ * the key: another user on the same tab never gets this user's cached ticks. `cookie`
+ * forwards the session when a server component renders the page; in the browser the cookie
+ * travels with the request on its own.
  */
-export function problemListQuery(filters: CatalogueFilters, cookie?: string) {
+export function problemListQuery(
+  filters: CatalogueFilters,
+  viewerId: string | null,
+  cookie?: string,
+) {
   const search = filtersToSearch(filters);
   return queryOptions({
-    queryKey: ["problems", "list", search],
+    queryKey: ["problems", "list", viewerId, search],
     queryFn: ({ signal }) =>
       apiFetch<ProblemListDto>(`/api/problems${search ? `?${search}` : ""}`, {
         signal,

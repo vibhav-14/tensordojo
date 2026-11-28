@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import type { ProblemListDto } from "@tensordojo/shared";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Catalogue } from "./catalogue";
 import { problemListQuery, tagsQuery } from "./queries";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
@@ -48,8 +48,10 @@ const alice: SessionUser = {
 
 /** Renders with the cache already holding what the server page would have prefetched. */
 function renderWith(viewer: SessionUser | null) {
-  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  client.setQueryData(problemListQuery({ page: 1 }).queryKey, list);
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(problemListQuery({ page: 1 }, viewer?.id ?? null).queryKey, list);
   client.setQueryData(tagsQuery().queryKey, [
     { slug: "activation-functions", name: "Activation functions", problemCount: 1 },
     { slug: "probability", name: "Probability", problemCount: 1 },
@@ -60,7 +62,12 @@ function renderWith(viewer: SessionUser | null) {
       <Catalogue />
     </QueryClientProvider>,
   );
+  return client;
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("sessionPrefetchQuery", () => {
   // Catches: the server prefetch filling a cache entry useSession() never reads, so the
@@ -98,5 +105,31 @@ describe("Catalogue", () => {
     );
     expect(screen.getAllByText("Activation functions").length).toBeGreaterThan(0);
     expect(screen.getByText("Pro")).toBeInTheDocument();
+  });
+
+  // Catches: a second user on the same tab (sign out, sign in as someone else) seeing the
+  // first user's cached solved ticks.
+  it("never shows one user's solved ticks to another", async () => {
+    let solved = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          status: "success",
+          data: { ...list, items: [{ ...list.items[0]!, solved }], total: 1 },
+        }),
+      ),
+    );
+    const client = renderWith(alice);
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("Solved")).toBeInTheDocument();
+
+    solved = false;
+    act(() => client.setQueryData(SESSION_QUERY_KEY, { ...alice, id: "bob", name: "Bob" }));
+    // Bob's list (one problem) has replaced Alice's (two): header row plus one.
+    await waitFor(() => expect(screen.getAllByRole("row")).toHaveLength(2));
+    const bobsTable = within(screen.getByRole("table"));
+    expect(bobsTable.getByText("Not solved")).toBeInTheDocument();
+    expect(bobsTable.queryByText("Solved")).not.toBeInTheDocument();
   });
 });
