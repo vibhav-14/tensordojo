@@ -1,0 +1,141 @@
+"use client";
+
+import { useCallback, useMemo } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { ProblemListDto } from "@tensordojo/shared";
+import { AlertIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Pagination } from "@/components/ui/pagination";
+import { cn } from "@/lib/cn";
+import { ProblemTableSkeleton } from "./catalogue-skeleton";
+import { FilterBar, type FilterPatch } from "./filter-bar";
+import { filtersToSearch, parseFilters, type CatalogueFilters } from "./filters";
+import { ProblemTable } from "./problem-table";
+import { problemListQuery, tagsQuery } from "./queries";
+import { useViewer } from "./use-viewer";
+
+function CountsSummary({ list, signedIn }: { list: ProblemListDto; signedIn: boolean }) {
+  const { easy, medium, hard, solved } = list.counts;
+  const all = easy + medium + hard;
+  return (
+    <p aria-live="polite" className="text-sm text-fg-muted tabular-nums">
+      <span className="sr-only">
+        {list.total} {list.total === 1 ? "problem" : "problems"} shown.{" "}
+      </span>
+      {easy} easy · {medium} medium · {hard} hard
+      {signedIn ? (
+        <>
+          {" · "}
+          <span className="text-fg">
+            {solved} / {all} solved
+          </span>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+/**
+ * The filterable problem list. Filters live in the URL: changes go through history.pushState,
+ * which Next.js syncs into useSearchParams without a server round trip, so links are
+ * shareable and back/forward steps through earlier filters.
+ */
+export function Catalogue() {
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const { user } = useViewer();
+  const list = useQuery({ ...problemListQuery(filters), placeholderData: keepPreviousData });
+  const tags = useQuery(tagsQuery());
+
+  const navigate = useCallback(
+    (next: CatalogueFilters) => {
+      const search = filtersToSearch(next);
+      window.history.pushState(null, "", search ? `${pathname}?${search}` : pathname);
+    },
+    [pathname],
+  );
+  // Any filter change starts again from the first page.
+  const changeFilters = useCallback(
+    (patch: FilterPatch) => navigate({ ...filters, ...patch, page: 1 }),
+    [filters, navigate],
+  );
+  const clearFilters = useCallback(() => navigate({ page: 1 }), [navigate]);
+  const tagNames = useMemo(
+    () => new Map((tags.data ?? []).map((tag) => [tag.slug, tag.name])),
+    [tags.data],
+  );
+
+  let body;
+  if (list.data) {
+    const data = list.data;
+    const pageCount = Math.ceil(data.total / data.pageSize);
+    body = (
+      <>
+        <CountsSummary list={data} signedIn={user !== null} />
+        {data.items.length > 0 ? (
+          <div
+            aria-busy={list.isPlaceholderData}
+            className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")}
+          >
+            <ProblemTable items={data.items} tagNames={tagNames} />
+          </div>
+        ) : data.total > 0 ? (
+          <EmptyState
+            title="Nothing on this page"
+            description={`These filters match ${data.total} problems, all on earlier pages.`}
+            action={<Button onClick={() => navigate({ ...filters, page: 1 })}>First page</Button>}
+          />
+        ) : (
+          <EmptyState
+            title="No problems match"
+            description="Try a shorter search or a different topic."
+            action={
+              <Button variant="secondary" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            }
+          />
+        )}
+        <Pagination
+          page={filters.page}
+          pageCount={pageCount}
+          onPageChange={(page) => navigate({ ...filters, page })}
+          className="self-center"
+        />
+      </>
+    );
+  } else if (list.isError) {
+    body = (
+      <div role="alert">
+        <EmptyState
+          icon={<AlertIcon width={28} height={28} />}
+          title="The problem list did not load"
+          description={list.error.message}
+          action={
+            <Button loading={list.isFetching} onClick={() => void list.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      </div>
+    );
+  } else {
+    body = <ProblemTableSkeleton />;
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <FilterBar
+        filters={filters}
+        onChange={changeFilters}
+        onClear={clearFilters}
+        tags={tags.data ?? []}
+        showStatus={user !== null}
+      />
+      {body}
+    </div>
+  );
+}

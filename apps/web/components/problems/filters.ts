@@ -1,0 +1,63 @@
+import type { Difficulty } from "@tensordojo/shared";
+
+/** The catalogue filters as they live in the page URL. `page` is 1-based. */
+export interface CatalogueFilters {
+  page: number;
+  difficulty?: Difficulty;
+  tag?: string;
+  q?: string;
+  status?: "solved" | "unsolved";
+}
+
+export const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
+const STATUSES = ["solved", "unsolved"] as const;
+const TAG_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** The API's limit on the search text. */
+export const MAX_SEARCH_LENGTH = 100;
+
+function oneOf<T extends string>(values: readonly T[], value: string | null): T | undefined {
+  return values.find((v) => v === value);
+}
+
+/**
+ * Reads filters from a query string. A hand-edited or stale URL must still render a page, so
+ * a value the API would reject is dropped instead of producing an error.
+ */
+export function parseFilters(params: Pick<URLSearchParams, "get">): CatalogueFilters {
+  const page = Number(params.get("page"));
+  const tag = params.get("tag");
+  const q = params.get("q")?.trim().slice(0, MAX_SEARCH_LENGTH);
+  return {
+    page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
+    difficulty: oneOf(DIFFICULTIES, params.get("difficulty")),
+    tag: tag && TAG_SLUG.test(tag) ? tag : undefined,
+    q: q || undefined,
+    status: oneOf(STATUSES, params.get("status")),
+  };
+}
+
+/** A server component's `searchParams` as URLSearchParams (the first value of a repeated key). */
+export function toSearchParams(
+  record: Record<string, string | string[] | undefined>,
+): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(record)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) params.set(key, first);
+  }
+  return params;
+}
+
+/**
+ * The canonical query string for a set of filters, used for both the page URL and the API
+ * request, so equal filters always give the same URL and the same query cache key.
+ */
+export function filtersToSearch(filters: CatalogueFilters): string {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.difficulty) params.set("difficulty", filters.difficulty);
+  if (filters.tag) params.set("tag", filters.tag);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.page > 1) params.set("page", String(filters.page));
+  return params.toString();
+}
