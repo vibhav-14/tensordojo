@@ -74,6 +74,39 @@ def test_exiting_the_process_is_a_runtime_error(local_sandbox, settings):
     assert "exited (exit code 0) before reporting" in response.stderr
 
 
+LEAK_TO_RAW_STDERR = """import json, os, sys
+def sigmoid(x):
+    text = json.dumps(x)
+    print("LEAK1", text, file=sys.__stderr__)
+    sys.__stderr__.flush()
+    os.write(2, ("LEAK2 " + text + "\\n").encode())
+    os.write(1, ("LEAK3 " + text + "\\n").encode())
+    {tail}
+"""
+
+
+@pytest.mark.parametrize("tail", ["return x", "os._exit(0)"])
+def test_raw_process_stderr_from_a_run_case_never_reaches_the_response(local_sandbox, settings, tail, caplog):
+    # Catches: case inputs (hidden ones, on a submit) copied to the real stderr via
+    # sys.__stderr__, os.write to fd 2 or fd 1 (pointed at fd 2), or output before
+    # os._exit, and returned in the response's stderr.
+    caplog.set_level("INFO", logger="judge.executor")
+    response = run(local_sandbox, settings, code=LEAK_TO_RAW_STDERR.format(tail=tail))
+    assert "LEAK" not in response.stderr
+    assert "LEAK" not in json.dumps(response.model_dump())
+    assert "LEAK2" in caplog.text  # still there for operators
+
+
+def test_raw_process_stderr_still_reaches_the_response_when_no_case_ran(local_sandbox, settings):
+    # Catches: the leak fix also hiding what a user needs to fix an import-time crash.
+    code = "import os\nos.write(2, b'native warning at import\\n')\nraise ImportError('no module named foo')\n"
+    response = run(local_sandbox, settings, code=code)
+    assert response.verdict == "runtime_error"
+    assert all(c.status == "not_run" for c in response.cases)
+    assert "ImportError: no module named foo" in response.stderr
+    assert "native warning at import" in response.stderr
+
+
 def test_forged_result_block_cannot_flip_a_failing_case(local_sandbox, settings):
     # Catches: user output that imitates the result frame being trusted. The
     # attack recovers the real nonce from harness memory and writes a forged

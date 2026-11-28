@@ -1,0 +1,307 @@
+import {
+  fail,
+  ok,
+  type JudgeExecuteRequest,
+  type JudgeExecuteResponse,
+  type RunResultDto,
+  type SubmissionSummaryDto,
+  type SubmitResultDto,
+} from "@tensordojo/shared";
+import type { Context } from "hono";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
+import type { Db } from "../db/index.js";
+import type { AppEnv } from "../env.js";
+import { requireUser } from "../middleware/session.js";
+import { JudgeBusyError, JudgeUnavailableError, type JudgeClient } from "./judge-client.js";
+import {
+  buildJudgeRequest,
+  isReferenceFailure,
+  planCustomCases,
+  planStoredCases,
+  submissionDetails,
+  toRunResult,
+  toSubmitResult,
+  type CustomCase,
+  type PlannedCase,
+} from "./mapping.js";
+import {
+  findExecutableProblem,
+  findTestCases,
+  listSubmissions,
+  recordSubmission,
+  type ExecutableProblem,
+} from "./queries.js";
+import { createRateLimiter, type RateLimit, type RateLimiter } from "./rate-limit.js";
+
+const MAX_CODE_BYTES = 64 * 1024;
+const MAX_CUSTOM_CASES = 20;
+const MAX_CASE_ID_LENGTH = 64;
+const MAX_INPUTS_BYTES = 64 * 1024;
+const MAX_INPUT_DEPTH = 32;
+// Containers around an input value in a run body: the body, testCases, a case, its inputs.
+const RUN_BODY_ENVELOPE_DEPTH = 4;
+// Room for the largest valid body (code plus inputs, JSON-escaped); larger ones are not read.
+const MAX_BODY_BYTES = 4 * (MAX_CODE_BYTES + MAX_INPUTS_BYTES);
+const MINUTE_MS = 60_000;
+
+export interface ExecutionRateLimits {
+  run: RateLimit;
+  submit: RateLimit;
+}
+
+export const DEFAULT_RATE_LIMITS: ExecutionRateLimits = {
+  run: { max: 10, windowMs: MINUTE_MS },
+  submit: { max: 5, windowMs: MINUTE_MS },
+};
+
+const JUDGE_BUSY_MESSAGE = "The judge is busy, try again in a moment";
+const JUDGE_UNAVAILABLE_MESSAGE = "The judge is unavailable right now. Please try again shortly.";
+const TOO_DEEP_MESSAGE = `inputs may nest at most ${MAX_INPUT_DEPTH} levels`;
+
+const byteLength = (s: string) => Buffer.byteLength(s, "utf8");
+
+const codeSchema = z
+  .string()
+  .min(1, "must not be empty")
+  .refine((code) => byteLength(code) <= MAX_CODE_BYTES, `must be at most ${MAX_CODE_BYTES} bytes`);
+
+const runBodySchema = z.object({
+  code: codeSchema,
+  testCases: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(MAX_CASE_ID_LENGTH).optional(),
+        inputs: z.record(z.string(), z.json()),
+      }),
+    )
+    .min(1)
+    .max(MAX_CUSTOM_CASES)
+    .refine(
+      (cases) => byteLength(JSON.stringify(cases.map((c) => c.inputs))) <= MAX_INPUTS_BYTES,
+      `inputs must be at most ${MAX_INPUTS_BYTES} bytes of JSON in total`,
+    )
+    .optional(),
+});
+
+const submitBodySchema = z.object({ code: codeSchema });
+
+/** True when `value` nests more than `limit` arrays/objects; iterative, so any depth is safe. */
+function nestsDeeperThan(value: unknown, limit: number): boolean {
+  const stack: [unknown, number][] = [[value, 0]];
+  while (stack.length > 0) {
+    const [item, depth] = stack.pop()!;
+    if (typeof item !== "object" || item === null) continue;
+    if (depth + 1 > limit) return true;
+    for (const child of Object.values(item)) stack.push([child, depth + 1]);
+  }
+  return false;
+}
+
+/** Counts one request for `userId`; once its window is full, a 429 with Retry-After. */
+function rateLimitedResponse(limiter: RateLimiter, userId: string): Response | null {
+  const result = limiter.take(userId);
+  if (result.ok) return null;
+  const res = fail(
+    `Too many requests. Try again in ${result.retryAfterSeconds} s.`,
+    "RATE_LIMITED",
+    429,
+  );
+  res.headers.set("Retry-After", String(result.retryAfterSeconds));
+  return res;
+}
+
+const limitBody = bodyLimit({
+  maxSize: MAX_BODY_BYTES,
+  onError: () => fail("Request body is too large", "VALIDATION", 413),
+});
+
+const invalid = (detail: string) => fail(`Invalid request: ${detail}`, "VALIDATION", 400);
+
+async function parseBody<T>(c: Context, schema: z.ZodType<T>): Promise<T | Response> {
+  let raw: unknown;
+  try {
+    raw = await c.req.json();
+  } catch {
+    return fail("Request body must be JSON", "VALIDATION", 400);
+  }
+  // Validation and JSON.stringify recurse, so deep nesting is refused before they see it; the
+  // RangeError catch is the backstop for any recursion this pre-scan does not foresee.
+  if (nestsDeeperThan(raw, MAX_INPUT_DEPTH + RUN_BODY_ENVELOPE_DEPTH)) {
+    return invalid(TOO_DEEP_MESSAGE);
+  }
+  let parsed: z.ZodSafeParseResult<T>;
+  try {
+    parsed = schema.safeParse(raw);
+  } catch (err) {
+    if (err instanceof RangeError) return invalid(TOO_DEEP_MESSAGE);
+    throw err;
+  }
+  if (!parsed.success) {
+    return invalid(
+      parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "),
+    );
+  }
+  return parsed.data;
+}
+
+/** A message naming the first custom case whose input keys differ from the parameters. */
+function inputKeysError(cases: CustomCase[], parameterNames: string[]): string | null {
+  const wanted = [...parameterNames].sort();
+  for (const [i, c] of cases.entries()) {
+    const got = Object.keys(c.inputs).sort();
+    if (got.length !== wanted.length || got.some((k, j) => k !== wanted[j])) {
+      return (
+        `testCases.${i}: inputs must have exactly the keys ${wanted.join(", ")}` +
+        ` (got ${got.length > 0 ? got.join(", ") : "none"})`
+      );
+    }
+  }
+  return null;
+}
+
+const problemNotFound = () => fail("Problem not found", "NOT_FOUND", 404);
+
+/**
+ * Runs `req` on the judge and logs what the user does not see. Judge failures become error
+ * responses: busy is 503 RATE_LIMITED, anything else 502 INTERNAL with a generic message.
+ */
+async function judgeOrFail(
+  c: Context,
+  judge: JudgeClient,
+  req: JudgeExecuteRequest,
+): Promise<JudgeExecuteResponse | Response> {
+  const route = `${c.req.method} ${c.req.path}`;
+  let res: JudgeExecuteResponse;
+  try {
+    res = await judge.execute(req, { signal: c.req.raw.signal });
+  } catch (err) {
+    if (err instanceof JudgeBusyError) {
+      console.warn(`judge busy on ${route}`);
+      return fail(JUDGE_BUSY_MESSAGE, "RATE_LIMITED", 503);
+    }
+    if (err instanceof JudgeUnavailableError) {
+      console.error(`judge unavailable on ${route}`, err);
+      return fail(JUDGE_UNAVAILABLE_MESSAGE, "INTERNAL", 502);
+    }
+    throw err;
+  }
+  if (isReferenceFailure(res)) {
+    console.warn(`reference solution failed on custom input on ${route}`);
+  } else if (res.verdict === "internal_error") {
+    console.error(`judge internal_error on ${route}: ${res.stderr}`);
+  }
+  return res;
+}
+
+/** The cases of a run: the problem's public cases, or the caller's own inputs. */
+async function plannedRunCases(
+  db: Db,
+  problem: ExecutableProblem,
+  testCases: CustomCase[] | undefined,
+): Promise<PlannedCase[] | Response> {
+  if (testCases === undefined) {
+    return planStoredCases(await findTestCases(db, problem.id, { includeHidden: false })).visible;
+  }
+  const keysError = inputKeysError(testCases, problem.parameterNames);
+  if (keysError) return invalid(keysError);
+  return planCustomCases(testCases);
+}
+
+export interface ExecutionDeps {
+  judge: JudgeClient;
+  rateLimits?: ExecutionRateLimits;
+}
+
+/**
+ * Running code, mounted under /api. Every route needs a signed-in user, since a run costs
+ * judge compute. A run or submit counts against the user's rate limit only once its body and
+ * problem are valid, just before the judge is called.
+ *  - POST /problems/:slug/run          the public cases, or the caller's own inputs graded
+ *                                      against the reference solution;
+ *  - POST /problems/:slug/submit       every case, hidden ones reduced to a status; stores a
+ *                                      submission;
+ *  - GET  /problems/:slug/submissions  the caller's latest submissions, newest first.
+ */
+export function executionRouter({
+  judge,
+  rateLimits = DEFAULT_RATE_LIMITS,
+}: ExecutionDeps): Hono<AppEnv> {
+  const runLimiter = createRateLimiter(rateLimits.run);
+  const submitLimiter = createRateLimiter(rateLimits.submit);
+  const router = new Hono<AppEnv>();
+
+  router.post("/problems/:slug/run", requireUser, limitBody, async (c) => {
+    const body = await parseBody(c, runBodySchema);
+    if (body instanceof Response) return body;
+    const db = c.get("db");
+    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    if (!problem) return problemNotFound();
+    const planned = await plannedRunCases(db, problem, body.testCases);
+    if (planned instanceof Response) return planned;
+    const limited = rateLimitedResponse(runLimiter, c.get("user").id);
+    if (limited) return limited;
+
+    const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, planned));
+    if (judged instanceof Response) return judged;
+    return ok<RunResultDto>(toRunResult(planned, judged));
+  });
+
+  router.post("/problems/:slug/submit", requireUser, limitBody, async (c) => {
+    const body = await parseBody(c, submitBodySchema);
+    if (body instanceof Response) return body;
+    const db = c.get("db");
+    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    if (!problem) return problemNotFound();
+    const { visible, hidden } = planStoredCases(
+      await findTestCases(db, problem.id, { includeHidden: true }),
+    );
+    const limited = rateLimitedResponse(submitLimiter, c.get("user").id);
+    if (limited) return limited;
+
+    // Two judge calls, so hidden inputs never share a sandbox with anything shown to the user.
+    let visibleRun: RunResultDto | null = null;
+    if (visible.length > 0) {
+      const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, visible));
+      if (judged instanceof Response) return judged;
+      visibleRun = toRunResult(visible, judged);
+    }
+    // A compile error depends on the code alone, so the hidden run would end the same way.
+    const skipHidden =
+      visibleRun?.verdict === "compile_error" || visibleRun?.verdict === "internal_error";
+    let hiddenRun: JudgeExecuteResponse | null = null;
+    if (hidden.length > 0 && !skipHidden) {
+      const judged = await judgeOrFail(c, judge, buildJudgeRequest(problem, body.code, hidden));
+      if (judged instanceof Response) return judged;
+      hiddenRun = judged;
+    }
+    const result = toSubmitResult(visibleRun, hidden, hiddenRun);
+
+    // A judge-side failure is not the user's attempt: nothing is stored, so there is no id.
+    // SubmitResultDto.submissionId is a plain string, hence "" rather than null.
+    if (result.verdict === "internal_error") {
+      return ok<SubmitResultDto>({ ...result, submissionId: "", firstSolve: false });
+    }
+    const recorded = await recordSubmission(db, {
+      userId: c.get("user").id,
+      problemId: problem.id,
+      code: body.code,
+      verdict: result.verdict,
+      passed: result.passed,
+      total: result.total,
+      runtimeMs: result.runtimeMs,
+      details: submissionDetails(visible, hidden, result),
+    });
+    return ok<SubmitResultDto>({ ...result, ...recorded });
+  });
+
+  router.get("/problems/:slug/submissions", requireUser, async (c) => {
+    const db = c.get("db");
+    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    if (!problem) return problemNotFound();
+    return ok<SubmissionSummaryDto[]>(await listSubmissions(db, c.get("user").id, problem.id));
+  });
+
+  return router;
+}
