@@ -1,6 +1,6 @@
 import { fail } from "@tensordojo/shared";
 import { createMiddleware } from "hono/factory";
-import type { Auth } from "../auth/auth.js";
+import { AUTH_BASE_PATH, type Auth } from "../auth/auth.js";
 import type { AppEnv, SessionUser } from "../env.js";
 
 type AuthUser = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>["user"];
@@ -19,9 +19,12 @@ export function toSessionUser(user: AuthUser): SessionUser {
 /**
  * Sets `user` from the request's session cookie, or null when there is none or it is invalid.
  * Cookies better-auth sets while reading (a session refresh) are passed on to the response.
+ * better-auth's own routes are skipped: they manage the session cookie themselves, and a
+ * refresh appended after, say, sign-out would put the old cookie back.
  */
 export function sessionMiddleware(auth: Auth) {
   return createMiddleware<AppEnv>(async (c, next) => {
+    if (c.req.path.startsWith(`${AUTH_BASE_PATH}/`)) return next();
     const { headers, response } = await auth.api.getSession({
       headers: c.req.raw.headers,
       returnHeaders: true,

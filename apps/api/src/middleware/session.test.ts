@@ -99,4 +99,20 @@ describe("sessionMiddleware", () => {
       .find((c) => c.startsWith("tensordojo.session_token="));
     expect(refreshed).toBeDefined();
   });
+
+  // Catches: the middleware's own session refresh being appended after better-auth's sign-out
+  // response, so the browser keeps the old session cookie instead of clearing it.
+  it("lets sign-out clear an aged session's cookie", async () => {
+    const { cookie } = await client.signUp();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 2 * DAY_MS });
+
+    const res = await client.post("/api/auth/sign-out", {}, { cookie });
+
+    expect(res.status).toBe(200);
+    const sessionCookies = res.headers
+      .getSetCookie()
+      .filter((c) => c.startsWith("tensordojo.session_token="));
+    expect(sessionCookies).toHaveLength(1);
+    expect(sessionCookies[0]).toMatch(/Max-Age=0/i);
+  });
 });
