@@ -1,0 +1,52 @@
+// Per-user sliding-window rate limits for running code.
+//
+// Phase A only: the window lives in this process's memory, so each API process counts on its
+// own and a restart forgets every window. Several processes behind a load balancer would each
+// allow the full limit; move this to Redis before scaling out.
+
+export interface RateLimit {
+  /** Requests allowed per window. */
+  max: number;
+  windowMs: number;
+}
+
+export type RateLimitResult = { ok: true } | { ok: false; retryAfterSeconds: number };
+
+export interface RateLimiter {
+  /** Counts one request for `key` if it fits in the window. */
+  take(key: string): RateLimitResult;
+}
+
+export function createRateLimiter(
+  { max, windowMs }: RateLimit,
+  now: () => number = Date.now,
+): RateLimiter {
+  const hits = new Map<string, number[]>();
+  let lastSweep = now();
+
+  // Forget users idle for a whole window, at most once per window, so the map stays bounded
+  // by the users active in the last two windows.
+  function sweep(at: number): void {
+    if (at - lastSweep < windowMs) return;
+    lastSweep = at;
+    for (const [key, times] of hits) {
+      if (times[times.length - 1]! <= at - windowMs) hits.delete(key);
+    }
+  }
+
+  return {
+    take(key) {
+      const at = now();
+      sweep(at);
+      const recent = (hits.get(key) ?? []).filter((t) => t > at - windowMs);
+      if (recent.length >= max) {
+        hits.set(key, recent);
+        const retryAfterMs = recent[0]! + windowMs - at;
+        return { ok: false, retryAfterSeconds: Math.max(1, Math.ceil(retryAfterMs / 1000)) };
+      }
+      recent.push(at);
+      hits.set(key, recent);
+      return { ok: true };
+    },
+  };
+}
