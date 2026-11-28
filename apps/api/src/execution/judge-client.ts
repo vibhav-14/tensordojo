@@ -129,9 +129,15 @@ export function createJudgeClient(options: JudgeClientOptions): JudgeClient {
     return parsed.data;
   }
 
+  /** The error for an unexpected status; the unread body is cancelled to free the connection. */
+  async function badStatus(res: Response, path: string): Promise<JudgeUnavailableError> {
+    await res.body?.cancel().catch(() => {});
+    return new JudgeUnavailableError(`judge ${path} answered ${res.status}`);
+  }
+
   async function health(): Promise<JudgeHealthResponse> {
     const res = await call("/health", { method: "GET" });
-    if (!res.ok) throw new JudgeUnavailableError(`judge /health answered ${res.status}`);
+    if (!res.ok) throw await badStatus(res, "/health");
     return readJson(res, healthResponseSchema, "/health");
   }
 
@@ -150,11 +156,14 @@ export function createJudgeClient(options: JudgeClientOptions): JudgeClient {
   function ensureSafeSandbox(): Promise<void> {
     const now = Date.now();
     if (!sandboxCheck || now - sandboxCheck.at >= HEALTH_CACHE_MS) {
-      const result = checkSandbox().catch((err: unknown) => {
-        if (!(err instanceof UnsafeSandboxError)) sandboxCheck = undefined;
+      const entry = { at: now, result: Promise.resolve() };
+      entry.result = checkSandbox().catch((err: unknown) => {
+        // Only forget this check: a newer one may have replaced it while it was pending.
+        if (!(err instanceof UnsafeSandboxError) && sandboxCheck === entry)
+          sandboxCheck = undefined;
         throw err;
       });
-      sandboxCheck = { at: now, result };
+      sandboxCheck = entry;
     }
     return sandboxCheck.result;
   }
@@ -177,7 +186,7 @@ export function createJudgeClient(options: JudgeClientOptions): JudgeClient {
       const busy = busyBodySchema.safeParse(await res.json().catch(() => null));
       if (busy.success) throw new JudgeBusyError();
     }
-    if (!res.ok) throw new JudgeUnavailableError(`judge /execute answered ${res.status}`);
+    if (!res.ok) throw await badStatus(res, "/execute");
     // `actual` and `expected` came out of JSON.parse, so they are JSON values.
     const body = (await readJson(res, executeResponseSchema, "/execute")) as JudgeExecuteResponse;
     if (!sameCaseIds(req, body)) {

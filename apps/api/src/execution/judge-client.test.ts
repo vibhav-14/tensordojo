@@ -46,4 +46,22 @@ describe("createJudgeClient", () => {
     await expect(client.execute(request, {})).rejects.toThrow("judge queue is full");
     expect(called).toBe("http://judge.test/execute");
   });
+
+  // Catches: an error response's body left unread, holding its connection open until GC.
+  it("cancels the body of an unexpected status before failing", async () => {
+    let cancelled = false;
+    const body = new ReadableStream({
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const client = createJudgeClient({
+      url: "http://judge.test",
+      secret: "test-judge-secret-123",
+      fetch: async () => new Response(body, { status: 500 }),
+    });
+
+    await expect(client.execute(request, {})).rejects.toBeInstanceOf(JudgeUnavailableError);
+    expect(cancelled).toBe(true);
+  });
 });
