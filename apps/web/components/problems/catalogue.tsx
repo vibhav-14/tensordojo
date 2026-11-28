@@ -113,7 +113,11 @@ export function Catalogue() {
         <Pagination
           page={filters.page}
           pageCount={pageCount}
-          onPageChange={(page) => navigate({ ...filters, page })}
+          onPageChange={(page) => {
+            navigate({ ...filters, page });
+            // pushState keeps the scroll position, which is down at the pagination.
+            window.scrollTo({ top: 0 });
+          }}
           className="self-center"
         />
       </>

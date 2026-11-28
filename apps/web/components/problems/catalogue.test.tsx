@@ -153,4 +153,15 @@ describe("Catalogue", () => {
     expect(replace).toHaveBeenCalledWith(null, "", "/problems?q=soft");
     expect(push).not.toHaveBeenCalled();
   });
+
+  // Catches: the next page opening scrolled to the bottom, where the pagination was.
+  it("scrolls back to the top when the page changes", () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    const push = vi.spyOn(window.history, "pushState");
+    renderWith(null, { ...list, total: 120 });
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(push).toHaveBeenCalledWith(null, "", "/problems?page=2");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
 });
