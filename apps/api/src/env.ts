@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { z } from "zod";
 import type { Db } from "./db/index.js";
 
@@ -24,6 +25,45 @@ const optionalDatabaseUrl = z.preprocess(
     .refine((v) => v.startsWith("pglite://") || URL.canParse(v), "must be a URL or pglite://<dir>")
     .optional(),
 );
+const commaList = (v: string) =>
+  v
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+const HTTP_HEADER_NAME = /^[!#$%&'*+.^_`|~0-9a-z-]+$/;
+const MAX_IPV4_PREFIX = 32;
+const MAX_IPV6_PREFIX = 128;
+
+/** An IPv4 or IPv6 address, optionally with a /prefix (CIDR range). */
+function isIpOrCidr(value: string): boolean {
+  const [address = "", prefix, ...rest] = value.split("/");
+  const family = isIP(address);
+  if (family === 0 || rest.length > 0) return false;
+  if (prefix === undefined) return true;
+  const maxPrefix = family === 4 ? MAX_IPV4_PREFIX : MAX_IPV6_PREFIX;
+  return /^\d+$/.test(prefix) && Number(prefix) <= maxPrefix;
+}
+
+const headerList = z.preprocess(
+  unsetIfEmpty,
+  z
+    .string()
+    .transform((v) => commaList(v).map((name) => name.toLowerCase()))
+    .refine((names) => names.length > 0 && names.every((n) => HTTP_HEADER_NAME.test(n)), {
+      message: "must be a comma-separated list of HTTP header names",
+    })
+    .optional(),
+);
+const proxyList = z.preprocess(
+  unsetIfEmpty,
+  z
+    .string()
+    .transform(commaList)
+    .refine((items) => items.length > 0 && items.every(isIpOrCidr), {
+      message: "must be a comma-separated list of IP addresses or CIDR ranges",
+    })
+    .optional(),
+);
 const nodeEnv = z.enum(["development", "test", "production"]).default("development");
 
 const envSchema = z.object({
@@ -43,6 +83,13 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
   ALLOW_DEV_DEFAULTS: optionalString,
+  // Where the auth rate limiter finds the client IP (better-auth advanced.ipAddress): a header
+  // the proxy in front of the API sets and clients cannot (e.g. x-real-ip, cf-connecting-ip),
+  // and/or the proxies whose hops to strip from x-forwarded-for. createAuth refuses to start
+  // in production with neither, unless RATE_LIMIT_SHARED_BUCKET_OK=1.
+  TRUSTED_IP_HEADER: headerList,
+  TRUSTED_PROXIES: proxyList,
+  RATE_LIMIT_SHARED_BUCKET_OK: optionalString,
 });
 
 type Secret = keyof typeof DEV_SECRETS;
