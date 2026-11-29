@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,41 +106,54 @@ async function validatePy(contentRoot: string): Promise<{ code: number; stdout: 
 }
 
 describe("the real content tree", () => {
-  // Catches: the loader disagreeing with content/README.md or validate.py on the real plans.
-  it("loads both study plans with every section and problem", async () => {
-    const { studyPlans } = await loadContentFromDisk();
-    expect(studyPlans.map((p) => [p.slug, p.position, p.isPremium])).toEqual([
-      ["neural-network-building-blocks", 2, false],
-      ["numpy-foundations", 1, false],
-    ]);
-    expect(studyPlans.map((p) => p.sections.map((s) => s.problemSlugs.length))).toEqual([
-      [2, 2, 1],
-      [2, 2, 2],
-    ]);
+  // Catches: the loader dropping real plans, sections or problems on the way from the files.
+  it("loads every study plan file with its sections and existing problems", async () => {
+    const { problems, studyPlans } = await loadContentFromDisk();
+    const files = (await readdir(path.join(REPO_ROOT, "content", "study-plans"))).sort();
+    expect(studyPlans.map((p) => `${p.slug}.yaml`)).toEqual(files);
+    const slugs = new Set(problems.map((p) => p.slug));
+    for (const plan of studyPlans) {
+      expect(plan.sections.length).toBeGreaterThan(0);
+      for (const section of plan.sections) {
+        expect(section.problemSlugs.length).toBeGreaterThan(0);
+        expect(section.problemSlugs.filter((s) => !slugs.has(s))).toEqual([]);
+      }
+    }
   });
 
   // Catches: a re-seed rewriting plan rows or replacing sections when nothing changed.
   it("seeds problems and plans once and is a no-op the second time", async () => {
     const content = await loadContentFromDisk();
+    const plans = content.studyPlans.length;
+    const items = content.studyPlans
+      .flatMap((p) => p.sections)
+      .reduce((n, s) => n + s.problemSlugs.length, 0);
     expect((await syncContent(t.db, content)).studyPlans).toEqual({
-      created: 2,
+      created: plans,
       updated: 0,
       unchanged: 0,
       archived: 0,
     });
     const before = await snapshot();
     expect(await syncContent(t.db, await loadContentFromDisk())).toEqual({
-      problems: { created: 0, updated: 0, unchanged: 10, archived: 0, testCases: 0 },
-      studyPlans: { created: 0, updated: 0, unchanged: 2, archived: 0 },
+      problems: {
+        created: 0,
+        updated: 0,
+        unchanged: content.problems.length,
+        archived: 0,
+        testCases: 0,
+      },
+      studyPlans: { created: 0, updated: 0, unchanged: plans, archived: 0 },
     });
     expect(await snapshot()).toEqual(before);
-    expect(await t.db.$count(studyPlanItem)).toBe(11);
+    expect(await t.db.$count(studyPlanItem)).toBe(items);
   });
 });
 
 describe("rejecting malformed study plans", () => {
-  // Each case breaks one plan file. The loader and validate.py must both reject it for the
-  // same cause, and a seed must abort before writing anything (including the valid problems).
+  // Each case breaks one file (a plan unless a target is given). The loader and validate.py
+  // must both reject it, naming the same file and cause, and a seed must abort before writing
+  // anything (including the valid problems).
   it.each<[string, () => Promise<void>, RegExp, string?]>([
     ["unknown top-level key", () => editPlan((s) => `${s}author: me\n`), /unknown key "author"/],
     [
@@ -177,27 +190,27 @@ describe("rejecting malformed study plans", () => {
       "a file that is not <slug>.yaml",
       () => cp(planPath(), planPath("starter-plan.yml")),
       /not a <slug>\.yaml file/,
-      "starter-plan.yml",
+      "study-plans/starter-plan.yml",
     ],
   ])(
     "%s",
-    async (_label, breakPlan, cause, file = PLAN) => {
+    async (_label, breakFile, cause, target = `study-plans/${PLAN}`) => {
       await seed();
       const before = await snapshot();
-      await breakPlan();
+      await breakFile();
 
       const error = await seed().catch((e: unknown) => e);
       expect(error).toBeInstanceOf(ContentError);
       const issues = (error as ContentError).issues;
-      expect(issues.map((i) => i.problem)).toEqual(issues.map(() => `study-plans/${file}`));
+      expect(issues.map((i) => i.problem)).toEqual(issues.map(() => target));
       expect(issues.map((i) => i.message).join("\n")).toMatch(cause);
       expect(await snapshot()).toEqual(before);
 
       const py = await validatePy(root);
       expect(py.code).toBe(1);
-      expect(py.stdout).toContain(`FAIL study-plans/${file}`);
+      expect(py.stdout.match(/^FAIL .*$/gm)).toEqual([`FAIL ${target}`]);
       expect(py.stdout).toMatch(cause);
-      expect(py.stdout).toContain("2/2 problems OK");
+      expect(py.stdout).not.toMatch(/validator crashed|Traceback/);
     },
     60_000,
   );
@@ -276,6 +289,8 @@ describe("syncing study plans", () => {
   // Catches: a plan removed from content staying listed (or being deleted, losing its id
   // for anyone who bookmarked it), and a returning plan staying hidden.
   it("archives a removed plan and restores it when it returns", async () => {
+    await cp(planPath(), planPath("second-plan.yaml"));
+    await editPlan((s) => s.replace("slug: starter-plan", "slug: second-plan"), "second-plan.yaml");
     await seed();
     const { plan } = await storedPlan("starter-plan");
     const saved = await readFile(planPath(), "utf8");
@@ -284,7 +299,7 @@ describe("syncing study plans", () => {
     expect((await seed()).studyPlans).toEqual({
       created: 0,
       updated: 0,
-      unchanged: 0,
+      unchanged: 1,
       archived: 1,
     });
     expect((await storedPlan("starter-plan")).plan.isArchived).toBe(true);
@@ -293,12 +308,56 @@ describe("syncing study plans", () => {
     expect((await seed()).studyPlans).toEqual({
       created: 0,
       updated: 1,
-      unchanged: 0,
+      unchanged: 1,
       archived: 0,
     });
     const restored = await storedPlan("starter-plan");
     expect(restored.plan).toMatchObject({ id: plan.id, isArchived: false });
     expect(restored.sections.map((s) => s.problems)).toEqual([["alpha"], ["beta"]]);
+  });
+
+  // Catches: a missing or empty study-plans/ (usually a mis-pointed CONTENT_DIR or a bad
+  // checkout) silently archiving every live plan.
+  it.each([
+    ["missing", () => rm(path.join(root, "study-plans"), { recursive: true })],
+    ["empty", () => rm(planPath())],
+  ])("refuses to archive every live plan when study-plans/ is %s", async (_label, empty) => {
+    await seed();
+    const before = await snapshot();
+    await empty();
+
+    const error = await seed().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ContentError);
+    expect((error as ContentError).issues).toEqual([
+      { problem: "study-plans", message: expect.stringMatching(/CONTENT_DIR/) as string },
+    ]);
+    expect(await snapshot()).toEqual(before);
+  });
+
+  // Catches: the guard making it impossible to retire the last plan on purpose.
+  it("archives every plan when content has none and that is explicitly allowed", async () => {
+    await seed();
+    await rm(planPath());
+    const content = await loadContentFromDisk(root);
+    expect((await syncContent(t.db, content, { allowEmptyStudyPlans: true })).studyPlans).toEqual({
+      created: 0,
+      updated: 0,
+      unchanged: 0,
+      archived: 1,
+    });
+    expect((await storedPlan("starter-plan")).plan.isArchived).toBe(true);
+  });
+
+  // Catches: the guard blocking a first seed of content that has no plans yet.
+  it("seeds content without plans into a database without live plans", async () => {
+    await rm(path.join(root, "study-plans"), { recursive: true });
+    expect((await seed()).studyPlans).toEqual({
+      created: 0,
+      updated: 0,
+      unchanged: 0,
+      archived: 0,
+    });
   });
 
   // Catches: a plan write failing after the problems were written, leaving the two halves of

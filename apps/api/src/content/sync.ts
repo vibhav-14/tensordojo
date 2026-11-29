@@ -13,7 +13,13 @@ import {
   testCase,
   type JsonValue,
 } from "../db/schema/index.js";
-import type { LoadedContent, LoadedProblem, LoadedStudyPlan, LoadedTestCase } from "./loader.js";
+import {
+  ContentError,
+  type LoadedContent,
+  type LoadedProblem,
+  type LoadedStudyPlan,
+  type LoadedTestCase,
+} from "./loader.js";
 
 interface RowCounts {
   created: number;
@@ -149,16 +155,47 @@ export async function syncProblems(db: Db, problems: LoadedProblem[]): Promise<S
   return inSyncTransaction(db, (tx) => writeProblems(tx, problems));
 }
 
+export interface SyncContentOptions {
+  /**
+   * Archive every live study plan when the content has none. Off by default: a missing or
+   * empty study-plans/ usually means CONTENT_DIR points at the wrong directory.
+   */
+  allowEmptyStudyPlans?: boolean;
+}
+
+/** Throws a ContentError when `plans` is empty but the database still lists live plans. */
+async function refuseToArchiveAllPlans(tx: Db, plans: LoadedStudyPlan[]): Promise<void> {
+  if (plans.length > 0) return;
+  const live = await tx.$count(studyPlan, eq(studyPlan.isArchived, false));
+  if (live === 0) return;
+  throw new ContentError([
+    {
+      problem: "study-plans",
+      message:
+        `no study plans found, but ${live} live plan(s) would be archived; check that ` +
+        "CONTENT_DIR points at the content directory, or pass --allow-empty-study-plans " +
+        "(allowEmptyStudyPlans) to archive them all",
+    },
+  ]);
+}
+
 /**
  * Makes the database match all content in one transaction: problems first, then the study
  * plans that reference them. Either everything is written or nothing is.
  */
-export async function syncContent(db: Db, content: LoadedContent): Promise<ContentSyncSummary> {
+export async function syncContent(
+  db: Db,
+  content: LoadedContent,
+  options: SyncContentOptions = {},
+): Promise<ContentSyncSummary> {
   assertSomeProblems(content.problems, "syncContent");
-  return inSyncTransaction(db, async (tx) => ({
-    problems: await writeProblems(tx, content.problems),
-    studyPlans: await writeStudyPlans(tx, content.studyPlans),
-  }));
+  return inSyncTransaction(db, async (tx) => {
+    if (!options.allowEmptyStudyPlans) await refuseToArchiveAllPlans(tx, content.studyPlans);
+    return {
+      problems: await writeProblems(tx, content.problems),
+      studyPlans: await writeStudyPlans(tx, content.studyPlans),
+    };
+  });
 }
 
 async function writeProblems(tx: Db, problems: LoadedProblem[]): Promise<SyncSummary> {
