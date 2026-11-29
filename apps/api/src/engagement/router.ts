@@ -8,6 +8,7 @@ import {
 } from "@tensordojo/shared";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { createMiddleware } from "hono/factory";
 import type { Db } from "../db/index.js";
 import type { AppEnv } from "../env.js";
 import { createRateLimiter, type RateLimit } from "../execution/rate-limit.js";
@@ -39,6 +40,13 @@ const limitNoteBody = bodyLimit({ maxSize: MAX_NOTE_BODY_BYTES, onError: tooLarg
 
 const problemNotFound = () => fail("Problem not found", "NOT_FOUND", 404);
 
+/** Marks a per-user response so no shared cache stores it or serves it to someone else. */
+const privateNoStore = createMiddleware<AppEnv>(async (c, next) => {
+  await next();
+  c.res.headers.set("Cache-Control", "private, no-store");
+  c.res.headers.append("Vary", "Cookie");
+});
+
 /** The id of the non-archived problem `slug`, or a 404 response. */
 async function problemIdOr404(db: Db, slug: string): Promise<string | Response> {
   return (await findProblemId(db, slug)) ?? problemNotFound();
@@ -68,6 +76,9 @@ export function engagementRouter({
 }: EngagementDeps = {}): Hono<AppEnv> {
   const noteLimiter = createRateLimiter(noteWriteLimit);
   const router = new Hono<AppEnv>();
+  for (const path of ["/problems/:slug/star", "/problems/:slug/note", "/me/stars"]) {
+    router.use(path, privateNoStore);
+  }
 
   router.put("/problems/:slug/star", requireUser, async (c) => {
     const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"));
@@ -143,7 +154,12 @@ export function engagementRouter({
     const date = utcDate(now());
     const viewer = c.get("user");
     const problem = await problemOfTheDay(c.get("db"), date, viewer?.id ?? null);
-    if (!problem) return fail("There is no problem of the day yet", "NOT_FOUND", 404);
+    if (!problem) {
+      // Not cached: content seeded a moment later should show up straight away.
+      const missing = fail("There is no problem of the day yet", "NOT_FOUND", 404);
+      missing.headers.set("Cache-Control", "no-store");
+      return missing;
+    }
     const res = ok<ProblemOfTheDayDto>({ date, problem });
     // `solved` belongs to the viewer, so only an anonymous answer may sit in a shared cache.
     res.headers.set(

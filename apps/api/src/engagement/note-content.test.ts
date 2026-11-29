@@ -11,7 +11,28 @@ const LINK_DEFAULTS = {
   class: null,
   title: null,
 };
-const link = (href: string) => ({ type: "link", attrs: { href, ...LINK_DEFAULTS } });
+const link = (href: string, attrs: Record<string, unknown> = {}) => ({
+  type: "link",
+  attrs: { href, ...LINK_DEFAULTS, ...attrs },
+});
+const linked = (href: string, attrs?: Record<string, unknown>) =>
+  doc(para(text("x", [link(href, attrs)])));
+const heading = (level: unknown) =>
+  doc({ type: "heading", attrs: { level }, content: [text("x")] });
+const orderedList = (attrs: Record<string, unknown>) =>
+  doc({
+    type: "orderedList",
+    attrs: { start: 1, type: null, ...attrs },
+    content: [{ type: "listItem", content: [para(text("x"))] }],
+  });
+const codeBlock = (language: string) =>
+  doc({ type: "codeBlock", attrs: { language }, content: [text("x")] });
+/** The longest href the editor and the API accept. */
+const MAX_HREF = 2048;
+const hrefOfLength = (length: number) => {
+  const base = "https://example.com/";
+  return base + "a".repeat(length - base.length);
+};
 
 /** Every node and mark the editor can produce, with attributes as Tiptap's getJSON writes them. */
 const EVERYTHING = doc(
@@ -51,6 +72,17 @@ describe("checkNoteContent", () => {
   // the note fail to save with every keystroke.
   it("accepts every node, mark and attribute the editor emits", () => {
     expect(checkNoteContent(EVERYTHING)).toEqual({ ok: true, empty: false });
+  });
+
+  // Catches: ordinary whitespace in a note (tabs in pasted code, line breaks) being refused,
+  // and a link at the documented length limit being refused.
+  it.each([
+    ["tabs, newlines and carriage returns", doc(para(text("a\tb\nc\rd")))],
+    ["an emoji (a surrogate pair)", doc(para(text("done \u{1F389}")))],
+    [`an href of exactly ${MAX_HREF} characters`, linked(hrefOfLength(MAX_HREF))],
+    ["a link with target and rel unset", linked("https://a.b", { target: null, rel: null })],
+  ])("accepts %s", (_, content) => {
+    expect(checkNoteContent(content)).toEqual({ ok: true, empty: false });
   });
 
   // Catches: an editor cleared of everything being stored as a note instead of deleting it.
@@ -97,6 +129,34 @@ describe("checkNoteContent", () => {
     [
       "a code block language with markup",
       doc({ type: "codeBlock", attrs: { language: "<script>" } }),
+    ],
+    // Strings Postgres jsonb cannot store (a NUL) or that are not valid Unicode, which would
+    // otherwise pass validation and fail as a 500 on insert.
+    ["text with a NUL", doc(para(text("a\u0000b")))],
+    ["text with a control character", doc(para(text("bell\u0007")))],
+    ["text with a lone surrogate", doc(para(text("half \uD800")))],
+    ["a link title with a NUL", linked("https://a.b", { title: "t\u0000" })],
+    ["a vbscript: link", linked("vbscript:msgbox(1)")],
+    ["an ftp: link", linked("ftp://example.com/file")],
+    ["a protocol-relative link", linked("//evil.com")],
+    ["a link with leading whitespace", linked(" https://example.com")],
+    ["a link with a control character", linked("https://exa\u0001mple.com")],
+    [`an href over ${MAX_HREF} characters`, linked(hrefOfLength(MAX_HREF + 1))],
+    ["an extra link attribute", linked("https://a.b", { onclick: "alert(1)" })],
+    ['a link target of "_self"', linked("https://a.b", { target: "_self" })],
+    ["a link rel the editor never sets", linked("https://a.b", { rel: "opener" })],
+    ["a level 4 heading", heading(4)],
+    ['a heading level given as the string "2"', heading("2")],
+    ["an ordered list starting at -1", orderedList({ start: -1 })],
+    ['an ordered list of type "x"', orderedList({ type: "x" })],
+    ["a code block language over 32 characters", codeBlock("a".repeat(33))],
+    [
+      "a __proto__ key on a node",
+      JSON.parse('{"type":"doc","content":[{"type":"paragraph","__proto__":{"x":1}}]}'),
+    ],
+    [
+      "a __proto__ attribute",
+      JSON.parse('{"type":"doc","content":[{"type":"paragraph","attrs":{"__proto__":{"x":1}}}]}'),
     ],
   ])("rejects %s", (_, content) => {
     expect(checkNoteContent(content)).toMatchObject({ ok: false });

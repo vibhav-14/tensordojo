@@ -302,6 +302,8 @@ describe("star list limit", () => {
       const reply = await send(createAuthApp(empty.db), "GET", "/api/potd");
       expect(reply.status).toBe(404);
       expect(reply.body.code).toBe("NOT_FOUND");
+      // Content may be seeded a moment later; a cached 404 would hide the card for minutes.
+      expect(reply.headers.get("cache-control")).toBe("no-store");
     } finally {
       await empty.close();
     }
@@ -358,6 +360,49 @@ describe("notes", () => {
       },
     ],
   });
+  const textDoc = (text: string) => doc({ type: "paragraph", content: [{ type: "text", text }] });
+  /** A one-paragraph note whose stored JSON is exactly `bytes` long, padded with `unit`. */
+  const noteOfBytes = (bytes: number, unit: string) => {
+    const unitBytes = Buffer.byteLength(unit, "utf8");
+    const frame = Buffer.byteLength(JSON.stringify(textDoc("a")), "utf8") - 1;
+    const room = bytes - frame;
+    return textDoc(unit.repeat(Math.floor(room / unitBytes)) + "a".repeat(room % unitBytes));
+  };
+
+  // Catches: the size limit counted in characters (JS string length) instead of stored bytes,
+  // or an off-by-one at the limit.
+  it.each([
+    ["exactly at the limit", noteOfBytes(MAX_NOTE_BYTES, "a"), 200],
+    ["one byte over the limit", noteOfBytes(MAX_NOTE_BYTES + 1, "a"), 413],
+    ["over the limit in bytes but not in characters", noteOfBytes(MAX_NOTE_BYTES + 3, "€"), 413],
+  ])("a note %s answers %i", async (_, content, status) => {
+    const reply = await send(app, "PUT", "/api/problems/charlie/note", {
+      cookie: bob.cookie,
+      body: { content },
+    });
+    expect(reply.status).toBe(status);
+  });
+
+  // Guards the fixtures above: the multibyte note really is under the limit in characters.
+  it("builds the multibyte note under the limit in characters", () => {
+    const json = JSON.stringify(noteOfBytes(MAX_NOTE_BYTES + 3, "€"));
+    expect(Buffer.byteLength(json, "utf8")).toBe(MAX_NOTE_BYTES + 3);
+    expect(json.length).toBeLessThan(MAX_NOTE_BYTES);
+  });
+
+  // Catches: one user's stars or note stored by a shared cache and served to someone else.
+  it.each([
+    ["GET", "/api/problems/alpha/star"],
+    ["GET", "/api/me/stars"],
+    ["GET", "/api/problems/alpha/note"],
+    ["PUT", "/api/problems/alpha/star"],
+  ])("%s %s is private and never cached", async (method, path) => {
+    const reply = await send(app, method, path, ada);
+    expect(reply.status).toBe(200);
+    expect(reply.headers.get("cache-control")).toBe("private, no-store");
+    expect(reply.headers.get("vary")).toMatch(/cookie/i);
+  });
+
   const unknownNode = doc({ type: "iframe", attrs: { src: "https://example.com" } });
   let deep: unknown = { type: "text", text: "x" };
   for (let i = 0; i < 40; i += 1) deep = { type: "blockquote", content: [deep] };
@@ -376,6 +421,10 @@ describe("notes", () => {
     [`content over ${MAX_NOTE_BYTES} bytes`, { content: oversized }, 413],
     ["a body with no content", {}, 400],
     ["a body that is not JSON", "{not json", 400],
+    // Postgres jsonb refuses NUL; unchecked, it would fail on insert as a 500.
+    ["text with a NUL character", { content: textDoc("a\u0000b") }, 400],
+    ["text that is not valid Unicode", { content: textDoc("half \uD800") }, 400],
+    ["a body over 128 KB", { content: textDoc("x".repeat(130 * 1024)) }, 413],
   ])("rejects %s with VALIDATION", async (_, body, status) => {
     const path = "/api/problems/bravo/note";
     const reply = await send(app, "PUT", path, { cookie: bob.cookie, body });
@@ -459,6 +508,7 @@ describe("GET /api/potd", () => {
     const signedIn = await send<ProblemOfTheDayDto>(app, "GET", "/api/potd", solver);
     expect(signedIn.body.data!.problem).toEqual({ ...today.problem, solved: true });
     expect(signedIn.headers.get("cache-control")).toBe("private, no-store");
+    expect(signedIn.headers.get("vary")).toMatch(/cookie/i);
 
     const other = await send<ProblemOfTheDayDto>(app, "GET", "/api/potd", bob);
     expect(other.body.data!.problem.solved).toBe(false);

@@ -11,6 +11,19 @@ const MAX_TEXT_ATTR_LENGTH = 2048;
 const MAX_LANGUAGE_LENGTH = 32;
 const MAX_LIST_START = 1_000_000;
 const LANGUAGE_NAME = new RegExp(`^[A-Za-z0-9+#._-]{1,${MAX_LANGUAGE_LENGTH}}$`);
+// What the editor's Link extension sets on every link (its default HTML attributes).
+const LINK_TARGET = "_blank";
+const LINK_REL = "noopener noreferrer nofollow";
+// Control characters other than tab, newline and carriage return, and lone surrogates (which a
+// u-flag regex sees as \p{Cs}; the same test as String.prototype.isWellFormed, which the
+// ES2023 lib this package compiles against does not declare). Postgres jsonb refuses NUL and
+// invalid Unicode, so letting them through would turn a bad request into a 500.
+const UNSTORABLE = /[^\P{Cc}\t\n\r]|\p{Cs}/u;
+
+/** True for a string Postgres can store and a renderer can show as plain text. */
+export function isStorableText(value: string): boolean {
+  return !UNSTORABLE.test(value);
+}
 
 type AttrCheck = (value: unknown) => boolean;
 
@@ -24,10 +37,13 @@ const shortString =
   (v) =>
     typeof v === "string" && v.length <= max;
 
-/** An absolute http(s) URL; the only kind of link the editor accepts. */
+/**
+ * An absolute http(s) URL of at most 2048 characters, written exactly so: the URL parser would
+ * forgive leading whitespace, which the editor never produces.
+ */
 export function isHttpUrl(value: unknown): boolean {
   if (typeof value !== "string" || value.length > MAX_TEXT_ATTR_LENGTH) return false;
-  if (!URL.canParse(value)) return false;
+  if (!/^https?:\/\//i.test(value) || !URL.canParse(value)) return false;
   const { protocol } = new URL(value);
   return protocol === "http:" || protocol === "https:";
 }
@@ -58,8 +74,8 @@ const MARK_ATTRS: Record<string, Record<string, AttrCheck>> = {
   code: {},
   link: {
     href: isHttpUrl,
-    target: nullOr((v) => v === "_blank"),
-    rel: nullOr((v) => typeof v === "string" && /^[a-z ]{0,64}$/.test(v)),
+    target: nullOr((v) => v === LINK_TARGET),
+    rel: nullOr((v) => v === LINK_REL),
     class: isNull,
     title: nullOr(shortString(MAX_TEXT_ATTR_LENGTH)),
   },
@@ -82,6 +98,9 @@ function attrsError(
   for (const [key, value] of Object.entries(attrs)) {
     const check = Object.hasOwn(allowed, key) ? allowed[key] : undefined;
     if (!check) return `${where}: attribute "${key}" is not allowed`;
+    if (typeof value === "string" && !isStorableText(value)) {
+      return `${where}: attribute "${key}" contains control or invalid characters`;
+    }
     if (!check(value)) return `${where}: attribute "${key}" has a value that is not allowed`;
   }
   return null;
@@ -118,6 +137,9 @@ function nodeError(where: string, node: unknown, depth: number): string | null {
   if (node.type === "text") {
     if (typeof node.text !== "string" || node.text.length === 0) {
       return `${where}: text must be a non-empty string`;
+    }
+    if (!isStorableText(node.text)) {
+      return `${where}: text contains control or invalid characters`;
     }
     if (node.content !== undefined) return `${where}: text cannot have content`;
     return node.marks === undefined ? null : marksError(where, node.marks);
