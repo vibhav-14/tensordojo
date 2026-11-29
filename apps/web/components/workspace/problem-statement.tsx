@@ -4,6 +4,7 @@ import { Badge, DifficultyBadge } from "@/components/ui/badge";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
 import { buttonClasses } from "@/components/ui/button";
+import { ExploreCard } from "@/components/visualizations/explore-card";
 
 function signature({ functionName, parameters, returns }: ProblemDetailDto): string {
   const params = parameters.map((p) => `${p.name}: ${p.type}`).join(", ");
@@ -54,6 +55,8 @@ export function ProblemStatement({
       </header>
 
       <Markdown>{problem.statementMd}</Markdown>
+
+      <ExploreCard slug={problem.slug} visualizationKey={problem.visualizationKey} />
 
       <section aria-labelledby="signature-heading" className="flex flex-col gap-3">
         <SectionHeading id="signature-heading">Function signature</SectionHeading>

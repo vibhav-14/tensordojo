@@ -35,6 +35,7 @@ import { CodeEditor, EDITOR_EXIT_HINT } from "@/components/editor/code-editor";
 import { Markdown } from "@/components/markdown/markdown";
 import { ResizableSplit } from "@/components/layout/resizable-split";
 import { ChevronDownIcon } from "@/components/icons";
+import { VISUALIZATION_KEYS, getVisualization } from "@/components/visualizations/registry";
 
 const SAMPLE_CODE = `import numpy as np
 
@@ -327,6 +328,28 @@ export function StyleguideDemo() {
             <Markdown>{SAMPLE_STATEMENT}</Markdown>
           </CardContent>
         </Card>
+      </Section>
+
+      <Section title="Visualisations">
+        <p className="mb-4 max-w-2xl text-sm text-fg-muted">
+          Every registered problem visualisation, including ones no problem uses yet. A problem
+          names one with <code className="font-mono">visualization:</code> in its problem.yaml.
+        </p>
+        <div className="grid gap-6 lg:grid-cols-2">
+          {VISUALIZATION_KEYS.map((key) => {
+            const Visualization = getVisualization(key)!;
+            return (
+              <Card key={key}>
+                <CardHeader>
+                  <CardTitle className="font-mono text-sm">{key}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Visualization />
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
       </Section>
 
       <Section title="Resizable split">
