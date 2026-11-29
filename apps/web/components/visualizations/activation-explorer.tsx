@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { ACTIVATIONS, type ActivationId } from "./activation-math";
-import { SegmentedControl, Slider, Summary, useSvgId } from "./controls";
+import { LiveStatus, SegmentedControl, Slider, Summary, useSvgId } from "./controls";
 import { formatNumber, functionPath, linearScale, round } from "./plot";
+import { useAnnouncer } from "./use-announcer";
 
 const WIDTH = 360;
 const HEIGHT = 230;
@@ -16,17 +17,63 @@ const Y_TICKS = [-1, 0, 1, 2, 3];
 const SAMPLES = 160;
 /** Half-width, in x units, of the tangent segment drawn through the marker. */
 const TANGENT_REACH = 1.6;
+/**
+ * Opacity of the curves that are not focused. Lower fades the light-theme curve tokens below
+ * 3:1 against the background (about 2.4:1 at 0.55); 0.8 keeps every one at 3.8:1 or more.
+ */
+const DIMMED_OPACITY = 0.8;
+/** The leaky slope's range. The problem allows any alpha >= 0; past 1 is where max(x, ax) fails. */
+const ALPHA_MAX = 3;
 
 const sx = linearScale(X_DOMAIN, [PAD.left, WIDTH - PAD.right]);
 const sy = linearScale(Y_DOMAIN, [HEIGHT - PAD.bottom, PAD.top]);
 
-// Colour and dash pattern both differ, so the curves stay apart without relying on colour.
-const STYLE: Record<ActivationId, { color: string; dash?: string }> = {
-  sigmoid: { color: "var(--accent)" },
-  tanh: { color: "var(--easy)", dash: "7 4" },
-  relu: { color: "var(--medium)", dash: "2 4" },
-  "leaky-relu": { color: "var(--verdict-error)", dash: "11 4 2 4" },
+type MarkerShape = "circle" | "square" | "triangle" | "diamond";
+
+// Colour, dash pattern and marker shape all differ, so the curves stay apart without colour.
+const STYLE: Record<ActivationId, { color: string; dash?: string; marker: MarkerShape }> = {
+  sigmoid: { color: "var(--accent)", marker: "circle" },
+  tanh: { color: "var(--easy)", dash: "7 4", marker: "square" },
+  relu: { color: "var(--medium)", dash: "2 4", marker: "triangle" },
+  "leaky-relu": { color: "var(--verdict-error)", dash: "11 4 2 4", marker: "diamond" },
 };
+
+/** A filled marker of radius r centred on (cx, cy). */
+function Marker({
+  shape,
+  cx,
+  cy,
+  r,
+  color,
+}: {
+  shape: MarkerShape;
+  cx: number;
+  cy: number;
+  r: number;
+  color: string;
+}) {
+  const props = { fill: color, stroke: "var(--bg)", strokeWidth: 1.5, "data-marker": shape };
+  switch (shape) {
+    case "circle":
+      return <circle cx={cx} cy={cy} r={r} {...props} />;
+    case "square":
+      return <rect x={cx - r} y={cy - r} width={2 * r} height={2 * r} {...props} />;
+    case "triangle":
+      return (
+        <polygon
+          points={`${cx},${cy - r * 1.2} ${cx + r * 1.1},${cy + r} ${cx - r * 1.1},${cy + r}`}
+          {...props}
+        />
+      );
+    case "diamond":
+      return (
+        <polygon
+          points={`${cx},${cy - r * 1.3} ${cx + r * 1.3},${cy} ${cx},${cy + r * 1.3} ${cx - r * 1.3},${cy}`}
+          {...props}
+        />
+      );
+  }
+}
 
 const FOCUS_OPTIONS = ACTIVATIONS.map((a) => ({ value: a.id, label: a.label }));
 
@@ -107,6 +154,13 @@ export default function ActivationExplorer() {
   const fx = active.f(x, alpha);
   const slope = active.df(x, alpha);
   const tangent = (t: number) => fx + slope * (t - x);
+  const summary = describe(x, alpha, focus);
+  const { message, announce } = useAnnouncer(summary);
+
+  const changeFocus = (next: ActivationId) => {
+    setFocus(next);
+    announce();
+  };
 
   return (
     // relative: keeps sr-only (absolutely positioned) text inside a scrolling pane.
@@ -131,16 +185,6 @@ export default function ActivationExplorer() {
         </defs>
         <Grid />
         <g clipPath={`url(#${clipId})`} fill="none" strokeLinecap="round">
-          {ACTIVATIONS.map((a) => (
-            <path
-              key={a.id}
-              d={functionPath((t) => a.f(t, alpha), X_DOMAIN, SAMPLES, sx, sy)}
-              stroke={STYLE[a.id].color}
-              strokeDasharray={STYLE[a.id].dash}
-              strokeWidth={a.id === focus ? 3 : 1.75}
-              opacity={a.id === focus ? 1 : 0.55}
-            />
-          ))}
           <line
             x1={sx(x)}
             x2={sx(x)}
@@ -158,15 +202,22 @@ export default function ActivationExplorer() {
             strokeWidth={1.5}
           />
           {ACTIVATIONS.map((a) => (
-            <circle
-              key={a.id}
-              cx={sx(x)}
-              cy={round(sy(a.f(x, alpha)))}
-              r={a.id === focus ? 5 : 3.5}
-              fill={STYLE[a.id].color}
-              stroke="var(--bg)"
-              strokeWidth={1.5}
-            />
+            <g key={a.id} data-curve={a.id}>
+              <path
+                d={functionPath((t) => a.f(t, alpha), X_DOMAIN, SAMPLES, sx, sy)}
+                stroke={STYLE[a.id].color}
+                strokeDasharray={STYLE[a.id].dash}
+                strokeWidth={a.id === focus ? 3 : 1.75}
+                opacity={a.id === focus ? 1 : DIMMED_OPACITY}
+              />
+              <Marker
+                shape={STYLE[a.id].marker}
+                cx={sx(x)}
+                cy={round(sy(a.f(x, alpha)))}
+                r={a.id === focus ? 5 : 3.5}
+                color={STYLE[a.id].color}
+              />
+            </g>
           ))}
         </g>
       </svg>
@@ -174,16 +225,17 @@ export default function ActivationExplorer() {
       <ul aria-label="Legend" className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
         {ACTIVATIONS.map((a) => (
           <li key={a.id} className="inline-flex items-center gap-1.5">
-            <svg width="22" height="8" aria-hidden="true" focusable="false">
+            <svg width="26" height="12" aria-hidden="true" focusable="false">
               <line
                 x1="1"
-                x2="21"
-                y1="4"
-                y2="4"
+                x2="25"
+                y1="6"
+                y2="6"
                 stroke={STYLE[a.id].color}
                 strokeWidth="2.5"
                 strokeDasharray={STYLE[a.id].dash}
               />
+              <Marker shape={STYLE[a.id].marker} cx={13} cy={6} r={3.5} color={STYLE[a.id].color} />
             </svg>
             {a.label}
           </li>
@@ -204,7 +256,7 @@ export default function ActivationExplorer() {
           label="Leaky slope alpha"
           value={alpha}
           min={0}
-          max={1}
+          max={ALPHA_MAX}
           step={0.01}
           onChange={setAlpha}
           format={fmtAlpha}
@@ -215,7 +267,7 @@ export default function ActivationExplorer() {
         legend="Tangent line for"
         value={focus}
         options={FOCUS_OPTIONS}
-        onChange={setFocus}
+        onChange={changeFocus}
       />
 
       <table className="w-full text-sm tabular-nums">
@@ -252,7 +304,8 @@ export default function ActivationExplorer() {
         </tbody>
       </table>
 
-      <Summary id={summaryId}>{describe(x, alpha, focus)}</Summary>
+      <Summary id={summaryId}>{summary}</Summary>
+      <LiveStatus message={message} />
     </div>
   );
 }
