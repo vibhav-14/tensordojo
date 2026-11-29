@@ -5,6 +5,7 @@ import type { Auth } from "./auth/auth.js";
 import { authRouter } from "./auth/router.js";
 import { catalogueRouter } from "./catalogue/router.js";
 import type { Db } from "./db/index.js";
+import { engagementRouter } from "./engagement/router.js";
 import type { AppEnv, Env } from "./env.js";
 import type { JudgeClient } from "./execution/judge-client.js";
 import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
@@ -61,6 +62,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
 
   // Feature routers are mounted below, one line each (e.g. app.route("/api", problemsRouter)).
   app.route("/api", catalogueRouter);
+  app.route("/api", engagementRouter());
   if (deps.judge)
     app.route("/api", executionRouter({ judge: deps.judge, rateLimits: deps.rateLimits }));
 
