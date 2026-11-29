@@ -45,6 +45,9 @@ export const submission = pgTable(
   },
   (t) => [
     index("submission_user_problem_created_idx").on(t.userId, t.problemId, t.createdAt.desc()),
+    // A user's submissions over a date range (activity heatmap, streaks); the index above
+    // leads with problem_id after user_id, so it cannot serve that range scan.
+    index("submission_user_created_idx").on(t.userId, t.createdAt),
     index("submission_problem_id_idx").on(t.problemId),
   ],
 );
