@@ -1,10 +1,11 @@
 import type { ProblemSummaryDto, StudyPlanDto, StudyPlanSummaryDto } from "@tensordojo/shared";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createApp } from "../app.js";
 import { authClient, createAuthApp } from "../auth/testing.js";
 import { loadContentFromDisk, type LoadedContent } from "../content/loader.js";
 import { syncContent, syncProblems } from "../content/sync.js";
-import { problem, solved } from "../db/index.js";
+import { problem, solved, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 
 // Seeding PGlite from the real content tree can be slow while the whole suite runs in parallel.
@@ -46,6 +47,9 @@ const SECTION_KEYS = ["description", "problems", "title"];
 const PROBLEM_KEYS = ["difficulty", "isPremium", "slug", "solved", "tags", "title"];
 
 type App = ReturnType<typeof createAuthApp>;
+
+/** Every "Cookie" in Vary: a shared cache must key study plan answers on the session cookie. */
+const varyCookie = (res: Response) => res.headers.get("vary")?.match(/\bCookie\b/gi);
 
 async function getData<T>(app: App, path: string, cookie?: string): Promise<T> {
   const res = await app.request(path, { headers: cookie ? { cookie } : {} });
@@ -188,6 +192,30 @@ describe("study plans read API", () => {
       message: "Study plan not found",
     });
     expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(varyCookie(res)).toEqual(["Cookie"]);
+  });
+
+  // Catches: a signed-in caller's 404 made cacheable, or missing Vary.
+  it("never lets anyone cache a signed-in caller's 404", async () => {
+    const { cookie } = await signedInViewer(app);
+    const res = await app.request("/api/study-plans/no-such-plan", { headers: { cookie } });
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(varyCookie(res)).toEqual(["Cookie"]);
+  });
+
+  // Catches: a forged or expired session cookie answered with solved data or a Set-Cookie
+  // in a publicly cacheable response. It is a visitor, keyed on that cookie by Vary.
+  it("treats an invalid session cookie as a visitor", async () => {
+    const { cookie } = await signedInViewer(app);
+    const forged = cookie.replace(/=([^;]+)/, "=forged.token");
+    const res = await app.request("/api/study-plans", { headers: { cookie: forged } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { data: StudyPlanSummaryDto[] };
+    expect(body.data.map((p) => p.solvedCount)).toEqual([0, 0]);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(varyCookie(res)).toEqual(["Cookie"]);
+    expect(res.headers.getSetCookie()).toEqual([]);
   });
 
   // Catches: a signed-in user's solved counts stored by a shared cache, or served to them
@@ -198,7 +226,7 @@ describe("study plans read API", () => {
       const anonymous = await app.request(path);
       expect(anonymous.headers.get("cache-control")).toBe("public, max-age=60");
       // Exactly once: a middleware that runs twice on a path appends the header twice.
-      expect(anonymous.headers.get("vary")?.match(/\bCookie\b/gi)).toEqual(["Cookie"]);
+      expect(varyCookie(anonymous)).toEqual(["Cookie"]);
 
       const { cookie } = await signedInViewer(app);
       const signedIn = await app.request(path, { headers: { cookie } });
@@ -265,4 +293,32 @@ describe("study plans after content changes", () => {
     },
     SETUP_TIMEOUT_MS,
   );
+});
+
+// Catches: an unhandled error (here the database failing) answered with a publicly cacheable
+// 500, so a shared cache would keep serving the outage after the database is back.
+it("never lets anyone cache a 500 from the error handler", async () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const failingDb = {
+    select: () => {
+      throw new Error("database is down");
+    },
+  } as unknown as Db;
+  const app = createApp(
+    { webOrigin: "http://localhost:3000", exposeErrorDetails: false },
+    { db: failingDb },
+  );
+  for (const path of ["/api/study-plans", `/api/study-plans/${NUMPY}`]) {
+    const res = await app.request(path);
+    expect(res.status, path).toBe(500);
+    expect(await res.json()).toEqual({
+      status: "error",
+      code: "INTERNAL",
+      message: "Internal server error",
+    });
+    expect(res.headers.get("cache-control"), path).toBe("private, no-store");
+    expect(varyCookie(res), path).toEqual(["Cookie"]);
+  }
+  expect(logged).toHaveBeenCalledTimes(2);
+  logged.mockRestore();
 });
