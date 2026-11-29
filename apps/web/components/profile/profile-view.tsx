@@ -75,7 +75,7 @@ function PracticeCard({ stats }: { stats: PublicProfileDto["stats"] }) {
       <CardContent>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
           <Figure value={String(stats.submissions)} label="Submissions" />
-          <Figure value={rate === null ? "–" : `${rate}%`} label="Acceptance" />
+          <Figure value={rate === null ? "None yet" : `${rate}%`} label="Acceptance" />
           <Figure value={pluralize(stats.currentStreakDays, "day")} label="Current streak" />
           <Figure value={pluralize(stats.longestStreakDays, "day")} label="Longest streak" />
         </dl>
