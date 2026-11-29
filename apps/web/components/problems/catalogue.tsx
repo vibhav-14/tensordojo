@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import type { ProblemListDto } from "@tensordojo/shared";
+import { starListQuery } from "@/components/engagement/queries";
+import { StarIcon } from "@/components/engagement/star-button";
 import { AlertIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -70,6 +73,12 @@ export function Catalogue() {
     enabled: !sessionLoading,
   });
   const tags = useQuery(tagsQuery());
+  // One request for every row's star; the catalogue API itself knows nothing about stars.
+  const stars = useQuery({ ...starListQuery(viewerId ?? ""), enabled: viewerId !== null });
+  const starredSlugs = useMemo(
+    () => (stars.data ? new Set(stars.data.map((s) => s.slug)) : undefined),
+    [stars.data],
+  );
 
   const navigate = useCallback(
     (next: CatalogueFilters, { replace = false }: ChangeOptions = {}) => {
@@ -98,13 +107,29 @@ export function Catalogue() {
     const pageCount = Math.ceil(data.total / data.pageSize);
     body = (
       <>
-        <CountsSummary list={data} signedIn={user !== null} status={filters.status} />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <CountsSummary list={data} signedIn={user !== null} status={filters.status} />
+          {user !== null ? (
+            <Link
+              href="/starred"
+              className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-fg-muted transition-colors hover:text-fg"
+            >
+              <StarIcon filled={false} />
+              Starred problems
+            </Link>
+          ) : null}
+        </div>
         {data.items.length > 0 ? (
           <div
             aria-busy={list.isPlaceholderData}
             className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")}
           >
-            <ProblemTable items={data.items} tagNames={tagNames} />
+            <ProblemTable
+              items={data.items}
+              tagNames={tagNames}
+              viewerId={sessionLoading ? undefined : viewerId}
+              starredSlugs={starredSlugs}
+            />
           </div>
         ) : data.total > 0 ? (
           <EmptyState

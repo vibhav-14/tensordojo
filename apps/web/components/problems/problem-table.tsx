@@ -10,11 +10,25 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CheckIcon } from "@/components/icons";
+import { StarButton } from "@/components/engagement/star-button";
 
 interface ProblemTableProps {
   items: ProblemSummaryDto[];
   /** Tag display names by slug; a tag missing here shows its slug. */
   tagNames: Map<string, string>;
+  /** The signed-in user's id, null for a visitor, undefined while the session loads. */
+  viewerId: string | null | undefined;
+  /** Slugs the viewer has starred; undefined while they load (or for a visitor). */
+  starredSlugs: ReadonlySet<string> | undefined;
+}
+
+function starState(
+  slug: string,
+  viewerId: string | null | undefined,
+  starredSlugs: ReadonlySet<string> | undefined,
+): boolean | undefined {
+  if (viewerId === null) return false;
+  return starredSlugs?.has(slug);
 }
 
 function SolvedMark({ solved }: { solved: boolean }) {
@@ -35,7 +49,7 @@ function SolvedMark({ solved }: { solved: boolean }) {
 }
 
 /** The problem list. Below the md breakpoint the topics column folds into the title cell. */
-export function ProblemTable({ items, tagNames }: ProblemTableProps) {
+export function ProblemTable({ items, tagNames, viewerId, starredSlugs }: ProblemTableProps) {
   return (
     <Table>
       <caption className="sr-only">Problems</caption>
@@ -47,6 +61,9 @@ export function ProblemTable({ items, tagNames }: ProblemTableProps) {
           <TableHead>Title</TableHead>
           <TableHead className="w-28">Difficulty</TableHead>
           <TableHead className="hidden md:table-cell">Topics</TableHead>
+          <TableHead className="w-11 px-1">
+            <span className="sr-only">Star</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -80,6 +97,13 @@ export function ProblemTable({ items, tagNames }: ProblemTableProps) {
                     </li>
                   ))}
                 </ul>
+              </TableCell>
+              <TableCell className="px-1 py-1">
+                <StarButton
+                  problem={item}
+                  starred={starState(item.slug, viewerId, starredSlugs)}
+                  viewerId={viewerId}
+                />
               </TableCell>
             </TableRow>
           );
