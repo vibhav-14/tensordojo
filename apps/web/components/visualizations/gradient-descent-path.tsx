@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Slider, Summary, useSvgId } from "./controls";
+import { LiveStatus, Slider, Summary, useSvgId } from "./controls";
 import {
   DEFAULT_BOWL,
   bowlLoss,
@@ -12,6 +12,7 @@ import {
   type Regime,
 } from "./gradient-descent-math";
 import { formatNumber, linearScale, round } from "./plot";
+import { useAnnouncer } from "./use-announcer";
 import { usePrefersReducedMotion } from "./use-reduced-motion";
 
 const WIDTH = 360;
@@ -88,6 +89,8 @@ export default function GradientDescentPath() {
   const path = descentPath(START, lr, steps, DEFAULT_BOWL);
   const current = path.at(-1)!;
   const finished = steps >= MAX_STEPS || isStop(current);
+  const summary = describe(lr, path);
+  const { message, announce } = useAnnouncer(summary);
 
   useEffect(() => {
     if (!playing) return;
@@ -95,9 +98,19 @@ export default function GradientDescentPath() {
       setPlaying(false);
       return;
     }
-    const timer = setTimeout(() => setSteps((n) => n + 1), PLAY_INTERVAL_MS);
+    const timer = setTimeout(() => {
+      setSteps((n) => n + 1);
+      announce();
+    }, PLAY_INTERVAL_MS);
     return () => clearTimeout(timer);
-  }, [playing, finished, steps]);
+  }, [playing, finished, steps, announce]);
+
+  // A new rate starts a new descent; the slider itself is not announced.
+  const changeRate = (next: number) => {
+    setLr(next);
+    setSteps(0);
+    setPlaying(false);
+  };
 
   const togglePlay = () => {
     if (playing) {
@@ -109,6 +122,7 @@ export default function GradientDescentPath() {
       if (finished) setSteps(0);
       setPlaying(true);
     }
+    announce();
   };
 
   // aria-disabled rather than disabled, and Reset never disabled, so the focused button never
@@ -118,6 +132,7 @@ export default function GradientDescentPath() {
   const reset = () => {
     setPlaying(false);
     setSteps(0);
+    announce();
   };
 
   return (
@@ -185,7 +200,7 @@ export default function GradientDescentPath() {
         min={0.01}
         max={0.6}
         step={0.01}
-        onChange={setLr}
+        onChange={changeRate}
         format={fmtRate}
       />
 
@@ -196,7 +211,9 @@ export default function GradientDescentPath() {
           aria-disabled={stepDisabled || undefined}
           className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           onClick={() => {
-            if (!stepDisabled) setSteps((n) => n + 1);
+            if (stepDisabled) return;
+            setSteps((n) => n + 1);
+            announce();
           }}
         >
           Step
@@ -213,7 +230,8 @@ export default function GradientDescentPath() {
         </span>
       </div>
 
-      <Summary id={summaryId}>{describe(lr, path)}</Summary>
+      <Summary id={summaryId}>{summary}</Summary>
+      <LiveStatus message={message} />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import GradientDescentPath from "./gradient-descent-path";
+import { liveStatus } from "./testing";
+import { ANNOUNCE_DELAY_MS } from "./use-announcer";
 
 const plot = () => screen.getByRole("img", { name: /contours of the bowl/i });
 const described = (text: string) =>
@@ -75,5 +77,46 @@ describe("GradientDescentPath", () => {
     fireEvent.click(button("Step"));
     fireEvent.click(button("Reset"));
     described("starts at");
+  });
+
+  // Catches: a path left over from the old rate, whose step count and description no longer
+  // match the new rate's descent.
+  it("starts over when the learning rate changes", () => {
+    render(<GradientDescentPath />);
+    fireEvent.click(button("Step"));
+    fireEvent.click(button("Step"));
+    setRate("0.3");
+    described("starts at (−4.00, 2.00)");
+    expect(screen.getByText("step 0 / 40")).toBeInTheDocument();
+  });
+
+  // Catches: Step and Play changing the plot silently for a screen-reader user, a burst of
+  // steps spoken once per step, or the rate slider flooding the live region.
+  it("announces steps once they settle, but not rate changes", () => {
+    preferReducedMotion(false);
+    vi.useFakeTimers();
+    render(<GradientDescentPath />);
+    setRate("0.2");
+    act(() => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS));
+    expect(liveStatus()).toBeEmptyDOMElement();
+
+    fireEvent.click(button("Step"));
+    fireEvent.click(button("Step"));
+    act(() => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS - 1));
+    expect(liveStatus()).toBeEmptyDOMElement();
+    act(() => vi.advanceTimersByTime(1));
+    expect(liveStatus()).toHaveTextContent("After 2 steps");
+  });
+
+  it("announces where autoplay stopped", () => {
+    preferReducedMotion(false);
+    vi.useFakeTimers();
+    render(<GradientDescentPath />);
+    setRate("0.55");
+    fireEvent.click(button("Play"));
+    // Diverges off the chart after 3 steps, one per tick; then the quiet time.
+    for (let i = 0; i < 3; i++) act(() => vi.advanceTimersByTime(350));
+    act(() => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS));
+    expect(liveStatus()).toHaveTextContent("After 3 steps the point has left the chart");
   });
 });
