@@ -6,19 +6,32 @@ import { VisualizationSkeleton } from "./visualization-skeleton";
 
 // Content names a visualisation by key (`visualization:` in problem.yaml). Each one is its own
 // chunk, loaded only when a page shows it, and client-only: they are interactive SVG with no
-// server-rendered value. registry.test.ts fails if content names a key that is missing here.
-const lazy = (load: () => Promise<{ default: ComponentType }>) =>
-  dynamic(load, { ssr: false, loading: VisualizationSkeleton });
+// server-rendered value. registry-content.test.ts fails if content names a key missing here.
+type Loader = () => Promise<{ default: ComponentType }>;
 
-const REGISTRY: Record<string, ComponentType> = {
-  "activation-explorer": lazy(() => import("./activation-explorer")),
-  "softmax-temperature": lazy(() => import("./softmax-temperature")),
-  "gradient-descent-path": lazy(() => import("./gradient-descent-path")),
+const LOADERS: Record<string, Loader> = {
+  "activation-explorer": () => import("./activation-explorer"),
+  "softmax-temperature": () => import("./softmax-temperature"),
+  "gradient-descent-path": () => import("./gradient-descent-path"),
 };
 
-export const VISUALIZATION_KEYS: readonly string[] = Object.keys(REGISTRY);
+export const VISUALIZATION_KEYS: readonly string[] = Object.keys(LOADERS);
+
+// A lazy component remembers a failed import for good, so retrying needs a new one.
+const components = new Map<string, ComponentType>();
 
 /** The component for a key, or null for no key or one this build does not know. */
 export function getVisualization(key: string | null): ComponentType | null {
-  return key !== null && Object.hasOwn(REGISTRY, key) ? REGISTRY[key]! : null;
+  if (key === null || !Object.hasOwn(LOADERS, key)) return null;
+  let component = components.get(key);
+  if (!component) {
+    component = dynamic(LOADERS[key]!, { ssr: false, loading: VisualizationSkeleton });
+    components.set(key, component);
+  }
+  return component;
+}
+
+/** Drops a key's component after its chunk failed, so the next getVisualization loads again. */
+export function forgetVisualization(key: string): void {
+  components.delete(key);
 }

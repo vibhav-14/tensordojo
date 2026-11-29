@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { Component, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDownIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { getVisualization } from "./registry";
+import { forgetVisualization, getVisualization } from "./registry";
 
 export const exploreStorageKey = (slug: string) => `tensordojo:explore:${slug}`;
+
+// The open state lives in localStorage; this store lets every card read it during render (no
+// closed-then-open flash on client navigation) and hear its own writes and other tabs'.
+const listeners = new Set<() => void>();
+// Used only while storage throws (blocked, private mode), so the card still toggles this visit.
+const fallback = new Map<string, boolean>();
 
 function readOpen(key: string): boolean {
   try {
     return localStorage.getItem(key) === "open";
   } catch {
-    return false;
+    return fallback.get(key) ?? false;
   }
 }
 
@@ -20,29 +27,60 @@ function writeOpen(key: string, open: boolean): void {
     if (open) localStorage.setItem(key, "open");
     else localStorage.removeItem(key);
   } catch {
-    // Storage blocked: the card still opens and closes, it just forgets on reload.
+    fallback.set(key, open);
   }
+  for (const listener of listeners) listener();
 }
 
-/**
- * Whether the card is open, remembered per problem. Starts closed and reads storage after
- * mount, because the server renders this pane too and cannot know the stored choice.
- */
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+/** Whether the card is open, remembered per problem. Closed on the server, which cannot know. */
 function useRememberedOpen(slug: string) {
   const key = exploreStorageKey(slug);
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(readOpen(key)), [key]);
-  const toggle = () => {
-    setOpen(!open);
-    writeOpen(key, !open);
-  };
-  return [open, toggle] as const;
+  const open = useSyncExternalStore(
+    subscribe,
+    () => readOpen(key),
+    () => false,
+  );
+  return [open, () => writeOpen(key, !open)] as const;
+}
+
+/** Catches a visualisation that fails to load or render, so only the card shows the failure. */
+class LoadBoundary extends Component<
+  { onRetry: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-fg-muted">
+        <p>Couldn&apos;t load the visualisation.</p>
+        <Button variant="secondary" size="sm" onClick={this.props.onRetry}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
 }
 
 /**
  * A collapsible "Explore" card holding the problem's interactive visualisation. Renders nothing
  * when the problem has none or names one this build does not know. The visualisation mounts,
- * and its code loads, only while the card is open.
+ * and its code loads, only while the card is open; if that fails, the card offers a retry and
+ * the rest of the workspace is untouched.
  */
 export function ExploreCard({
   slug,
@@ -51,16 +89,27 @@ export function ExploreCard({
   slug: string;
   visualizationKey: string | null;
 }) {
+  // Bumped by Retry: remounts the boundary, and getVisualization hands out a fresh component.
+  const [attempt, setAttempt] = useState(0);
   const Visualization = getVisualization(visualizationKey);
   const [open, toggle] = useRememberedOpen(slug);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const headingId = useId();
   const panelId = useId();
-  if (!Visualization) return null;
+  if (!Visualization || visualizationKey === null) return null;
+
+  const retry = () => {
+    forgetVisualization(visualizationKey);
+    setAttempt((n) => n + 1);
+    // The Retry button is about to disappear; keep keyboard focus in the card.
+    toggleRef.current?.focus();
+  };
 
   return (
     <section aria-labelledby={headingId} className="rounded-lg border border-border bg-surface">
       <h2 id={headingId}>
         <button
+          ref={toggleRef}
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
@@ -84,7 +133,11 @@ export function ExploreCard({
         </button>
       </h2>
       <div id={panelId} hidden={!open} className="border-t border-border p-4">
-        {open ? <Visualization /> : null}
+        {open ? (
+          <LoadBoundary key={attempt} onRetry={retry}>
+            <Visualization />
+          </LoadBoundary>
+        ) : null}
       </div>
     </section>
   );
