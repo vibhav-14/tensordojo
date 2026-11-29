@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse as parseYaml } from "yaml";
+import { type Document, LineCounter, parseDocument, parse as parseYaml, visit } from "yaml";
 import { z } from "zod";
 import type { FunctionMetadata, JsonValue } from "../db/schema/index.js";
 
@@ -328,21 +328,29 @@ const unknownKeys = (iss: { code?: string; keys?: string[] }) =>
     ? `unknown key ${(iss.keys ?? []).map((k) => `"${k}"`).join(", ")}`
     : undefined;
 
+const NOT_A_STRING = "must be a non-empty string";
+const planText = z.string({ error: NOT_A_STRING }).min(1, NOT_A_STRING);
+const NOT_AN_INTEGER = "must be a non-negative integer";
+
 // Mirrors validate_study_plan in content/tools/validate.py; both are documented in
-// content/README.md and tested against the same broken plans.
+// content/README.md and tested against the same broken plans. Plans are parsed with
+// integers as BigInt, so `position: 1.0` (a float to YAML) is rejected as it is there.
 const studyPlanYamlSchema = z.strictObject(
   {
     slug: kebab,
-    title: text,
-    description: text,
+    title: planText,
+    description: planText,
     is_premium: z.boolean().default(false),
-    position: z.number().int().nonnegative(),
+    position: z
+      .bigint({ error: NOT_AN_INTEGER })
+      .nonnegative(NOT_AN_INTEGER)
+      .transform((n) => Number(n)),
     sections: z
       .array(
         z.strictObject(
           {
-            title: text,
-            description: text.optional(),
+            title: planText,
+            description: planText.optional(),
             problems: z.array(z.string()).min(1, "needs at least one problem"),
           },
           { error: unknownKeys },
@@ -392,18 +400,55 @@ async function problemFolders(contentDir: string): Promise<string[]> {
     .sort();
 }
 
+const BLOCK_SCALAR = "block scalars (| and >) are not supported; use a double-quoted string";
+const BAD_DOUBLE_QUOTED =
+  'invalid double-quoted string (only JSON escapes such as \\n, \\" and \\uXXXX are supported)';
+
+/** True when `raw`, a double-quoted scalar as written, is also a valid JSON string. */
+function isJsonString(raw: string): boolean {
+  try {
+    return typeof JSON.parse(raw) === "string";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Scalars validate.py's YAML subset rejects but this full parser would accept: block scalars
+ * and double-quoted strings that are not valid JSON strings. Reported with the same wording.
+ */
+function subsetErrors(file: string, source: string, doc: Document, lines: LineCounter): string[] {
+  const errors: string[] = [];
+  visit(doc, {
+    Scalar(_key, node) {
+      if (!node.range) return;
+      const at = `${file}: line ${lines.linePos(node.range[0]).line}`;
+      if (node.type === "BLOCK_LITERAL" || node.type === "BLOCK_FOLDED") {
+        errors.push(`${at}: ${BLOCK_SCALAR}`);
+      } else if (
+        node.type === "QUOTE_DOUBLE" &&
+        !isJsonString(source.slice(node.range[0], node.range[1]))
+      ) {
+        errors.push(`${at}: ${BAD_DOUBLE_QUOTED}`);
+      }
+    },
+  });
+  return errors;
+}
+
 function parseStudyPlan(
   file: string,
   source: string,
   problemSlugs: ReadonlySet<string>,
 ): { plan?: LoadedStudyPlan; errors: string[] } {
-  let raw: unknown;
-  try {
-    raw = parseYaml(source);
-  } catch (err) {
-    return { errors: [`${file}: invalid YAML: ${(err as Error).message}`] };
+  const lines = new LineCounter();
+  const doc = parseDocument(source, { intAsBigInt: true, lineCounter: lines });
+  if (doc.errors.length > 0) {
+    return { errors: doc.errors.map((e) => `${file}: invalid YAML: ${e.message}`) };
   }
-  const parsed = studyPlanYamlSchema.safeParse(raw);
+  const unsupported = subsetErrors(file, source, doc, lines);
+  if (unsupported.length > 0) return { errors: unsupported };
+  const parsed = studyPlanYamlSchema.safeParse(doc.toJS());
   if (!parsed.success) return { errors: fieldIssues(parsed.error) };
 
   const p = parsed.data;

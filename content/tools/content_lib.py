@@ -38,6 +38,13 @@ class ContentError(Exception):
 _KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(.*))?$")
 _INT_RE = re.compile(r"^[-+]?[0-9]+$")
 _FLOAT_RE = re.compile(r"^[-+]?([0-9]+\.[0-9]*|\.[0-9]+|[0-9]+)([eE][-+]?[0-9]+)?$")
+# YAML 1.2 core schema numbers beyond plain decimals. The app's YAML parser reads these as
+# numbers, so the tools must too: unquoted `title: 0x1F` is the number 31, not a string.
+_HEX_RE = re.compile(r"^0x[0-9a-fA-F]+$")
+_OCT_RE = re.compile(r"^0o[0-7]+$")
+_INF_RE = re.compile(r"^[-+]?\.(inf|Inf|INF)$")
+_NAN_RE = re.compile(r"^\.(nan|NaN|NAN)$")
+_BLOCK_SCALAR_RE = re.compile(r"^[|>][-+0-9]*$")
 _PLAIN_FORBIDDEN_START = set("&*!|>%@`{}],'\"")
 
 
@@ -120,7 +127,12 @@ def _parse_scalar(text: str, lineno: int) -> Any:
     if text.startswith('"'):
         end = _closing_double_quote(text, lineno)
         _expect_comment_only(text[end + 1 :], lineno)
-        return json.loads(text[: end + 1])
+        try:
+            return json.loads(text[: end + 1])
+        except ValueError:  # a YAML-only escape such as \x41, or a raw control character
+            raise ContentError(
+                f'line {lineno}: invalid double-quoted string (only JSON escapes such as \\n, \\" and \\uXXXX are supported)'
+            ) from None
     if text.startswith("'"):
         end = _closing_single_quote(text, lineno)
         _expect_comment_only(text[end + 1 :], lineno)
@@ -146,6 +158,16 @@ def _parse_scalar(text: str, lineno: int) -> Any:
         return int(plain)
     if _FLOAT_RE.match(plain):
         return float(plain)
+    if _HEX_RE.match(plain):
+        return int(plain[2:], 16)
+    if _OCT_RE.match(plain):
+        return int(plain[2:], 8)
+    if _INF_RE.match(plain):
+        return float("-inf") if plain.startswith("-") else float("inf")
+    if _NAN_RE.match(plain):
+        return float("nan")
+    if _BLOCK_SCALAR_RE.match(plain):
+        raise ContentError(f"line {lineno}: block scalars (| and >) are not supported; use a double-quoted string")
     if plain[0] in _PLAIN_FORBIDDEN_START or ": " in plain or plain.endswith(":"):
         raise ContentError(f"line {lineno}: quote this value: {plain!r}")
     return plain

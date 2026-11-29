@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import inspect
+import math
 import re
 import sys
 from pathlib import Path
@@ -178,8 +179,8 @@ def check_tolerance(c: Checker, tol: Any) -> None:
         if key in tol:
             value = tol[key]
             c.check(
-                isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0,
-                f"problem.yaml: tolerance.{key} must be a non-negative number",
+                isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0,
+                f"problem.yaml: tolerance.{key} must be a finite non-negative number",
             )
 
 

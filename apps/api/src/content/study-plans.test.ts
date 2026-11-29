@@ -53,6 +53,11 @@ async function editPlan(change: (text: string) => string, file = PLAN) {
   await writeFile(planPath(file), change(await readFile(planPath(file), "utf8")));
 }
 
+async function edit(slug: string, file: string, change: (text: string) => string) {
+  const target = path.join(root, "problems", slug, file);
+  await writeFile(target, change(await readFile(target, "utf8")));
+}
+
 /** Every problem and plan row a sync can write, with its xmin (it changes on every rewrite). */
 async function snapshot() {
   const res = (await t.db.execute(sql`
@@ -191,6 +196,41 @@ describe("rejecting malformed study plans", () => {
       () => cp(planPath(), planPath("starter-plan.yml")),
       /not a <slug>\.yaml file/,
       "study-plans/starter-plan.yml",
+    ],
+    // YAML that the API's full parser and validate.py's subset parser could read differently.
+    [
+      "a position written as a float",
+      () => editPlan((s) => s.replace("position: 1", "position: 1.0")),
+      /position: must be a non-negative integer/,
+    ],
+    [
+      "a block scalar description",
+      () =>
+        editPlan((s) =>
+          s.replace(/^description: .*$/m, "description: |\n  A fixture plan.\n\n  Two sections."),
+        ),
+      /starter-plan\.yaml: line 3: block scalars \(\| and >\) are not supported/,
+    ],
+    [
+      "a hexadecimal number as a title",
+      () => editPlan((s) => s.replace('title: "Starter Plan"', "title: 0x1F")),
+      /title: must be a non-empty string/,
+    ],
+    [
+      "infinity as a title",
+      () => editPlan((s) => s.replace('title: "Starter Plan"', "title: .inf")),
+      /title: must be a non-empty string/,
+    ],
+    [
+      "a YAML-only escape in a double-quoted string",
+      () => editPlan((s) => s.replace('title: "Starter Plan"', 'title: "\\x41"')),
+      /starter-plan\.yaml: line 2: invalid double-quoted string/,
+    ],
+    [
+      "an infinite tolerance in problem.yaml",
+      () => edit("beta", "problem.yaml", (s) => s.replace("atol: 0.0", "atol: .inf")),
+      /tolerance\.atol/,
+      "beta",
     ],
   ])(
     "%s",

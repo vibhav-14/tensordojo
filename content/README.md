@@ -68,6 +68,14 @@ Common tags: `activation-functions`, `linear-algebra`, `loss-functions`, `optimi
 
 The file is ordinary YAML, but the tools read a deliberately small subset of it so they need no third-party packages: block mappings, block lists (`- name: x`), one-line lists of scalars (`[a, b]`), and scalars. Put any string containing `:`, `#`, brackets or quotes in double quotes. The validator rejects anything outside the subset with a line number.
 
+Rules of the subset (they apply to `problem.yaml` and study plans alike):
+
+- No block scalars (`|`, `>`), anchors (`&`), aliases (`*`), tags (`!`), flow mappings (`{a: 1}`), nested or multi-line flow lists, multi-line quoted strings, or `---` document markers.
+- Double-quoted strings may use only JSON escapes (`\n`, `\t`, `\"`, `\\`, `\uXXXX`, ...). YAML-only escapes such as `\x41` are rejected.
+- Unquoted values follow the YAML 1.2 core schema, as the app's parser does: `true`/`false`, `null`/`~`, decimal numbers, and also `0x1F` (hex), `0o17` (octal), `.inf` and `.nan`, which are numbers, not strings. Quote any string that could be read as one of these (`title: "0x1F"`).
+- Integers and floats are different types: `1.0` is a float, so it is rejected where an integer is required (a study plan's `position`).
+- Numbers must be finite where the format asks for a number (`tolerance` rejects `.inf`).
+
 ```yaml
 slug: leaky-relu
 title: "ReLU and Leaky ReLU"
@@ -233,9 +241,13 @@ Rules:
 - No unknown keys at the top level or in a section.
 - `study-plans/` holds only `<slug>.yaml` files (hidden files such as `.DS_Store` are ignored).
 
-The tools read the same YAML subset as `problem.yaml`, which has no block scalars (`|`, `>`). Write a description as one double-quoted line and use `\n` for line breaks, `\n\n` between paragraphs.
+Plans use the same [YAML subset](#problemyaml) as `problem.yaml`, which has no block scalars (`|`, `>`). Write a description as one double-quoted line and use `\n` for line breaks, `\n\n` between paragraphs.
+
+`validate.py` and the API's seed loader enforce the same plan rules, and the API tests run both on the same broken files. For study plans the loader also rejects block scalars, non-JSON escapes and a non-integer `position`, so it reads a plan exactly as `validate.py` does. The other subset rules (anchors, tags, flow mappings and so on) are enforced only by `validate.py`, which CI runs on every change. For `problem.yaml` the loader does not add these subset checks, so always run `validate.py`.
 
 A plan is matched to the database by `slug`. Editing a plan replaces its sections on the next seed; removing the file archives the plan (it is hidden, not deleted) and restoring the file brings it back.
+
+A seed refuses to archive every live plan at once: if `study-plans/` is missing or empty while the database still lists plans, it fails with a message about `CONTENT_DIR`. To retire all plans on purpose, run the seed with `--allow-empty-study-plans` (`pnpm --filter @tensordojo/api db:seed -- --allow-empty-study-plans`).
 
 ## The tools
 
