@@ -24,7 +24,7 @@ const cacheByViewer = createMiddleware<AppEnv>(async (c, next) => {
 
 /** Public study plan API, mounted under /api with one line in app.ts. */
 export const studyPlansRouter = new Hono<AppEnv>()
-  .use("/study-plans", cacheByViewer)
+  // Hono's "/study-plans/*" also matches "/study-plans" itself, so this covers both routes.
   .use("/study-plans/*", cacheByViewer)
   .get("/study-plans", async (c) =>
     ok(await listStudyPlans(c.get("db"), c.get("user")?.id ?? null)),

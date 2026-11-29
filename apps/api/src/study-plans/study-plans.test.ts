@@ -197,7 +197,8 @@ describe("study plans read API", () => {
     async (path) => {
       const anonymous = await app.request(path);
       expect(anonymous.headers.get("cache-control")).toBe("public, max-age=60");
-      expect(anonymous.headers.get("vary")).toMatch(/\bCookie\b/i);
+      // Exactly once: a middleware that runs twice on a path appends the header twice.
+      expect(anonymous.headers.get("vary")?.match(/\bCookie\b/gi)).toEqual(["Cookie"]);
 
       const { cookie } = await signedInViewer(app);
       const signedIn = await app.request(path, { headers: { cookie } });
