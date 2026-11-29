@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { StudyPlanSummaryDto } from "@tensordojo/shared";
 import { AlertIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
@@ -74,7 +74,8 @@ function PlanListSkeleton() {
 /** Every study plan as a card; signed-in viewers also see how far they are in each. */
 export function PlanList({ serverViewerId }: { serverViewerId: string | null }) {
   const viewerId = useViewerId(serverViewerId);
-  const plans = useQuery(studyPlansQuery(viewerId));
+  // Keeps the last copy on screen while another viewer's loads (after sign-in, say).
+  const plans = useQuery({ ...studyPlansQuery(viewerId), placeholderData: keepPreviousData });
 
   if (plans.data) {
     if (plans.data.length === 0) {

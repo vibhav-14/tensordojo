@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import type { ProblemSummaryDto, StudyPlanDto, StudyPlanSummaryDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
@@ -66,6 +66,7 @@ function renderWith(ui: React.ReactNode, viewer: Viewer, fill: (c: QueryClient) 
   else client.setQueryData(SESSION_QUERY_KEY, viewer);
   fill(client);
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return client;
 }
 
 /** The plan as the server page renders it for `serverViewer`, seen by `viewer` in the browser. */
@@ -197,5 +198,124 @@ describe("PlanList", () => {
     renderList(null);
     expect(screen.getByText("6 problems")).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+});
+
+const bob: SessionUser = { ...alice, id: "bob", email: "bob@example.com", name: "Bob" };
+
+/**
+ * Answers API calls by path: "pending" never answers, "fail" is a network failure, anything
+ * else is sent as the envelope's data. Unlisted paths stay pending.
+ */
+function stubApi(routes: Record<string, unknown>) {
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+    const path = new URL(String(input)).pathname;
+    calls.push(path);
+    const reply = path in routes ? routes[path] : "pending";
+    if (reply === "pending") return new Promise(() => {});
+    if (reply === "fail") return Promise.reject(new TypeError("fetch failed"));
+    return Promise.resolve(Response.json({ status: "success", data: reply }));
+  });
+  return calls;
+}
+
+function freshClient() {
+  return new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+}
+
+const PLAN_PATH = "/api/study-plans/building-blocks";
+
+describe("PlanDetail without data for the current viewer", () => {
+  // Catches: a blank page when the browser's session query fails although the server
+  // rendered (and prefetched) for a signed-in viewer.
+  it("keeps the server's viewer when the browser's session lookup fails", async () => {
+    stubApi({ "/api/session": "fail" });
+    const client = freshClient();
+    client.setQueryData(studyPlanQuery("building-blocks", "alice").queryKey, planWith(["sigmoid"]));
+    render(
+      <QueryClientProvider client={client}>
+        <PlanDetail slug="building-blocks" serverViewerId="alice" />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(client.getQueryState(SESSION_QUERY_KEY)?.status).toBe("error"));
+    expect(screen.getByRole("progressbar", { name: "Building Blocks progress" })).toHaveAttribute(
+      "aria-valuetext",
+      "1 of 3 solved",
+    );
+  });
+
+  // Catches: the page going blank when the viewer changes on the page (the query key
+  // switches) until the new viewer's copy arrives.
+  it("keeps showing the plan while another viewer's copy loads", async () => {
+    const calls = stubApi({});
+    const client = freshClient();
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    client.setQueryData(studyPlanQuery("building-blocks", "alice").queryKey, planWith(["sigmoid"]));
+    render(
+      <QueryClientProvider client={client}>
+        <PlanDetail slug="building-blocks" serverViewerId="alice" />
+      </QueryClientProvider>,
+    );
+    act(() => client.setQueryData(SESSION_QUERY_KEY, bob));
+    // The page has switched to Bob's key once it asks the API for his copy.
+    await waitFor(() => expect(calls).toContain(PLAN_PATH));
+    expect(screen.getByRole("heading", { level: 1, name: "Building Blocks" })).toBeInTheDocument();
+  });
+
+  // Catches: a blank page while the plan loads with nothing cached (failed server prefetch).
+  it("shows a loading state while the plan loads", () => {
+    stubApi({ "/api/session": alice });
+    const client = freshClient();
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    render(
+      <QueryClientProvider client={client}>
+        <PlanDetail slug="building-blocks" serverViewerId="alice" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Loading study plan")).toBeInTheDocument();
+  });
+
+  // Catches: a failed load leaving a blank page with no way to retry.
+  it("shows an error with a retry when the plan does not load", async () => {
+    const calls = stubApi({ [PLAN_PATH]: "fail" });
+    const client = freshClient();
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    render(
+      <QueryClientProvider client={client}>
+        <PlanDetail slug="building-blocks" serverViewerId="alice" />
+      </QueryClientProvider>,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("This study plan did not load");
+    act(() => within(alert).getByRole("button", { name: "Try again" }).click());
+    await waitFor(() => expect(calls.filter((c) => c === PLAN_PATH)).toHaveLength(2));
+  });
+});
+
+describe("PlanList when the viewer changes", () => {
+  // Catches: the cards vanishing into a skeleton while the new viewer's counts load.
+  it("keeps showing the plans while another viewer's copy loads", async () => {
+    const calls = stubApi({});
+    const client = freshClient();
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    client.setQueryData(studyPlansQuery("alice").queryKey, [
+      {
+        slug: "numpy-foundations",
+        title: "NumPy Foundations",
+        description: "Arrays.",
+        isPremium: false,
+        problemCount: 6,
+        solvedCount: 2,
+      },
+    ]);
+    render(
+      <QueryClientProvider client={client}>
+        <PlanList serverViewerId="alice" />
+      </QueryClientProvider>,
+    );
+    act(() => client.setQueryData(SESSION_QUERY_KEY, bob));
+    await waitFor(() => expect(calls).toContain("/api/study-plans"));
+    expect(screen.getByRole("article", { name: "NumPy Foundations" })).toBeInTheDocument();
   });
 });

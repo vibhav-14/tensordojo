@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ProblemSummaryDto, StudyPlanDto } from "@tensordojo/shared";
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
 import { Badge, DifficultyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { PlanProgress } from "./plan-progress";
 import { nextUnsolved, studyPlanQuery } from "./queries";
@@ -81,6 +83,27 @@ function NextStep({ plan }: { plan: StudyPlanDto }) {
   );
 }
 
+const PAGE_CLASSES = "mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-6";
+
+/** Stands in for the plan while it loads, at roughly the header's and a section's size. */
+function PlanDetailSkeleton() {
+  return (
+    <div aria-busy="true" className={PAGE_CLASSES}>
+      <span className="sr-only">Loading study plan</span>
+      <Skeleton className="h-4 w-32" />
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-5/6" />
+        </div>
+        <Skeleton className="h-40" />
+      </div>
+      <Skeleton className="h-48" />
+    </div>
+  );
+}
+
 /** One plan: its description, the viewer's progress and the sections as an ordered path. */
 export function PlanDetail({
   slug,
@@ -91,9 +114,29 @@ export function PlanDetail({
 }) {
   const viewerId = useViewerId(serverViewerId);
   const signedIn = viewerId !== null;
-  // The page hands over the server's copy; this keeps it current after sign-in or sign-out.
-  const { data: plan } = useQuery(studyPlanQuery(slug, viewerId));
-  if (!plan) return null;
+  // The page hands over the server's copy; this keeps it current after sign-in or sign-out,
+  // showing the last copy while another viewer's loads.
+  const query = useQuery({ ...studyPlanQuery(slug, viewerId), placeholderData: keepPreviousData });
+  const plan = query.data;
+  if (!plan) {
+    if (!query.isError) return <PlanDetailSkeleton />;
+    return (
+      <div className={PAGE_CLASSES}>
+        <div role="alert">
+          <EmptyState
+            icon={<AlertIcon width={28} height={28} />}
+            title="This study plan did not load"
+            description={query.error.message}
+            action={
+              <Button loading={query.isFetching} onClick={() => void query.refetch()}>
+                Try again
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
 
   // Problems are numbered through the whole plan, not per section.
   const firstSteps = plan.sections.map((_, index) =>
@@ -102,7 +145,7 @@ export function PlanDetail({
   const signInHref = `/auth?redirect=${encodeURIComponent(`/study-plans/${slug}`)}`;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-6">
+    <div className={PAGE_CLASSES}>
       <nav aria-label="Breadcrumb">
         <Link
           href="/study-plans"
