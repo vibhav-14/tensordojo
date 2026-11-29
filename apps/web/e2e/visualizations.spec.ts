@@ -60,7 +60,48 @@ test("stable-softmax: editing a logit and the temperature updates the descriptio
   await page.getByText("Naive: exp directly").click();
   await expect(page.getByRole("radio", { name: /naive/i })).toBeChecked();
   await expect(page.getByText(/^Overflow:/)).toBeVisible();
-  await expect(probabilities).toHaveAccessibleDescription(/every probability is NaN/);
+  // naive softmax([900, 3, 0.5, -1]) = [NaN, 0, 0, 0]: only the overflowed entry is NaN
+  await expect(probabilities).toHaveAccessibleDescription(
+    /1 of 4 probabilities is NaN \(Infinity \/ Infinity\) and the other 3 are 0/,
+  );
+
+  // A discrete action is spoken through the polite live region once it settles.
+  await page.getByRole("button", { name: "Add logit" }).click();
+  await expect(page.locator('[role="status"][aria-live="polite"]')).toContainText(
+    "5 probabilities",
+  );
+});
+
+// Chunk requests fail while this is set; they show up as console errors, which this test expects.
+const CHUNK_URL = "**/_next/static/chunks/**";
+const isChunkFailure = (message: string) =>
+  /Failed to load resource|ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|_next\/static\/chunks/i.test(
+    message,
+  );
+
+test("a visualisation whose code fails to load leaves the workspace up and can be retried", async ({
+  page,
+  consoleErrors,
+}) => {
+  await page.goto("/problems/stable-softmax");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  // Everything the page needs has loaded; only the widget's own chunk is still to come.
+  await page.route(CHUNK_URL, (route) => route.abort());
+
+  await exploreToggle(page).click();
+  await expect(page.getByText("Couldn't load the visualisation.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Solution code" })).toBeVisible();
+
+  await page.unroute(CHUNK_URL);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("figure", { name: "Probabilities" })).toBeVisible();
+  await expect(page.getByText("Couldn't load the visualisation.")).toHaveCount(0);
+
+  // The fixture fails on any console error; keep the ones this test caused on purpose.
+  const unexpected = consoleErrors.filter((message) => !isChunkFailure(message));
+  consoleErrors.splice(0, consoleErrors.length, ...unexpected);
 });
 
 test("sigmoid: the activation explorer works from the keyboard alone", async ({ page }) => {
