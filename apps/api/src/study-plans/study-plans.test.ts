@@ -1,11 +1,18 @@
 import type { ProblemSummaryDto, StudyPlanDto, StudyPlanSummaryDto } from "@tensordojo/shared";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import { authClient, createAuthApp } from "../auth/testing.js";
 import { loadContentFromDisk, type LoadedContent } from "../content/loader.js";
 import { syncContent, syncProblems } from "../content/sync.js";
-import { problem, solved, type Db } from "../db/index.js";
+import {
+  problem,
+  solved,
+  studyPlan,
+  studyPlanItem,
+  studyPlanSection,
+  type Db,
+} from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 
 // Seeding PGlite from the real content tree can be slow while the whole suite runs in parallel.
@@ -293,6 +300,24 @@ describe("study plans after content changes", () => {
     },
     SETUP_TIMEOUT_MS,
   );
+
+  // Catches: problems in a section shown in whatever order Postgres returns them when two
+  // items share a position (the schema does not forbid it), so the page reorders on reload.
+  it("orders problems that share a position by slug", async () => {
+    const [activations] = await t.db
+      .select({ id: studyPlanSection.id })
+      .from(studyPlanSection)
+      .innerJoin(studyPlan, eq(studyPlan.id, studyPlanSection.planId))
+      .where(and(eq(studyPlan.slug, NEURAL), eq(studyPlanSection.title, "Activations")));
+    // Content order is sigmoid, leaky-relu; with equal positions slug order must win.
+    await t.db
+      .update(studyPlanItem)
+      .set({ position: 0 })
+      .where(inArray(studyPlanItem.sectionId, [activations!.id]));
+
+    const plan = await getData<StudyPlanDto>(app, `/api/study-plans/${NEURAL}`);
+    expect(plan.sections[0]!.problems.map((p) => p.slug)).toEqual(["leaky-relu", "sigmoid"]);
+  });
 });
 
 // Catches: an unhandled error (here the database failing) answered with a publicly cacheable

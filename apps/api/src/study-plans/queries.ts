@@ -101,7 +101,8 @@ export async function getStudyPlan(
       .innerJoin(studyPlanSection, eq(studyPlanSection.id, studyPlanItem.sectionId))
       .innerJoin(problem, and(eq(problem.id, studyPlanItem.problemId), problemNotArchived))
       .where(eq(studyPlanSection.planId, plan.id))
-      .orderBy(asc(studyPlanItem.position)),
+      // The slug tie-break keeps the order stable if two items ever share a position.
+      .orderBy(asc(studyPlanItem.position), sql`${problem.slug} collate "C"`),
   ]);
   const tags = await tagSlugsByProblem(
     db,
