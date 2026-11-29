@@ -136,3 +136,115 @@ export interface SubmissionSummaryDto {
   runtimeMs: number;
   createdAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// Phase B: profiles, stats, leaderboard, stars, notes, problem of the day, study plans.
+// Dates are ISO 8601 strings; a `date` is a UTC calendar day (YYYY-MM-DD).
+// ---------------------------------------------------------------------------
+
+/** Per-difficulty counts used by GET /api/me/stats and GET /api/profiles/:username. */
+export interface DifficultyCounts {
+  easy: number;
+  medium: number;
+  hard: number;
+  total: number;
+}
+/** GET /api/me/stats; also embedded in GET /api/profiles/:username. */
+export interface UserStatsDto {
+  solved: DifficultyCounts;
+  available: DifficultyCounts;
+  submissions: number;
+  acceptedSubmissions: number;
+  currentStreakDays: number;
+  longestStreakDays: number;
+}
+/**
+ * GET /api/me/activity item; also embedded in GET /api/profiles/:username.
+ * One UTC day with at least one submission; days with none are omitted.
+ */
+export interface ActivityDayDto {
+  date: string;
+  submissions: number;
+  accepted: number;
+}
+/** GET /api/profiles/:username recent solve. */
+export interface RecentSolveDto {
+  slug: string;
+  title: string;
+  difficulty: Difficulty;
+  solvedAt: string;
+}
+/** GET /api/profiles/:username — only users who chose a username are public. */
+export interface PublicProfileDto {
+  username: string;
+  name: string;
+  joinedAt: string;
+  stats: UserStatsDto;
+  activity: ActivityDayDto[];
+  recentSolves: RecentSolveDto[];
+}
+/** GET /api/leaderboard?page= item. */
+export interface LeaderboardEntryDto {
+  rank: number;
+  username: string;
+  name: string;
+  solved: number;
+  lastSolvedAt: string;
+}
+/** GET /api/leaderboard?page= response; `viewer` is the signed-in caller's own entry, if ranked. */
+export interface LeaderboardDto {
+  items: LeaderboardEntryDto[];
+  page: number;
+  pageSize: number;
+  total: number;
+  viewer: LeaderboardEntryDto | null;
+}
+/** PATCH /api/me/username body. */
+export interface UsernameUpdateDto {
+  username: string;
+}
+/** PUT/DELETE /api/problems/:slug/star response. */
+export interface StarStateDto {
+  starred: boolean;
+}
+/** GET /api/me/stars item. */
+export interface StarredProblemDto extends ProblemSummaryDto {
+  starredAt: string;
+}
+/**
+ * GET/PUT /api/problems/:slug/note response.
+ * content is a Tiptap/ProseMirror JSON document; null when the user has no note yet.
+ */
+export interface NoteDto {
+  slug: string;
+  content: unknown | null;
+  updatedAt: string | null;
+}
+/** PUT /api/problems/:slug/note body. */
+export interface NoteUpdateDto {
+  content: unknown;
+}
+/** GET /api/potd. */
+export interface ProblemOfTheDayDto {
+  date: string;
+  problem: ProblemSummaryDto;
+}
+/** GET /api/study-plans item; solvedCount is 0 for an anonymous caller. */
+export interface StudyPlanSummaryDto {
+  slug: string;
+  title: string;
+  description: string;
+  isPremium: boolean;
+  problemCount: number;
+  solvedCount: number;
+}
+/** One section of GET /api/study-plans/:slug. */
+export interface StudyPlanSectionDto {
+  title: string;
+  description: string | null;
+  problems: ProblemSummaryDto[];
+}
+/** GET /api/study-plans/:slug. */
+export interface StudyPlanDto extends StudyPlanSummaryDto {
+  sections: StudyPlanSectionDto[];
+}
