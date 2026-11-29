@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { PotdCard } from "@/components/engagement/potd-card";
+import { fetchProblemOfTheDay } from "@/components/engagement/queries";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DifficultyBadge, VerdictBadge } from "@/components/ui/badge";
@@ -19,7 +22,13 @@ const points = [
   },
 ];
 
-export default function HomePage() {
+/**
+ * Rendered per request with the visitor's cookie forwarded, so the problem of the day carries
+ * their solved tick. If the API is down or slow the card is simply left out.
+ */
+export default async function HomePage() {
+  const cookie = (await headers()).get("cookie") ?? undefined;
+  const potd = await fetchProblemOfTheDay(cookie);
   return (
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       <section className="grid grid-cols-1 items-center gap-12 py-16 md:grid-cols-[1.05fr_1fr] md:py-24">
@@ -42,6 +51,7 @@ export default function HomePage() {
               <a href="#how-it-works">How it works</a>
             </Button>
           </div>
+          {potd ? <PotdCard potd={potd} /> : null}
         </div>
         <SolveLoop />
       </section>
