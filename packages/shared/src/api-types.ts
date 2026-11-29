@@ -77,6 +77,8 @@ export interface ProblemDetailDto {
   isPremium: boolean;
   statementMd: string;
   starterCode: string;
+  /** Kebab-case key of the front-end visualisation for this problem, or null when it has none. */
+  visualizationKey: string | null;
   functionName: string;
   parameters: FunctionParameterDto[];
   returns: { type: string; description: string };

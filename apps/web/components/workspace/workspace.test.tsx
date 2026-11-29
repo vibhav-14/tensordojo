@@ -26,6 +26,7 @@ const PROBLEM: ProblemDetailDto = {
   isPremium: false,
   statementMd: "Squash every value into the range $(0, 1)$ with the **logistic** function.",
   starterCode: STARTER,
+  visualizationKey: null,
   functionName: "sigmoid",
   parameters: [{ name: "x", type: "list[float]", description: "Real numbers.", example: "[0.0]" }],
   returns: { type: "list[float]", description: "Values in (0, 1)." },

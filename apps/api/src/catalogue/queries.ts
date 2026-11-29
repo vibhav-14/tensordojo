@@ -222,6 +222,7 @@ export async function getProblemDetail(
       isPremium: problem.isPremium,
       statementMd: problem.statementMd,
       starterCode: problem.starterCode,
+      visualizationKey: problem.visualizationKey,
       functionMetadata: problem.functionMetadata,
       relatedSlugs: problem.relatedSlugs,
       solved: solvedBy(db, userId),
@@ -250,6 +251,7 @@ export async function getProblemDetail(
     isPremium: row.isPremium,
     statementMd: row.statementMd,
     starterCode: row.starterCode,
+    visualizationKey: row.visualizationKey,
     functionName: fn.name,
     parameters: fn.parameters.map((p) => ({
       name: p.name,

@@ -17,5 +17,5 @@ function:
     type: "float | list[float] | list[list[float]]"
     description: "The activation of every element, with the same shape as x (a float when x is a scalar)."
 is_premium: false
-visualization: null
+visualization: activation-explorer
 related: [sigmoid]
