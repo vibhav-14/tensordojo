@@ -26,7 +26,7 @@ const CATALOGUE_ORDER = sql`${problem.difficulty} asc, lower(${problem.title}) c
 const notArchived = eq(problem.isArchived, false);
 
 /** True when `userId` has solved the outer query's problem; constant false when anonymous. */
-function solvedBy(db: Db, userId: string | null): SQL<boolean> {
+export function solvedBy(db: Db, userId: string | null): SQL<boolean> {
   if (userId === null) return sql<boolean>`false`;
   const row = db
     .select({ one: sql`1` })
@@ -59,7 +59,10 @@ function matchesText(q: string): SQL {
 }
 
 /** Tag slugs per problem id, each list sorted by slug. */
-async function tagSlugsByProblem(db: Db, problemIds: string[]): Promise<Map<string, string[]>> {
+export async function tagSlugsByProblem(
+  db: Db,
+  problemIds: string[],
+): Promise<Map<string, string[]>> {
   const byProblem = new Map<string, string[]>(problemIds.map((id) => [id, []]));
   if (problemIds.length === 0) return byProblem;
   const rows = await db
