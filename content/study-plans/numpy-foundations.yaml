@@ -1,0 +1,15 @@
+slug: numpy-foundations
+title: "NumPy Foundations"
+description: "Get comfortable turning formulas into vectorised NumPy. You will reshape and rescale arrays, then write the losses and metrics that every training loop reports.\n\nNo prior machine learning is needed: each problem states its formula in full."
+is_premium: false
+position: 1
+sections:
+  - title: "Working with arrays"
+    description: "Index, transpose and rescale arrays without writing a Python loop."
+    problems: [matrix-transpose, min-max-normalize]
+  - title: "Measuring error"
+    description: "Turn predictions and targets into a single number that says how wrong a model is."
+    problems: [mean-squared-error, binary-cross-entropy]
+  - title: "Scoring and comparing"
+    description: "Count correct predictions and compare vectors by direction rather than size."
+    problems: [accuracy-score, cosine-similarity-matrix]

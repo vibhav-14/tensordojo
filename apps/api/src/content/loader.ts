@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse as parseYaml } from "yaml";
+import { type Document, LineCounter, parseDocument, parse as parseYaml, visit } from "yaml";
 import { z } from "zod";
 import type { FunctionMetadata, JsonValue } from "../db/schema/index.js";
 
@@ -116,11 +116,12 @@ export interface LoadedProblem {
 }
 
 export interface ContentIssue {
+  /** The problem folder, or `study-plans/<file>` for a study plan, the issue is about. */
   problem: string;
   message: string;
 }
 
-/** Thrown when any problem is malformed; lists every issue by problem and field. */
+/** Thrown when any problem or study plan is malformed; lists every issue by item and field. */
 export class ContentError extends Error {
   override name = "ContentError";
   constructor(readonly issues: ContentIssue[]) {
@@ -128,11 +129,16 @@ export class ContentError extends Error {
   }
 }
 
-function zodIssues(file: string, error: z.ZodError): string[] {
+/** "field.path: message" for each issue, the format validate.py uses for study plans. */
+function fieldIssues(error: z.ZodError): string[] {
   return error.issues.map((i) => {
     const field = i.path.length > 0 ? `${i.path.join(".")}: ` : "";
-    return `${file}: ${field}${i.message}`;
+    return `${field}${i.message}`;
   });
+}
+
+function zodIssues(file: string, error: z.ZodError): string[] {
+  return fieldIssues(error).map((message) => `${file}: ${message}`);
 }
 
 async function readProblemFiles(dir: string): Promise<{
@@ -285,10 +291,7 @@ export async function loadProblemsFromDisk(
   contentDir: string = defaultContentDir(),
 ): Promise<LoadedProblem[]> {
   const problemsDir = path.join(contentDir, "problems");
-  const folders = (await readdir(problemsDir, { withFileTypes: true }))
-    .filter((e) => e.isDirectory())
-    .map((e) => e.name)
-    .sort();
+  const folders = await problemFolders(contentDir);
 
   if (folders.length === 0) {
     throw new ContentError([{ problem: problemsDir, message: "no problem folders found" }]);
@@ -315,4 +318,233 @@ export async function loadProblemsFromDisk(
 
   if (issues.length > 0) throw new ContentError(issues);
   return problems;
+}
+
+const STUDY_PLANS_DIR = "study-plans";
+const STUDY_PLAN_EXTENSION = ".yaml";
+
+const unknownKeys = (iss: { code?: string; keys?: string[] }) =>
+  iss.code === "unrecognized_keys"
+    ? `unknown key ${(iss.keys ?? []).map((k) => `"${k}"`).join(", ")}`
+    : undefined;
+
+const NOT_A_STRING = "must be a non-empty string";
+const planText = z.string({ error: NOT_A_STRING }).min(1, NOT_A_STRING);
+const NOT_AN_INTEGER = "must be a non-negative integer";
+
+// Mirrors validate_study_plan in content/tools/validate.py; both are documented in
+// content/README.md and tested against the same broken plans. Plans are parsed with
+// integers as BigInt, so `position: 1.0` (a float to YAML) is rejected as it is there.
+const studyPlanYamlSchema = z.strictObject(
+  {
+    slug: kebab,
+    title: planText,
+    description: planText,
+    is_premium: z.boolean().default(false),
+    position: z
+      .bigint({ error: NOT_AN_INTEGER })
+      .nonnegative(NOT_AN_INTEGER)
+      .transform((n) => Number(n)),
+    sections: z
+      .array(
+        z.strictObject(
+          {
+            title: planText,
+            description: planText.optional(),
+            problems: z.array(z.string()).min(1, "needs at least one problem"),
+          },
+          { error: unknownKeys },
+        ),
+      )
+      .min(1, "needs at least one section"),
+  },
+  { error: unknownKeys },
+);
+
+export interface LoadedStudyPlanSection {
+  title: string;
+  description: string | null;
+  /** Problem slugs in plan order. */
+  problemSlugs: string[];
+}
+
+export interface LoadedStudyPlan {
+  slug: string;
+  title: string;
+  /** Markdown. */
+  description: string;
+  isPremium: boolean;
+  position: number;
+  /** sha256 of the plan file and the sync format version, used to skip unchanged plans. */
+  contentHash: string;
+  sections: LoadedStudyPlanSection[];
+}
+
+export interface LoadedContent {
+  problems: LoadedProblem[];
+  studyPlans: LoadedStudyPlan[];
+}
+
+/** sha256 over the sync format version and a study plan file's text. */
+export function studyPlanHash(source: string, formatVersion = SYNC_FORMAT_VERSION): string {
+  return createHash("sha256")
+    .update(`format ${formatVersion}\0study-plan\0${source}`)
+    .digest("hex");
+}
+
+/** The problem folder names under `<contentDir>/problems`, sorted. */
+async function problemFolders(contentDir: string): Promise<string[]> {
+  return (await readdir(path.join(contentDir, "problems"), { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+}
+
+const BLOCK_SCALAR = "block scalars (| and >) are not supported; use a double-quoted string";
+const BAD_DOUBLE_QUOTED =
+  'invalid double-quoted string (only JSON escapes such as \\n, \\" and \\uXXXX are supported)';
+
+/** True when `raw`, a double-quoted scalar as written, is also a valid JSON string. */
+function isJsonString(raw: string): boolean {
+  try {
+    return typeof JSON.parse(raw) === "string";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Scalars validate.py's YAML subset rejects but this full parser would accept: block scalars
+ * and double-quoted strings that are not valid JSON strings. Reported with the same wording.
+ */
+function subsetErrors(file: string, source: string, doc: Document, lines: LineCounter): string[] {
+  const errors: string[] = [];
+  visit(doc, {
+    Scalar(_key, node) {
+      if (!node.range) return;
+      const at = `${file}: line ${lines.linePos(node.range[0]).line}`;
+      if (node.type === "BLOCK_LITERAL" || node.type === "BLOCK_FOLDED") {
+        errors.push(`${at}: ${BLOCK_SCALAR}`);
+      } else if (
+        node.type === "QUOTE_DOUBLE" &&
+        !isJsonString(source.slice(node.range[0], node.range[1]))
+      ) {
+        errors.push(`${at}: ${BAD_DOUBLE_QUOTED}`);
+      }
+    },
+  });
+  return errors;
+}
+
+function parseStudyPlan(
+  file: string,
+  source: string,
+  problemSlugs: ReadonlySet<string>,
+): { plan?: LoadedStudyPlan; errors: string[] } {
+  const lines = new LineCounter();
+  const doc = parseDocument(source, { intAsBigInt: true, lineCounter: lines });
+  if (doc.errors.length > 0) {
+    return { errors: doc.errors.map((e) => `${file}: invalid YAML: ${e.message}`) };
+  }
+  const unsupported = subsetErrors(file, source, doc, lines);
+  if (unsupported.length > 0) return { errors: unsupported };
+  const parsed = studyPlanYamlSchema.safeParse(doc.toJS());
+  if (!parsed.success) return { errors: fieldIssues(parsed.error) };
+
+  const p = parsed.data;
+  const errors: string[] = [];
+  const stem = file.slice(0, -STUDY_PLAN_EXTENSION.length);
+  if (p.slug !== stem) errors.push(`slug "${p.slug}" must equal the file name "${stem}"`);
+  const seen = new Set<string>();
+  p.sections.forEach((section, i) =>
+    section.problems.forEach((slug, j) => {
+      const at = `sections.${i}.problems.${j}`;
+      if (!problemSlugs.has(slug)) errors.push(`${at}: unknown problem slug "${slug}"`);
+      else if (seen.has(slug))
+        errors.push(`${at}: problem "${slug}" appears more than once in the plan`);
+      seen.add(slug);
+    }),
+  );
+  if (errors.length > 0) return { errors };
+
+  return {
+    errors,
+    plan: {
+      slug: p.slug,
+      title: p.title,
+      description: p.description,
+      isPremium: p.is_premium,
+      position: p.position,
+      contentHash: studyPlanHash(source),
+      sections: p.sections.map((s) => ({
+        title: s.title,
+        description: s.description ?? null,
+        problemSlugs: s.problems,
+      })),
+    },
+  };
+}
+
+/**
+ * Reads every `<contentDir>/study-plans/<slug>.yaml` and validates it against the content
+ * format, including that each listed problem has a folder under `problems/`. A missing
+ * `study-plans/` directory means no plans. Throws a ContentError listing every issue, or
+ * returns all plans sorted by file name. Touches no database.
+ */
+export async function loadStudyPlansFromDisk(
+  contentDir: string = defaultContentDir(),
+): Promise<LoadedStudyPlan[]> {
+  const plansDir = path.join(contentDir, STUDY_PLANS_DIR);
+  let entries;
+  try {
+    entries = await readdir(plansDir, { withFileTypes: true });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
+  const problemSlugs = new Set(await problemFolders(contentDir));
+  const issues: ContentIssue[] = [];
+  const plans: LoadedStudyPlan[] = [];
+  const visible = entries
+    .filter((e) => !e.name.startsWith("."))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const entry of visible) {
+    const where = `${STUDY_PLANS_DIR}/${entry.name}`;
+    if (!entry.isFile() || !entry.name.endsWith(STUDY_PLAN_EXTENSION)) {
+      issues.push({ problem: where, message: "not a <slug>.yaml file" });
+      continue;
+    }
+    // Normalise line endings so the content hash does not depend on git's checkout settings.
+    const source = (await readFile(path.join(plansDir, entry.name), "utf8")).replace(/\r\n/g, "\n");
+    const parsed = parseStudyPlan(entry.name, source, problemSlugs);
+    issues.push(...parsed.errors.map((message) => ({ problem: where, message })));
+    if (parsed.plan) plans.push(parsed.plan);
+  }
+  if (issues.length > 0) throw new ContentError(issues);
+  return plans;
+}
+
+/**
+ * Loads problems and study plans together, so a seed reports every issue in both before
+ * writing anything. Throws one ContentError holding all of them.
+ */
+export async function loadContentFromDisk(
+  contentDir: string = defaultContentDir(),
+): Promise<LoadedContent> {
+  const [problems, studyPlans] = await Promise.allSettled([
+    loadProblemsFromDisk(contentDir),
+    loadStudyPlansFromDisk(contentDir),
+  ]);
+  const issues: ContentIssue[] = [];
+  for (const result of [problems, studyPlans]) {
+    if (result.status === "rejected") {
+      if (!(result.reason instanceof ContentError)) throw result.reason;
+      issues.push(...result.reason.issues);
+    }
+  }
+  if (issues.length > 0) throw new ContentError(issues);
+  return {
+    problems: (problems as PromiseFulfilledResult<LoadedProblem[]>).value,
+    studyPlans: (studyPlans as PromiseFulfilledResult<LoadedStudyPlan[]>).value,
+  };
 }
