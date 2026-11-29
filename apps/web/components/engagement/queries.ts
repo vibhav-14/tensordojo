@@ -64,12 +64,20 @@ export function noteQuery(viewerId: string, slug: string) {
   });
 }
 
-/** `keepalive` lets a save started while the page unloads finish after it is gone. */
+// Browsers refuse keepalive requests whose bodies add up to more than 64 KiB; leave headroom.
+const KEEPALIVE_MAX_BODY_BYTES = 60 * 1024;
+
+/**
+ * `keepalive` lets a save started while the page unloads finish after it is gone. A note too
+ * large for a keepalive request is sent normally, which still works when the tab is only hidden.
+ */
 export function saveNote(slug: string, content: unknown, { keepalive = false } = {}) {
+  const body = { content };
+  const small = new Blob([JSON.stringify(body)]).size <= KEEPALIVE_MAX_BODY_BYTES;
   return apiFetch<NoteDto>(`${problemPath(slug)}/note`, {
     method: "PUT",
-    body: { content },
-    keepalive,
+    body,
+    keepalive: keepalive && small,
   });
 }
 

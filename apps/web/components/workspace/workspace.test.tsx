@@ -865,6 +865,18 @@ describe("Workspace", () => {
       expect(notePuts()[0]!.keepalive).toBe(true);
     });
 
+    // Catches: a long note's unload save refused outright, since browsers cap keepalive bodies
+    // at 64 KiB; sent normally, it still lands when the tab is only hidden.
+    it("sends a note too large for keepalive as a normal save", async () => {
+      const { user } = renderWorkspace();
+      await user.click(screen.getByRole("tab", { name: "Notes" }));
+      const editor = await notesEditor();
+      act(() => void editor.commands.insertContent("x".repeat(61 * 1024)));
+      window.dispatchEvent(new Event("pagehide"));
+      await waitFor(() => expect(notePuts()).toHaveLength(1));
+      expect(notePuts()[0]!.keepalive).toBe(false);
+    });
+
     // Catches: a failed save silently dropped, or no way to try again.
     it("offers a retry when a save fails", async () => {
       let down = true;
