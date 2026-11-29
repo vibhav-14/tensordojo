@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertIcon, CrossIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SegmentedControl, Slider, Summary, useSvgId } from "./controls";
+import { LiveStatus, SegmentedControl, Slider, Summary, useSvgId } from "./controls";
 import { formatNumber } from "./plot";
 import { naiveSoftmax, stableSoftmax, type SoftmaxSteps } from "./softmax-math";
+import { useAnnouncer } from "./use-announcer";
 
 const MIN_LOGITS = 3;
 const MAX_LOGITS = 6;
@@ -15,6 +16,19 @@ const LOGIT_LIMIT = 1000;
 const DEFAULT_LOGITS = [2, 1, 0.5, -1];
 
 type Method = "stable" | "naive";
+
+/** One logit box. `draft` is what the box shows; it may briefly not be a number ("-", "1e"). */
+interface Row {
+  id: number;
+  value: number;
+  draft: string;
+}
+
+const DEFAULT_ROWS: Row[] = DEFAULT_LOGITS.map((value, id) => ({
+  id,
+  value,
+  draft: String(value),
+}));
 
 const METHOD_OPTIONS = [
   { value: "stable", label: "Stable: subtract the max" },
@@ -34,16 +48,36 @@ function argmax(values: readonly number[]): number {
   return values.reduce((best, v, i) => (v > values[best]! ? i : best), 0);
 }
 
+const isOrAre = (n: number) => (n === 1 ? "is" : "are");
+
+/** What went wrong in a broken-down sum, counted from the probabilities it actually produced. */
+function describeBreakdown(steps: SoftmaxSteps): string {
+  const k = steps.probabilities.length;
+  const nan = steps.probabilities.filter(Number.isNaN).length;
+  const zero = steps.probabilities.filter((p) => p === 0).length;
+  if (steps.breakdown === "underflow") {
+    return `every exp(z / T) underflows to 0, so the sum is 0 and all ${k} probabilities are NaN (0 / 0).`;
+  }
+  const nanPart =
+    nan === k
+      ? `all ${k} probabilities are NaN`
+      : `${nan} of ${k} probabilities ${isOrAre(nan)} NaN (Infinity / Infinity)`;
+  const zeroPart = zero > 0 ? ` and the other ${zero} ${isOrAre(zero)} 0` : "";
+  return (
+    `exp of the largest scaled logit (${formatNumber(Math.max(...steps.scaled), 1)}) is too big ` +
+    `for a double, so the sum is Infinity: ${nanPart}${zeroPart}.`
+  );
+}
+
 function describe(logits: number[], temperature: number, method: Method, steps: SoftmaxSteps) {
   const t = fmtTemperature(temperature);
-  if (steps.overflow) {
+  if (steps.breakdown) {
     const stable = stableSoftmax(logits, temperature);
     const top = argmax(stable.probabilities);
     return (
-      `Temperature ${t}, naive computation: exp of the largest scaled logit ` +
-      `(${formatNumber(Math.max(...steps.scaled), 1)}) is too big for a double and becomes ` +
-      `Infinity, so every probability is NaN. The stable computation subtracts the maximum first ` +
-      `and gives logit ${top + 1} a probability of ${formatNumber(stable.probabilities[top]!)}.`
+      `Temperature ${t}, naive computation: ${describeBreakdown(steps)} The stable computation ` +
+      `subtracts the maximum first and gives logit ${top + 1} a probability of ` +
+      `${formatNumber(stable.probabilities[top]!)}.`
     );
   }
   const top = argmax(steps.probabilities);
@@ -60,40 +94,65 @@ function describe(logits: number[], temperature: number, method: Method, steps: 
   );
 }
 
+const SHIFT_FIX =
+  "Subtracting the maximum makes the largest exponent exactly 0, so the sum is at least 1 and nothing breaks.";
+
+const BANNER = {
+  naive: {
+    overflow:
+      "Overflow: exp of a scaled logit above about 709.78 is Infinity, so the sum is Infinity and those entries become Infinity / Infinity = NaN.",
+    underflow:
+      "Underflow: every scaled logit is below about −745, so every exp rounds to 0, the sum is 0, and 0 / 0 is NaN.",
+  },
+  stable: {
+    overflow: `The naive formula would overflow here. ${SHIFT_FIX}`,
+    underflow: `The naive formula would underflow here. ${SHIFT_FIX}`,
+  },
+} as const;
+
 /** Editable logits, a temperature, and the probabilities softmax makes of them, naive or stable. */
 export default function SoftmaxTemperature() {
-  const [logits, setLogits] = useState(DEFAULT_LOGITS);
-  // What each box shows; it may briefly hold text that is not yet a number ("-", "1e").
-  const [drafts, setDrafts] = useState(() => DEFAULT_LOGITS.map(String));
+  const [rows, setRows] = useState(DEFAULT_ROWS);
+  const nextId = useRef(DEFAULT_ROWS.length);
   const [temperature, setTemperature] = useState(1);
   const [method, setMethod] = useState<Method>("stable");
   const summaryId = useSvgId();
   const errorId = useSvgId();
   const captionId = useSvgId();
 
+  const logits = rows.map((row) => row.value);
   const steps =
     method === "stable" ? stableSoftmax(logits, temperature) : naiveSoftmax(logits, temperature);
-  const naiveOverflows = naiveSoftmax(logits, temperature).overflow;
+  const naiveBreakdown = naiveSoftmax(logits, temperature).breakdown;
+  const summary = describe(logits, temperature, method, steps);
+  const { message, announce } = useAnnouncer(summary);
 
-  const editLogit = (index: number, text: string) => {
-    setDrafts((current) => current.map((d, i) => (i === index ? text : d)));
-    const value = parseLogit(text);
-    if (value !== null) setLogits((current) => current.map((z, i) => (i === index ? value : z)));
+  const updateRow = (id: number, change: (row: Row) => Row) =>
+    setRows((current) => current.map((row) => (row.id === id ? change(row) : row)));
+
+  const editLogit = (id: number, draft: string) => {
+    const value = parseLogit(draft);
+    updateRow(id, (row) => ({ ...row, draft, value: value ?? row.value }));
   };
 
   // Leaving a box that holds no number puts back the last value that was used.
-  const settleLogit = (index: number) => {
-    setDrafts((current) => current.map((d, i) => (i === index ? String(logits[index]) : d)));
-  };
+  const settleLogit = (id: number) =>
+    updateRow(id, (row) => ({ ...row, draft: String(row.value) }));
 
   const addLogit = () => {
-    setLogits((current) => [...current, 0]);
-    setDrafts((current) => [...current, "0"]);
+    const id = nextId.current++;
+    setRows((current) => [...current, { id, value: 0, draft: "0" }]);
+    announce();
   };
 
-  const removeLogit = (index: number) => {
-    setLogits((current) => current.filter((_, i) => i !== index));
-    setDrafts((current) => current.filter((_, i) => i !== index));
+  const removeLogit = (id: number) => {
+    setRows((current) => current.filter((row) => row.id !== id));
+    announce();
+  };
+
+  const changeMethod = (next: Method) => {
+    setMethod(next);
+    announce();
   };
 
   return (
@@ -104,36 +163,34 @@ export default function SoftmaxTemperature() {
           Logits ({MIN_LOGITS} to {MAX_LOGITS})
         </legend>
         <ol className="flex flex-col gap-2">
-          {drafts.map((draft, i) => {
-            const invalid = parseLogit(draft) === null;
+          {rows.map((row, i) => {
+            const invalid = parseLogit(row.draft) === null;
+            const inputId = `${summaryId}-logit-${row.id}`;
             return (
-              <li key={i} className="flex items-center gap-2">
-                <label
-                  htmlFor={`${summaryId}-logit-${i}`}
-                  className="w-16 shrink-0 text-sm text-fg-muted"
-                >
+              <li key={row.id} className="flex items-center gap-2">
+                <label htmlFor={inputId} className="w-16 shrink-0 text-sm text-fg-muted">
                   Logit {i + 1}
                 </label>
                 <Input
-                  id={`${summaryId}-logit-${i}`}
+                  id={inputId}
                   type="number"
                   inputMode="decimal"
                   step="any"
                   min={-LOGIT_LIMIT}
                   max={LOGIT_LIMIT}
-                  value={draft}
+                  value={row.draft}
                   aria-invalid={invalid || undefined}
                   aria-describedby={invalid ? errorId : undefined}
-                  onChange={(event) => editLogit(i, event.target.value)}
-                  onBlur={() => settleLogit(i)}
+                  onChange={(event) => editLogit(row.id, event.target.value)}
+                  onBlur={() => settleLogit(row.id)}
                   className="min-w-0 flex-1 font-mono tabular-nums"
                 />
                 <Button
                   variant="ghost"
                   size="icon"
                   aria-label={`Remove logit ${i + 1}`}
-                  disabled={drafts.length <= MIN_LOGITS}
-                  onClick={() => removeLogit(i)}
+                  disabled={rows.length <= MIN_LOGITS}
+                  onClick={() => removeLogit(row.id)}
                 >
                   <CrossIcon />
                 </Button>
@@ -141,7 +198,7 @@ export default function SoftmaxTemperature() {
             );
           })}
         </ol>
-        {drafts.some((d) => parseLogit(d) === null) ? (
+        {rows.some((row) => parseLogit(row.draft) === null) ? (
           <p id={errorId} className="mt-2 text-sm text-danger">
             Enter a number between −{LOGIT_LIMIT} and {LOGIT_LIMIT}; the last valid value is used
             until then.
@@ -151,7 +208,7 @@ export default function SoftmaxTemperature() {
           variant="secondary"
           size="sm"
           className="mt-3"
-          disabled={drafts.length >= MAX_LOGITS}
+          disabled={rows.length >= MAX_LOGITS}
           onClick={addLogit}
         >
           Add logit
@@ -172,15 +229,13 @@ export default function SoftmaxTemperature() {
         legend="Computation"
         value={method}
         options={METHOD_OPTIONS}
-        onChange={setMethod}
+        onChange={changeMethod}
       />
 
-      {naiveOverflows ? (
+      {naiveBreakdown ? (
         <p className="flex items-start gap-2 rounded-md border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-fg">
           <AlertIcon className="mt-0.5 shrink-0 text-danger" />
-          {method === "naive"
-            ? "Overflow: exp of a scaled logit above about 709.78 is Infinity, and Infinity divided by Infinity is NaN."
-            : "The naive formula would overflow here. Subtracting the maximum keeps every exponent at or below 0, so nothing overflows."}
+          {BANNER[method][naiveBreakdown]}
         </p>
       ) : null}
 
@@ -248,7 +303,8 @@ export default function SoftmaxTemperature() {
         </table>
       </div>
 
-      <Summary id={summaryId}>{describe(logits, temperature, method, steps)}</Summary>
+      <Summary id={summaryId}>{summary}</Summary>
+      <LiveStatus message={message} />
     </div>
   );
 }

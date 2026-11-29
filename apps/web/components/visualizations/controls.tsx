@@ -94,6 +94,15 @@ export function SegmentedControl<T extends string>({
   );
 }
 
+/** A visually hidden polite live region for useAnnouncer's message. */
+export function LiveStatus({ message }: { message: string }) {
+  return (
+    <p role="status" aria-live="polite" className="sr-only">
+      {message}
+    </p>
+  );
+}
+
 /** The plain-language description every visualisation's figure points at with aria-describedby. */
 export function Summary({ id, children }: { id: string; children: string }) {
   return (

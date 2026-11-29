@@ -1,6 +1,15 @@
 // Softmax with a temperature, computed the textbook way and the stable way, so the widget can
 // show where the textbook way breaks. JavaScript numbers are IEEE doubles like NumPy's
-// float64, so exp overflows at the same point (just above 709.78) as it does in the problem.
+// float64, so exp overflows (just above 709.78) and underflows to 0 (just below -745) at the
+// same points as it does in the problem.
+
+/**
+ * How the sum of exponentials broke, if it did:
+ * - overflow: some exp is Infinity, so the sum is too; those entries become Infinity / Infinity
+ *   = NaN and the rest finite / Infinity = 0;
+ * - underflow: every exp rounds to 0, so the sum is 0 and every entry is 0 / 0 = NaN.
+ */
+export type Breakdown = "overflow" | "underflow" | null;
 
 export interface SoftmaxSteps {
   /** The logits divided by the temperature. */
@@ -10,13 +19,24 @@ export interface SoftmaxSteps {
   /** exp(scaled - shift) for each logit. */
   exps: number[];
   sum: number;
-  /** exps / sum; NaN when the naive sum overflowed. */
+  /** exps / sum; holds NaN when the sum broke down. */
   probabilities: number[];
-  /** True when some exp overflowed to Infinity. */
-  overflow: boolean;
+  breakdown: Breakdown;
 }
 
-function softmaxWithShift(logits: readonly number[], temperature: number, stable: boolean) {
+function breakdownOf(sum: number): Breakdown {
+  if (!Number.isFinite(sum)) return "overflow";
+  if (sum === 0) return "underflow";
+  return null;
+}
+
+function softmaxWithShift(
+  logits: readonly number[],
+  temperature: number,
+  stable: boolean,
+): SoftmaxSteps {
+  // !(t > 0) also rejects NaN.
+  if (!(temperature > 0)) throw new RangeError(`temperature must be positive, got ${temperature}`);
   const scaled = logits.map((z) => z / temperature);
   const shift = stable ? Math.max(...scaled) : 0;
   const exps = scaled.map((z) => Math.exp(z - shift));
@@ -27,8 +47,8 @@ function softmaxWithShift(logits: readonly number[], temperature: number, stable
     exps,
     sum,
     probabilities: exps.map((e) => e / sum),
-    overflow: exps.some((e) => e === Infinity),
-  } satisfies SoftmaxSteps;
+    breakdown: breakdownOf(sum),
+  };
 }
 
 /** The textbook formula exp(z_i / T) / sum_k exp(z_k / T). */
