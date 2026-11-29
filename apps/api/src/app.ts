@@ -9,6 +9,7 @@ import type { AppEnv, Env } from "./env.js";
 import type { JudgeClient } from "./execution/judge-client.js";
 import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
 import { sessionMiddleware } from "./middleware/session.js";
+import { profilesRouter } from "./profiles/router.js";
 
 export interface AppConfig {
   /** Browser origin allowed to call the API with cookies. */
@@ -63,6 +64,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   app.route("/api", catalogueRouter);
   if (deps.judge)
     app.route("/api", executionRouter({ judge: deps.judge, rateLimits: deps.rateLimits }));
+  app.route("/api", profilesRouter());
 
   app.get("/api/health", () => ok({ ok: true }));
 
