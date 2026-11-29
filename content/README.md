@@ -1,17 +1,18 @@
 # TensorDojo problem content
 
-This directory holds the practice problems served by TensorDojo. Each problem asks the user to implement one small NumPy or ML function in the browser editor. A server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value.
+This directory holds the practice problems served by TensorDojo. Each problem asks the user to implement one small NumPy or ML function in the browser editor. A server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. Study plans group existing problems into guided sequences.
 
-Everything in this directory is plain files: you can add or fix a problem without touching application code.
+Everything in this directory is plain files: you can add or fix a problem or a study plan without touching application code.
 
 ```
 content/
-  README.md            this guide
-  problems/<slug>/     one folder per problem (format below)
+  README.md               this guide
+  problems/<slug>/        one folder per problem (format below)
+  study-plans/<slug>.yaml one file per study plan (format below)
   tools/
-    gen_expected.py    fills in expected values by running solution.py
-    validate.py        checks every problem against the format
-    content_lib.py     helpers shared by the two tools
+    gen_expected.py       fills in expected values by running solution.py
+    validate.py           checks every problem and study plan against the format
+    content_lib.py        helpers shared by the two tools
 ```
 
 ## Requirements
@@ -194,6 +195,48 @@ All content must be original. Standard concepts (sigmoid, softmax, cross-entropy
 
 Files use UTF-8, LF line endings, 2-space indentation in YAML and JSON, no trailing whitespace and exactly one trailing newline. The validator checks this.
 
+## Study plan format
+
+A study plan is an ordered path through existing problems, split into sections. Each plan is one file, `content/study-plans/<slug>.yaml`:
+
+```yaml
+slug: numpy-foundations
+title: "NumPy Foundations"
+description: "Get comfortable turning formulas into vectorised NumPy.\n\nNo prior machine learning is needed."
+is_premium: false
+position: 1
+sections:
+  - title: "Working with arrays"
+    description: "Index, transpose and rescale arrays without writing a Python loop."
+    problems: [matrix-transpose, min-max-normalize]
+  - title: "Measuring error"
+    problems: [mean-squared-error, binary-cross-entropy]
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `slug` | yes | kebab-case id, equal to the file name without `.yaml` |
+| `title` | yes | display title |
+| `description` | yes | non-empty markdown string |
+| `is_premium` | no | `true` or `false`; defaults to `false` |
+| `position` | yes | non-negative integer; plans are listed by position, ties broken by slug |
+| `sections` | yes | non-empty list of sections, in display order |
+| `sections[].title` | yes | display title of the section |
+| `sections[].description` | no | non-empty markdown string |
+| `sections[].problems` | yes | non-empty list of problem slugs, in display order |
+
+Rules:
+
+- At least one section, and at least one problem in every section.
+- Every problem slug names a folder in `content/problems/`.
+- A problem appears at most once per plan (across all its sections). It may appear in several plans.
+- No unknown keys at the top level or in a section.
+- `study-plans/` holds only `<slug>.yaml` files (hidden files such as `.DS_Store` are ignored).
+
+The tools read the same YAML subset as `problem.yaml`, which has no block scalars (`|`, `>`). Write a description as one double-quoted line and use `\n` for line breaks, `\n\n` between paragraphs.
+
+A plan is matched to the database by `slug`. Editing a plan replaces its sections on the next seed; removing the file archives the plan (it is hidden, not deleted) and restoring the file brings it back.
+
 ## The tools
 
 ### gen_expected.py
@@ -222,6 +265,8 @@ For each problem it checks:
 - `solution.py` reproduces `expected` on every case (shape and tolerance);
 - `starter.py` returns `None` on the first case.
 
-It prints `OK` or `FAIL` with every reason for each problem and exits non-zero if any problem fails.
+Then, unless `--only` picks a single problem, it checks every file in `study-plans/` against the [study plan format](#study-plan-format): the text format rules, required and unknown keys, value types, `slug` equal to the file name, and the section and problem rules.
 
-`--root` points both tools at another content directory (one that contains `problems/`), which is useful for testing the tools on a scratch copy without touching the real content.
+It prints `OK` or `FAIL` with every reason for each problem and study plan and exits non-zero if anything fails.
+
+`--root` points both tools at another content directory (one that contains `problems/` and, optionally, `study-plans/`), which is useful for testing the tools on a scratch copy without touching the real content.
