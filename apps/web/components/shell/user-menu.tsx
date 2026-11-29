@@ -75,6 +75,16 @@ function AccountMenu({ user }: { user: SessionUser }) {
           <span className="truncate font-normal">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          {/* Without a username the profile is private, so the way to it is choosing one. */}
+          <Link href={user.username ? `/profiles/${user.username}` : "/settings"}>
+            Your profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings">Settings</Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()}>Sign out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
