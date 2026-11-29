@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import type { ProblemSummaryDto, StudyPlanDto, StudyPlanSummaryDto } from "@tensordojo/shared";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { PlanDetail } from "./plan-detail";
 import { PlanList } from "./plan-list";
@@ -47,23 +47,32 @@ function planWith(solved: string[]): StudyPlanDto {
   };
 }
 
+/**
+ * "pending" is the session as the page sees it while hydrating: the site header has already
+ * started the browser's own session query, which has not answered yet.
+ */
+type Viewer = SessionUser | null | "pending";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 /** Renders `ui` with the cache holding what the server page would have handed over. */
-function renderWith(
-  ui: React.ReactNode,
-  viewer: SessionUser | null,
-  fill: (c: QueryClient) => void,
-) {
+function renderWith(ui: React.ReactNode, viewer: Viewer, fill: (c: QueryClient) => void) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  client.setQueryData(SESSION_QUERY_KEY, viewer);
+  if (viewer === "pending") vi.stubGlobal("fetch", () => new Promise(() => {}));
+  else client.setQueryData(SESSION_QUERY_KEY, viewer);
   fill(client);
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-function renderDetail(viewer: SessionUser | null, plan: StudyPlanDto) {
-  renderWith(<PlanDetail slug={plan.slug} />, viewer, (c) =>
-    c.setQueryData(studyPlanQuery(plan.slug, viewer?.id ?? null).queryKey, plan),
+/** The plan as the server page renders it for `serverViewer`, seen by `viewer` in the browser. */
+function renderDetail(viewer: Viewer, plan: StudyPlanDto, serverViewer = viewer) {
+  const serverViewerId = typeof serverViewer === "object" ? (serverViewer?.id ?? null) : null;
+  renderWith(<PlanDetail slug={plan.slug} serverViewerId={serverViewerId} />, viewer, (c) =>
+    c.setQueryData(studyPlanQuery(plan.slug, serverViewerId).queryKey, plan),
   );
 }
 
@@ -114,6 +123,17 @@ describe("PlanDetail", () => {
     );
   });
 
+  // Catches: a hydration mismatch. While the browser's session query is still pending, the
+  // page must render what the server did for its viewer, not a signed-out or empty page.
+  it("renders the server's viewer while the browser's session is still loading", () => {
+    renderDetail("pending", planWith(["sigmoid"]), alice);
+    expect(screen.getByRole("progressbar", { name: "Building Blocks progress" })).toHaveAttribute(
+      "aria-valuetext",
+      "1 of 3 solved",
+    );
+    expect(screen.getByRole("link", { name: "Continue" })).toBeInTheDocument();
+  });
+
   // Catches: a progress bar shown to visitors (always 0) instead of a way to sign in.
   it("offers visitors a start button and sign-in instead of progress", () => {
     renderDetail(null, planWith([]));
@@ -141,9 +161,10 @@ describe("PlanList", () => {
     },
   ];
 
-  function renderList(viewer: SessionUser | null) {
-    renderWith(<PlanList />, viewer, (c) =>
-      c.setQueryData(studyPlansQuery(viewer?.id ?? null).queryKey, plans),
+  function renderList(viewer: Viewer, serverViewer = viewer) {
+    const serverViewerId = typeof serverViewer === "object" ? (serverViewer?.id ?? null) : null;
+    renderWith(<PlanList serverViewerId={serverViewerId} />, viewer, (c) =>
+      c.setQueryData(studyPlansQuery(serverViewerId).queryKey, plans),
     );
   }
 
@@ -160,6 +181,15 @@ describe("PlanList", () => {
     expect(
       within(card).getByRole("progressbar", { name: "NumPy Foundations progress" }),
     ).toHaveAttribute("aria-valuetext", "2 of 6 solved");
+  });
+
+  // Catches: a hydration mismatch (skeleton over the server's cards) while the session loads.
+  it("renders the server's viewer while the browser's session is still loading", () => {
+    renderList("pending", alice);
+    expect(screen.getByRole("progressbar", { name: "NumPy Foundations progress" })).toHaveAttribute(
+      "aria-valuetext",
+      "2 of 6 solved",
+    );
   });
 
   // Catches: a meaningless 0-of-n progress bar shown to visitors.

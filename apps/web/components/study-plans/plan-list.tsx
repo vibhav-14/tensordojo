@@ -9,9 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSession } from "@/lib/session";
 import { PlanProgress } from "./plan-progress";
 import { studyPlansQuery } from "./queries";
+import { useViewerId } from "./use-viewer-id";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -72,9 +72,9 @@ function PlanListSkeleton() {
 }
 
 /** Every study plan as a card; signed-in viewers also see how far they are in each. */
-export function PlanList() {
-  const { user, isLoading: sessionLoading } = useSession();
-  const plans = useQuery({ ...studyPlansQuery(user?.id ?? null), enabled: !sessionLoading });
+export function PlanList({ serverViewerId }: { serverViewerId: string | null }) {
+  const viewerId = useViewerId(serverViewerId);
+  const plans = useQuery(studyPlansQuery(viewerId));
 
   if (plans.data) {
     if (plans.data.length === 0) {
@@ -93,7 +93,7 @@ export function PlanList() {
     return (
       <ul className="grid gap-5 md:grid-cols-2">
         {plans.data.map((plan) => (
-          <PlanCard key={plan.slug} plan={plan} signedIn={user !== null} />
+          <PlanCard key={plan.slug} plan={plan} signedIn={viewerId !== null} />
         ))}
       </ul>
     );

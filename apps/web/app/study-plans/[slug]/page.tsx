@@ -53,7 +53,7 @@ export default async function StudyPlanPage({ params }: PageProps<"/study-plans/
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <PlanDetail slug={slug} />
+      <PlanDetail slug={slug} serverViewerId={viewer?.id ?? null} />
     </HydrationBoundary>
   );
 }

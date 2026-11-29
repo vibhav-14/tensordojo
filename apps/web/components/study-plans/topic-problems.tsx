@@ -9,19 +9,21 @@ import { ProblemTable } from "@/components/problems/problem-table";
 import { problemListQuery, tagsQuery } from "@/components/problems/queries";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { useSession } from "@/lib/session";
 import { topicFilters } from "./queries";
+import { useViewerId } from "./use-viewer-id";
 
 /**
  * The catalogue's first page for one tag, in the catalogue's own table. A topic larger than
  * one page links on to the full, paginated catalogue view.
  */
-export function TopicProblems({ tag }: { tag: string }) {
-  const { user, isLoading: sessionLoading } = useSession();
-  const list = useQuery({
-    ...problemListQuery(topicFilters(tag), user?.id ?? null),
-    enabled: !sessionLoading,
-  });
+export function TopicProblems({
+  tag,
+  serverViewerId,
+}: {
+  tag: string;
+  serverViewerId: string | null;
+}) {
+  const list = useQuery(problemListQuery(topicFilters(tag), useViewerId(serverViewerId)));
   const tags = useQuery(tagsQuery());
   const tagNames = useMemo(
     () => new Map((tags.data ?? []).map((t) => [t.slug, t.name])),

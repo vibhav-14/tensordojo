@@ -8,9 +8,9 @@ import { Markdown } from "@/components/markdown/markdown";
 import { Badge, DifficultyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { useSession } from "@/lib/session";
 import { PlanProgress } from "./plan-progress";
 import { nextUnsolved, studyPlanQuery } from "./queries";
+import { useViewerId } from "./use-viewer-id";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -56,6 +56,8 @@ function ProblemRow({ problem, step }: { problem: ProblemSummaryDto; step: numbe
 /** Where to go next: the first unsolved problem, or a finished state once there is none. */
 function NextStep({ plan }: { plan: StudyPlanDto }) {
   const next = nextUnsolved(plan);
+  // A plan whose problems were all archived has nothing to finish.
+  if (plan.problemCount === 0) return null;
   if (!next) {
     return (
       <p className="flex items-center gap-2 font-medium text-accepted">
@@ -80,13 +82,17 @@ function NextStep({ plan }: { plan: StudyPlanDto }) {
 }
 
 /** One plan: its description, the viewer's progress and the sections as an ordered path. */
-export function PlanDetail({ slug }: { slug: string }) {
-  const { user, isLoading: sessionLoading } = useSession();
+export function PlanDetail({
+  slug,
+  serverViewerId,
+}: {
+  slug: string;
+  serverViewerId: string | null;
+}) {
+  const viewerId = useViewerId(serverViewerId);
+  const signedIn = viewerId !== null;
   // The page hands over the server's copy; this keeps it current after sign-in or sign-out.
-  const { data: plan } = useQuery({
-    ...studyPlanQuery(slug, user?.id ?? null),
-    enabled: !sessionLoading,
-  });
+  const { data: plan } = useQuery(studyPlanQuery(slug, viewerId));
   if (!plan) return null;
 
   // Problems are numbered through the whole plan, not per section.
@@ -125,7 +131,7 @@ export function PlanDetail({ slug }: { slug: string }) {
           aria-label="Your progress"
           className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 shadow-sm"
         >
-          {user ? (
+          {signedIn ? (
             <PlanProgress
               solved={plan.solvedCount}
               total={plan.problemCount}
@@ -156,7 +162,7 @@ export function PlanDetail({ slug }: { slug: string }) {
                 <div className="flex flex-col gap-1">
                   <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
                     Section {index + 1}
-                    {user ? ` · ${solved}/${section.problems.length} solved` : null}
+                    {signedIn ? ` · ${solved}/${section.problems.length} solved` : null}
                   </p>
                   <h2 id={headingId} className="text-xl font-semibold tracking-tight">
                     {section.title}

@@ -32,7 +32,7 @@ export default async function StudyPlansPage() {
         </p>
       </header>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <PlanList />
+        <PlanList serverViewerId={viewer?.id ?? null} />
       </HydrationBoundary>
     </div>
   );

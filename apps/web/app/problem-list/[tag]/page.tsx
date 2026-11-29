@@ -74,7 +74,7 @@ export default async function TopicPage({ params }: PageProps<"/problem-list/[ta
         </p>
       </header>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <TopicProblems tag={slug} />
+        <TopicProblems tag={slug} serverViewerId={viewer?.id ?? null} />
       </HydrationBoundary>
     </div>
   );
