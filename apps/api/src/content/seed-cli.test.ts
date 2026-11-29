@@ -34,11 +34,15 @@ describe("migrate and seed CLIs", () => {
   // auth and judge secrets it does not use), and a re-seed that rewrites rows.
   it("migrate, then seed twice, with only DATABASE_URL and CONTENT_DIR", async () => {
     expect((await cli("db/migrate-cli.ts")).stdout).toMatch(/migrations applied/);
-    expect((await cli("content/seed-cli.ts")).stdout).toMatch(
+    const first = (await cli("content/seed-cli.ts")).stdout;
+    expect(first).toMatch(
       /problems: 2 created, 0 updated, 0 unchanged, 0 archived; test case rows written: 17/,
     );
-    expect((await cli("content/seed-cli.ts")).stdout).toMatch(
+    expect(first).toMatch(/study plans: 1 created, 0 updated, 0 unchanged, 0 archived/);
+    const second = (await cli("content/seed-cli.ts")).stdout;
+    expect(second).toMatch(
       /problems: 0 created, 0 updated, 2 unchanged, 0 archived; test case rows written: 0/,
     );
+    expect(second).toMatch(/study plans: 0 created, 0 updated, 1 unchanged, 0 archived/);
   }, 60_000);
 });

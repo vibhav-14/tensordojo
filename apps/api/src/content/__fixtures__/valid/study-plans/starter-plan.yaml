@@ -1,0 +1,10 @@
+slug: starter-plan
+title: "Starter Plan"
+description: "A fixture plan.\n\nIt has two sections."
+position: 1
+sections:
+  - title: "First steps"
+    description: "Add one."
+    problems: [alpha]
+  - title: "Next steps"
+    problems: [beta]
