@@ -59,10 +59,30 @@ function invalidQuery(error: z.ZodError): Response {
   return fail(`Invalid query: ${issues.join("; ")}`, "VALIDATION", 400);
 }
 
-// Per-visitor answers (the caller's own data, or the viewer row) must not be cached.
+// The caller's own data must not be cached anywhere.
 const noStore = createMiddleware(async (c, next) => {
   await next();
   c.res.headers.set("Cache-Control", "no-store");
+});
+
+// How long shared caches may keep a public answer (a profile, the leaderboard for a visitor).
+const PUBLIC_MAX_AGE_SECONDS = 30;
+
+/**
+ * Public pages: a visitor's successful answer is the same for everyone, so caches may keep it
+ * briefly; a signed-in caller's (the leaderboard holds their own row) and any error may not.
+ * Vary: Cookie keeps a cache from mixing the two.
+ */
+const publicWhenAnonymous = createMiddleware<AppEnv>(async (c, next) => {
+  await next();
+  const cacheControl =
+    c.res.status !== 200
+      ? "no-store"
+      : c.get("user")
+        ? "private, no-store"
+        : `public, max-age=${PUBLIC_MAX_AGE_SECONDS}`;
+  c.res.headers.set("Cache-Control", cacheControl);
+  c.res.headers.append("Vary", "Cookie");
 });
 
 const limitUsernameBody = bodyLimit({
@@ -123,7 +143,8 @@ export function profilesRouter({ now = () => new Date() }: ProfilesDeps = {}): H
   const changeLimiter = createRateLimiter({ max: 1, windowMs: DAY_MS }, () => now().getTime());
   const router = new Hono<AppEnv>();
   router.use("/me/*", noStore);
-  router.use("/leaderboard", noStore);
+  router.use("/profiles/*", publicWhenAnonymous);
+  router.use("/leaderboard", publicWhenAnonymous);
 
   router.patch("/me/username", requireUser, limitUsernameBody, async (c) => {
     const raw = await readUsernameBody(c);

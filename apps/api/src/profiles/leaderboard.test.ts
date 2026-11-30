@@ -173,6 +173,35 @@ describe("GET /api/leaderboard", () => {
     expect((await board("", unranked.cookie)).viewer).toBeNull();
   });
 
+  // Catches: private fields (email, id, plan) leaking into leaderboard entries or the
+  // viewer's own entry through a mapper or a widened query.
+  it("contains only public fields", async () => {
+    const res = await client.get("/api/leaderboard", viewer.cookie);
+    const text = await res.text();
+    expect(text).not.toContain(viewer.email);
+    expect(text).not.toContain(viewer.id);
+    expect(text).not.toContain("@example.com");
+    const { data } = JSON.parse(text) as { data: LeaderboardDto };
+    const keys = (value: object) => Object.keys(value).sort();
+    expect(keys(data)).toEqual(["items", "page", "pageSize", "total", "viewer"]);
+    const entryKeys = ["lastSolvedAt", "name", "rank", "solved", "username"];
+    for (const item of data.items) expect(keys(item)).toEqual(entryKeys);
+    expect(keys(data.viewer!)).toEqual(entryKeys);
+  });
+
+  // Catches: one visitor's answer (with their viewer row) cached and served to another, or the
+  // public board never cacheable.
+  it("is cacheable briefly for visitors and never for signed-in callers", async () => {
+    const anonymous = await client.get("/api/leaderboard");
+    expect(anonymous.headers.get("Cache-Control")).toBe("public, max-age=30");
+    expect(anonymous.headers.get("Vary")).toContain("Cookie");
+    const signedIn = await client.get("/api/leaderboard", viewer.cookie);
+    expect(signedIn.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(signedIn.headers.get("Vary")).toContain("Cookie");
+    const invalid = await client.get("/api/leaderboard?page=0");
+    expect(invalid.headers.get("Cache-Control")).toBe("no-store");
+  });
+
   // Catches: an unbounded or nonsensical page reaching the database.
   it.each(["0", "-1", "10001", "1.5", "abc"])("refuses page=%s", async (page) => {
     const res = await client.get(`/api/leaderboard?page=${page}`);

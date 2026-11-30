@@ -272,23 +272,41 @@ const leaderboardColumns = (ranked: ReturnType<typeof rankedUsers>) => ({
   lastSolvedAt: ranked.lastSolvedAt,
 });
 
-/** One page of the leaderboard, the number of ranked users, and the viewer's own row. */
+/**
+ * One page of the leaderboard, the number of ranked users, and the viewer's own row. The page
+ * carries the total as a window count, so ranking runs once for the page and once more only
+ * for a signed-in viewer (or to count when a page past the end comes back empty).
+ */
 export async function leaderboard(
   db: Db,
   { page, pageSize, viewerId }: { page: number; pageSize: number; viewerId: string | null },
 ): Promise<{ rows: LeaderboardRow[]; total: number; viewer: LeaderboardRow | null }> {
   const ranked = rankedUsers(db);
-  const [rows, [totalRow], viewerRows] = await Promise.all([
+  const [pageRows, viewerRows] = await Promise.all([
     db
-      .select(leaderboardColumns(ranked))
+      .select({
+        ...leaderboardColumns(ranked),
+        total: sql<number>`count(*) over ()`.mapWith(Number),
+      })
       .from(ranked)
       .orderBy(asc(ranked.rank), sql`${ranked.username} collate "C" asc`)
       .limit(pageSize)
       .offset((page - 1) * pageSize),
-    db.select({ total: count() }).from(ranked),
     viewerId === null
       ? Promise.resolve([])
       : db.select(leaderboardColumns(ranked)).from(ranked).where(eq(ranked.id, viewerId)),
   ]);
-  return { rows, total: totalRow?.total ?? 0, viewer: viewerRows[0] ?? null };
+  let total = pageRows[0]?.total ?? 0;
+  if (pageRows.length === 0 && page > 1) {
+    const [row] = await db.select({ total: count() }).from(ranked);
+    total = row?.total ?? 0;
+  }
+  const rows = pageRows.map((r) => ({
+    rank: r.rank,
+    username: r.username,
+    name: r.name,
+    solved: r.solved,
+    lastSolvedAt: r.lastSolvedAt,
+  }));
+  return { rows, total, viewer: viewerRows[0] ?? null };
 }

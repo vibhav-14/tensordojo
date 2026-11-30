@@ -373,6 +373,18 @@ describe("GET /api/profiles/:username", () => {
     }
   });
 
+  // Catches: a profile fetched by a signed-in viewer cached for others, a public profile never
+  // cacheable, or a 404 cached.
+  it("is cacheable briefly for visitors and never for signed-in callers", async () => {
+    const anonymous = await client.get("/api/profiles/ada-stats");
+    expect(anonymous.headers.get("Cache-Control")).toBe("public, max-age=30");
+    expect(anonymous.headers.get("Vary")).toContain("Cookie");
+    const signedIn = await client.get("/api/profiles/ada-stats", ada.cookie);
+    expect(signedIn.headers.get("Cache-Control")).toBe("private, no-store");
+    const missing = await client.get("/api/profiles/nobody-at-all");
+    expect(missing.headers.get("Cache-Control")).toBe("no-store");
+  });
+
   // Catches: private fields (email, id, plan, code, submission details) leaking into the
   // public profile through a mapper or a widened query.
   it("contains only public fields", async () => {
