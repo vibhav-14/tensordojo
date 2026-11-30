@@ -23,6 +23,18 @@ export function SiteHeader() {
           >
             Problems
           </Link>
+          <Link
+            href="/study-plans"
+            className="rounded-md px-2.5 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            Study plans
+          </Link>
+          <Link
+            href="/leaderboard"
+            className="rounded-md px-2.5 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            Leaderboard
+          </Link>
         </nav>
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle />

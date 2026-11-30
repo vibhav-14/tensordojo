@@ -93,6 +93,32 @@ describe("sessionPrefetchQuery", () => {
 });
 
 describe("Catalogue", () => {
+  // Catches: the catalogue rendering signed out (no status filter, no solved marks) while the
+  // browser's session lookup is still pending, over a page the server rendered signed in,
+  // which is a hydration mismatch and a visible flash on every load.
+  it("keeps the server's viewer while the browser session is still loading", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    const filters = parseFilters(new URLSearchParams(nav.search));
+    client.setQueryData(problemListQuery(filters, alice.id).queryKey, list);
+    client.setQueryData(tagsQuery().queryKey, []);
+    client.setQueryData(starListKey(alice.id), []);
+    render(
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <Catalogue serverViewerId={alice.id} />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("combobox", { name: "Status" })).toBeInTheDocument();
+    expect(screen.getByText("1 / 2 solved")).toBeInTheDocument();
+  });
+
   // Catches: signed-in users losing the status filter, solved count or solved marks.
   it("shows a signed-in user's progress and the status filter", () => {
     renderWith(alice);

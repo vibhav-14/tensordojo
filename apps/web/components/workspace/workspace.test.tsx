@@ -643,12 +643,15 @@ describe("Workspace", () => {
       const { client, user } = renderWorkspace();
       client.setQueryData(["problems", "list", ""], { items: [] });
       client.setQueryData(submissionsKey("sigmoid"), []);
+      client.setQueryData(["study-plans", "list", null], []);
       expect(screen.queryByText("Solved")).not.toBeInTheDocument();
 
       await user.click(submitButton());
       expect(await screen.findByText("First solve!")).toBeVisible();
       expect(screen.getByText("Solved")).toBeVisible();
       expect(client.getQueryState(["problems", "list", ""])?.isInvalidated).toBe(true);
+      // Catches: study plan progress lagging behind a first solve until its cache goes stale.
+      expect(client.getQueryState(["study-plans", "list", null])?.isInvalidated).toBe(true);
       expect(client.getQueryState(submissionsKey("sigmoid"))?.isInvalidated).toBe(true);
       // The detail is on screen, so invalidating it refetches it straight away.
       await waitFor(() =>

@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
 import { demoteHeadings } from "./markdown-headings";
 import { PlanProgress } from "./plan-progress";
 import { nextUnsolved, studyPlanQuery } from "./queries";
-import { useViewerId } from "./use-viewer-id";
+import { useViewerId } from "@/lib/use-viewer-id";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 

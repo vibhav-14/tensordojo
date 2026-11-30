@@ -67,7 +67,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
         aria-label={`Account menu for ${user.name}`}
         className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent uppercase transition-colors hover:bg-surface-2"
       >
-        {user.name.trim().charAt(0) || user.email.charAt(0)}
+        {Array.from(user.name.trim())[0] ?? Array.from(user.email)[0]}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-w-64">
         <DropdownMenuLabel className="flex flex-col gap-0.5">

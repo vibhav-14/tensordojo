@@ -10,7 +10,7 @@ import { problemListQuery, tagsQuery } from "@/components/problems/queries";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { topicFilters } from "./queries";
-import { useViewerId } from "./use-viewer-id";
+import { useViewerId } from "@/lib/use-viewer-id";
 
 /**
  * The catalogue's first page for one tag, in the catalogue's own table. A topic larger than
