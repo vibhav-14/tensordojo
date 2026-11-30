@@ -1,0 +1,1016 @@
+// Reads and validates the study section (labs, notation, courses with their modules and
+// lessons, roadmaps) as documented in content/README.md. It mirrors
+// content/tools/study_content.py rule for rule and message for message, and study.test.ts
+// runs both on the same broken files. Everything is validated before anything is returned.
+import { createHash } from "node:crypto";
+import { readdir, readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import { LineCounter, parseDocument } from "yaml";
+import { ContentError, type ContentIssue, subsetErrors, SYNC_FORMAT_VERSION } from "./format.js";
+
+const LABS_DIR = "labs";
+const LABS_FILE = "labs.yaml";
+const NOTATION_DIR = "notation";
+const COURSES_DIR = "courses";
+const COURSE_FILE = "course.yaml";
+const MODULE_FILE = "module.yaml";
+const ROADMAPS_DIR = "roadmaps";
+const YAML_SUFFIX = ".yaml";
+const LESSON_SUFFIX = ".md";
+const FRONT_MATTER_FENCE = "---";
+
+type KeySpec = Record<string, boolean>;
+const LAB_KEYS: KeySpec = { key: true, title: true, summary: true, category: true, position: true };
+const NOTATION_KEYS: KeySpec = {
+  slug: true,
+  symbol_latex: true,
+  reading: true,
+  meaning: true,
+  example_latex: false,
+  position: true,
+};
+const COURSE_KEYS: KeySpec = {
+  slug: true,
+  title: true,
+  summary: true,
+  section: true,
+  position: true,
+  modules: true,
+};
+const MODULE_KEYS: KeySpec = { slug: true, title: true, summary: true, lessons: true };
+const LESSON_KEYS: KeySpec = {
+  slug: true,
+  title: true,
+  summary: true,
+  estimated_minutes: true,
+  prerequisites: false,
+  problems: false,
+  labs: false,
+  notation: false,
+};
+const CHECK_KEYS: KeySpec = { question: true, choices: false, answer: true, explanation: true };
+const ROADMAP_KEYS: KeySpec = {
+  slug: true,
+  title: true,
+  summary: true,
+  section: true,
+  position: true,
+  steps: true,
+};
+const STEP_KEYS: KeySpec = { title: true, description: true, lessons: true };
+const COURSE_SECTIONS = ["learn", "build"] as const;
+const ROADMAP_SECTIONS = ["learn", "build", "both"] as const;
+const MIN_MINUTES = 1;
+const MAX_MINUTES = 120;
+const MIN_CHOICES = 2;
+const MAX_CHOICES = 6;
+const MAX_SHORT_ANSWER = 100;
+
+const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
+const KEBAB_RE = new RegExp(`^${SLUG}$`);
+const LESSON_REF_RE = new RegExp(`^${SLUG}(?:/${SLUG})?$`);
+const FULL_REF_RE = new RegExp(`^${SLUG}/${SLUG}$`);
+const LAB_LINE_RE = new RegExp(`^key: *(${SLUG})$`);
+const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+// Raw HTML is any "<" followed by a tag name, "/", "!" or "?", outside code and maths.
+const HTML_RE = /<[A-Za-z/!?]/;
+const CODE_SPAN_RE = /(`+)[\s\S]*?\1/g;
+const DISPLAY_MATH_RE = /\$\$[\s\S]*?\$\$/g;
+const INLINE_MATH_RE = /\$[^$\n]+\$/g;
+
+export type StudySectionValue = (typeof COURSE_SECTIONS)[number];
+export type RoadmapSectionValue = (typeof ROADMAP_SECTIONS)[number];
+
+/** A lesson named by its course and its slug, unique across the study section. */
+export interface LessonRef {
+  courseSlug: string;
+  slug: string;
+}
+
+export interface LoadedLab {
+  key: string;
+  title: string;
+  summary: string;
+  category: string;
+  position: number;
+  contentHash: string;
+}
+
+export interface LoadedNotation {
+  slug: string;
+  symbolLatex: string;
+  reading: string;
+  meaningMd: string;
+  exampleLatex: string | null;
+  /** The file stem: `notation/<category>.yaml`. */
+  category: string;
+  position: number;
+  contentHash: string;
+}
+
+export interface LoadedLesson {
+  slug: string;
+  title: string;
+  summary: string;
+  /** The Markdown after the front matter. */
+  bodyMd: string;
+  estimatedMinutes: number;
+  /** Position in its module. */
+  position: number;
+  prerequisites: LessonRef[];
+  problemSlugs: string[];
+  labKeys: string[];
+  notationSlugs: string[];
+  /** sha256 of the file, its course, module and position, and the sync format version. */
+  contentHash: string;
+}
+
+export interface LoadedCourseModule {
+  slug: string;
+  title: string;
+  summary: string;
+  /** Position in its course. */
+  position: number;
+  lessons: LoadedLesson[];
+}
+
+export interface LoadedCourse {
+  slug: string;
+  title: string;
+  summary: string;
+  section: StudySectionValue;
+  position: number;
+  /** sha256 of course.yaml and every module.yaml, so it changes when modules do. */
+  contentHash: string;
+  modules: LoadedCourseModule[];
+}
+
+export interface LoadedRoadmapStep {
+  title: string;
+  description: string;
+  lessons: LessonRef[];
+}
+
+export interface LoadedRoadmap {
+  slug: string;
+  title: string;
+  summary: string;
+  section: RoadmapSectionValue;
+  position: number;
+  contentHash: string;
+  steps: LoadedRoadmapStep[];
+}
+
+export interface LoadedStudyContent {
+  labs: LoadedLab[];
+  notation: LoadedNotation[];
+  courses: LoadedCourse[];
+  roadmaps: LoadedRoadmap[];
+}
+
+type Mapping = Record<string, unknown>;
+
+class Checker {
+  readonly errors: string[] = [];
+  check(ok: boolean, message: string): boolean {
+    if (!ok) this.errors.push(message);
+    return ok;
+  }
+}
+
+/** One Checker per content file label, in the order the files were visited. */
+class Issues {
+  private readonly byLabel = new Map<string, Checker>();
+  at(label: string): Checker {
+    let checker = this.byLabel.get(label);
+    if (!checker) {
+      checker = new Checker();
+      this.byLabel.set(label, checker);
+    }
+    return checker;
+  }
+  list(): ContentIssue[] {
+    return [...this.byLabel].flatMap(([problem, c]) =>
+      c.errors.map((message) => ({ problem, message })),
+    );
+  }
+}
+
+const isMapping = (v: unknown): v is Mapping =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+// YAML is parsed with integers as BigInt, so `1.0` (a float to YAML) is not an integer.
+const isInt = (v: unknown): v is bigint => typeof v === "bigint";
+const isPosition = (v: unknown): v is bigint => isInt(v) && v >= 0n;
+const isKebab = (v: unknown): v is string => typeof v === "string" && KEBAB_RE.test(v);
+const has = (m: object, key: string) => Object.hasOwn(m, key);
+
+function sha256(...parts: (string | number)[]): string {
+  const hash = createHash("sha256");
+  for (const part of parts) hash.update(`${part}\0`);
+  return hash.digest("hex");
+}
+
+type EntryKind = "dir" | "file" | "other";
+
+async function kindOf(target: string): Promise<EntryKind | null> {
+  try {
+    const s = await stat(target);
+    return s.isDirectory() ? "dir" : s.isFile() ? "file" : "other";
+  } catch {
+    return null;
+  }
+}
+
+/** Non-hidden entries of a directory with their kind, sorted; none when it does not exist. */
+async function visible(dir: string): Promise<{ name: string; kind: EntryKind | null }[]> {
+  let names: string[];
+  try {
+    names = await readdir(dir);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw err;
+  }
+  const shown = names
+    .filter((n) => !n.startsWith("."))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return Promise.all(
+    shown.map(async (name) => ({ name, kind: await kindOf(path.join(dir, name)) })),
+  );
+}
+
+/** Reads a text file with line endings normalised, so hashes do not depend on git settings. */
+async function readText(file: string): Promise<string> {
+  return (await readFile(file, "utf8")).replace(/\r\n/g, "\n");
+}
+
+/** Parses YAML as validate.py's subset parser would; `prefix` starts every error message. */
+function parseYamlSubset(
+  c: Checker,
+  prefix: string,
+  source: string,
+): { ok: true; value: unknown } | { ok: false } {
+  const lines = new LineCounter();
+  const doc = parseDocument(source, { intAsBigInt: true, lineCounter: lines });
+  if (doc.errors.length > 0) {
+    for (const e of doc.errors) c.check(false, `${prefix}: invalid YAML: ${e.message}`);
+    return { ok: false };
+  }
+  if (doc.contents === null) {
+    c.check(false, `${prefix}: file is empty`);
+    return { ok: false };
+  }
+  const unsupported = subsetErrors(prefix, source, doc, lines);
+  for (const message of unsupported) c.check(false, message);
+  return unsupported.length > 0 ? { ok: false } : { ok: true, value: doc.toJS() };
+}
+
+function checkKeys(c: Checker, m: Mapping, spec: KeySpec, at: string): void {
+  for (const [key, required] of Object.entries(spec)) {
+    if (required) c.check(has(m, key), `${at}${key}: is required`);
+  }
+  const where = at ? `${at.replace(/\.+$/, "")}: ` : "";
+  for (const key of Object.keys(m)) c.check(has(spec, key), `${where}unknown key "${key}"`);
+}
+
+function checkSlug(c: Checker, m: Mapping, expected: string, what: string): void {
+  c.check(isKebab(m.slug), "slug: must be kebab-case");
+  if (typeof m.slug === "string") {
+    c.check(m.slug === expected, `slug "${m.slug}" must equal the ${what} "${expected}"`);
+  }
+}
+
+function checkTextFields(c: Checker, m: Mapping, keys: string[], at = ""): void {
+  for (const key of keys) c.check(isText(m[key]), `${at}${key}: must be a non-empty string`);
+}
+
+function checkPosition(c: Checker, m: Mapping, at = ""): void {
+  c.check(isPosition(m.position), `${at}position: must be a non-negative integer`);
+}
+
+async function parseListFile(c: Checker, file: string, what: string): Promise<unknown[] | null> {
+  const parsed = parseYamlSubset(c, path.basename(file), await readText(file));
+  if (!parsed.ok || !c.check(Array.isArray(parsed.value), `top level must be a list of ${what}`)) {
+    return null;
+  }
+  const data = parsed.value as unknown[];
+  c.check(data.length > 0, "needs at least one entry");
+  return data;
+}
+
+async function parseMappingFile(
+  c: Checker,
+  file: string,
+): Promise<{ meta: Mapping; source: string } | null> {
+  const source = await readText(file);
+  const parsed = parseYamlSubset(c, path.basename(file), source);
+  if (!parsed.ok || !c.check(isMapping(parsed.value), "top level must be a mapping")) return null;
+  return { meta: parsed.value as Mapping, source };
+}
+
+// ---------------------------------------------------------------------------
+// Labs and notation
+// ---------------------------------------------------------------------------
+
+async function validateLabs(root: string, out: Issues): Promise<Mapping[]> {
+  const base = path.join(root, LABS_DIR);
+  for (const entry of await visible(base)) {
+    if (entry.name !== LABS_FILE || entry.kind !== "file") {
+      out
+        .at(`${LABS_DIR}/${entry.name}`)
+        .check(false, `unexpected entry; list every lab in ${LABS_DIR}/${LABS_FILE}`);
+    }
+  }
+  const file = path.join(base, LABS_FILE);
+  if ((await kindOf(file)) !== "file") return [];
+  const c = out.at(`${LABS_DIR}/${LABS_FILE}`);
+  const entries = (await parseListFile(c, file, "labs")) ?? [];
+  const keys: string[] = [];
+  const labs: Mapping[] = [];
+  entries.forEach((entry, i) => {
+    if (!c.check(isMapping(entry), `${i}: must be a mapping`)) return;
+    const e = entry as Mapping;
+    labs.push(e);
+    checkKeys(c, e, LAB_KEYS, `${i}.`);
+    if (c.check(isKebab(e.key), `${i}.key: must be kebab-case`)) {
+      c.check(!keys.includes(e.key as string), `${i}.key: duplicate lab key "${e.key as string}"`);
+    }
+    if (typeof e.key === "string") keys.push(e.key);
+    checkTextFields(c, e, ["title", "summary"], `${i}.`);
+    c.check(isKebab(e.category), `${i}.category: must be kebab-case`);
+    checkPosition(c, e, `${i}.`);
+  });
+  return labs;
+}
+
+async function validateNotation(
+  root: string,
+  out: Issues,
+): Promise<{ category: string; entry: Mapping }[]> {
+  const slugs: string[] = [];
+  const all: { category: string; entry: Mapping }[] = [];
+  for (const file of await visible(path.join(root, NOTATION_DIR))) {
+    const c = out.at(`${NOTATION_DIR}/${file.name}`);
+    const stem = file.name.slice(0, -YAML_SUFFIX.length);
+    const nameOk = file.name.endsWith(YAML_SUFFIX) && KEBAB_RE.test(stem);
+    if (!c.check(file.kind === "file" && nameOk, "not a <category>.yaml file")) continue;
+    const items = await parseListFile(
+      c,
+      path.join(root, NOTATION_DIR, file.name),
+      "notation entries",
+    );
+    (items ?? []).forEach((item, i) => {
+      if (!c.check(isMapping(item), `${i}: must be a mapping`)) return;
+      const e = item as Mapping;
+      all.push({ category: stem, entry: e });
+      checkKeys(c, e, NOTATION_KEYS, `${i}.`);
+      if (c.check(isKebab(e.slug), `${i}.slug: must be kebab-case`)) {
+        const slug = e.slug as string;
+        c.check(!slugs.includes(slug), `${i}.slug: duplicate notation slug "${slug}"`);
+      }
+      if (typeof e.slug === "string") slugs.push(e.slug);
+      checkTextFields(c, e, ["symbol_latex", "reading", "meaning"], `${i}.`);
+      if (has(e, "example_latex")) {
+        c.check(isText(e.example_latex), `${i}.example_latex: must be a non-empty string`);
+      }
+      checkPosition(c, e, `${i}.`);
+    });
+  }
+  return all;
+}
+
+// ---------------------------------------------------------------------------
+// Courses: structure first, so lessons can reference any lesson file that exists
+// ---------------------------------------------------------------------------
+
+interface LessonFile {
+  course: string;
+  module: string;
+  slug: string;
+  file: string;
+  label: string;
+  key: string;
+}
+
+interface ModuleScan {
+  slug: string;
+  meta: Mapping;
+  source: string;
+  lessons: LessonFile[];
+}
+
+interface CourseScan {
+  slug: string;
+  meta: Mapping;
+  source: string;
+  modules: ModuleScan[];
+}
+
+interface Scan {
+  courses: CourseScan[];
+  lessons: LessonFile[];
+}
+
+/** The valid, distinct slugs of a course's modules or a module's lessons, in order. */
+async function listedSlugs(
+  c: Checker,
+  meta: Mapping,
+  key: string,
+  what: string,
+  missing: (slug: string) => Promise<string | null>,
+): Promise<string[]> {
+  const value = meta[key];
+  if (!c.check(Array.isArray(value), `${key}: must be a list of ${what} slugs`)) return [];
+  const items = value as unknown[];
+  c.check(items.length > 0, `${key}: needs at least one ${what}`);
+  const listed: string[] = [];
+  for (const [j, slug] of items.entries()) {
+    const at = `${key}.${j}`;
+    if (!c.check(isKebab(slug), `${at}: must be kebab-case`)) continue;
+    const s = slug as string;
+    if (!c.check(!listed.includes(s), `${at}: ${what} "${s}" is listed more than once`)) continue;
+    listed.push(s);
+    const reason = await missing(s);
+    c.check(reason === null, `${at}: ${reason}`);
+  }
+  return listed;
+}
+
+async function scanCourses(root: string, out: Issues): Promise<Scan> {
+  const scan: Scan = { courses: [], lessons: [] };
+  const base = path.join(root, COURSES_DIR);
+  for (const entry of await visible(base)) {
+    const label = `${COURSES_DIR}/${entry.name}`;
+    const dir = path.join(base, entry.name);
+    if (entry.kind !== "dir") {
+      out.at(label).check(false, "not a course directory");
+      continue;
+    }
+    if ((await kindOf(path.join(dir, COURSE_FILE))) !== "file") {
+      out.at(label).check(false, `missing ${COURSE_FILE}`);
+      continue;
+    }
+    const c = out.at(`${label}/${COURSE_FILE}`);
+    const parsed = await parseMappingFile(c, path.join(dir, COURSE_FILE));
+    if (!parsed) continue;
+    const { meta } = parsed;
+    checkKeys(c, meta, COURSE_KEYS, "");
+    checkSlug(c, meta, entry.name, "folder name");
+    checkTextFields(c, meta, ["title", "summary"]);
+    c.check(
+      (COURSE_SECTIONS as readonly unknown[]).includes(meta.section),
+      `section: must be one of ${COURSE_SECTIONS.join(", ")}`,
+    );
+    checkPosition(c, meta);
+    const modules = await listedSlugs(c, meta, "modules", "module", async (m) =>
+      (await kindOf(path.join(dir, m))) === "dir" ? null : `missing module directory "${m}"`,
+    );
+    for (const child of await visible(dir)) {
+      if (child.name === COURSE_FILE) continue;
+      if (child.kind === "dir") {
+        c.check(
+          modules.includes(child.name),
+          `orphan module directory "${child.name}" is not listed in modules`,
+        );
+      } else {
+        c.check(false, `unexpected file "${child.name}"`);
+      }
+    }
+    const course: CourseScan = { slug: entry.name, meta, source: parsed.source, modules: [] };
+    scan.courses.push(course);
+    const courseLessons = new Map<string, string>();
+    for (const module of modules) {
+      if ((await kindOf(path.join(dir, module))) === "dir") {
+        await scanModule(out, root, course, module, courseLessons, scan);
+      }
+    }
+  }
+  return scan;
+}
+
+async function scanModule(
+  out: Issues,
+  root: string,
+  course: CourseScan,
+  module: string,
+  courseLessons: Map<string, string>,
+  scan: Scan,
+): Promise<void> {
+  const label = `${COURSES_DIR}/${course.slug}/${module}`;
+  const dir = path.join(root, COURSES_DIR, course.slug, module);
+  if ((await kindOf(path.join(dir, MODULE_FILE))) !== "file") {
+    out.at(label).check(false, `missing ${MODULE_FILE}`);
+    return;
+  }
+  const c = out.at(`${label}/${MODULE_FILE}`);
+  const parsed = await parseMappingFile(c, path.join(dir, MODULE_FILE));
+  if (!parsed) return;
+  const { meta } = parsed;
+  checkKeys(c, meta, MODULE_KEYS, "");
+  checkSlug(c, meta, module, "folder name");
+  checkTextFields(c, meta, ["title", "summary"]);
+  const lessons = await listedSlugs(c, meta, "lessons", "lesson", async (s) =>
+    (await kindOf(path.join(dir, `${s}${LESSON_SUFFIX}`))) === "file"
+      ? null
+      : `missing lesson file "${s}${LESSON_SUFFIX}"`,
+  );
+  const raw = Array.isArray(meta.lessons) ? (meta.lessons as unknown[]) : [];
+  raw.forEach((slug, j) => {
+    if (typeof slug === "string" && lessons.includes(slug) && courseLessons.has(slug)) {
+      c.check(
+        false,
+        `lessons.${j}: lesson "${slug}" is already in module "${courseLessons.get(slug)}"; ` +
+          "lesson slugs are unique per course",
+      );
+    }
+  });
+  for (const child of await visible(dir)) {
+    if (child.name === MODULE_FILE) continue;
+    if (child.kind === "file" && child.name.endsWith(LESSON_SUFFIX)) {
+      const stem = child.name.slice(0, -LESSON_SUFFIX.length);
+      c.check(
+        lessons.includes(stem),
+        `orphan lesson file "${child.name}" is not listed in lessons`,
+      );
+    } else {
+      c.check(false, `unexpected entry "${child.name}"`);
+    }
+  }
+  const scanned: ModuleScan = { slug: module, meta, source: parsed.source, lessons: [] };
+  course.modules.push(scanned);
+  for (const slug of lessons) {
+    const file = path.join(dir, `${slug}${LESSON_SUFFIX}`);
+    if (courseLessons.has(slug) || (await kindOf(file)) !== "file") continue;
+    courseLessons.set(slug, module);
+    const lesson: LessonFile = {
+      course: course.slug,
+      module,
+      slug,
+      file,
+      label: `${label}/${slug}${LESSON_SUFFIX}`,
+      key: `${course.slug}/${slug}`,
+    };
+    scanned.lessons.push(lesson);
+    scan.lessons.push(lesson);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lessons
+// ---------------------------------------------------------------------------
+
+interface Known {
+  lessons: ReadonlySet<string>;
+  problems: ReadonlySet<string>;
+  labs: ReadonlySet<string>;
+  notation: ReadonlySet<string>;
+}
+
+interface ParsedLesson {
+  meta: Mapping;
+  source: string;
+  body: string[];
+  /** Resolved `course/lesson` keys, in the order the front matter lists them. */
+  prerequisites: string[];
+}
+
+async function validateLesson(
+  c: Checker,
+  lesson: LessonFile,
+  known: Known,
+): Promise<ParsedLesson | null> {
+  const source = await readText(lesson.file);
+  const lines = source.split("\n");
+  if (!c.check(lines[0] === FRONT_MATTER_FENCE, 'must start with a "---" front matter line')) {
+    return null;
+  }
+  const end = lines.indexOf(FRONT_MATTER_FENCE, 1);
+  if (!c.check(end !== -1, 'front matter is never closed with a "---" line')) return null;
+  // The leading newline keeps the parser's line numbers equal to the file's.
+  const parsed = parseYamlSubset(
+    c,
+    path.basename(lesson.file),
+    `\n${lines.slice(1, end).join("\n")}`,
+  );
+  if (!parsed.ok) return null;
+  if (!c.check(isMapping(parsed.value), "front matter must be a mapping")) return null;
+  const meta = parsed.value as Mapping;
+
+  checkKeys(c, meta, LESSON_KEYS, "");
+  checkSlug(c, meta, lesson.slug, "file name");
+  checkTextFields(c, meta, ["title", "summary"]);
+  const minutes = meta.estimated_minutes;
+  c.check(
+    isInt(minutes) && minutes >= BigInt(MIN_MINUTES) && minutes <= BigInt(MAX_MINUTES),
+    `estimated_minutes: must be an integer from ${MIN_MINUTES} to ${MAX_MINUTES}`,
+  );
+  const value = (key: string) => (has(meta, key) ? meta[key] : []);
+  const prerequisites = checkPrerequisites(c, value("prerequisites"), lesson, known.lessons);
+  checkRefs(c, value("problems"), "problems", known.problems, "unknown problem slug");
+  const labs = checkRefs(c, value("labs"), "labs", known.labs, "unknown lab key");
+  checkRefs(c, value("notation"), "notation", known.notation, "unknown notation slug");
+  const body = lines.slice(end + 1);
+  checkBody(c, body, end + 2, labs);
+  return { meta, source, body, prerequisites };
+}
+
+function checkPrerequisites(
+  c: Checker,
+  value: unknown,
+  lesson: LessonFile,
+  known: ReadonlySet<string>,
+): string[] {
+  if (!c.check(Array.isArray(value), "prerequisites: must be a list")) return [];
+  const resolved: string[] = [];
+  for (const [j, ref] of (value as unknown[]).entries()) {
+    const at = `prerequisites.${j}`;
+    const ok = typeof ref === "string" && LESSON_REF_RE.test(ref);
+    if (!c.check(ok, `${at}: must be "course/lesson" or a lesson slug of this course`)) continue;
+    const r = ref as string;
+    const key = r.includes("/") ? r : `${lesson.course}/${r}`;
+    if (!c.check(known.has(key), `${at}: unknown lesson "${key}"`)) continue;
+    if (!c.check(key !== lesson.key, `${at}: a lesson cannot be its own prerequisite`)) continue;
+    if (!c.check(!resolved.includes(key), `${at}: lesson "${key}" is listed more than once`)) {
+      continue;
+    }
+    resolved.push(key);
+  }
+  return resolved;
+}
+
+function checkRefs(
+  c: Checker,
+  value: unknown,
+  key: string,
+  known: ReadonlySet<string>,
+  unknown: string,
+): string[] {
+  if (!c.check(Array.isArray(value), `${key}: must be a list`)) return [];
+  const seen: string[] = [];
+  for (const [j, ref] of (value as unknown[]).entries()) {
+    const ok = typeof ref === "string" && known.has(ref);
+    if (!c.check(ok, `${key}.${j}: ${unknown} "${String(ref)}"`)) continue;
+    const r = ref as string;
+    if (!c.check(!seen.includes(r), `${key}.${j}: "${r}" is listed more than once`)) continue;
+    seen.push(r);
+  }
+  return seen;
+}
+
+/** Checks the Markdown after the front matter; `first` is the file line of body[0]. */
+function checkBody(c: Checker, body: string[], first: number, labs: string[]): void {
+  c.check(
+    body.some((line) => line.trim() !== ""),
+    "body: is empty",
+  );
+  let prose = [...body];
+  let i = 0;
+  while (i < body.length) {
+    const match = FENCE_RE.exec(body[i]!);
+    if (!match) {
+      i++;
+      continue;
+    }
+    const marker = match[1]!;
+    const info = match[2]!.trim();
+    const closing = new RegExp(`^ {0,3}(?:\\${marker[0]}){${marker.length},}[ \\t]*$`);
+    let close = -1;
+    for (let j = i + 1; j < body.length; j++) {
+      if (closing.test(body[j]!)) {
+        close = j;
+        break;
+      }
+    }
+    const lineno = first + i;
+    if (!c.check(close !== -1, `line ${lineno}: code fence is never closed`)) {
+      prose = prose.slice(0, i);
+      break;
+    }
+    const kind = info === "" ? "" : info.split(/\s+/)[0];
+    if (kind === "lab") checkLabBlock(c, body.slice(i + 1, close), lineno, labs);
+    else if (kind === "check") checkCheckBlock(c, body.slice(i + 1, close), lineno);
+    for (let j = i; j <= close; j++) prose[j] = "";
+    i = close + 1;
+  }
+  checkNoHtml(c, prose, first);
+}
+
+function checkLabBlock(c: Checker, block: string[], lineno: number, labs: string[]): void {
+  const content = block.map((line) => line.trim()).filter((line) => line !== "");
+  const match = content.length === 1 ? LAB_LINE_RE.exec(content[0]!) : null;
+  if (
+    !c.check(
+      match !== null,
+      `line ${lineno}: lab block: must hold exactly one line "key: <lab-key>"`,
+    )
+  ) {
+    return;
+  }
+  const key = match![1]!;
+  c.check(
+    labs.includes(key),
+    `line ${lineno}: lab block: lab "${key}" is not listed in this lesson's labs`,
+  );
+}
+
+function checkCheckBlock(c: Checker, block: string[], lineno: number): void {
+  const at = `line ${lineno}: check block`;
+  const parsed = parseYamlSubset(c, at, block.join("\n"));
+  if (!parsed.ok) return;
+  if (
+    !c.check(
+      isMapping(parsed.value),
+      `${at}: must be a mapping with question, answer and explanation`,
+    )
+  ) {
+    return;
+  }
+  const spec = parsed.value as Mapping;
+  for (const [key, required] of Object.entries(CHECK_KEYS)) {
+    if (required) c.check(has(spec, key), `${at}: ${key}: is required`);
+  }
+  for (const key of Object.keys(spec)) c.check(has(CHECK_KEYS, key), `${at}: unknown key "${key}"`);
+  checkTextFields(c, spec, ["question", "explanation"], `${at}: `);
+  const answer = spec.answer;
+  if (has(spec, "choices")) {
+    const choices = spec.choices;
+    const valid =
+      Array.isArray(choices) &&
+      choices.length >= MIN_CHOICES &&
+      choices.length <= MAX_CHOICES &&
+      choices.every(isText);
+    const choicesMessage = `${at}: choices: must be a list of ${MIN_CHOICES} to ${MAX_CHOICES} non-empty strings`;
+    if (!c.check(valid, choicesMessage)) return;
+    const count = (choices as unknown[]).length;
+    c.check(
+      isInt(answer) && answer >= 0n && answer < BigInt(count),
+      `${at}: answer: must be the index of the right choice, from 0 to ${count - 1}`,
+    );
+  } else {
+    c.check(
+      isText(answer) && [...answer].length <= MAX_SHORT_ANSWER,
+      `${at}: answer: must be a non-empty string of at most ${MAX_SHORT_ANSWER} characters ` +
+        "when there are no choices",
+    );
+  }
+}
+
+function checkNoHtml(c: Checker, prose: string[], first: number): void {
+  let text = prose.join("\n");
+  // Code spans and maths may hold "<" legitimately; blank them, keeping line numbers.
+  for (const pattern of [CODE_SPAN_RE, DISPLAY_MATH_RE, INLINE_MATH_RE]) {
+    text = text.replace(pattern, (m) => "\n".repeat(m.split("\n").length - 1));
+  }
+  text.split("\n").forEach((line, k) => {
+    c.check(
+      !HTML_RE.test(line),
+      `line ${first + k}: raw HTML is not allowed; use Markdown and the lab and check blocks`,
+    );
+  });
+}
+
+/** Prerequisite cycles, each rotated to start at its smallest key, in discovery order. */
+export function findCycles(edges: ReadonlyMap<string, string[]>): string[][] {
+  const state = new Map<string, 1 | 2>();
+  const stack: string[] = [];
+  const cycles: string[][] = [];
+  const byKey = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  const visit = (node: string) => {
+    state.set(node, 1);
+    stack.push(node);
+    for (const next of [...(edges.get(node) ?? [])].sort(byKey)) {
+      if (state.get(next) === 1) {
+        let cycle = stack.slice(stack.indexOf(next));
+        const smallest = [...cycle].sort(byKey)[0]!;
+        const k = cycle.indexOf(smallest);
+        cycle = [...cycle.slice(k), ...cycle.slice(0, k)];
+        if (!cycles.some((seen) => seen.join("\0") === cycle.join("\0"))) cycles.push(cycle);
+      } else if (!state.has(next)) {
+        visit(next);
+      }
+    }
+    stack.pop();
+    state.set(node, 2);
+  };
+  for (const node of [...edges.keys()].sort(byKey)) if (!state.has(node)) visit(node);
+  return cycles;
+}
+
+// ---------------------------------------------------------------------------
+// Roadmaps
+// ---------------------------------------------------------------------------
+
+async function validateRoadmaps(
+  root: string,
+  out: Issues,
+  lessons: ReadonlySet<string>,
+): Promise<{ stem: string; meta: Mapping; source: string }[]> {
+  const roadmaps: { stem: string; meta: Mapping; source: string }[] = [];
+  for (const entry of await visible(path.join(root, ROADMAPS_DIR))) {
+    const c = out.at(`${ROADMAPS_DIR}/${entry.name}`);
+    const isYaml = entry.kind === "file" && entry.name.endsWith(YAML_SUFFIX);
+    if (!c.check(isYaml, "not a <slug>.yaml file")) continue;
+    const parsed = await parseMappingFile(c, path.join(root, ROADMAPS_DIR, entry.name));
+    if (!parsed) continue;
+    const { meta } = parsed;
+    const stem = entry.name.slice(0, -YAML_SUFFIX.length);
+    roadmaps.push({ stem, meta, source: parsed.source });
+    checkKeys(c, meta, ROADMAP_KEYS, "");
+    checkSlug(c, meta, stem, "file name");
+    checkTextFields(c, meta, ["title", "summary"]);
+    c.check(
+      (ROADMAP_SECTIONS as readonly unknown[]).includes(meta.section),
+      `section: must be one of ${ROADMAP_SECTIONS.join(", ")}`,
+    );
+    checkPosition(c, meta);
+    if (!c.check(Array.isArray(meta.steps), "steps: must be a list")) continue;
+    const steps = meta.steps as unknown[];
+    c.check(steps.length > 0, "steps: needs at least one step");
+    const seen = new Set<string>();
+    steps.forEach((step, i) => {
+      const at = `steps.${i}`;
+      if (!c.check(isMapping(step), `${at}: must be a mapping`)) return;
+      const s = step as Mapping;
+      checkKeys(c, s, STEP_KEYS, `${at}.`);
+      checkTextFields(c, s, ["title", "description"], `${at}.`);
+      if (
+        !c.check(
+          Array.isArray(s.lessons),
+          `${at}.lessons: must be a list of "course/lesson" references`,
+        )
+      ) {
+        return;
+      }
+      const refs = s.lessons as unknown[];
+      c.check(refs.length > 0, `${at}.lessons: needs at least one lesson`);
+      refs.forEach((ref, j) => {
+        const where = `${at}.lessons.${j}`;
+        const ok = typeof ref === "string" && FULL_REF_RE.test(ref);
+        if (!c.check(ok, `${where}: must be a "course/lesson" reference`)) return;
+        const r = ref as string;
+        if (!c.check(lessons.has(r), `${where}: unknown lesson "${r}"`)) return;
+        c.check(!seen.has(r), `${where}: lesson "${r}" appears more than once in the roadmap`);
+        seen.add(r);
+      });
+    });
+  }
+  return roadmaps;
+}
+
+// ---------------------------------------------------------------------------
+// Building the loaded content once everything is valid
+// ---------------------------------------------------------------------------
+
+const num = (v: unknown) => Number(v as bigint);
+const strings = (m: Mapping, key: string) => (has(m, key) ? (m[key] as string[]) : []);
+
+function toRef(key: string): LessonRef {
+  const [courseSlug, slug] = key.split("/") as [string, string];
+  return { courseSlug, slug };
+}
+
+function buildLab(e: Mapping): LoadedLab {
+  const lab = {
+    key: e.key as string,
+    title: e.title as string,
+    summary: e.summary as string,
+    category: e.category as string,
+    position: num(e.position),
+  };
+  return {
+    ...lab,
+    contentHash: sha256(`format ${SYNC_FORMAT_VERSION}`, "lab", JSON.stringify(lab)),
+  };
+}
+
+function buildNotation({
+  category,
+  entry: e,
+}: {
+  category: string;
+  entry: Mapping;
+}): LoadedNotation {
+  const entry = {
+    slug: e.slug as string,
+    symbolLatex: e.symbol_latex as string,
+    reading: e.reading as string,
+    meaningMd: e.meaning as string,
+    exampleLatex: has(e, "example_latex") ? (e.example_latex as string) : null,
+    category,
+    position: num(e.position),
+  };
+  const hash = sha256(`format ${SYNC_FORMAT_VERSION}`, "notation", JSON.stringify(entry));
+  return { ...entry, contentHash: hash };
+}
+
+function buildCourse(course: CourseScan, lessons: ReadonlyMap<string, ParsedLesson>): LoadedCourse {
+  const hashParts = course.modules.flatMap((m) => [m.slug, m.source]);
+  return {
+    slug: course.slug,
+    title: course.meta.title as string,
+    summary: course.meta.summary as string,
+    section: course.meta.section as StudySectionValue,
+    position: num(course.meta.position),
+    contentHash: sha256(`format ${SYNC_FORMAT_VERSION}`, "course", course.source, ...hashParts),
+    modules: course.modules.map((m, modulePosition) => ({
+      slug: m.slug,
+      title: m.meta.title as string,
+      summary: m.meta.summary as string,
+      position: modulePosition,
+      lessons: m.lessons.map((file, position) => {
+        const { meta, source, body, prerequisites } = lessons.get(file.key)!;
+        return {
+          slug: file.slug,
+          title: meta.title as string,
+          summary: meta.summary as string,
+          bodyMd: body.join("\n").replace(/^\n+/, ""),
+          estimatedMinutes: num(meta.estimated_minutes),
+          position,
+          prerequisites: prerequisites.map(toRef),
+          problemSlugs: strings(meta, "problems"),
+          labKeys: strings(meta, "labs"),
+          notationSlugs: strings(meta, "notation"),
+          contentHash: sha256(
+            `format ${SYNC_FORMAT_VERSION}`,
+            "lesson",
+            file.course,
+            file.module,
+            position,
+            source,
+          ),
+        };
+      }),
+    })),
+  };
+}
+
+function buildRoadmap({ meta, source }: { meta: Mapping; source: string }): LoadedRoadmap {
+  return {
+    slug: meta.slug as string,
+    title: meta.title as string,
+    summary: meta.summary as string,
+    section: meta.section as RoadmapSectionValue,
+    position: num(meta.position),
+    contentHash: sha256(`format ${SYNC_FORMAT_VERSION}`, "roadmap", source),
+    steps: (meta.steps as Mapping[]).map((s) => ({
+      title: s.title as string,
+      description: s.description as string,
+      lessons: (s.lessons as string[]).map(toRef),
+    })),
+  };
+}
+
+const bySortKey =
+  <T extends { position: number }>(key: (t: T) => string) =>
+  (a: T, b: T) =>
+    a.position - b.position || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+
+/**
+ * Reads `labs/`, `notation/`, `courses/` and `roadmaps/` under `contentDir` and validates
+ * them against the content format; `problemSlugs` are the problems lessons may link. A
+ * missing directory means none of that kind. Throws a ContentError listing every issue by
+ * file, or returns everything sorted by position (ties by slug or key). Touches no database.
+ */
+export async function loadStudyContentFromDisk(
+  contentDir: string,
+  problemSlugs: ReadonlySet<string>,
+): Promise<LoadedStudyContent> {
+  const out = new Issues();
+  const labs = await validateLabs(contentDir, out);
+  const notation = await validateNotation(contentDir, out);
+  const scan = await scanCourses(contentDir, out);
+  const known: Known = {
+    lessons: new Set(scan.lessons.map((l) => l.key)),
+    problems: problemSlugs,
+    labs: new Set(labs.map((l) => l.key).filter((k) => typeof k === "string") as string[]),
+    notation: new Set(
+      notation.map((n) => n.entry.slug).filter((s) => typeof s === "string") as string[],
+    ),
+  };
+  const parsed = new Map<string, ParsedLesson>();
+  const edges = new Map<string, string[]>();
+  const labels = new Map<string, string>();
+  for (const lesson of scan.lessons) {
+    labels.set(lesson.key, lesson.label);
+    const result = await validateLesson(out.at(lesson.label), lesson, known);
+    if (result) {
+      parsed.set(lesson.key, result);
+      edges.set(lesson.key, result.prerequisites);
+    }
+  }
+  for (const cycle of findCycles(edges)) {
+    out
+      .at(labels.get(cycle[0]!)!)
+      .check(false, `prerequisites form a cycle: ${[...cycle, cycle[0]].join(" -> ")}`);
+  }
+  const roadmaps = await validateRoadmaps(contentDir, out, known.lessons);
+
+  const issues = out.list();
+  if (issues.length > 0) throw new ContentError(issues);
+  return {
+    labs: labs.map(buildLab).sort(bySortKey((l) => l.key)),
+    notation: notation.map(buildNotation).sort(bySortKey((n) => `${n.category}/${n.slug}`)),
+    courses: scan.courses.map((c) => buildCourse(c, parsed)).sort(bySortKey((c) => c.slug)),
+    roadmaps: roadmaps.map(buildRoadmap).sort(bySortKey((r) => r.slug)),
+  };
+}

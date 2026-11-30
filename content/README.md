@@ -1,18 +1,23 @@
-# TensorDojo problem content
+# TensorDojo content
 
-This directory holds the practice problems served by TensorDojo. Each problem asks the user to implement one small NumPy or ML function in the browser editor. A server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. Study plans group existing problems into guided sequences.
+This directory holds the practice problems served by TensorDojo. Each problem asks the user to implement one small NumPy or ML function in the browser editor. A server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. Study plans group existing problems into guided sequences. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, a notation library and roadmaps.
 
-Everything in this directory is plain files: you can add or fix a problem or a study plan without touching application code.
+Everything in this directory is plain files: you can add or fix a problem, a study plan or a lesson without touching application code.
 
 ```
 content/
-  README.md               this guide
-  problems/<slug>/        one folder per problem (format below)
-  study-plans/<slug>.yaml one file per study plan (format below)
+  README.md                 this guide
+  problems/<slug>/          one folder per problem (format below)
+  study-plans/<slug>.yaml   one file per study plan (format below)
+  labs/labs.yaml            the labs index
+  notation/<category>.yaml  notation entries, one file per category
+  courses/<course>/         one folder per course, holding its modules and lessons
+  roadmaps/<slug>.yaml      one file per roadmap
   tools/
-    gen_expected.py       fills in expected values by running solution.py
-    validate.py           checks every problem and study plan against the format
-    content_lib.py        helpers shared by the two tools
+    gen_expected.py         fills in expected values by running solution.py
+    validate.py             checks all content against the formats below
+    study_content.py        the study section rules validate.py applies
+    content_lib.py          helpers shared by the tools
 ```
 
 ## Requirements
@@ -249,6 +254,215 @@ A plan is matched to the database by `slug`. Editing a plan replaces its section
 
 A seed refuses to archive every live plan at once: if `study-plans/` is missing or empty while the database still lists plans, it fails with a message about `CONTENT_DIR`. To retire all plans on purpose, run the seed with `--allow-empty-study-plans` (`pnpm --filter @tensordojo/api db:seed -- --allow-empty-study-plans`).
 
+## Study section
+
+The study section teaches the ideas behind the problems. It has two halves: **learn** (courses such as Mathematics for Machine Learning) and **build** (production systems). Its content is four kinds of file:
+
+```
+labs/labs.yaml                               the labs index
+notation/<category>.yaml                     notation entries
+courses/<course>/course.yaml                 a course and its modules, in order
+courses/<course>/<module>/module.yaml        a module and its lessons, in order
+courses/<course>/<module>/<lesson>.md        one lesson: front matter, then Markdown
+roadmaps/<slug>.yaml                         an ordered path through lessons
+```
+
+**Write everything yourself.** Standard topics (sets, gradients, attention) are free to teach, but every explanation, example, exercise and piece of copy must be original. Do not copy or paraphrase another course, book or website, and do not name other learning sites anywhere in the repository.
+
+All of these files use the [YAML subset](#problemyaml) and the text format rules (UTF-8, LF line endings, no trailing whitespace, exactly one trailing newline). Every mapping is strict: an unknown key is an error. Every slug is kebab-case and equals its folder or file name. Each directory may hold only the files described here; hidden files such as `.DS_Store` are ignored. A missing directory means there is none of that kind.
+
+LaTeX is full of backslashes, and double-quoted YAML strings accept only JSON escapes, so `"\in"` is rejected. Write LaTeX in **single quotes**, where a backslash is just a character (`'\in'`); inside single quotes, write an apostrophe as two (`'it''s'`).
+
+### Labs
+
+`labs/labs.yaml` lists the interactive widgets a lesson can embed. Each `key` is a key of the web app's visualisation registry (`apps/web/components/visualizations/registry.ts`); an API test fails unless the two lists match exactly, so registering a new widget and listing it here go in the same change.
+
+```yaml
+- key: activation-explorer
+  title: "Activation Explorer"
+  summary: "Plot sigmoid, tanh, ReLU and leaky ReLU on one set of axes."
+  category: functions
+  position: 1
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `key` | yes | kebab-case, unique, a registered visualisation key |
+| `title` | yes | display title |
+| `summary` | yes | non-empty markdown string |
+| `category` | yes | kebab-case group, such as `functions`, `probability` or `optimization` |
+| `position` | yes | non-negative integer; the index is sorted by position, ties by key |
+
+The file holds a non-empty list. `labs/` may hold only `labs.yaml`.
+
+### Notation
+
+Each `notation/<category>.yaml` (for example `sets.yaml`, `sums.yaml`, `linear-algebra.yaml`) holds a non-empty list of entries; the file name is the category.
+
+```yaml
+- slug: element-of
+  symbol_latex: '\in'
+  reading: "is an element of"
+  meaning: '$x \in A$ says that the object $x$ is one of the members of the set $A$.'
+  example_latex: '3 \in \{1, 2, 3\}'
+  position: 1
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `slug` | yes | kebab-case, unique across every notation file |
+| `symbol_latex` | yes | the symbol as KaTeX source |
+| `reading` | yes | how to say it out loud |
+| `meaning` | yes | non-empty markdown string; maths in `$...$` |
+| `example_latex` | no | a small example as KaTeX source |
+| `position` | yes | non-negative integer; sort order within the category |
+
+### Courses and modules
+
+A course is a folder under `courses/` with a `course.yaml` and one folder per module:
+
+```yaml
+slug: mathematics-for-machine-learning
+title: "Mathematics for Machine Learning"
+summary: "The mathematics behind the practice problems, built up from the notation itself."
+section: learn
+position: 1
+modules: [sets-and-notation]
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `slug` | yes | kebab-case, equal to the folder name |
+| `title` | yes | display title |
+| `summary` | yes | non-empty markdown string |
+| `section` | yes | `learn` or `build` |
+| `position` | yes | non-negative integer; courses are listed by position, ties by slug |
+| `modules` | yes | non-empty list of module slugs, in order, each listed once |
+
+Each module is a folder `courses/<course>/<module>/` with a `module.yaml` and one Markdown file per lesson:
+
+```yaml
+slug: sets-and-notation
+title: "Sets and notation"
+summary: "Learn to read the symbols that open almost every definition in machine learning."
+lessons: [reading-set-notation, functions-and-mappings, summation-and-product-notation]
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `slug` | yes | kebab-case, equal to the folder name |
+| `title` | yes | display title |
+| `summary` | yes | non-empty markdown string |
+| `lessons` | yes | non-empty list of lesson slugs, in order, each listed once |
+
+The lists and the files must agree in both directions: every listed module has a folder with a `module.yaml`, every listed lesson has a `<lesson>.md`, every module folder is listed by its course and every `.md` file is listed by its module. A course folder holds only `course.yaml` and module folders; a module folder holds only `module.yaml` and lesson files. A lesson slug is unique within its course, across all its modules, so `course/lesson` names one lesson.
+
+### Lessons
+
+A lesson file starts with YAML front matter between two `---` lines, followed by the Markdown body:
+
+````markdown
+---
+slug: functions-and-mappings
+title: "Functions and mappings"
+summary: "Read a function's signature and compose functions in the right order."
+estimated_minutes: 25
+prerequisites: [reading-set-notation]
+problems: [sigmoid, leaky-relu]
+labs: [activation-explorer]
+notation: [element-of, cartesian-product]
+---
+
+A function is a rule that sends each member of one set to exactly one member of another.
+````
+
+| Key | Required | Value |
+|---|---|---|
+| `slug` | yes | kebab-case, equal to the file name without `.md` |
+| `title` | yes | display title |
+| `summary` | yes | non-empty markdown string |
+| `estimated_minutes` | yes | integer from 1 to 120 |
+| `prerequisites` | no | lessons to study first: `course/lesson`, or a bare lesson slug for a lesson in the same course. May cross courses. |
+| `problems` | no | problem slugs (folders in `problems/`) that practise the lesson. Link only problems that genuinely exercise it. |
+| `labs` | no | lab keys from `labs/labs.yaml` that the lesson uses |
+| `notation` | no | notation slugs the lesson introduces or relies on |
+
+Each list defaults to empty and may not name the same item twice. Prerequisites must not form a cycle, a lesson cannot be its own prerequisite, and every reference must exist.
+
+The body is Markdown with KaTeX maths: `$...$` inline and `$$...$$` for display. Use `##` and `###` headings (the page renders the title), fenced code blocks, lists, tables and links. **Raw HTML is not allowed**: outside code spans, code blocks and maths, any `<` followed by a letter, `/`, `!` or `?` is rejected, which also rules out HTML comments and `<https://...>` autolinks (write `[text](url)`). Inside maths, `<` is fine, so write comparisons as maths. Use fenced code blocks rather than indented ones.
+
+The body may use two directives, both written as fenced code blocks. They are the only syntax beyond Markdown.
+
+A **lab block** embeds an interactive lab. Its only line names a lab that the front matter's `labs` lists:
+
+````markdown
+```lab
+key: activation-explorer
+```
+````
+
+A **check block** is a short self-check question whose answer the reader reveals on demand; it is not graded. Its content is YAML (the same subset) with these keys:
+
+| Key | Required | Value |
+|---|---|---|
+| `question` | yes | non-empty markdown string |
+| `choices` | no | 2 to 6 non-empty markdown strings; omit it for a free-response question |
+| `answer` | yes | with `choices`: the index of the right choice, counting from 0. Without: the expected answer as a non-empty string of at most 100 characters (quote numbers, `answer: "3"`) |
+| `explanation` | yes | non-empty markdown string saying why the answer is right |
+
+````markdown
+```check
+question: 'With $A = \{1, 2\}$ and $B = \{2, 3\}$, what is $A \cap B$?'
+choices:
+  - '$\{2\}$'
+  - '$\{1, 2, 3\}$'
+answer: 0
+explanation: 'Only $2$ is in both sets.'
+```
+````
+
+Every check answer must be right: work it out again before you commit, and say in the explanation why the other choices are wrong when that helps.
+
+### Roadmaps
+
+A roadmap is an ordered path through lessons, possibly across courses. Each is one file, `roadmaps/<slug>.yaml`:
+
+```yaml
+slug: maths-for-ml
+title: "Maths for ML"
+summary: "A path through the mathematics that machine learning assumes."
+section: learn
+position: 1
+steps:
+  - title: "Speak the language of sets"
+    description: "Read membership, set-builder notation and set operations."
+    lessons: [mathematics-for-machine-learning/reading-set-notation]
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `slug` | yes | kebab-case, equal to the file name without `.yaml` |
+| `title` | yes | display title |
+| `summary` | yes | non-empty markdown string |
+| `section` | yes | `learn`, `build` or `both` |
+| `position` | yes | non-negative integer; roadmaps are listed by position, ties by slug |
+| `steps` | yes | non-empty list of steps, in order |
+| `steps[].title` | yes | display title |
+| `steps[].description` | yes | non-empty markdown string |
+| `steps[].lessons` | yes | non-empty list of `course/lesson` references (always with the course) |
+
+Every referenced lesson must exist, and a lesson appears at most once per roadmap.
+
+### How the study section is checked and synced
+
+`validate.py` (through `tools/study_content.py`) and the API's seed loader (`apps/api/src/content/study-loader.ts`) apply the same rules with the same messages, and the API tests run both on the same broken files. The loader does not check the text format rules or the less common YAML subset rules (anchors, tags, flow mappings), so always run `validate.py`; CI runs it on every change. Both report each problem against the file that holds it, with the field path or the file line (`line 17: check block: answer: ...`).
+
+The seed syncs the study section after problems and study plans, in the same transaction, in this order: labs, notation, courses with their modules and lessons, then roadmaps. Rows are matched by lab key, notation slug, course slug, course and module slug, course and lesson slug, and roadmap slug. A row whose file did not change is not touched (each has a content hash). A changed course rewrites its modules; a changed lesson rewrites its row and replaces its problem, prerequisite, lab and notation links; a changed roadmap replaces its steps. Reordering lessons or moving one to another module of the same course keeps its identity, so readers keep their progress; moving a lesson to another course makes it a new lesson there and archives the old one.
+
+Nothing is ever deleted. A lab, notation entry, course, module, lesson or roadmap that disappears from the files is archived (hidden) and comes back if the file returns; a reader's lesson progress survives either way.
+
+Like study plans, a seed refuses to archive every live row of a kind at once: if `labs/`, `notation/`, `courses/` or `roadmaps/` is missing or empty while the database still has live rows of that kind, it fails with a message about `CONTENT_DIR`. To retire a whole kind on purpose, pass the matching flag: `--allow-empty-labs`, `--allow-empty-notation`, `--allow-empty-courses` or `--allow-empty-roadmaps` (for example `pnpm --filter @tensordojo/api db:seed -- --allow-empty-roadmaps`).
+
 ## The tools
 
 ### gen_expected.py
@@ -277,8 +491,8 @@ For each problem it checks:
 - `solution.py` reproduces `expected` on every case (shape and tolerance);
 - `starter.py` returns `None` on the first case.
 
-Then, unless `--only` picks a single problem, it checks every file in `study-plans/` against the [study plan format](#study-plan-format): the text format rules, required and unknown keys, value types, `slug` equal to the file name, and the section and problem rules.
+Then, unless `--only` picks a single problem, it checks every file in `study-plans/` against the [study plan format](#study-plan-format): the text format rules, required and unknown keys, value types, `slug` equal to the file name, and the section and problem rules. After that it checks every file of the [study section](#study-section) against its format and the cross-reference rules.
 
-It prints `OK` or `FAIL` with every reason for each problem and study plan and exits non-zero if anything fails.
+It prints `OK` or `FAIL` with every reason for each problem, study plan and study section file, then one summary line per kind (`10/10 problems OK`, `2/2 study plans OK`, `1/1 lab files OK`, `2/2 notation files OK`, `8/8 course files OK`, `1/1 roadmap files OK`), and exits non-zero if anything fails.
 
-`--root` points both tools at another content directory (one that contains `problems/` and, optionally, `study-plans/`), which is useful for testing the tools on a scratch copy without touching the real content.
+`--root` points both tools at another content directory (one that contains `problems/` and, optionally, `study-plans/` and the study section directories), which is useful for testing the tools on a scratch copy without touching the real content.

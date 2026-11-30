@@ -1,0 +1,6 @@
+slug: fixture-course
+title: "Fixture Course"
+summary: "A course for tests.\n\nIt has two modules."
+section: learn
+position: 1
+modules: [basics, more]

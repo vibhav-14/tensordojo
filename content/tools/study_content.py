@@ -1,0 +1,570 @@
+"""Validation of the study section: labs, notation, courses (modules and lessons) and roadmaps.
+
+The rules mirror apps/api/src/content/study-loader.ts. Both are documented in
+content/README.md and tested against the same broken files, so labels and messages must
+stay identical in the two implementations.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+from content_lib import (
+    KEBAB_RE,
+    Checker,
+    ContentError,
+    check_keys,
+    check_text_format,
+    non_empty_string,
+    parse_yaml,
+)
+
+LABS_DIR = "labs"
+LABS_FILE = "labs.yaml"
+NOTATION_DIR = "notation"
+COURSES_DIR = "courses"
+COURSE_FILE = "course.yaml"
+MODULE_FILE = "module.yaml"
+ROADMAPS_DIR = "roadmaps"
+YAML_SUFFIX = ".yaml"
+LESSON_SUFFIX = ".md"
+FRONT_MATTER_FENCE = "---"
+
+LAB_KEYS = {"key": True, "title": True, "summary": True, "category": True, "position": True}
+NOTATION_KEYS = {
+    "slug": True,
+    "symbol_latex": True,
+    "reading": True,
+    "meaning": True,
+    "example_latex": False,
+    "position": True,
+}
+COURSE_KEYS = {"slug": True, "title": True, "summary": True, "section": True, "position": True, "modules": True}
+MODULE_KEYS = {"slug": True, "title": True, "summary": True, "lessons": True}
+LESSON_KEYS = {
+    "slug": True,
+    "title": True,
+    "summary": True,
+    "estimated_minutes": True,
+    "prerequisites": False,
+    "problems": False,
+    "labs": False,
+    "notation": False,
+}
+CHECK_KEYS = {"question": True, "choices": False, "answer": True, "explanation": True}
+ROADMAP_KEYS = {"slug": True, "title": True, "summary": True, "section": True, "position": True, "steps": True}
+STEP_KEYS = {"title": True, "description": True, "lessons": True}
+COURSE_SECTIONS = ("learn", "build")
+ROADMAP_SECTIONS = ("learn", "build", "both")
+MIN_MINUTES, MAX_MINUTES = 1, 120
+MIN_CHOICES, MAX_CHOICES = 2, 6
+MAX_SHORT_ANSWER = 100
+
+_SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
+LESSON_REF_RE = re.compile(rf"^{_SLUG}(?:/{_SLUG})?$")
+FULL_REF_RE = re.compile(rf"^{_SLUG}/{_SLUG}$")
+LAB_LINE_RE = re.compile(rf"^key: *({_SLUG})$")
+FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+# Raw HTML is any "<" followed by a tag name, "/", "!" or "?", outside code and maths.
+HTML_RE = re.compile(r"<[A-Za-z/!?]")
+CODE_SPAN_RE = re.compile(r"(`+)[\s\S]*?\1")
+DISPLAY_MATH_RE = re.compile(r"\$\$[\s\S]*?\$\$")
+INLINE_MATH_RE = re.compile(r"\$[^$\n]+\$")
+
+# The validate.py summary: label prefix -> what its files are called.
+STUDY_KINDS = ((LABS_DIR, "lab files"), (NOTATION_DIR, "notation files"), (COURSES_DIR, "course files"), (ROADMAPS_DIR, "roadmap files"))
+
+
+class Issues:
+    """One Checker per content file label, in the order the files were visited."""
+
+    def __init__(self) -> None:
+        self.by_label: dict[str, Checker] = {}
+
+    def at(self, label: str) -> Checker:
+        return self.by_label.setdefault(label, Checker())
+
+
+@dataclass
+class LessonFile:
+    course: str
+    module: str
+    slug: str
+    path: Path
+    label: str
+
+    @property
+    def key(self) -> str:
+        return f"{self.course}/{self.slug}"
+
+
+@dataclass
+class Scan:
+    lessons: list[LessonFile] = field(default_factory=list)
+
+
+def is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def is_position(value: Any) -> bool:
+    return is_int(value) and value >= 0
+
+
+def visible(directory: Path) -> list[Path]:
+    """Non-hidden entries of a directory, sorted; none when it does not exist."""
+    if not directory.is_dir():
+        return []
+    return sorted(p for p in directory.iterdir() if not p.name.startswith("."))
+
+
+def parse_file(c: Checker, path: Path) -> tuple[bool, Any]:
+    try:
+        return True, parse_yaml(path.read_text(encoding="utf-8"))
+    except ContentError as exc:
+        c.check(False, f"{path.name}: {exc}")
+        return False, None
+
+
+def parse_list_file(c: Checker, path: Path, what: str) -> list | None:
+    """A YAML file whose top level is a non-empty list of mappings, or None if unusable."""
+    check_text_format(c, path)
+    ok, data = parse_file(c, path)
+    if not ok or not c.check(isinstance(data, list), f"top level must be a list of {what}"):
+        return None
+    c.check(bool(data), "needs at least one entry")
+    return data
+
+
+def parse_mapping_file(c: Checker, path: Path) -> dict | None:
+    check_text_format(c, path)
+    ok, data = parse_file(c, path)
+    if not ok or not c.check(isinstance(data, dict), "top level must be a mapping"):
+        return None
+    return data
+
+
+def check_slug(c: Checker, data: dict, expected: str, what: str) -> None:
+    slug = data.get("slug")
+    c.check(isinstance(slug, str) and bool(KEBAB_RE.match(slug)), "slug: must be kebab-case")
+    if isinstance(slug, str):
+        c.check(slug == expected, f'slug "{slug}" must equal the {what} "{expected}"')
+
+
+def check_text_fields(c: Checker, data: dict, keys: tuple[str, ...], at: str = "") -> None:
+    for key in keys:
+        c.check(non_empty_string(data.get(key)), f"{at}{key}: must be a non-empty string")
+
+
+def check_position(c: Checker, data: dict, at: str = "") -> None:
+    c.check(is_position(data.get("position")), f"{at}position: must be a non-negative integer")
+
+
+# ---------------------------------------------------------------------------
+# Labs and notation
+# ---------------------------------------------------------------------------
+
+
+def validate_labs(root: Path, out: Issues) -> set[str]:
+    """Checks labs/labs.yaml; returns every lab key it names."""
+    base = root / LABS_DIR
+    for entry in visible(base):
+        if entry.name != LABS_FILE or not entry.is_file():
+            out.at(f"{LABS_DIR}/{entry.name}").check(False, f"unexpected entry; list every lab in {LABS_DIR}/{LABS_FILE}")
+    path = base / LABS_FILE
+    if not path.is_file():
+        return set()
+    c = out.at(f"{LABS_DIR}/{LABS_FILE}")
+    entries = parse_list_file(c, path, "labs") or []
+    keys: list[str] = []
+    for i, entry in enumerate(entries):
+        if not c.check(isinstance(entry, dict), f"{i}: must be a mapping"):
+            continue
+        check_keys(c, entry, LAB_KEYS, f"{i}.")
+        key = entry.get("key")
+        if c.check(isinstance(key, str) and bool(KEBAB_RE.match(key)), f"{i}.key: must be kebab-case"):
+            c.check(key not in keys, f'{i}.key: duplicate lab key "{key}"')
+        if isinstance(key, str):
+            keys.append(key)
+        check_text_fields(c, entry, ("title", "summary"), f"{i}.")
+        category = entry.get("category")
+        c.check(isinstance(category, str) and bool(KEBAB_RE.match(category)), f"{i}.category: must be kebab-case")
+        check_position(c, entry, f"{i}.")
+    return set(keys)
+
+
+def validate_notation(root: Path, out: Issues) -> set[str]:
+    """Checks every notation/<category>.yaml; returns every notation slug they name."""
+    slugs: list[str] = []
+    for entry in visible(root / NOTATION_DIR):
+        c = out.at(f"{NOTATION_DIR}/{entry.name}")
+        stem_ok = entry.suffix == YAML_SUFFIX and bool(KEBAB_RE.match(entry.stem))
+        if not c.check(entry.is_file() and stem_ok, "not a <category>.yaml file"):
+            continue
+        for i, item in enumerate(parse_list_file(c, entry, "notation entries") or []):
+            if not c.check(isinstance(item, dict), f"{i}: must be a mapping"):
+                continue
+            check_keys(c, item, NOTATION_KEYS, f"{i}.")
+            slug = item.get("slug")
+            if c.check(isinstance(slug, str) and bool(KEBAB_RE.match(slug)), f"{i}.slug: must be kebab-case"):
+                c.check(slug not in slugs, f'{i}.slug: duplicate notation slug "{slug}"')
+            if isinstance(slug, str):
+                slugs.append(slug)
+            check_text_fields(c, item, ("symbol_latex", "reading", "meaning"), f"{i}.")
+            if "example_latex" in item:
+                c.check(non_empty_string(item["example_latex"]), f"{i}.example_latex: must be a non-empty string")
+            check_position(c, item, f"{i}.")
+    return set(slugs)
+
+
+# ---------------------------------------------------------------------------
+# Courses: structure first, so lessons can reference any lesson file that exists
+# ---------------------------------------------------------------------------
+
+
+def scan_courses(root: Path, out: Issues) -> Scan:
+    scan = Scan()
+    for entry in visible(root / COURSES_DIR):
+        label = f"{COURSES_DIR}/{entry.name}"
+        if not entry.is_dir():
+            out.at(label).check(False, "not a course directory")
+            continue
+        if not (entry / COURSE_FILE).is_file():
+            out.at(label).check(False, f"missing {COURSE_FILE}")
+            continue
+        c = out.at(f"{label}/{COURSE_FILE}")
+        meta = parse_mapping_file(c, entry / COURSE_FILE)
+        if meta is None:
+            continue
+        check_keys(c, meta, COURSE_KEYS, "")
+        check_slug(c, meta, entry.name, "folder name")
+        check_text_fields(c, meta, ("title", "summary"))
+        c.check(meta.get("section") in COURSE_SECTIONS, f"section: must be one of {', '.join(COURSE_SECTIONS)}")
+        check_position(c, meta)
+        modules = listed_slugs(
+            c, meta, "modules", "module", lambda m: None if (entry / m).is_dir() else f'missing module directory "{m}"'
+        )
+        for child in visible(entry):
+            if child.name == COURSE_FILE:
+                continue
+            if child.is_dir():
+                c.check(child.name in modules, f'orphan module directory "{child.name}" is not listed in modules')
+            else:
+                c.check(False, f'unexpected file "{child.name}"')
+        course_lessons: dict[str, str] = {}
+        for module in modules:
+            if (entry / module).is_dir():
+                scan_module(out, entry, module, course_lessons, scan)
+    return scan
+
+
+def listed_slugs(c: Checker, meta: dict, key: str, what: str, missing: Callable[[str], str | None]) -> list[str]:
+    """The valid, distinct slugs of a course's modules or a module's lessons, in order.
+    `missing` returns why a listed slug has no folder or file, or None when it has one."""
+    value = meta.get(key)
+    if not c.check(isinstance(value, list), f"{key}: must be a list of {what} slugs"):
+        return []
+    c.check(bool(value), f"{key}: needs at least one {what}")
+    listed: list[str] = []
+    for j, slug in enumerate(value):
+        at = f"{key}.{j}"
+        if not c.check(isinstance(slug, str) and bool(KEBAB_RE.match(slug)), f"{at}: must be kebab-case"):
+            continue
+        if not c.check(slug not in listed, f'{at}: {what} "{slug}" is listed more than once'):
+            continue
+        listed.append(slug)
+        reason = missing(slug)
+        c.check(reason is None, f"{at}: {reason}")
+    return listed
+
+
+def scan_module(out: Issues, course_dir: Path, module: str, course_lessons: dict[str, str], scan: Scan) -> None:
+    module_dir = course_dir / module
+    label = f"{COURSES_DIR}/{course_dir.name}/{module}"
+    if not (module_dir / MODULE_FILE).is_file():
+        out.at(label).check(False, f"missing {MODULE_FILE}")
+        return
+    c = out.at(f"{label}/{MODULE_FILE}")
+    meta = parse_mapping_file(c, module_dir / MODULE_FILE)
+    if meta is None:
+        return
+    check_keys(c, meta, MODULE_KEYS, "")
+    check_slug(c, meta, module, "folder name")
+    check_text_fields(c, meta, ("title", "summary"))
+    lessons = listed_slugs(
+        c,
+        meta,
+        "lessons",
+        "lesson",
+        lambda s: None if (module_dir / f"{s}{LESSON_SUFFIX}").is_file() else f'missing lesson file "{s}{LESSON_SUFFIX}"',
+    )
+    for j, slug in enumerate(meta["lessons"] if isinstance(meta.get("lessons"), list) else []):
+        if isinstance(slug, str) and slug in lessons and slug in course_lessons:
+            c.check(
+                False,
+                f'lessons.{j}: lesson "{slug}" is already in module "{course_lessons[slug]}"; lesson slugs are unique per course',
+            )
+    for child in visible(module_dir):
+        if child.name == MODULE_FILE:
+            continue
+        if child.is_file() and child.suffix == LESSON_SUFFIX:
+            c.check(child.stem in lessons, f'orphan lesson file "{child.name}" is not listed in lessons')
+        else:
+            c.check(False, f'unexpected entry "{child.name}"')
+    for slug in lessons:
+        path = module_dir / f"{slug}{LESSON_SUFFIX}"
+        if slug in course_lessons or not path.is_file():
+            continue
+        course_lessons[slug] = module
+        scan.lessons.append(LessonFile(course_dir.name, module, slug, path, f"{label}/{path.name}"))
+
+
+# ---------------------------------------------------------------------------
+# Lessons
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Known:
+    lessons: set[str]
+    problems: set[str]
+    labs: set[str]
+    notation: set[str]
+
+
+def validate_lesson(c: Checker, lesson: LessonFile, known: Known) -> list[str] | None:
+    """Checks one lesson file; returns its resolved prerequisite keys, or None if unreadable."""
+    check_text_format(c, lesson.path)
+    lines = lesson.path.read_text(encoding="utf-8").split("\n")
+    if not c.check(lines[0] == FRONT_MATTER_FENCE, 'must start with a "---" front matter line'):
+        return None
+    end = next((i for i in range(1, len(lines)) if lines[i] == FRONT_MATTER_FENCE), None)
+    if not c.check(end is not None, 'front matter is never closed with a "---" line'):
+        return None
+    try:
+        # The leading newline keeps the parser's line numbers equal to the file's.
+        meta = parse_yaml("\n" + "\n".join(lines[1:end]))
+    except ContentError as exc:
+        c.check(False, f"{lesson.path.name}: {exc}")
+        return None
+    if not c.check(isinstance(meta, dict), "front matter must be a mapping"):
+        return None
+
+    check_keys(c, meta, LESSON_KEYS, "")
+    check_slug(c, meta, lesson.slug, "file name")
+    check_text_fields(c, meta, ("title", "summary"))
+    minutes = meta.get("estimated_minutes")
+    c.check(
+        is_int(minutes) and MIN_MINUTES <= minutes <= MAX_MINUTES,
+        f"estimated_minutes: must be an integer from {MIN_MINUTES} to {MAX_MINUTES}",
+    )
+    prerequisites = check_prerequisites(c, meta.get("prerequisites", []), lesson, known.lessons)
+    check_refs(c, meta, "problems", known.problems, "unknown problem slug")
+    labs = check_refs(c, meta, "labs", known.labs, "unknown lab key")
+    check_refs(c, meta, "notation", known.notation, "unknown notation slug")
+    check_body(c, lines[end + 1 :], end + 2, labs)
+    return prerequisites
+
+
+def check_prerequisites(c: Checker, value: Any, lesson: LessonFile, known: set[str]) -> list[str]:
+    if not c.check(isinstance(value, list), "prerequisites: must be a list"):
+        return []
+    resolved: list[str] = []
+    for j, ref in enumerate(value):
+        at = f"prerequisites.{j}"
+        if not c.check(isinstance(ref, str) and bool(LESSON_REF_RE.match(ref)), f'{at}: must be "course/lesson" or a lesson slug of this course'):
+            continue
+        key = ref if "/" in ref else f"{lesson.course}/{ref}"
+        if not c.check(key in known, f'{at}: unknown lesson "{key}"'):
+            continue
+        if not c.check(key != lesson.key, f"{at}: a lesson cannot be its own prerequisite"):
+            continue
+        if not c.check(key not in resolved, f'{at}: lesson "{key}" is listed more than once'):
+            continue
+        resolved.append(key)
+    return resolved
+
+
+def check_refs(c: Checker, meta: dict, key: str, known: set[str], unknown: str) -> list[str]:
+    value = meta.get(key, [])
+    if not c.check(isinstance(value, list), f"{key}: must be a list"):
+        return []
+    seen: list[str] = []
+    for j, ref in enumerate(value):
+        if not c.check(isinstance(ref, str) and ref in known, f'{key}.{j}: {unknown} "{ref}"'):
+            continue
+        if not c.check(ref not in seen, f'{key}.{j}: "{ref}" is listed more than once'):
+            continue
+        seen.append(ref)
+    return seen
+
+
+def check_body(c: Checker, body: list[str], first: int, labs: list[str]) -> None:
+    """Checks the Markdown after the front matter; `first` is the file line of body[0]."""
+    c.check(any(line.strip() for line in body), "body: is empty")
+    prose = list(body)
+    i = 0
+    while i < len(body):
+        match = FENCE_RE.match(body[i])
+        if not match:
+            i += 1
+            continue
+        marker, info = match.group(1), match.group(2).strip()
+        closing = re.compile(rf"^ {{0,3}}(?:{re.escape(marker[0])}){{{len(marker)},}}[ \t]*$")
+        close = next((j for j in range(i + 1, len(body)) if closing.match(body[j])), None)
+        lineno = first + i
+        if not c.check(close is not None, f"line {lineno}: code fence is never closed"):
+            prose = prose[:i]
+            break
+        kind = info.split()[0] if info else ""
+        if kind == "lab":
+            check_lab_block(c, body[i + 1 : close], lineno, labs)
+        elif kind == "check":
+            check_check_block(c, body[i + 1 : close], lineno)
+        for j in range(i, close + 1):
+            prose[j] = ""
+        i = close + 1
+    check_no_html(c, prose, first)
+
+
+def check_lab_block(c: Checker, block: list[str], lineno: int, labs: list[str]) -> None:
+    content = [line.strip() for line in block if line.strip()]
+    match = LAB_LINE_RE.match(content[0]) if len(content) == 1 else None
+    if not c.check(match is not None, f'line {lineno}: lab block: must hold exactly one line "key: <lab-key>"'):
+        return
+    key = match.group(1)
+    c.check(key in labs, f"line {lineno}: lab block: lab \"{key}\" is not listed in this lesson's labs")
+
+
+def check_check_block(c: Checker, block: list[str], lineno: int) -> None:
+    at = f"line {lineno}: check block"
+    try:
+        spec = parse_yaml("\n".join(block))
+    except ContentError as exc:
+        c.check(False, f"{at}: {exc}")
+        return
+    if not c.check(isinstance(spec, dict), f"{at}: must be a mapping with question, answer and explanation"):
+        return
+    for key, required in CHECK_KEYS.items():
+        if required:
+            c.check(key in spec, f"{at}: {key}: is required")
+    for key in spec:
+        c.check(key in CHECK_KEYS, f'{at}: unknown key "{key}"')
+    check_text_fields(c, spec, ("question", "explanation"), f"{at}: ")
+    answer = spec.get("answer")
+    if "choices" in spec:
+        choices = spec["choices"]
+        valid = isinstance(choices, list) and MIN_CHOICES <= len(choices) <= MAX_CHOICES and all(non_empty_string(x) for x in choices)
+        if not c.check(valid, f"{at}: choices: must be a list of {MIN_CHOICES} to {MAX_CHOICES} non-empty strings"):
+            return
+        c.check(
+            is_int(answer) and 0 <= answer < len(choices),
+            f"{at}: answer: must be the index of the right choice, from 0 to {len(choices) - 1}",
+        )
+    else:
+        c.check(
+            non_empty_string(answer) and len(answer) <= MAX_SHORT_ANSWER,
+            f"{at}: answer: must be a non-empty string of at most {MAX_SHORT_ANSWER} characters when there are no choices",
+        )
+
+
+def check_no_html(c: Checker, prose: list[str], first: int) -> None:
+    text = "\n".join(prose)
+    # Code spans and maths may hold "<" legitimately; blank them, keeping line numbers.
+    for pattern in (CODE_SPAN_RE, DISPLAY_MATH_RE, INLINE_MATH_RE):
+        text = pattern.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    for k, line in enumerate(text.split("\n")):
+        c.check(not HTML_RE.search(line), f"line {first + k}: raw HTML is not allowed; use Markdown and the lab and check blocks")
+
+
+def find_cycles(edges: dict[str, list[str]]) -> list[list[str]]:
+    """Prerequisite cycles, each rotated to start at its smallest key, in discovery order."""
+    state: dict[str, int] = {}
+    stack: list[str] = []
+    cycles: list[list[str]] = []
+
+    def visit(node: str) -> None:
+        state[node] = 1
+        stack.append(node)
+        for nxt in sorted(edges.get(node, [])):
+            if state.get(nxt) == 1:
+                cycle = stack[stack.index(nxt) :]
+                k = cycle.index(min(cycle))
+                cycle = cycle[k:] + cycle[:k]
+                if cycle not in cycles:
+                    cycles.append(cycle)
+            elif nxt not in state:
+                visit(nxt)
+        stack.pop()
+        state[node] = 2
+
+    for node in sorted(edges):
+        if node not in state:
+            visit(node)
+    return cycles
+
+
+# ---------------------------------------------------------------------------
+# Roadmaps
+# ---------------------------------------------------------------------------
+
+
+def validate_roadmaps(root: Path, out: Issues, lessons: set[str]) -> None:
+    for entry in visible(root / ROADMAPS_DIR):
+        c = out.at(f"{ROADMAPS_DIR}/{entry.name}")
+        if not c.check(entry.is_file() and entry.suffix == YAML_SUFFIX, "not a <slug>.yaml file"):
+            continue
+        meta = parse_mapping_file(c, entry)
+        if meta is None:
+            continue
+        check_keys(c, meta, ROADMAP_KEYS, "")
+        check_slug(c, meta, entry.stem, "file name")
+        check_text_fields(c, meta, ("title", "summary"))
+        c.check(meta.get("section") in ROADMAP_SECTIONS, f"section: must be one of {', '.join(ROADMAP_SECTIONS)}")
+        check_position(c, meta)
+        steps = meta.get("steps")
+        if not c.check(isinstance(steps, list), "steps: must be a list"):
+            continue
+        c.check(bool(steps), "steps: needs at least one step")
+        seen: set[str] = set()
+        for i, step in enumerate(steps):
+            at = f"steps.{i}"
+            if not c.check(isinstance(step, dict), f"{at}: must be a mapping"):
+                continue
+            check_keys(c, step, STEP_KEYS, f"{at}.")
+            check_text_fields(c, step, ("title", "description"), f"{at}.")
+            refs = step.get("lessons")
+            if not c.check(isinstance(refs, list), f'{at}.lessons: must be a list of "course/lesson" references'):
+                continue
+            c.check(bool(refs), f"{at}.lessons: needs at least one lesson")
+            for j, ref in enumerate(refs):
+                where = f"{at}.lessons.{j}"
+                if not c.check(isinstance(ref, str) and bool(FULL_REF_RE.match(ref)), f'{where}: must be a "course/lesson" reference'):
+                    continue
+                if not c.check(ref in lessons, f'{where}: unknown lesson "{ref}"'):
+                    continue
+                c.check(ref not in seen, f'{where}: lesson "{ref}" appears more than once in the roadmap')
+                seen.add(ref)
+
+
+def validate_study(root: Path, problem_slugs: set[str]) -> dict[str, list[str]]:
+    """Every study content file's errors by label (empty for a valid file), in visit order."""
+    out = Issues()
+    labs = validate_labs(root, out)
+    notation = validate_notation(root, out)
+    scan = scan_courses(root, out)
+    known = Known({lesson.key for lesson in scan.lessons}, problem_slugs, labs, notation)
+    edges: dict[str, list[str]] = {}
+    labels: dict[str, str] = {}
+    for lesson in scan.lessons:
+        labels[lesson.key] = lesson.label
+        prerequisites = validate_lesson(out.at(lesson.label), lesson, known)
+        if prerequisites is not None:
+            edges[lesson.key] = prerequisites
+    for cycle in find_cycles(edges):
+        out.at(labels[cycle[0]]).check(False, f"prerequisites form a cycle: {' -> '.join([*cycle, cycle[0]])}")
+    validate_roadmaps(root, out, known.lessons)
+    return {label: checker.errors for label, checker in out.by_label.items()}

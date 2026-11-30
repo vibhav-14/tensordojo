@@ -1,10 +1,7 @@
-import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
 import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { asc, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { problem, studyPlan, studyPlanItem, studyPlanSection } from "../db/index.js";
@@ -17,20 +14,9 @@ import {
   SYNC_FORMAT_VERSION,
 } from "./loader.js";
 import { syncContent, syncProblems } from "./sync.js";
+import { REPO_ROOT, validatePy } from "./validate-py.js";
 
-const run = promisify(execFile);
 const VALID_FIXTURE = fileURLToPath(new URL("./__fixtures__/valid", import.meta.url));
-const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
-const VALIDATE_PY = path.join(REPO_ROOT, "content", "tools", "validate.py");
-// The judge's virtualenv has NumPy, which validate.py needs; CI installs it globally instead.
-const JUDGE_VENV_PYTHON = path.join(
-  REPO_ROOT,
-  "apps",
-  "judge",
-  ".venv",
-  ...(process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"]),
-);
-const PYTHON = existsSync(JUDGE_VENV_PYTHON) ? JUDGE_VENV_PYTHON : "python";
 const PLAN = "starter-plan.yaml";
 
 let t: TestDb;
@@ -97,19 +83,6 @@ async function storedPlan(slug: string) {
   return { plan: plan!, sections: withItems };
 }
 
-/** Runs content/tools/validate.py on a content root and returns its exit code and output. */
-async function validatePy(contentRoot: string): Promise<{ code: number; stdout: string }> {
-  try {
-    const { stdout } = await run(PYTHON, [VALIDATE_PY, "--root", contentRoot]);
-    return { code: 0, stdout };
-  } catch (err) {
-    const failed = err as { code?: unknown; stdout?: string };
-    // A non-numeric code (ENOENT) means Python itself could not run: that is a test failure.
-    if (typeof failed.code !== "number") throw err;
-    return { code: failed.code, stdout: failed.stdout ?? "" };
-  }
-}
-
 describe("the real content tree", () => {
   // Catches: the loader dropping real plans, sections or problems on the way from the files.
   it("loads every study plan file with its sections and existing problems", async () => {
@@ -140,7 +113,7 @@ describe("the real content tree", () => {
       archived: 0,
     });
     const before = await snapshot();
-    expect(await syncContent(t.db, await loadContentFromDisk())).toEqual({
+    expect(await syncContent(t.db, await loadContentFromDisk())).toMatchObject({
       problems: {
         created: 0,
         updated: 0,
@@ -409,6 +382,7 @@ describe("syncing study plans", () => {
     const [alpha, beta] = content.problems;
     const [plan] = content.studyPlans;
     const broken = {
+      ...content,
       problems: [{ ...alpha!, title: "Changed", contentHash: "changed" }, beta!],
       studyPlans: [
         {

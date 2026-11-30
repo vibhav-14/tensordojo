@@ -1,4 +1,4 @@
-"""Check every problem and study plan against the TensorDojo content contract.
+"""Check every problem, study plan and study section file against the TensorDojo content contract.
 
 Usage:
   python content/tools/validate.py [--root DIR] [--only SLUG]
@@ -6,8 +6,9 @@ Usage:
 For each problem folder this checks the files, problem.yaml, statement.md,
 the starter and solution signatures and tests.json, then runs solution.py on
 every case (it must match `expected`) and starter.py on the first case (it
-must not pass). Then it checks every study-plans/<slug>.yaml, unless --only
-picks a single problem. Exits non-zero if anything fails.
+must not pass). Then, unless --only picks a single problem, it checks every
+study-plans/<slug>.yaml and the study section (labs/, notation/, courses/ and
+roadmaps/; see study_content.py). Exits non-zero if anything fails.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from content_lib import (  # noqa: E402
     problem_dirs,
     to_json,
 )
+from study_content import STUDY_KINDS, validate_study  # noqa: E402
 
 DIFFICULTIES = ("easy", "medium", "hard")
 TOP_LEVEL_KEYS = {
@@ -335,8 +337,8 @@ def report(name: str, errors: list[str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/ and study-plans/)")
-    parser.add_argument("--only", help="validate a single problem by slug (skips study plans)")
+    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/, study-plans/ and the study section)")
+    parser.add_argument("--only", help="validate a single problem by slug (skips study plans and the study section)")
     args = parser.parse_args()
 
     try:
@@ -365,10 +367,25 @@ def main() -> int:
         failed_plans += bool(errors)
         report(f"{STUDY_PLANS_DIR}/{plan.name}", errors)
 
+    study = {} if args.only else study_results(args.root, all_slugs)
+    for label, errors in study.items():
+        report(label, errors)
+    failed_study = sum(1 for errors in study.values() if errors)
+
     print(f"\n{len(problems) - failed}/{len(problems)} problems OK")
     if not args.only:
         print(f"{len(plans) - failed_plans}/{len(plans)} study plans OK")
-    return 1 if failed or failed_plans else 0
+        for prefix, what in STUDY_KINDS:
+            files = [errors for label, errors in study.items() if label.split("/")[0] == prefix]
+            print(f"{sum(1 for errors in files if not errors)}/{len(files)} {what} OK")
+    return 1 if failed or failed_plans or failed_study else 0
+
+
+def study_results(root: Path, problem_slugs: set[str]) -> dict[str, list[str]]:
+    try:
+        return validate_study(root, problem_slugs)
+    except Exception as exc:  # report a crash as a failure instead of a traceback
+        return {"study content": [f"validator crashed: {type(exc).__name__}: {exc}"]}
 
 
 if __name__ == "__main__":
