@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import inspect
 import math
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -26,19 +25,23 @@ from content_lib import (  # noqa: E402
     CONTENT_ROOT,
     DEFAULT_ATOL,
     DEFAULT_RTOL,
+    KEBAB_RE,
     PROBLEM_FILES,
+    Checker,
     ContentError,
     call_strict,
+    check_keys,
+    check_text_format,
     compare,
     find_non_finite,
     load_json_strict,
     load_module,
+    non_empty_string,
     parse_yaml,
     problem_dirs,
     to_json,
 )
 
-KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DIFFICULTIES = ("easy", "medium", "hard")
 TOP_LEVEL_KEYS = {
     "slug": True,
@@ -67,18 +70,6 @@ PLAN_KEYS = {
 SECTION_KEYS = {"title": True, "description": False, "problems": True}
 MIN_PUBLIC_CASES = 3
 MIN_HIDDEN_CASES = 5
-
-
-class Checker:
-    """Collects every error for one problem instead of stopping at the first."""
-
-    def __init__(self) -> None:
-        self.errors: list[str] = []
-
-    def check(self, ok: bool, message: str) -> bool:
-        if not ok:
-            self.errors.append(message)
-        return ok
 
 
 def validate_problem(problem: Path, all_slugs: set[str]) -> list[str]:
@@ -125,20 +116,6 @@ def validate_problem(problem: Path, all_slugs: set[str]) -> list[str]:
         except Exception as exc:  # a starter that raises also does not pass
             c.check(False, f"starter.py raised {type(exc).__name__} on {cases[0]['id']}; it must return None")
     return c.errors
-
-
-def check_text_format(c: Checker, path: Path) -> None:
-    raw = path.read_bytes()
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        c.check(False, f"{path.name}: not valid UTF-8")
-        return
-    c.check(not text.startswith("﻿"), f"{path.name}: remove the byte order mark")
-    c.check("\r" not in text, f"{path.name}: use LF line endings")
-    c.check(text.endswith("\n") and not text.endswith("\n\n"), f"{path.name}: must end with exactly one newline")
-    bad = [i for i, line in enumerate(text.split("\n"), 1) if line != line.rstrip()]
-    c.check(not bad, f"{path.name}: trailing whitespace on line(s) {bad[:5]}")
 
 
 def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str]) -> list[str] | None:
@@ -293,20 +270,6 @@ def study_plan_files(root: Path) -> list[Path]:
     if not plans.is_dir():
         return []
     return sorted(p for p in plans.iterdir() if not p.name.startswith("."))
-
-
-def non_empty_string(value: Any) -> bool:
-    return isinstance(value, str) and bool(value)
-
-
-def check_keys(c: Checker, mapping: dict, spec: dict[str, bool], at: str) -> None:
-    """Required and unknown keys; `at` is the field path prefix such as "sections.0."."""
-    for key, required in spec.items():
-        if required:
-            c.check(key in mapping, f"{at}{key}: is required")
-    where = f"{at.rstrip('.')}: " if at else ""
-    for key in mapping:
-        c.check(key in spec, f'{where}unknown key "{key}"')
 
 
 def validate_study_plan(path: Path, all_slugs: set[str]) -> list[str]:
