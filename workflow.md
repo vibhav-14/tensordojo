@@ -128,6 +128,14 @@ Wave B2   [8 profiles + leaderboard]   [9 stars, notes, POTD]   [10 study plans 
 
 Header navigation links for the new pages are added by the orchestrator at merge time, so no slice links to a page that does not exist yet.
 
+### Phase B result
+
+Phase B is merged on `main` (2026-11-30). Every slice went through a fresh review and a fix round before merging onto `integration/phase-b`; the orchestrator then added the cross-slice pieces: header links (Problems, Study plans, Leaderboard; below 640 px only Problems, with the footer linking the rest), study plan progress refreshed after a first solve, the shared `lib/use-viewer-id.ts` so server-rendered pages keep the server's viewer until the browser session answers, and a 60 s API test setup timeout.
+
+Local results on the merged code: API 463, web 383, judge 235 (+24 Docker tests in CI), shared 36, browser 79, content 10/10 problems and 2/2 study plans.
+
+Product decisions recorded during review: choosing a first username also starts the once-a-day change limit (closes a burst loophole; no instant typo fix); released usernames are immediately claimable; notes allow only basic formatting and http(s) links; anonymous profile, leaderboard, plan and POTD responses are cacheable for 30-300 s with `Vary: Cookie`, signed-in ones never.
+
 ## Later phases
 
 Phase C (billing, AI tutor) and Phase D (SQL and GPU tracks, assessments, GitHub sync, hardening) follow the same lifecycle, planned wave by wave when Phase B is merged.
