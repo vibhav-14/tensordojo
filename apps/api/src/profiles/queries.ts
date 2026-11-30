@@ -203,17 +203,25 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Sets the user's username. The unique constraint decides who gets a name, so two people
- * claiming it at once cannot both win: the loser's update fails and this returns "taken".
+ * Changes the user's username from `expected` (what the request saw; null for none) to
+ * `username`. The unique constraint decides who gets a name, so of two people claiming it at
+ * once the loser gets "taken". The update only applies while the name is still `expected`, so
+ * of two requests from the same user racing each other only one applies; the other gets
+ * "stale". The old name is free for anyone the moment this commits (no hold period).
  */
 export async function setUsername(
   db: Db,
   userId: string,
   username: string,
-): Promise<"ok" | "taken"> {
+  expected: string | null,
+): Promise<"ok" | "taken" | "stale"> {
   try {
-    await db.update(user).set({ username }).where(eq(user.id, userId));
-    return "ok";
+    const updated = await db
+      .update(user)
+      .set({ username })
+      .where(and(eq(user.id, userId), sql`${user.username} is not distinct from ${expected}`))
+      .returning({ id: user.id });
+    return updated.length > 0 ? "ok" : "stale";
   } catch (error) {
     if (isUniqueViolation(error)) return "taken";
     throw error;

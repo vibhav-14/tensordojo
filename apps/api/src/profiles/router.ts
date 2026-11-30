@@ -113,9 +113,11 @@ export interface ProfilesDeps {
  *  - GET   /profiles/:username  a user's public profile;
  *  - GET   /leaderboard?page=   users with a username, ranked by problems solved.
  *
- * Changing an existing username is limited to once per 24 hours so handles cannot churn
- * (choosing the first one is free). The limit lives in this process's memory: a restart
- * forgets it and several API processes would each allow a change.
+ * Setting a username is limited to once per 24 hours so handles cannot churn: after choosing
+ * one, the next change is possible a day later. The limit lives in this process's memory (a
+ * restart forgets it and several API processes would each allow a change); the conditional
+ * update in setUsername still keeps racing requests from one user to a single change.
+ * A released username can be claimed by anyone at once (accepted for Phase B).
  */
 export function profilesRouter({ now = () => new Date() }: ProfilesDeps = {}): Hono<AppEnv> {
   const changeLimiter = createRateLimiter({ max: 1, windowMs: DAY_MS }, () => now().getTime());
@@ -132,23 +134,36 @@ export function profilesRouter({ now = () => new Date() }: ProfilesDeps = {}): H
     const caller = c.get("user");
     if (caller.username === username) return ok({ username });
 
-    let slot: number | null = null;
-    if (caller.username !== null) {
-      const taken = changeLimiter.take(caller.id);
-      if (!taken.ok) {
-        const res = fail(
-          "You can change your username once a day. Please try again later.",
-          "RATE_LIMITED",
-          429,
-        );
-        res.headers.set("Retry-After", String(taken.retryAfterSeconds));
-        return res;
-      }
-      slot = taken.at;
+    // Every set takes the day's slot, the first claim included, so parallel requests cannot
+    // each slip a name through; a set that does not happen gives the slot back.
+    const db = c.get("db");
+    const slot = changeLimiter.take(caller.id);
+    if (!slot.ok) {
+      const res = fail(
+        "You can change your username once a day. Please try again later.",
+        "RATE_LIMITED",
+        429,
+      );
+      res.headers.set("Retry-After", String(slot.retryAfterSeconds));
+      return res;
     }
-    if ((await setUsername(c.get("db"), caller.id, username)) === "taken") {
-      if (slot !== null) changeLimiter.refund(caller.id, slot);
+    let outcome: Awaited<ReturnType<typeof setUsername>>;
+    try {
+      outcome = await setUsername(db, caller.id, username, caller.username);
+    } catch (error) {
+      changeLimiter.refund(caller.id, slot.at);
+      throw error;
+    }
+    if (outcome !== "ok") changeLimiter.refund(caller.id, slot.at);
+    if (outcome === "taken") {
       return fail("That username is taken. Please choose another.", "VALIDATION", 409);
+    }
+    if (outcome === "stale") {
+      return fail(
+        "Your username changed while this request was on its way. Reload and try again.",
+        "VALIDATION",
+        409,
+      );
     }
     return ok({ username });
   });

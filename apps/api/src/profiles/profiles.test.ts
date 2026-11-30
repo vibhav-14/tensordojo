@@ -190,26 +190,44 @@ describe("PATCH /api/me/username", () => {
     expect(owners).toHaveLength(1);
   });
 
-  // Catches: handles churning (a change per request), the limit punishing the first claim or
-  // a refused change, or the limit never lifting.
-  it("allows one change per 24 hours after the first claim", async () => {
+  // Catches: handles churning (a change per request), a refused change being counted, or the
+  // limit never lifting.
+  it("allows one change per 24 hours", async () => {
     let clock = new Date("2026-03-01T12:00:00Z");
     const timed = profilesApp(db, () => clock);
     const { cookie } = await signedInUser(authClient(timed));
     const patch = (username: string) => patchUsername(cookie, { username }, timed);
 
+    expect((await patch("ada-stats")).status).toBe(409); // taken: not counted
     expect((await patch("first-claim")).status).toBe(200);
     expect((await patch("first-claim")).status).toBe(200); // unchanged: not a change
-    expect((await patch("ada-stats")).status).toBe(409); // taken: not counted
-    expect((await patch("second-name")).status).toBe(200);
 
-    const limited = await patch("third-name");
+    const limited = await patch("second-name");
     expect(limited.status).toBe(429);
     expect((await errorOf(limited)).code).toBe("RATE_LIMITED");
     expect(Number(limited.headers.get("Retry-After"))).toBe(24 * 60 * 60);
 
     clock = new Date("2026-03-02T12:00:01Z");
-    expect((await patch("third-name")).status).toBe(200);
+    expect((await patch("second-name")).status).toBe(200);
+    expect((await patch("third-name")).status).toBe(429);
+  });
+
+  // Catches: parallel "first" claims all skipping the change limit because each request saw
+  // no username yet, letting one user cycle through any number of names at once.
+  it("lets only one of several simultaneous first claims through", async () => {
+    const { cookie, id } = await signedInUser(client);
+    const names = ["burst-1", "burst-2", "burst-3", "burst-4", "burst-5"];
+    const responses = await Promise.all(
+      names.map((username) => patchUsername(cookie, { username })),
+    );
+    const statuses = responses.map((r) => r.status);
+    expect(
+      statuses.filter((s) => s === 200),
+      statuses.join(","),
+    ).toHaveLength(1);
+    for (const s of statuses) expect([200, 409, 429]).toContain(s);
+    const [row] = await db.select({ username: user.username }).from(user).where(eq(user.id, id));
+    expect(names[statuses.indexOf(200)]).toBe(row!.username);
   });
 });
 
