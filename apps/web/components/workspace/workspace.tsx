@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { ProblemDetailDto } from "@tensordojo/shared";
+import type { ProblemDetailDto, ProblemSummaryDto } from "@tensordojo/shared";
 import { CodeEditor } from "@/components/editor/code-editor";
+import { NotesPanel } from "@/components/engagement/notes-panel";
+import { isAuthRequired, starStateQuery, UNKNOWN_VIEWER } from "@/components/engagement/queries";
+import { StarButton } from "@/components/engagement/star-button";
 import { ChevronDownIcon } from "@/components/icons";
 import { ResizableSplit } from "@/components/layout/resizable-split";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -24,7 +27,7 @@ import { useExecution, type Outcome } from "./use-execution";
 import { useSavedCode } from "./use-saved-code";
 import { VERDICTS } from "./verdicts";
 
-type ConsoleTab = "tests" | "results" | "submissions";
+type ConsoleTab = "tests" | "results" | "submissions" | "notes";
 
 const CONSOLE_BODY_ID = "workspace-console-body";
 
@@ -87,11 +90,31 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
   const { code, setCode, reset } = useSavedCode(slug, problem.starterCode);
   const { outcome, running, submitting, solvedNow, run, submit } = useExecution(slug);
   const parameterNames = useMemo(() => problem.parameters.map((p) => p.name), [problem.parameters]);
+  // Stars and notes follow Run's rule: when the session lookup failed, the API decides.
+  const engagementViewer = sessionLoading
+    ? undefined
+    : (user?.id ?? (mayCallApi ? UNKNOWN_VIEWER : null));
+  const starState = useQuery({
+    ...starStateQuery(engagementViewer ?? "", slug),
+    enabled: !!engagementViewer,
+  });
+  const starViewer = isAuthRequired(starState.error) ? null : engagementViewer;
+  const summary: ProblemSummaryDto = {
+    slug,
+    title: problem.title,
+    difficulty: problem.difficulty,
+    tags: problem.tags.map((t) => t.slug),
+    isPremium: problem.isPremium,
+    solved: problem.solved || solvedNow,
+  };
 
   const [customCases, setCustomCases] = useState<CustomCase[]>([]);
   const [selectedCaseId, setSelectedCaseId] = useState(problem.publicTestCases[0]?.id ?? "");
   const [tab, setTab] = useState<ConsoleTab>("tests");
   const [consoleOpen, setConsoleOpen] = useState(true);
+  // The Notes tab (and its editor bundle) loads on first open, then stays mounted so switching
+  // tabs keeps the editor's state and undo history.
+  const [notesOpened, setNotesOpened] = useState(false);
   const [signInPromptOpen, setSignInPromptOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const nextCaseNumber = useRef(1);
@@ -108,6 +131,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
   const showConsoleTab = (next: ConsoleTab) => {
     setTab(next);
     setConsoleOpen(true);
+    if (next === "notes") setNotesOpened(true);
   };
 
   /** True when the visitor may call the API; otherwise explains why not. */
@@ -176,6 +200,11 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
         <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)}>
           Reset
         </Button>
+        <StarButton
+          problem={summary}
+          starred={starViewer ? starState.data?.starred : false}
+          viewerId={starViewer}
+        />
         <div className="ml-auto flex items-center gap-2">
           <Tooltip content="Ctrl+Enter (⌘+Enter on Mac)">
             {/* Stays enabled while running: pressing it again restarts the run. */}
@@ -238,6 +267,9 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
               <TabsTrigger value="submissions" onClick={() => setConsoleOpen(true)}>
                 Submissions
               </TabsTrigger>
+              <TabsTrigger value="notes" onClick={() => setConsoleOpen(true)}>
+                Notes
+              </TabsTrigger>
             </TabsList>
             <Button
               variant="ghost"
@@ -286,6 +318,11 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
                 signInHref={signInHref}
               />
             </TabsContent>
+            {notesOpened ? (
+              <TabsContent value="notes" forceMount className="pt-3 data-[state=inactive]:hidden">
+                <NotesPanel slug={slug} viewerId={engagementViewer} signInHref={signInHref} />
+              </TabsContent>
+            ) : null}
           </div>
         </Tabs>
       </section>
