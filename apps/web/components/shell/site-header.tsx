@@ -16,6 +16,7 @@ export function SiteHeader() {
         <Link href="/" aria-label="TensorDojo home" className="rounded-md">
           <Wordmark />
         </Link>
+        {/* Below sm only Problems fits beside the logo and controls; the footer links the rest. */}
         <nav aria-label="Main" className="flex items-center gap-1">
           <Link
             href="/problems"
@@ -25,13 +26,13 @@ export function SiteHeader() {
           </Link>
           <Link
             href="/study-plans"
-            className="rounded-md px-2.5 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            className="hidden rounded-md px-2.5 py-1.5 sm:inline-flex text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
           >
             Study plans
           </Link>
           <Link
             href="/leaderboard"
-            className="rounded-md px-2.5 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+            className="hidden rounded-md px-2.5 py-1.5 sm:inline-flex text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
           >
             Leaderboard
           </Link>

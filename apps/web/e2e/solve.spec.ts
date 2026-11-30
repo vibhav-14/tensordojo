@@ -76,7 +76,7 @@ test("sign up, solve sigmoid against the real judge, and see it ticked", async (
 
   // The catalogue shows the tick for this user.
   await page.goto("/problems");
-  await expect(page.getByText("1 / 10 solved")).toBeVisible();
+  await expect(page.locator("#main").getByText("1 / 10 solved")).toBeVisible();
   const row = page.getByRole("row", { name: /Sigmoid Activation/ });
   await expect(row.getByText("Solved", { exact: true })).toBeVisible();
 });

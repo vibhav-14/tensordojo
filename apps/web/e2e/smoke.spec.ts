@@ -53,7 +53,7 @@ test.describe("home", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     const names: string[] = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 7; i++) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -68,6 +68,8 @@ test.describe("home", () => {
       "Skip to content",
       "TensorDojo home",
       "Problems",
+      "Study plans",
+      "Leaderboard",
       "Switch to light theme",
       "Sign in",
     ]);
