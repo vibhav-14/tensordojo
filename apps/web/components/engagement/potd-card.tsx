@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import type { ProblemOfTheDayDto } from "@tensordojo/shared";
 import { CheckIcon, ChevronRightIcon } from "@/components/icons";
 import { DifficultyBadge } from "@/components/ui/badge";
+import { fetchProblemOfTheDay } from "./queries";
 
 /** Today's problem as a single link to its workspace, with the viewer's solved tick. */
 export function PotdCard({ potd }: { potd: ProblemOfTheDayDto }) {
@@ -32,4 +34,15 @@ export function PotdCard({ potd }: { potd: ProblemOfTheDayDto }) {
       <ChevronRightIcon className="shrink-0 text-fg-subtle group-hover:text-fg" />
     </Link>
   );
+}
+
+/**
+ * Today's problem for this visitor, fetched with their cookie so the solved tick is theirs.
+ * Render it inside <Suspense>: the rest of the page streams without waiting for the API, and
+ * when the API is down or slow the card is simply left out.
+ */
+export async function TodaysProblem() {
+  const cookie = (await headers()).get("cookie") ?? undefined;
+  const potd = await fetchProblemOfTheDay(cookie);
+  return potd ? <PotdCard potd={potd} /> : null;
 }
