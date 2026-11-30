@@ -8,9 +8,14 @@ interface PlanProgressProps {
   className?: string;
 }
 
-/** "x of y solved" with a bar; the bar is a labelled progressbar that reads the same text. */
+/**
+ * "x of y solved" with a bar; the bar is a labelled progressbar that reads the same text.
+ * Renders nothing for a plan with no problems.
+ */
 export function PlanProgress({ solved, total, label, className }: PlanProgressProps) {
-  const percent = total === 0 ? 0 : Math.round((solved / total) * 100);
+  // A plan whose problems were all archived has nothing to measure.
+  if (total === 0) return null;
+  const percent = Math.round((solved / total) * 100);
   const text = `${solved} of ${total} solved`;
   return (
     <div className={cn("flex flex-col gap-2", className)}>

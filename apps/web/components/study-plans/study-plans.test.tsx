@@ -319,3 +319,65 @@ describe("PlanList when the viewer changes", () => {
     expect(screen.getByRole("article", { name: "NumPy Foundations" })).toBeInTheDocument();
   });
 });
+
+describe("plan Markdown and empty plans", () => {
+  const summary = (over: Partial<StudyPlanSummaryDto>): StudyPlanSummaryDto => ({
+    slug: "numpy-foundations",
+    title: "NumPy Foundations",
+    description: "Arrays.",
+    isPremium: false,
+    problemCount: 6,
+    solvedCount: 0,
+    ...over,
+  });
+
+  function renderCards(plans: StudyPlanSummaryDto[]) {
+    stubApi({});
+    const client = freshClient();
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    client.setQueryData(studyPlansQuery("alice").queryKey, plans);
+    render(
+      <QueryClientProvider client={client}>
+        <PlanList serverViewerId="alice" />
+      </QueryClientProvider>,
+    );
+  }
+
+  // Catches: a "0 of 0 solved" bar for a plan whose problems were all archived.
+  it("shows no progress bar for a plan with no problems", () => {
+    renderCards([summary({ problemCount: 0 })]);
+    expect(screen.getByText("0 problems")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  // Catches: a "# Heading" in an author's description becoming an h1 inside a card whose
+  // own title is an h2, which breaks the page outline screen-reader users navigate by.
+  it("renders description headings below the card title", () => {
+    renderCards([summary({ description: "# Big idea\n\nText.\n\n## Detail" })]);
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Big idea" }).tagName).toBe("H3");
+    expect(screen.getByRole("heading", { name: "Detail" }).tagName).toBe("H4");
+  });
+
+  // Catches: plan and section descriptions on the detail page outranking its h1 and the
+  // section h2s.
+  it("renders detail-page description headings below the section headings", () => {
+    const plan = planWith([]);
+    plan.description = "# Why\n\nBecause.";
+    plan.sections[0]!.description = "## How";
+    stubApi({});
+    const client = freshClient();
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    client.setQueryData(studyPlanQuery(plan.slug, "alice").queryKey, plan);
+    render(
+      <QueryClientProvider client={client}>
+        <PlanDetail slug={plan.slug} serverViewerId="alice" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "Building Blocks",
+    ]);
+    expect(screen.getByRole("heading", { name: "Why" }).tagName).toBe("H3");
+    expect(screen.getByRole("heading", { name: "How" }).tagName).toBe("H4");
+  });
+});

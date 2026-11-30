@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
+import { demoteHeadings } from "./markdown-headings";
 import { PlanProgress } from "./plan-progress";
 import { nextUnsolved, studyPlanQuery } from "./queries";
 import { useViewerId } from "./use-viewer-id";
@@ -164,7 +165,9 @@ export function PlanDetail({
             </h1>
             {plan.isPremium ? <Badge tone="accent">Pro</Badge> : null}
           </div>
-          <Markdown className="max-w-2xl text-fg-muted">{plan.description}</Markdown>
+          <Markdown className="max-w-2xl text-fg-muted">
+            {demoteHeadings(plan.description)}
+          </Markdown>
           <p className="text-sm text-fg-muted tabular-nums">
             {plural(plan.problemCount, "problem", "problems")} ·{" "}
             {plural(plan.sections.length, "section", "sections")}
@@ -212,7 +215,7 @@ export function PlanDetail({
                   </h2>
                   {section.description ? (
                     <Markdown className="max-w-2xl text-sm text-fg-muted">
-                      {section.description}
+                      {demoteHeadings(section.description)}
                     </Markdown>
                   ) : null}
                 </div>

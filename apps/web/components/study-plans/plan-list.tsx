@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { demoteHeadings } from "./markdown-headings";
 import { PlanProgress } from "./plan-progress";
 import { studyPlansQuery } from "./queries";
 import { useViewerId } from "./use-viewer-id";
@@ -36,7 +37,7 @@ function PlanCard({ plan, signedIn }: { plan: StudyPlanSummaryDto; signedIn: boo
           {plan.isPremium ? <Badge tone="accent">Pro</Badge> : null}
         </div>
         <Markdown className="text-sm text-fg-muted [&_p]:text-fg-muted">
-          {plan.description}
+          {demoteHeadings(plan.description)}
         </Markdown>
         <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
           <p className="text-sm text-fg-muted tabular-nums">
