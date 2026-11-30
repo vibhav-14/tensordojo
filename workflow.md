@@ -136,9 +136,57 @@ Local results on the merged code: API 463, web 383, judge 235 (+24 Docker tests 
 
 Product decisions recorded during review: choosing a first username also starts the once-a-day change limit (closes a burst loophole; no instant typo fix); released usernames are immediately claimable; notes allow only basic formatting and http(s) links; anonymous profile, leaderboard, plan and POTD responses are cacheable for 30-300 s with `Vary: Cookie`, signed-in ones never.
 
+## Phase C: study section
+
+TensorDojo stays completely free and open source: no billing, no Pro tier, no AI tutor. Phase C adds a study section: structured courses that teach the ideas behind the practice problems, with interactive labs and reference tools around them.
+
+**Originality rule.** The study section takes its _shape_ from comprehensive ML-learning sites (courses split into modules and lessons, roadmaps, interactive labs, a notation reference, a topic map), but every lesson, diagram, lab and piece of copy is written for TensorDojo. Nothing is copied or paraphrased from another site's material: most such material is commercial and copyrighted, and copying it would also make the repository impossible to publish. Standard topics (linear algebra, probability, attention) are fair game; someone else's explanations, examples, exercises and visual designs are not. Each content brief carries this rule and each content review checks it.
+
+**What sets it apart:** every lesson links to the practice problems that exercise it, and solving those problems counts towards lesson progress, so studying and practising are one loop.
+
+### Features
+
+| Feature          | What it is                                                                                                                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Courses          | A course is an ordered set of modules; a module is an ordered set of lessons. Course index, module and lesson pages.                                                                                                       |
+| Lessons          | Markdown with KaTeX maths, code blocks, callouts, embedded interactive labs, short self-check questions (answers revealed on demand, not graded server-side), "Practice this" links to problems, and prev/next navigation. |
+| Progress         | Signed-in users mark lessons done; a lesson's linked problems being solved shows alongside. Course and module progress bars; "Continue" goes to the first unfinished lesson.                                               |
+| Roadmaps         | Ordered paths across courses (for example "Maths for ML", "From NumPy to transformers") with milestones.                                                                                                                   |
+| Labs             | An index of interactive widgets (the Phase B visualisation registry, extended). Labs can be embedded in lessons or opened full page.                                                                                       |
+| Notation library | Searchable reference of mathematical notation used in ML papers: symbol, how to read it, meaning, LaTeX source, a small example, and the lessons that introduce it.                                                        |
+| Topic map        | A prerequisite graph of lessons across courses, keyboard navigable, with the viewer's progress overlaid.                                                                                                                   |
+
+Not in Phase C: a daily paper digest and a blog (they need a steady editorial stream, not a build), accounts beyond the existing ones, and anything paid.
+
+### Content format
+
+Content lives in the repository like problems do, validated by `content/tools/validate.py` and the API loader and synced by the seed: `content/courses/<course>/course.yaml`, `content/courses/<course>/<module>/module.yaml`, `content/courses/<course>/<module>/<lesson>.md` (front matter: slug, title, summary, prerequisites, problems, labs, notation, estimated minutes), `content/roadmaps/*.yaml` and `content/notation/*.yaml`. Lesson Markdown may embed only registered labs and check-question blocks through a small, validated directive syntax; no raw HTML.
+
+### Waves
+
+```
+Wave C1   [C1 foundation: schema + migration 0002, content formats, validator + loader + sync, DTOs, three sample lessons]
+               |
+Wave C2   [C2a course + lesson pages, progress]   [C2b roadmaps + topic map]   [C2c notation library + labs index]
+               |
+Wave C3+  [content batches: about 12 original lessons per coder, reviewed for accuracy and originality, plus new labs]
+```
+
+| Slice                      | Wave | Owns (paths)                                                                                                                                                                                                                                | Depends on |
+| -------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| C1 Study foundation        | C1   | `apps/api/src/db/schema` (study tables), `apps/api/drizzle` (0002), `apps/api/src/content` (courses, roadmaps, notation), `content/courses`, `content/roadmaps`, `content/notation`, `content/tools`, study DTOs appended to `api-types.ts` | none       |
+| C2a Courses and progress   | C2   | `apps/api/src/study`, `/learn`, `/learn/[course]`, `/learn/[course]/[module]/[lesson]`, lesson renderer and directives                                                                                                                      | C1         |
+| C2b Roadmaps and topic map | C2   | `apps/api/src/roadmaps`, `/roadmaps`, `/roadmaps/[slug]`, `/topics/map`                                                                                                                                                                     | C1         |
+| C2c Notation and labs      | C2   | `apps/api/src/notation`, `/notation`, `/labs`, `/labs/[key]`, new lab registrations                                                                                                                                                         | C1         |
+| C3 Content batches         | C3+  | `content/courses/**` only, one module or batch per coder                                                                                                                                                                                    | C2a        |
+
+First course: **Mathematics for machine learning** (sets and notation, linear algebra, matrix decompositions, calculus and gradients, probability, statistics and inference), because it underpins the existing problems. Later courses, in order: deep learning foundations, transformers and language models, inference engineering, ML system design.
+
+Content is the long pole: a thorough maths course is well over a hundred lessons. Each content coder writes a batch of about 12 lessons; a reviewer checks mathematical accuracy, that every self-check answer is right, that linked problems exist, and originality; the orchestrator merges batches as they pass.
+
 ## Later phases
 
-Phase C (billing, AI tutor) and Phase D (SQL and GPU tracks, assessments, GitHub sync, hardening) follow the same lifecycle, planned wave by wave when Phase B is merged.
+Phase D (SQL and GPU tracks, assessments, GitHub sync, hardening) follows the same lifecycle, planned wave by wave when Phase C is underway. Billing and an AI tutor are out of scope: TensorDojo is free.
 
 ## Before the repository goes public
 
