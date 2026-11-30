@@ -1,0 +1,6 @@
+slug: production-ai-systems
+title: "Production AI Systems"
+summary: "What it takes to run machine learning for real users: serving models under latency and cost budgets, keeping features consistent, watching for drift, failing gracefully and evaluating after launch.\n\nWritten for engineers who can train a model and now have to keep one running."
+section: build
+position: 2
+modules: [from-prototype-to-service]

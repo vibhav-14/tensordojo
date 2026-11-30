@@ -1,0 +1,108 @@
+---
+slug: reading-set-notation
+title: "Reading set notation"
+summary: "Sets are the vocabulary of machine learning definitions. Learn to read membership, set-builder notation, subsets, the operations that combine sets and the size of a set."
+estimated_minutes: 20
+notation: [element-of, not-element-of, empty-set, set-builder, subset, proper-subset, union, intersection, set-difference, cardinality]
+---
+
+A set is a collection of distinct objects in which only membership matters. Ask a set whether something belongs to it and it answers yes or no; it knows nothing about order, and it does not count repeats. That is all a set is, and it is enough to describe data sets, label spaces, the inputs a function accepts and the events a probability is defined on. This lesson teaches you to read set notation fluently, because nearly every definition in a machine learning paper is written with it.
+
+## Writing a set down
+
+The simplest way to write a set is to list its members between curly braces:
+
+$$A = \{2, 3, 5, 7\}$$
+
+Because only membership matters, $\{2, 3, 5, 7\}$, $\{7, 5, 3, 2\}$ and $\{2, 2, 3, 5, 7\}$ all name the same set. Braces are not a list or an array. When position or repetition carries meaning, as it does for the entries of a vector, you need a tuple, written with round brackets, such as $(2, 3, 5, 7)$.
+
+The symbol $\in$ reads "is an element of", or simply "is in":
+
+$$3 \in A \qquad 4 \notin A$$
+
+Both statements are true. The slashed symbol $\notin$ says that $4$ is not a member.
+
+A set with no members at all is the **empty set**, written $\varnothing$. It sounds like a curiosity, but it turns up constantly: the set of examples with a missing label might be empty, and the overlap between two sets often is.
+
+## Set-builder notation
+
+Listing members stops working when a set is large or infinite. Set-builder notation describes a set by a rule instead:
+
+$$B = \{x \in \mathbb{Z} \mid 0 \le x \le 9 \text{ and } x \text{ is even}\}$$
+
+Read it left to right: "the set of all $x$ in the integers such that $x$ is between $0$ and $9$ and $x$ is even". The part before the bar says where candidates come from; the part after it is the test each candidate must pass. Here $B = \{0, 2, 4, 6, 8\}$. Many authors write a colon instead of the bar, so $\{x : x > 0\}$ means the same as $\{x \mid x > 0\}$.
+
+The same pattern can transform each candidate as it collects them:
+
+$$\{x^2 \mid x \in \{1, 2, 3\}\} = \{1, 4, 9\}$$
+
+### Worked example
+
+Write down the possible outputs of a classifier that predicts a class index for ten classes. One answer is $\{0, 1, \dots, 9\}$; another is $\{k \in \mathbb{Z} \mid 0 \le k \le 9\}$. Both describe the same ten members. A model that instead outputs the probability of the positive class has outputs in $\{p \in \mathbb{R} \mid 0 \le p \le 1\}$, an infinite set usually written as the interval $[0, 1]$.
+
+```check
+question: 'Which members does $\{x \in \mathbb{Z} \mid -2 \le x \le 2 \text{ and } x^2 \ge 1\}$ have?'
+choices:
+  - '$\{-2, -1, 0, 1, 2\}$'
+  - '$\{-2, -1, 1, 2\}$'
+  - '$\{1, 2\}$'
+  - '$\{-1, 1\}$'
+answer: 1
+explanation: 'The candidates are the integers from $-2$ to $2$. Their squares are $4, 1, 0, 1, 4$, so only $0$ fails the test $x^2 \ge 1$.'
+```
+
+## Subsets
+
+$A \subseteq B$, read "$A$ is a subset of $B$", says that every member of $A$ is also a member of $B$. Every set is a subset of itself, and the empty set is a subset of every set, because it has no member that could fail the test. When $A \subseteq B$ and the two sets differ, $A$ is a **proper subset**, written $A \subsetneq B$.
+
+Be careful with the plain symbol $\subset$: some authors use it for any subset and others only for proper subsets. When the difference matters, check how the text defines it.
+
+Subsets are how machine learning text talks about splitting data. If $D$ is a data set, a training split $D_{\text{train}}$ and a test split $D_{\text{test}}$ are both subsets of $D$.
+
+## Combining sets
+
+Three operations build new sets from old ones:
+
+- **Union**, $A \cup B$: everything that is in $A$, in $B$, or in both.
+- **Intersection**, $A \cap B$: everything that is in both $A$ and $B$.
+- **Difference**, $A \setminus B$: everything in $A$ that is not in $B$.
+
+With $A = \{1, 2, 3, 4\}$ and $B = \{3, 4, 5\}$:
+
+$$A \cup B = \{1, 2, 3, 4, 5\} \qquad A \cap B = \{3, 4\} \qquad A \setminus B = \{1, 2\}$$
+
+Notice that $B \setminus A = \{5\}$ is not the same as $A \setminus B$: difference is not symmetric. Two sets whose intersection is $\varnothing$ are called **disjoint**. A sound train and test split is disjoint, $D_{\text{train}} \cap D_{\text{test}} = \varnothing$, which is the precise way of saying that no example leaks from one into the other.
+
+## The size of a set
+
+For a finite set, $|A|$ is its **cardinality**: the number of members it has. Repeats do not count, so $|\{a, b, a\}| = 2$. Sizes combine in a useful way:
+
+$$|A \cup B| = |A| + |B| - |A \cap B|$$
+
+Adding $|A|$ and $|B|$ counts the shared members twice, so you subtract them once. With the sets above, $4 + 3 - 2 = 5$, which matches the five members of $A \cup B$.
+
+### Worked example
+
+A data set holds 1000 images. 600 are tagged "outdoor", 300 are tagged "animal", and 180 carry both tags. How many images carry at least one tag? Call the two tagged subsets $O$ and $N$. Then
+
+$$|O \cup N| = 600 + 300 - 180 = 720$$
+
+so $1000 - 720 = 280$ images carry neither tag.
+
+```check
+question: 'With $A = \{a, b, c, d\}$ and $B = \{c, d, e\}$, what is $|A \setminus B| + |B \setminus A|$?'
+answer: "3"
+explanation: '$A \setminus B = \{a, b\}$ has two members and $B \setminus A = \{e\}$ has one, so the total is $3$. These are exactly the members that belong to one set but not to the other.'
+```
+
+## Reading notation in the wild
+
+When you meet a definition such as
+
+$$\mathcal{D} = \{(x_i, y_i) \mid i \in \{1, \dots, n\}\}, \qquad x_i \in \mathbb{R}^d, \quad y_i \in \{0, 1\}$$
+
+translate it piece by piece. The data set $\mathcal{D}$ is the set of pairs $(x_i, y_i)$, one for each index $i$ from $1$ to $n$. Each input $x_i$ is a list of $d$ real numbers, and each label is $0$ or $1$. Inside a pair the order matters, so pairs are tuples; the pairs themselves are collected into a set.
+
+Strictly speaking, a set cannot hold the same pair twice, so a data set with exact duplicates is not quite a set. Most papers gloss over this, and you can too, as long as you remember it whenever you count examples.
+
+The next lesson uses this vocabulary to say precisely what a function is.

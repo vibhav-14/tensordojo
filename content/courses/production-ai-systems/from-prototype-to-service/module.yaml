@@ -1,0 +1,4 @@
+slug: from-prototype-to-service
+title: "From prototype to service"
+summary: "The shift from a model that scores well in a notebook to a service that answers real requests, and the new kinds of failure that come with it."
+lessons: [what-changes-in-production]

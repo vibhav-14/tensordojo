@@ -1,0 +1,60 @@
+- slug: summation
+  symbol_latex: '\sum_{i=1}^{n} a_i'
+  reading: "the sum of a sub i for i from 1 to n"
+  meaning: 'Adds $a_1 + a_2 + \cdots + a_n$. The index $i$ takes every whole number from the lower bound to the upper bound, both included. When the upper bound is below the lower bound there are no terms, and the empty sum is $0$.'
+  example_latex: '\sum_{i=1}^{4} i = 1 + 2 + 3 + 4 = 10'
+  position: 1
+- slug: product
+  symbol_latex: '\prod_{i=1}^{n} a_i'
+  reading: "the product of a sub i for i from 1 to n"
+  meaning: 'Multiplies $a_1 \cdot a_2 \cdots a_n$, with the same index rules as a sum. The empty product is $1$.'
+  example_latex: '\prod_{i=1}^{4} i = 1 \cdot 2 \cdot 3 \cdot 4 = 24'
+  position: 2
+- slug: sum-over-set
+  symbol_latex: '\sum_{x \in S} f(x)'
+  reading: "the sum of f of x over all x in S"
+  meaning: 'Adds $f(x)$ once for each member $x$ of the set $S$. For a finite set the order of the terms does not matter.'
+  example_latex: '\sum_{x \in \{1, 3, 5\}} x^2 = 1 + 9 + 25 = 35'
+  position: 3
+- slug: conditional-sum
+  symbol_latex: '\sum_{i \,:\, y_i = 1} a_i'
+  reading: "the sum of a sub i over every i where y sub i equals 1"
+  meaning: "Adds only the terms whose index satisfies the condition written under the sign. Common for sums over the examples of one class."
+  example_latex: 'y = (1, 0, 1) \implies \sum_{i \,:\, y_i = 1} a_i = a_1 + a_3'
+  position: 4
+- slug: double-summation
+  symbol_latex: '\sum_{i=1}^{m} \sum_{j=1}^{n} a_{ij}'
+  reading: "the sum over i from 1 to m of the sum over j from 1 to n of a sub i j"
+  meaning: 'Adds every entry of an $m$ by $n$ table. Evaluate the inner sum for each fixed $i$, then add the results. For a finite table the two signs can be swapped without changing the total.'
+  example_latex: '\sum_{i=1}^{2} \sum_{j=1}^{3} 1 = 6'
+  position: 5
+- slug: ellipsis
+  symbol_latex: 'a_1 + a_2 + \cdots + a_n'
+  reading: "a one plus a two plus and so on up to a n"
+  meaning: "The centred dots say that the pattern of the first terms continues up to the last one written. It is the long form of a summation."
+  example_latex: '1 + 2 + \cdots + 100 = 5050'
+  position: 6
+- slug: sample-mean
+  symbol_latex: '\bar{x}'
+  reading: "x bar"
+  meaning: 'The mean of the values $x_1, \dots, x_n$: their sum divided by how many there are, $\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i$.'
+  example_latex: '\bar{x} = \tfrac{1}{3}(2 + 4 + 9) = 5'
+  position: 7
+- slug: indicator-function
+  symbol_latex: '\mathbb{1}[A]'
+  reading: "the indicator of A, or one if A"
+  meaning: 'Equals $1$ when the condition $A$ holds and $0$ when it does not. A sum of indicators counts how often a condition holds.'
+  example_latex: '\sum_{i=1}^{n} \mathbb{1}[\hat{y}_i = y_i]'
+  position: 8
+- slug: factorial
+  symbol_latex: 'n!'
+  reading: "n factorial"
+  meaning: 'The product $1 \cdot 2 \cdots n$ of the whole numbers from $1$ to $n$, which counts the orderings of $n$ distinct items. By convention $0! = 1$, the empty product.'
+  example_latex: '5! = 120'
+  position: 9
+- slug: binomial-coefficient
+  symbol_latex: '\binom{n}{k}'
+  reading: "n choose k"
+  meaning: 'The number of ways to pick $k$ items from $n$ distinct items when order does not matter: $\frac{n!}{k!\,(n-k)!}$.'
+  example_latex: '\binom{4}{2} = 6'
+  position: 10

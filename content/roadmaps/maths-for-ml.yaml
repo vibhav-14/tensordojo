@@ -1,0 +1,15 @@
+slug: maths-for-ml
+title: "Maths for ML"
+summary: "A path through the mathematics that machine learning papers and practice problems assume, starting from the notation and building towards the tools behind models and their training."
+section: learn
+position: 1
+steps:
+  - title: "Speak the language of sets"
+    description: "Read membership, set-builder notation and set operations, so that definitions stop being an obstacle."
+    lessons: [mathematics-for-machine-learning/reading-set-notation]
+  - title: "Describe models as functions"
+    description: "Treat models, losses and activations as functions with domains, images and compositions."
+    lessons: [mathematics-for-machine-learning/functions-and-mappings]
+  - title: "Read the formulas that add things up"
+    description: "Turn sums and products into means, losses and likelihoods, and into the NumPy that computes them."
+    lessons: [mathematics-for-machine-learning/summation-and-product-notation]
