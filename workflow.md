@@ -180,7 +180,12 @@ Wave C3+  [content batches: about 12 original lessons per coder, reviewed for ac
 | C2c Notation and labs      | C2   | `apps/api/src/notation`, `/notation`, `/labs`, `/labs/[key]`, new lab registrations                                                                                                                                                         | C1         |
 | C3 Content batches         | C3+  | `content/courses/**` only, one module or batch per coder                                                                                                                                                                                    | C2a        |
 
-First course: **Mathematics for machine learning** (sets and notation, linear algebra, matrix decompositions, calculus and gradients, probability, statistics and inference), because it underpins the existing problems. Later courses, in order: deep learning foundations, transformers and language models, inference engineering, ML system design.
+**Coverage goal: the most complete free ML curriculum there is.** The syllabus must cover every topic taught by the leading paid ML-learning sites, their premium tiers included, organised and titled TensorDojo's own way and written from scratch. A curriculum slice builds that syllabus and an internal, untracked coverage checklist (topic names only) to prove nothing is missing; topics are ideas and free to teach, but no other site's text, examples, exercises or structure is reused.
+
+The study section has two halves:
+
+- **Learn**: Mathematics for machine learning (first, because it underpins the existing problems), deep learning foundations, transformers and language models, AI research methods and paper reading, inference engineering, and robotics foundations.
+- **Build in production** (its own section, not a course in the list above): system design fundamentals and classic case studies, then production AI systems: model serving and scaling, RAG and retrieval, agents and tool use, evaluation and monitoring, cost and latency engineering, reliability and failure modes, data pipelines and feedback loops, safety, privacy and governance.
 
 Content is the long pole: a thorough maths course is well over a hundred lessons. Each content coder writes a batch of about 12 lessons; a reviewer checks mathematical accuracy, that every self-check answer is right, that linked problems exist, and originality; the orchestrator merges batches as they pass.
 
