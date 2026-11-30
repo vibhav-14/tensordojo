@@ -105,17 +105,21 @@ test("a visitor sees both plans and opens one with its sections in order", async
   );
 });
 
-test("solving sigmoid with the real judge moves the plan's progress on", async ({ page }) => {
-  // Grading starts a real judge run; give the whole journey room.
-  test.setTimeout(180_000);
-  const email = `plans-${Date.now()}-${test.info().workerIndex}@example.com`;
-
-  await page.goto(`/auth?mode=signup&redirect=${encodeURIComponent("/problems/sigmoid")}`);
+/** Creates a fresh account through the sign-up form and lands on `redirect`. */
+async function signUp(page: Page, redirect: string) {
+  const email = `plans-${Date.now()}-${test.info().workerIndex}-${randomOctet()}@example.com`;
+  await page.goto(`/auth?mode=signup&redirect=${encodeURIComponent(redirect)}`);
   await page.getByLabel("Name", { exact: true }).fill("Ada Planner");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
   await page.getByRole("button", { name: "Create account", exact: true }).click();
-  await expect(page).toHaveURL("/problems/sigmoid");
+  await expect(page).toHaveURL(redirect);
+}
+
+test("solving sigmoid with the real judge moves the plan's progress on", async ({ page }) => {
+  // Grading starts a real judge run; give the whole journey room.
+  test.setTimeout(180_000);
+  await signUp(page, "/problems/sigmoid");
 
   // Before solving, a new user has nothing solved anywhere.
   await page.goto("/study-plans");
@@ -159,27 +163,26 @@ test("solving sigmoid with the real judge moves the plan's progress on", async (
   );
   await expect(main(page)).toContainText("Up next: ReLU and Leaky ReLU");
   await expectNoAxeViolations(page);
+});
 
-  // Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
-  const outDir = fileURLToPath(new URL("./__screenshots__/", import.meta.url));
-  for (const shot of [
-    { name: "study-plans-dark-1280", path: "/study-plans", theme: "dark", width: 1280 },
-    {
-      name: "study-plan-light-360",
-      path: `/study-plans/${NEURAL.slug}`,
-      theme: "light",
-      width: 360,
-    },
-  ]) {
+// Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
+// Taken signed in (progress bars showing) without needing the judge.
+const outDir = fileURLToPath(new URL("./__screenshots__/", import.meta.url));
+
+for (const shot of [
+  { name: "study-plans-dark-1280", path: "/study-plans", theme: "dark", width: 1280 },
+  { name: "study-plan-light-360", path: `/study-plans/${NEURAL.slug}`, theme: "light", width: 360 },
+] as const) {
+  test(`screenshot ${shot.name}`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), shot.theme);
     await page.setViewportSize({ width: shot.width, height: 900 });
-    await page.goto(shot.path);
+    await signUp(page, shot.path);
     await expect(page.locator("html")).toHaveAttribute("data-theme", shot.theme);
     await expect(page.getByRole("progressbar").first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `${outDir}${shot.name}.png`, fullPage: true });
-  }
-});
+  });
+}
 
 test("a topic page lists exactly the problems with that tag", async ({ page }) => {
   await page.goto("/problem-list");
