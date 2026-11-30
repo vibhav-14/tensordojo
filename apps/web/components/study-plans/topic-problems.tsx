@@ -23,7 +23,8 @@ export function TopicProblems({
   tag: string;
   serverViewerId: string | null;
 }) {
-  const list = useQuery(problemListQuery(topicFilters(tag), useViewerId(serverViewerId)));
+  const viewerId = useViewerId(serverViewerId);
+  const list = useQuery(problemListQuery(topicFilters(tag), viewerId));
   const tags = useQuery(tagsQuery());
   const tagNames = useMemo(
     () => new Map((tags.data ?? []).map((t) => [t.slug, t.name])),
@@ -34,7 +35,12 @@ export function TopicProblems({
     const { items, total } = list.data;
     return (
       <div className="flex flex-col gap-4">
-        <ProblemTable items={items} tagNames={tagNames} />
+        <ProblemTable
+          items={items}
+          tagNames={tagNames}
+          viewerId={viewerId}
+          starredSlugs={undefined}
+        />
         {total > items.length ? (
           <Link
             href={`/problems?tag=${encodeURIComponent(tag)}`}
