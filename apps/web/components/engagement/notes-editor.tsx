@@ -1,15 +1,46 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import type { KeyboardShortcutCommand } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import Link from "@tiptap/extension-link";
+import { ListItem, ListKeymap } from "@tiptap/extension-list";
 import StarterKit from "@tiptap/starter-kit";
 import { cn } from "@/lib/cn";
 
-/** Absolute http(s) URLs only: the API refuses every other link (apps/api note-content.ts). */
+// The longest href the API stores (apps/api note-content.ts).
+const MAX_LINK_LENGTH = 2048;
+
+/** Absolute http(s) URLs of at most 2048 characters: the API refuses every other link. */
 export function isAllowedLink(url: string): boolean {
-  return /^https?:\/\//i.test(url) && URL.canParse(url);
+  return url.length <= MAX_LINK_LENGTH && /^https?:\/\//i.test(url) && URL.canParse(url);
 }
+
+type Shortcuts = Record<string, KeyboardShortcutCommand>;
+/** Shortcuts without Tab and Shift+Tab, so the keyboard can always leave the editor. */
+function withoutTab(shortcuts: Shortcuts = {}): Shortcuts {
+  return Object.fromEntries(
+    Object.entries(shortcuts).filter(([key]) => key !== "Tab" && key !== "Shift-Tab"),
+  );
+}
+
+// List items indent with Ctrl+] and Ctrl+[ instead of Tab. Tiptap binds Tab in a list item to
+// indent it, which keeps a keyboard user inside the editor; here Tab moves focus on, as it does
+// everywhere else on the page.
+const NoteListItem = ListItem.extend({
+  addKeyboardShortcuts() {
+    return {
+      ...withoutTab(this.parent?.()),
+      "Mod-]": () => this.editor.commands.sinkListItem(this.name),
+      "Mod-[": () => this.editor.commands.liftListItem(this.name),
+    };
+  },
+});
+const NoteListKeymap = ListKeymap.extend({
+  addKeyboardShortcuts() {
+    return withoutTab(this.parent?.());
+  },
+});
 
 /**
  * Exactly the nodes and marks the API accepts: doc, paragraph, text, heading (levels 2 and 3),
@@ -23,7 +54,11 @@ export const NOTE_EXTENSIONS = [
     strike: false,
     underline: false,
     link: false,
+    listItem: false,
+    listKeymap: false,
   }),
+  NoteListItem,
+  NoteListKeymap,
   Link.configure({
     openOnClick: false,
     autolink: true,
@@ -169,7 +204,7 @@ export default function NotesEditor({ initialContent, onChange, status }: NotesE
       <p className="text-xs text-fg-subtle">
         Markdown shortcuts work too: <code className="font-mono">## </code> for a heading,{" "}
         <code className="font-mono">- </code> for a list, <code className="font-mono">```</code> for
-        code.
+        code. Ctrl+] and Ctrl+[ indent a list item.
       </p>
     </div>
   );

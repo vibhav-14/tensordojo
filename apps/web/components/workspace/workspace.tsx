@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ProblemDetailDto, ProblemSummaryDto } from "@tensordojo/shared";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { NotesPanel } from "@/components/engagement/notes-panel";
-import { starStateQuery } from "@/components/engagement/queries";
+import { isAuthRequired, starStateQuery, UNKNOWN_VIEWER } from "@/components/engagement/queries";
 import { StarButton } from "@/components/engagement/star-button";
 import { ChevronDownIcon } from "@/components/icons";
 import { ResizableSplit } from "@/components/layout/resizable-split";
@@ -90,8 +90,15 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
   const { code, setCode, reset } = useSavedCode(slug, problem.starterCode);
   const { outcome, running, submitting, solvedNow, run, submit } = useExecution(slug);
   const parameterNames = useMemo(() => problem.parameters.map((p) => p.name), [problem.parameters]);
-  const viewerId = sessionLoading ? undefined : (user?.id ?? null);
-  const starState = useQuery({ ...starStateQuery(user?.id ?? "", slug), enabled: user !== null });
+  // Stars and notes follow Run's rule: when the session lookup failed, the API decides.
+  const engagementViewer = sessionLoading
+    ? undefined
+    : (user?.id ?? (mayCallApi ? UNKNOWN_VIEWER : null));
+  const starState = useQuery({
+    ...starStateQuery(engagementViewer ?? "", slug),
+    enabled: !!engagementViewer,
+  });
+  const starViewer = isAuthRequired(starState.error) ? null : engagementViewer;
   const summary: ProblemSummaryDto = {
     slug,
     title: problem.title,
@@ -195,8 +202,8 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
         </Button>
         <StarButton
           problem={summary}
-          starred={user === null ? false : starState.data?.starred}
-          viewerId={viewerId}
+          starred={starViewer ? starState.data?.starred : false}
+          viewerId={starViewer}
         />
         <div className="ml-auto flex items-center gap-2">
           <Tooltip content="Ctrl+Enter (⌘+Enter on Mac)">
@@ -313,7 +320,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
             </TabsContent>
             {notesOpened ? (
               <TabsContent value="notes" forceMount className="pt-3 data-[state=inactive]:hidden">
-                <NotesPanel slug={slug} viewerId={viewerId} signInHref={signInHref} />
+                <NotesPanel slug={slug} viewerId={engagementViewer} signInHref={signInHref} />
               </TabsContent>
             ) : null}
           </div>

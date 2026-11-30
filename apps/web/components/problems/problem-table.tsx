@@ -20,6 +20,8 @@ interface ProblemTableProps {
   viewerId: string | null | undefined;
   /** Slugs the viewer has starred; undefined while they load (or for a visitor). */
   starredSlugs: ReadonlySet<string> | undefined;
+  /** Called when the viewer toggles a row's star, with the new state. */
+  onStarToggle?: (slug: string, starred: boolean) => void;
 }
 
 function starState(
@@ -49,7 +51,13 @@ function SolvedMark({ solved }: { solved: boolean }) {
 }
 
 /** The problem list. Below the md breakpoint the topics column folds into the title cell. */
-export function ProblemTable({ items, tagNames, viewerId, starredSlugs }: ProblemTableProps) {
+export function ProblemTable({
+  items,
+  tagNames,
+  viewerId,
+  starredSlugs,
+  onStarToggle,
+}: ProblemTableProps) {
   return (
     <Table>
       <caption className="sr-only">Problems</caption>
@@ -103,6 +111,7 @@ export function ProblemTable({ items, tagNames, viewerId, starredSlugs }: Proble
                   problem={item}
                   starred={starState(item.slug, viewerId, starredSlugs)}
                   viewerId={viewerId}
+                  onToggle={(starred) => onStarToggle?.(item.slug, starred)}
                 />
               </TableCell>
             </TableRow>

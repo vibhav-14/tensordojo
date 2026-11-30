@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { noteQuery } from "./queries";
+import { isAuthRequired, noteQuery } from "./queries";
 import { useNoteAutosave, type SaveStatus } from "./use-note-autosave";
 
 function EditorSkeleton() {
@@ -25,7 +25,14 @@ const NotesEditor = dynamic(() => import("./notes-editor"), {
   loading: EditorSkeleton,
 });
 
-function StatusLine({ status, onRetry }: { status: SaveStatus; onRetry: () => void }) {
+interface StatusLineProps {
+  status: SaveStatus;
+  /** Why the server refused the last save, when it did. */
+  refusal: string | null;
+  onRetry: () => void;
+}
+
+function StatusLine({ status, refusal, onRetry }: StatusLineProps) {
   return (
     <p role="status" className="text-xs text-fg-muted">
       {status === "idle" ? "Private to you, saved as you type" : null}
@@ -41,6 +48,7 @@ function StatusLine({ status, onRetry }: { status: SaveStatus; onRetry: () => vo
           >
             retry
           </button>
+          {refusal ? <span className="mt-0.5 block text-fg">{refusal}</span> : null}
         </>
       ) : null}
     </p>
@@ -61,14 +69,19 @@ function LoadedNote({
     <NotesEditor
       initialContent={content}
       onChange={autosave.change}
-      status={<StatusLine status={autosave.status} onRetry={autosave.retry} />}
+      status={
+        <StatusLine status={autosave.status} refusal={autosave.refusal} onRetry={autosave.retry} />
+      }
     />
   );
 }
 
 interface NotesPanelProps {
   slug: string;
-  /** The signed-in user's id, null for a visitor, undefined while the session loads. */
+  /**
+   * The signed-in user's id (or UNKNOWN_VIEWER when the session lookup failed, so the API
+   * decides), null for a visitor, undefined while the session loads.
+   */
   viewerId: string | null | undefined;
   signInHref: string;
 }
@@ -78,7 +91,7 @@ export function NotesPanel({ slug, viewerId, signInHref }: NotesPanelProps) {
   const note = useQuery({ ...noteQuery(viewerId ?? "", slug), enabled: !!viewerId });
 
   if (viewerId === undefined) return <EditorSkeleton />;
-  if (viewerId === null) {
+  if (viewerId === null || isAuthRequired(note.error)) {
     return (
       <EmptyState
         title="Sign in to keep notes"

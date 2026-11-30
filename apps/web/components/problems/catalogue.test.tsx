@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Catalogue } from "./catalogue";
 import { parseFilters } from "./filters";
 import { problemListQuery, tagsQuery } from "./queries";
-import { starListKey } from "@/components/engagement/queries";
+import { starListKey, starStateKey } from "@/components/engagement/queries";
 import { ToastProvider } from "@/components/ui/toast";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { sessionPrefetchQuery } from "./session-prefetch";
@@ -154,14 +154,12 @@ describe("Catalogue", () => {
   it("marks the rows the viewer starred and links to the starred list", () => {
     renderWith(alice, list, [{ ...list.items[1]!, starredAt: "2026-11-29T10:00:00.000Z" }]);
     const [sigmoid, softmax] = screen.getAllByRole("row").slice(1);
-    expect(within(sigmoid!).getByRole("button", { name: "Star problem" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-    expect(within(softmax!).getByRole("button", { name: "Unstar problem" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      within(sigmoid!).getByRole("button", { name: "Star Sigmoid Activation" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(
+      within(softmax!).getByRole("button", { name: "Star Numerically Stable Softmax" }),
+    ).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("link", { name: "Starred problems" })).toHaveAttribute(
       "href",
       "/starred",
@@ -173,10 +171,32 @@ describe("Catalogue", () => {
     const fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     renderWith(null);
-    fireEvent.click(screen.getAllByRole("button", { name: "Star problem" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Star Sigmoid Activation" }));
     expect(screen.getByRole("dialog", { name: "Sign in to star problems" })).toBeVisible();
     expect(screen.queryByRole("link", { name: "Starred problems" })).not.toBeInTheDocument();
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  // Catches: a failed star leaving behind the optimistic per-problem entry it created, so the
+  // workspace later shows a star the server never stored.
+  it("forgets the optimistic star state when starring fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          { status: "error", code: "INTERNAL", message: "Database down" },
+          { status: 500 },
+        ),
+      ),
+    );
+    const client = renderWith(alice);
+    fireEvent.click(screen.getByRole("button", { name: "Star Sigmoid Activation" }));
+    expect(await screen.findByText("Couldn't update the star")).toBeVisible();
+    expect(client.getQueryData(starStateKey(alice.id, "sigmoid"))).toBeUndefined();
+    expect(screen.getByRole("button", { name: "Star Sigmoid Activation" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 
   // Catches: every pause while typing adding a history entry, so Back steps through

@@ -5,7 +5,21 @@ import type {
   StarStateDto,
 } from "@tensordojo/shared";
 import { queryOptions } from "@tanstack/react-query";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
+
+/**
+ * Stands in for the viewer's id when the session lookup failed: the request is sent anyway and
+ * the API decides (a 401 then shows the sign-in prompt), as Run does in the workspace.
+ */
+export const UNKNOWN_VIEWER = "unknown-viewer";
+
+/** GET /api/me/stars returns at most this many (MAX_STARS_LISTED in apps/api). */
+export const STARRED_LIST_LIMIT = 200;
+
+/** True when the API said the caller is not signed in. */
+export function isAuthRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
 
 // Stars and notes belong to the signed-in user, so the viewer's id is part of every key: a
 // different user in the same tab never sees this one's cached state.
@@ -90,7 +104,10 @@ export async function fetchProblemOfTheDay(cookie?: string): Promise<ProblemOfTh
       headers: cookie ? { cookie } : undefined,
     });
   } catch (error) {
-    console.warn("problem of the day unavailable", error);
+    // A 404 only means there is no problem to pick yet (an empty catalogue), not an outage.
+    if (!(error instanceof ApiError && error.status === 404)) {
+      console.warn("problem of the day unavailable", error);
+    }
     return null;
   }
 }

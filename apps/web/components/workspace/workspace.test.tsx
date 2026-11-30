@@ -11,6 +11,7 @@ import type {
   SubmitResultDto,
 } from "@tensordojo/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { noteKey } from "@/components/engagement/queries";
 import { AUTOSAVE_DELAY_MS } from "@/components/engagement/use-note-autosave";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -751,27 +752,54 @@ describe("Workspace", () => {
   });
 
   describe("star", () => {
-    const starButton = (name: "Star problem" | "Unstar problem") =>
-      screen.findByRole("button", { name });
+    // One stable name; the state is in aria-pressed, so a screen reader hears "pressed".
+    const starButton = () => screen.findByRole("button", { name: "Star Sigmoid Activation" });
+    const starWrites = () => requests.filter((r) => r.method === "PUT" || r.method === "DELETE");
 
     // Catches: the star not reaching the API, or the button not showing the new state at once.
     it("stars and unstars the problem", async () => {
       const { user } = renderWorkspace();
-      const star = await starButton("Star problem");
+      const star = await starButton();
       await waitFor(() => expect(star).toBeEnabled());
       expect(star).toHaveAttribute("aria-pressed", "false");
 
       await user.click(star);
-      expect(await starButton("Unstar problem")).toHaveAttribute("aria-pressed", "true");
+      expect(await starButton()).toHaveAttribute("aria-pressed", "true");
       await waitFor(() => expect(stored.starred).toBe(true));
 
-      await user.click(await starButton("Unstar problem"));
-      expect(await starButton("Star problem")).toHaveAttribute("aria-pressed", "false");
+      await user.click(await starButton());
+      expect(await starButton()).toHaveAttribute("aria-pressed", "false");
       await waitFor(() => expect(stored.starred).toBe(false));
-      expect(requests.filter((r) => r.method === "PUT" || r.method === "DELETE")).toMatchObject([
+      expect(starWrites()).toMatchObject([
         { method: "PUT", path: "/api/problems/sigmoid/star" },
         { method: "DELETE", path: "/api/problems/sigmoid/star" },
       ]);
+    });
+
+    // Catches: a double click racing two requests, so the server can end up starred while
+    // the button shows unstarred (or the reverse).
+    it("sends a double click's two toggles one after the other", async () => {
+      const held: (() => void)[] = [];
+      handle = (request) =>
+        request.path === "/api/problems/sigmoid/star" && request.method !== "GET"
+          ? new Promise<Response>((resolve) =>
+              held.push(() => resolve(baseRoutes(request) as Response)),
+            )
+          : baseRoutes(request);
+      const { user } = renderWorkspace();
+      const star = await starButton();
+      await waitFor(() => expect(star).toBeEnabled());
+      await user.click(star);
+      await user.click(star);
+      expect(await starButton()).toHaveAttribute("aria-pressed", "false");
+      await waitFor(() => expect(starWrites()).toHaveLength(1));
+
+      act(() => held.shift()!());
+      await waitFor(() => expect(starWrites()).toHaveLength(2));
+      expect(starWrites().map((r) => r.method)).toEqual(["PUT", "DELETE"]);
+      act(() => held.shift()!());
+      await waitFor(() => expect(stored.starred).toBe(false));
+      expect(await starButton()).toHaveAttribute("aria-pressed", "false");
     });
 
     // Catches: a failed request leaving the button showing a star the server never stored.
@@ -781,23 +809,52 @@ describe("Workspace", () => {
           ? failure(500, "INTERNAL", "Database down")
           : baseRoutes(request);
       const { user } = renderWorkspace();
-      const star = await starButton("Star problem");
+      const star = await starButton();
       await waitFor(() => expect(star).toBeEnabled());
       await user.click(star);
       expect(await screen.findByText("Couldn't update the star")).toBeVisible();
-      expect(await starButton("Star problem")).toHaveAttribute("aria-pressed", "false");
+      expect(await starButton()).toHaveAttribute("aria-pressed", "false");
     });
 
     // Catches: a visitor's click sending a request that can only 401.
     it("asks a visitor to sign in instead", async () => {
       const { user } = renderWorkspace({ user: null });
-      await user.click(await starButton("Star problem"));
+      await user.click(await starButton());
       const dialog = screen.getByRole("dialog", { name: "Sign in to star problems" });
       expect(within(dialog).getByRole("link", { name: "Sign in" })).toHaveAttribute(
         "href",
         `/auth?redirect=${encodeURIComponent(window.location.pathname)}`,
       );
       expect(requests.some((r) => r.path.endsWith("/star"))).toBe(false);
+    });
+
+    // Catches: a signed-in user told to sign in because /api/session hiccuped; the star
+    // endpoint decides, as Run does.
+    it("lets the API decide when the session lookup failed", async () => {
+      const { user } = renderWorkspace({ user: "error" });
+      const star = await starButton();
+      await waitFor(() => expect(star).toBeEnabled());
+      await user.click(star);
+      await waitFor(() => expect(stored.starred).toBe(true));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    // Catches: a real visitor (session lookup down, API says 401) shown a generic error
+    // instead of the way to sign in.
+    it("prompts to sign in when the API answers 401", async () => {
+      handle = (request) =>
+        request.path === "/api/problems/sigmoid/star"
+          ? failure(401, "AUTH_REQUIRED", "Sign in to continue")
+          : baseRoutes(request);
+      const { user } = renderWorkspace({ user: "error" });
+      const star = await starButton();
+      await waitFor(() => expect(star).toBeEnabled());
+      await user.click(star);
+      expect(await screen.findByRole("dialog", { name: "Sign in to star problems" })).toBeVisible();
+      // The open dialog hides the page from the accessibility tree.
+      expect(
+        screen.getByRole("button", { name: "Star Sigmoid Activation", hidden: true }),
+      ).toHaveAttribute("aria-pressed", "false");
     });
   });
 
@@ -811,6 +868,101 @@ describe("Workspace", () => {
       const box = await notesBox();
       return (box as unknown as { editor: Editor }).editor;
     }
+
+    /** Holds every note save until released, to stage a save still in flight. */
+    function holdNoteSaves() {
+      const held: (() => void)[] = [];
+      handle = (request) =>
+        request.method === "PUT" && request.path === "/api/problems/sigmoid/note"
+          ? new Promise<Response>((resolve) =>
+              held.push(() => resolve(baseRoutes(request) as Response)),
+            )
+          : baseRoutes(request);
+      return held;
+    }
+    const paragraphDoc = (text: string) => ({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+    });
+
+    // Catches: edits typed while a save is in flight being lost or saved out of order, and
+    // unsaved text written into the cache as if the server had it.
+    it("saves what was typed during an in-flight save once that save returns", async () => {
+      const held = holdNoteSaves();
+      const { client, user } = renderWorkspace();
+      await user.click(screen.getByRole("tab", { name: "Notes" }));
+      const editor = await notesEditor();
+      act(() => void editor.commands.insertContent("one"));
+      await waitFor(() => expect(notePuts()).toHaveLength(1), { timeout: AUTOSAVE_DELAY_MS * 3 });
+      expect(client.getQueryData(noteKey(ADA.id, "sigmoid"))).toMatchObject({ content: null });
+
+      act(() => void editor.commands.insertContent(" two"));
+      await new Promise((resolve) => setTimeout(resolve, AUTOSAVE_DELAY_MS * 1.5));
+      expect(notePuts()).toHaveLength(1);
+      act(() => held.shift()!());
+      await waitFor(() => expect(notePuts()).toHaveLength(2));
+      expect(notePuts()[1]!.body).toEqual({ content: paragraphDoc("one two") });
+      expect(screen.getByText("Saving…")).toBeVisible();
+
+      act(() => held.shift()!());
+      expect(await screen.findByText("Saved")).toBeVisible();
+      expect(client.getQueryData(noteKey(ADA.id, "sigmoid"))).toMatchObject({
+        content: paragraphDoc("one two"),
+      });
+    });
+
+    // Catches: closing the tab while an earlier save is in flight dropping the latest words,
+    // because the unload save waited for a response the page never lives to see.
+    it("sends the unload save at once even while another save is in flight", async () => {
+      holdNoteSaves();
+      const { user } = renderWorkspace();
+      await user.click(screen.getByRole("tab", { name: "Notes" }));
+      const editor = await notesEditor();
+      act(() => void editor.commands.insertContent("one"));
+      await waitFor(() => expect(notePuts()).toHaveLength(1), { timeout: AUTOSAVE_DELAY_MS * 3 });
+
+      act(() => void editor.commands.insertContent(" two"));
+      window.dispatchEvent(new Event("pagehide"));
+      await waitFor(() => expect(notePuts()).toHaveLength(2));
+      expect(notePuts()[1]).toMatchObject({
+        keepalive: true,
+        body: { content: paragraphDoc("one two") },
+      });
+    });
+
+    // Catches: a note the server refuses (say, a link it does not accept) failing with no
+    // hint of why, so retrying forever cannot help.
+    it("shows why the server refused a save", async () => {
+      handle = (request) =>
+        request.method === "PUT" && request.path === "/api/problems/sigmoid/note"
+          ? failure(400, "VALIDATION", "Invalid note: a link needs an href")
+          : baseRoutes(request);
+      const { user } = renderWorkspace();
+      await user.click(screen.getByRole("tab", { name: "Notes" }));
+      const editor = await notesEditor();
+      act(() => void editor.commands.insertContent("x"));
+      window.dispatchEvent(new Event("pagehide"));
+      expect(await screen.findByText(/Invalid note: a link needs an href/)).toBeVisible();
+    });
+
+    // Catches: a signed-in user's notes hidden behind a sign-in prompt because /api/session
+    // hiccuped, and a real visitor in that state shown an error instead of the way in.
+    it("lets the API decide when the session lookup failed", async () => {
+      stored.note = paragraphDoc("still here");
+      const { user } = renderWorkspace({ user: "error" });
+      await user.click(screen.getByRole("tab", { name: "Notes" }));
+      expect(await notesBox()).toHaveTextContent("still here");
+    });
+
+    it("shows the sign-in prompt when the API answers 401", async () => {
+      handle = (request) =>
+        request.path === "/api/problems/sigmoid/note"
+          ? failure(401, "AUTH_REQUIRED", "Sign in to continue")
+          : baseRoutes(request);
+      const { user } = renderWorkspace({ user: "error" });
+      await user.click(screen.getByRole("tab", { name: "Notes" }));
+      expect(await screen.findByText("Sign in to keep notes")).toBeVisible();
+    });
 
     // Catches: the note loaded with the page (a request per problem view) instead of lazily.
     it("loads the saved note only when the tab is first opened", async () => {
