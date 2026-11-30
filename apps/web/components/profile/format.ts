@@ -59,3 +59,26 @@ export function relativeTime(iso: string, now: Date): string {
 export function acceptanceRate(accepted: number, submissions: number): number | null {
   return submissions === 0 ? null : Math.round((accepted / submissions) * 100);
 }
+
+// Unicode format characters (category Cf): bidi overrides, embeddings and isolates, zero-width
+// spaces, joiners and marks. In a name they can reorder or hide the text around it, so they
+// are dropped wherever a name is shown (emoji joined with a zero-width joiner come apart).
+const FORMAT_CHARACTERS = /\p{Cf}/gu;
+
+/** A user's name made safe to show, or their @handle when nothing visible is left. */
+export function displayName(name: string, username: string): string {
+  return name.replace(FORMAT_CHARACTERS, "").trim() || `@${username}`;
+}
+
+/** The first character as people see it: a whole code point, never half a surrogate pair. */
+export function initialOf(name: string): string {
+  return Array.from(name)[0] ?? "";
+}
+
+const FIRST_STRONG_ISOLATE = "⁨";
+const POP_DIRECTIONAL_ISOLATE = "⁩";
+
+/** Wraps text whose direction is unknown, for plain-text places like the page title. */
+export function isolate(text: string): string {
+  return `${FIRST_STRONG_ISOLATE}${text}${POP_DIRECTIONAL_ISOLATE}`;
+}

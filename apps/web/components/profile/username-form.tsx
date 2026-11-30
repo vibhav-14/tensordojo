@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { SESSION_QUERY_KEY } from "@/lib/session";
+import { displayName } from "./format";
 import { updateUsername } from "./queries";
 
 const UNREACHABLE_MESSAGE = "We can't reach the server. Check your connection and try again.";
@@ -25,8 +26,18 @@ function ruleError(raw: string): string | null {
   return checked.ok ? null : checked.message;
 }
 
-/** Chooses or changes the signed-in user's username, checking the rules while they type. */
-export function UsernameForm({ initialUsername }: { initialUsername: string | null }) {
+/**
+ * Chooses or changes the signed-in user's username, checking the rules while they type, and
+ * says plainly what a username makes public.
+ */
+export function UsernameForm({
+  initialUsername,
+  name,
+}: {
+  initialUsername: string | null;
+  /** The display name, shown publicly next to the username. */
+  name: string;
+}) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const ids = { input: useId(), hint: useId(), error: useId() };
@@ -69,10 +80,18 @@ export function UsernameForm({ initialUsername }: { initialUsername: string | nu
         <h2 className="text-base font-semibold text-fg">Username</h2>
         <CardDescription>
           Your username is your public handle: it names your profile page and your place on the
-          leaderboard.
+          leaderboard. Once you choose one, anyone can see your display name, the month you joined,
+          how many problems you have solved by difficulty, your submission and acceptance counts,
+          your streaks and your daily activity. Your email and your code stay private.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <p className="text-sm text-fg-muted">
+          Display name:{" "}
+          <bdi data-testid="display-name" className="font-medium text-fg">
+            {displayName(name, saved ?? "")}
+          </bdi>
+        </p>
         <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
           <label htmlFor={ids.input} className="text-sm font-medium text-fg">
             Username

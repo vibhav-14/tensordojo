@@ -61,6 +61,9 @@ export function ActivityHeatmap({
 }) {
   const model = useMemo(() => buildHeatmap(activity, today), [activity, today]);
   const [active, setActive] = useState<Position>(() => todayPosition(model));
+  // The day the caption describes: the hovered cell, else the focused one, else none.
+  const [hovered, setHovered] = useState<Position | null>(null);
+  const [focusInside, setFocusInside] = useState(false);
   const cellRefs = useRef(new Map<string, SVGRectElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
@@ -76,6 +79,13 @@ export function ActivityHeatmap({
     cellRefs.current.get(`${active.week}:${active.weekday}`)?.focus();
   }, [active]);
 
+  const summary = `${pluralize(model.totalSubmissions, "submission")} in the last year`;
+  const described = hovered ?? (focusInside ? active : null);
+  const describedCell = described ? model.weeks[described.week]?.[described.weekday] : null;
+  const caption = describedCell
+    ? activityLabel(describedCell.date, describedCell.submissions, describedCell.accepted)
+    : summary;
+
   function onKeyDown(event: KeyboardEvent<SVGSVGElement>) {
     const { key } = event;
     if (!isNavigationKey(key)) return;
@@ -89,12 +99,15 @@ export function ActivityHeatmap({
       <div ref={scrollRef} className="overflow-x-auto p-1">
         <svg
           role="grid"
-          aria-label={`Submission activity, ${pluralize(model.totalSubmissions, "submission")} in the last year`}
+          aria-label={`Submission activity, ${summary}`}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           width={WIDTH}
           height={HEIGHT}
           className="mx-auto block"
           onKeyDown={onKeyDown}
+          onFocus={() => setFocusInside(true)}
+          onBlur={() => setFocusInside(false)}
+          onMouseLeave={() => setHovered(null)}
         >
           <g aria-hidden="true" className="fill-fg-subtle text-[10px]">
             {model.months.map((m) => (
@@ -126,6 +139,7 @@ export function ActivityHeatmap({
                     data-date={cell.date}
                     tabIndex={sameCell(position, active) ? 0 : -1}
                     onClick={() => setActive(position)}
+                    onMouseEnter={() => setHovered(position)}
                     x={LEFT_GUTTER + week * STEP}
                     y={TOP_GUTTER + weekday * STEP}
                     width={CELL}
@@ -141,23 +155,29 @@ export function ActivityHeatmap({
           ))}
         </svg>
       </div>
-      <div className="flex items-center justify-end gap-1.5 text-xs text-fg-subtle">
-        <span>Less</span>
-        <svg aria-hidden="true" width={LEVELS.length * STEP} height={CELL}>
-          {LEVELS.map((level) => (
-            <rect
-              key={level}
-              x={level * STEP}
-              width={CELL}
-              height={CELL}
-              rx={2}
-              style={{ fill: LEVEL_FILL[level] }}
-              className="stroke-border"
-              strokeWidth={level === 0 ? 1 : 0}
-            />
-          ))}
-        </svg>
-        <span>More</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-fg-subtle">
+        {/* Screen readers hear each cell's label; this repeats it for sighted users. */}
+        <p data-testid="heatmap-caption" aria-hidden="true" className="text-sm text-fg-muted">
+          {caption}
+        </p>
+        <div className="flex items-center gap-1.5">
+          <span>Less</span>
+          <svg aria-hidden="true" width={LEVELS.length * STEP} height={CELL}>
+            {LEVELS.map((level) => (
+              <rect
+                key={level}
+                x={level * STEP}
+                width={CELL}
+                height={CELL}
+                rx={2}
+                style={{ fill: LEVEL_FILL[level] }}
+                className="stroke-border"
+                strokeWidth={level === 0 ? 1 : 0}
+              />
+            ))}
+          </svg>
+          <span>More</span>
+        </div>
       </div>
     </div>
   );

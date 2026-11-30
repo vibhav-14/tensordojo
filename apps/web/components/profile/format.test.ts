@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { acceptanceRate, activityLabel, formatDay, formatMonthYear, relativeTime } from "./format";
+import {
+  acceptanceRate,
+  activityLabel,
+  displayName,
+  formatDay,
+  formatMonthYear,
+  initialOf,
+  isolate,
+  relativeTime,
+} from "./format";
 
 describe("activityLabel", () => {
   // Catches: a heatmap cell read out with the wrong day (local time) or bad grammar.
@@ -39,5 +48,38 @@ describe("acceptanceRate", () => {
   it("rounds to a whole percent and is null without submissions", () => {
     expect(acceptanceRate(2, 3)).toBe(67);
     expect(acceptanceRate(0, 0)).toBeNull();
+  });
+});
+
+describe("displayName", () => {
+  // Catches: a name with a right-to-left override or invisible characters reordering or hiding
+  // the text around it (the @handle, a rank), or a name that strips to nothing showing blank.
+  it.each([
+    ["Ada Lovelace", "Ada Lovelace"],
+    ["Zoë 李 محمد", "Zoë 李 محمد"],
+    ["Ada‮ecalevol", "Adaecalevol"],
+    ["⁧Ada⁩ ​L‏", "Ada L"],
+    ["‮‍", "@ada"],
+  ])("%j shows as %j", (name, shown) => {
+    expect(displayName(name, "ada")).toBe(shown);
+  });
+});
+
+describe("initialOf", () => {
+  // Catches: the avatar showing half of a surrogate pair (a broken glyph) for emoji or
+  // characters outside the Basic Multilingual Plane.
+  it.each([
+    ["Ada", "A"],
+    ["😀 Ada", "😀"],
+    ["𝒜da", "𝒜"],
+  ])("%s starts with %s", (name, initial) => {
+    expect(initialOf(name)).toBe(initial);
+  });
+});
+
+describe("isolate", () => {
+  // Catches: a right-to-left name in the page title flipping the "(@handle)" after it.
+  it("wraps text in first-strong isolate marks", () => {
+    expect(isolate("محمد")).toBe("⁨محمد⁩");
   });
 });

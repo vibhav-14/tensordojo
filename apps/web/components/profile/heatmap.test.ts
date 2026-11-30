@@ -3,6 +3,7 @@ import {
   buildHeatmap,
   DAYS_PER_WEEK,
   levelOf,
+  heatmapToday,
   moveFocus,
   todayPosition,
   WEEKS,
@@ -111,5 +112,18 @@ describe("moveFocus", () => {
     { key: "ArrowLeft", from: { week: 1, weekday: 0 }, to: { week: 1, weekday: 0 } },
   ] as const)("$key from $from.week/$from.weekday", ({ key, from, to }) => {
     expect(moveFocus(model, from, key)).toEqual(to);
+  });
+});
+
+describe("heatmapToday", () => {
+  // Catches: the grid ending a day before the API's latest day when the API's clock has passed
+  // midnight UTC and the web server's has not, hiding today's submissions.
+  it.each([
+    { now: "2026-03-12T23:59:59Z", last: "2026-03-13", today: "2026-03-13" },
+    { now: "2026-03-12T10:00:00Z", last: "2026-03-01", today: "2026-03-12" },
+    { now: "2026-03-12T00:00:00Z", last: undefined, today: "2026-03-12" },
+  ])("is $today at $now with the last activity on $last", ({ now, last, today }) => {
+    const activity = last ? [{ date: last, submissions: 1, accepted: 1 }] : [];
+    expect(heatmapToday(activity, new Date(now))).toBe(today);
   });
 });

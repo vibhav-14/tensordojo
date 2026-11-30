@@ -56,11 +56,12 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
         </div>
       ) : null}
 
+      {/* The viewer's own row shows even on a page past the end. */}
+      {board.items.length > 0 || board.viewer ? (
+        <LeaderboardTable board={board} now={new Date()} />
+      ) : null}
       {board.items.length > 0 ? (
-        <>
-          <LeaderboardTable board={board} now={new Date()} />
-          <LeaderboardPagination page={page} pageCount={pageCount} />
-        </>
+        <LeaderboardPagination page={page} pageCount={pageCount} />
       ) : (
         <EmptyState
           title={board.total === 0 ? "No one is ranked yet" : "This page is past the end"}

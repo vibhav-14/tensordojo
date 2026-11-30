@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
-import { relativeTime } from "./format";
+import { displayName, relativeTime } from "./format";
 
 function EntryRow({
   entry,
@@ -34,11 +34,11 @@ function EntryRow({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link
             href={`/profiles/${entry.username}`}
-            className="group inline-flex flex-wrap items-baseline gap-x-2 rounded-sm"
+            className="group inline-flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-sm"
           >
-            <span className="font-medium text-fg group-hover:text-accent group-hover:underline group-hover:underline-offset-4">
-              {entry.name}
-            </span>
+            <bdi className="line-clamp-2 max-w-[24ch] font-medium [overflow-wrap:anywhere] text-fg group-hover:text-accent group-hover:underline group-hover:underline-offset-4">
+              {displayName(entry.name, entry.username)}
+            </bdi>
             <span className="font-mono text-sm break-all text-fg-muted">@{entry.username}</span>
           </Link>
           {isViewer ? <Badge tone="accent">You</Badge> : null}

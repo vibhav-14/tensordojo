@@ -4,7 +4,14 @@ import { DifficultyBadge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import { ActivityHeatmap } from "./activity-heatmap";
-import { acceptanceRate, formatDay, formatMonthYear, pluralize } from "./format";
+import {
+  acceptanceRate,
+  displayName,
+  formatDay,
+  formatMonthYear,
+  initialOf,
+  pluralize,
+} from "./format";
 
 const DIFFICULTIES = [
   { key: "easy", label: "Easy", bar: "bg-easy", text: "text-easy" },
@@ -110,18 +117,21 @@ function RecentSolves({ solves }: { solves: PublicProfileDto["recentSolves"] }) 
 
 /** A user's public profile. `today` (YYYY-MM-DD, UTC) anchors the heatmap. */
 export function ProfileView({ profile, today }: { profile: PublicProfileDto; today: string }) {
-  const initial = profile.name.trim().charAt(0) || profile.username.charAt(0);
+  const name = displayName(profile.name, profile.username);
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-10 sm:px-6">
       <header className="flex items-center gap-4">
         <div
           aria-hidden="true"
+          data-testid="profile-initial"
           className="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl font-semibold text-accent uppercase"
         >
-          {initial}
+          {initialOf(name)}
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{profile.name}</h1>
+          <h1 className="truncate text-2xl font-semibold tracking-tight">
+            <bdi>{name}</bdi>
+          </h1>
           <p className="text-sm text-fg-muted">
             <span className="font-mono">@{profile.username}</span>
             <span aria-hidden="true"> · </span>

@@ -18,7 +18,7 @@ export default async function SettingsPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
         <p className="text-fg-muted">Signed in as {user.email}.</p>
       </div>
-      <UsernameForm initialUsername={user.username} />
+      <UsernameForm initialUsername={user.username} name={user.name} />
     </div>
   );
 }

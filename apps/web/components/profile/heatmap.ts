@@ -133,3 +133,12 @@ export function todayPosition(model: HeatmapModel): Position {
   const week = WEEKS - 1;
   return { week, weekday: model.weeks[week]!.findLastIndex((cell) => cell !== null) };
 }
+
+/**
+ * The UTC day the grid ends on: today by this server's clock, or the API's latest active day
+ * when the API's clock has already passed midnight UTC and this one has not.
+ */
+export function heatmapToday(activity: ActivityDayDto[], now: Date): string {
+  const today = now.toISOString().slice(0, 10);
+  return activity.reduce((latest, day) => (day.date > latest ? day.date : latest), today);
+}
