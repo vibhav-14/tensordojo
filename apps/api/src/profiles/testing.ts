@@ -1,6 +1,7 @@
 // Test helpers for the profiles slice: an app wired like createApp with a pinned clock, and
 // small problem fixtures (faster than seeding the real content tree).
 import type { Difficulty } from "@tensordojo/shared";
+import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { createAuth } from "../auth/auth.js";
 import { authRouter } from "../auth/router.js";
@@ -72,4 +73,16 @@ export async function dataOf<T>(res: Response): Promise<T> {
   const body = (await res.json()) as { status: string; data: T };
   if (body.status !== "success") throw new Error(`expected success, got ${JSON.stringify(body)}`);
   return body.data;
+}
+
+/**
+ * Session time zones far from UTC either way. Day bucketing that follows the session zone
+ * (date_trunc on a timestamptz, ::date without "at time zone 'UTC'") gives different days
+ * under them, so tests re-run their assertions in each.
+ */
+export const NON_UTC_ZONES = ["Pacific/Auckland", "America/Los_Angeles"] as const;
+
+/** Sets the session time zone of the test database's single connection. */
+export async function setTimeZone(db: Db, zone: string): Promise<void> {
+  await db.execute(sql.raw(`set time zone '${zone.replace(/'/g, "''")}'`));
 }

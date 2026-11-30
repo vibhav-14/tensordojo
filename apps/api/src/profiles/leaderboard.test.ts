@@ -4,7 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { authClient, createAuthApp } from "../auth/testing.js";
 import { solved, user, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import { dataOf, insertProblems, profilesApp, signedInUser } from "./testing.js";
+import {
+  dataOf,
+  insertProblems,
+  NON_UTC_ZONES,
+  profilesApp,
+  setTimeZone,
+  signedInUser,
+} from "./testing.js";
 
 const SETUP_TIMEOUT_MS = 60_000;
 const PAGE_SIZE = 50;
@@ -171,6 +178,18 @@ describe("GET /api/leaderboard", () => {
     const res = await client.get(`/api/leaderboard?page=${page}`);
     expect(res.status).toBe(400);
     expect(((await res.json()) as { code: string }).code).toBe("VALIDATION");
+  });
+});
+
+describe.each(NON_UTC_ZONES)("with the database session in %s", (zone) => {
+  beforeAll(() => setTimeZone(db, zone));
+  afterAll(() => setTimeZone(db, "UTC"));
+
+  // Catches: ranking or last-solved times shifted by the session time zone.
+  it("ranks and times entries the same", async () => {
+    const page = await board("", viewer.cookie);
+    expect(page.items.slice(0, 6)).toEqual([...TOP, VIEWER_ENTRY, entry(6, "echo", 1, 1)]);
+    expect(page.viewer).toEqual(VIEWER_ENTRY);
   });
 });
 

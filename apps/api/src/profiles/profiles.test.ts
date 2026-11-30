@@ -4,7 +4,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { authClient } from "../auth/testing.js";
 import { solved, submission, user, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import { dataOf, insertProblems, profilesApp, signedInUser, titleOf } from "./testing.js";
+import {
+  dataOf,
+  insertProblems,
+  NON_UTC_ZONES,
+  profilesApp,
+  setTimeZone,
+  signedInUser,
+  titleOf,
+} from "./testing.js";
 
 const SETUP_TIMEOUT_MS = 60_000;
 const NOW = new Date("2026-01-02T10:00:00Z");
@@ -393,5 +401,22 @@ describe("GET /api/profiles/:username", () => {
     for (const solve of data.recentSolves) {
       expect(keys(solve)).toEqual(["difficulty", "slug", "solvedAt", "title"]);
     }
+  });
+});
+
+describe.each(NON_UTC_ZONES)("with the database session in %s", (zone) => {
+  beforeAll(() => setTimeZone(db, zone));
+  afterAll(() => setTimeZone(db, "UTC"));
+
+  // Catches: days, streaks or the window following the session time zone instead of UTC, so
+  // the 23:30 and 00:30 UTC submissions around New Year land on the wrong days.
+  it("buckets activity and streaks by UTC day", async () => {
+    expect(await dataOf(await client.get("/api/me/activity", ada.cookie))).toEqual(
+      ADA_ACTIVITY_365,
+    );
+    expect(await dataOf(await client.get("/api/me/stats", ada.cookie))).toEqual(ADA_STATS);
+    const profile = await dataOf<PublicProfileDto>(await client.get("/api/profiles/ada-stats"));
+    expect(profile.activity).toEqual(ADA_ACTIVITY_365);
+    expect(profile.recentSolves[0]!.solvedAt).toBe("2026-01-01T00:30:00.000Z");
   });
 });
