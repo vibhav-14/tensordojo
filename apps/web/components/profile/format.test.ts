@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { acceptanceRate, activityLabel, formatDay, formatMonthYear, relativeTime } from "./format";
-import { usernameError } from "./username-rules";
 
 describe("activityLabel", () => {
   // Catches: a heatmap cell read out with the wrong day (local time) or bad grammar.
@@ -40,22 +39,5 @@ describe("acceptanceRate", () => {
   it("rounds to a whole percent and is null without submissions", () => {
     expect(acceptanceRate(2, 3)).toBe(67);
     expect(acceptanceRate(0, 0)).toBeNull();
-  });
-});
-
-describe("usernameError", () => {
-  // Catches: the form accepting a name the API refuses, or refusing one it accepts.
-  it.each([
-    ["  Ada-L99 ", null],
-    ["ab", "3 to 24 characters"],
-    ["x".repeat(25), "3 to 24 characters"],
-    ["-ada", "start and end with a letter or number"],
-    ["ada_l", "only letters, numbers and hyphens"],
-    ["ada--l", "two in a row"],
-    ["Settings", "reserved"],
-  ])("%s", (input, expected) => {
-    const error = usernameError(input);
-    if (expected === null) expect(error).toBeNull();
-    else expect(error).toContain(expected);
   });
 });

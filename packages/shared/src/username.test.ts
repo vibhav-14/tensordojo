@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { checkUsername } from "./username.js";
+import { checkUsername, type UsernameCheck } from "./index.js";
+
+interface Case {
+  input: string;
+  /** The expected result for a valid input. */
+  result?: UsernameCheck;
+  /** Words from the message for an invalid one. */
+  rule?: string;
+}
 
 describe("checkUsername", () => {
   // Catches: a handle that is not URL-safe, shadows a site route, or differs only by case
   // or surrounding spaces from someone else's.
-  it.each([
+  it.each<Case>([
     { input: "ada", result: { ok: true, username: "ada" } },
     { input: "  Ada-Lovelace99 ", result: { ok: true, username: "ada-lovelace99" } },
     { input: "a1b", result: { ok: true, username: "a1b" } },
@@ -23,13 +31,30 @@ describe("checkUsername", () => {
     { input: "study-plans", rule: "reserved" },
     { input: "tensordojo", rule: "reserved" },
     { input: "undefined", rule: "reserved" },
+    // Route segments of the web app, present and planned.
+    ...[
+      "starred",
+      "study-plan",
+      "plans",
+      "sign-in",
+      "sign-up",
+      "notes",
+      "submissions",
+      "explore",
+      "topics",
+      "problem-list",
+      "leaderboard",
+      "profiles",
+      "settings",
+      "styleguide",
+    ].map((input): Case => ({ input, rule: "reserved" })),
   ])("$input", ({ input, result, rule }) => {
     const checked = checkUsername(input);
     if (result) {
       expect(checked).toEqual(result);
     } else {
       expect(checked.ok).toBe(false);
-      expect(checked.ok ? "" : checked.message).toContain(rule);
+      expect(checked.ok ? "" : checked.message).toContain(rule!);
     }
   });
 });

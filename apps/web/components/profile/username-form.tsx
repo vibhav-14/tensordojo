@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  checkUsername,
+  MAX_USERNAME_LENGTH,
+  MIN_USERNAME_LENGTH,
+  normalizeUsername,
+} from "@tensordojo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
@@ -10,14 +16,14 @@ import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { SESSION_QUERY_KEY } from "@/lib/session";
 import { updateUsername } from "./queries";
-import {
-  MAX_USERNAME_LENGTH,
-  MIN_USERNAME_LENGTH,
-  normalizeUsername,
-  usernameError,
-} from "./username-rules";
 
 const UNREACHABLE_MESSAGE = "We can't reach the server. Check your connection and try again.";
+
+/** The first username rule `raw` breaks, or null. */
+function ruleError(raw: string): string | null {
+  const checked = checkUsername(raw);
+  return checked.ok ? null : checked.message;
+}
 
 /** Chooses or changes the signed-in user's username, checking the rules while they type. */
 export function UsernameForm({ initialUsername }: { initialUsername: string | null }) {
@@ -31,14 +37,14 @@ export function UsernameForm({ initialUsername }: { initialUsername: string | nu
 
   const normalized = normalizeUsername(value);
   // Rule errors show as soon as there is something to judge; server errors until the next edit.
-  const error = serverError ?? (value.trim() ? usernameError(value) : null);
+  const error = serverError ?? (value.trim() ? ruleError(value) : null);
   const unchanged = normalized === saved;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const ruleError = usernameError(value);
-    if (ruleError) {
-      setServerError(ruleError);
+    const broken = ruleError(value);
+    if (broken) {
+      setServerError(broken);
       return;
     }
     setSubmitting(true);

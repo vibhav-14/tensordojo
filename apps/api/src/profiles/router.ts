@@ -1,4 +1,10 @@
-import { fail, ok, type LeaderboardDto, type UserStatsDto } from "@tensordojo/shared";
+import {
+  checkUsername,
+  fail,
+  ok,
+  type LeaderboardDto,
+  type UserStatsDto,
+} from "@tensordojo/shared";
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -20,7 +26,6 @@ import {
   streaks,
   submissionTotals,
 } from "./queries.js";
-import { checkUsername } from "./username.js";
 
 const DAY_MS = 86_400_000;
 const DEFAULT_ACTIVITY_DAYS = 365;

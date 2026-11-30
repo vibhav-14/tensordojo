@@ -1,14 +1,16 @@
-// Username rules. A username is the public handle in /profiles/<username> and on the
-// leaderboard, so it must be URL-safe, unambiguous, and never shadow a route of the site.
-// apps/web/components/profile/username-rules.ts mirrors these rules for live form feedback;
-// the API's answer is the one that counts.
+// Username rules, shared so the API (which decides) and the web form (which checks while the
+// user types) can never disagree. A username is the public handle in /profiles/<username>
+// and on the leaderboard, so it must be URL-safe, unambiguous, and never shadow a route.
 
 export const MIN_USERNAME_LENGTH = 3;
 export const MAX_USERNAME_LENGTH = 24;
 
 const USERNAME_SHAPE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
-/** Words that name a route, a role or the product, so nobody can pose as the site itself. */
+/**
+ * Words that name a route segment of the web app (present or planned), a role or the product,
+ * so nobody can pose as the site itself. Add a segment here when a new top-level route ships.
+ */
 export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   "about",
   "account",
@@ -19,34 +21,50 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   "billing",
   "contact",
   "dashboard",
+  "explore",
   "help",
+  "home",
   "leaderboard",
   "login",
   "logout",
   "me",
   "moderator",
   "new",
+  "notes",
   "null",
   "official",
+  "plans",
   "potd",
   "privacy",
+  "problem",
   "problem-list",
   "problems",
   "profile",
   "profiles",
   "root",
+  "search",
   "security",
   "settings",
+  "sign-in",
+  "sign-out",
+  "sign-up",
   "signin",
   "signout",
   "signup",
   "staff",
+  "starred",
+  "stars",
+  "study-plan",
   "study-plans",
   "styleguide",
+  "submissions",
   "support",
   "system",
+  "tag",
+  "tags",
   "tensordojo",
   "terms",
+  "topics",
   "undefined",
   "user",
   "users",
