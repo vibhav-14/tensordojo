@@ -41,12 +41,15 @@ const notesBox = (page: Page) => page.getByRole("textbox", { name: "Notes" });
 const catalogueRow = (page: Page, title: string) =>
   page.getByRole("row").filter({ has: page.getByRole("link", { name: title, exact: true }) });
 
-/** Waits for the star request the click sends, so a reload sees what was stored. */
-async function toggleStar(page: Page, scope: Locator, from: "Star problem" | "Unstar problem") {
+const starButton = (scope: Locator | Page, title: string) =>
+  scope.getByRole("button", { name: `Star ${title}`, exact: true });
+
+/** Clicks a star and waits for its request, so a reload sees what was stored. */
+async function toggleStar(page: Page, scope: Locator | Page, title: string) {
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/star") && ["PUT", "DELETE"].includes(r.request().method()),
   );
-  await scope.getByRole("button", { name: from }).click();
+  await starButton(scope, title).click();
   expect((await saved).ok()).toBe(true);
 }
 
@@ -84,33 +87,40 @@ test("stars from the catalogue and the workspace persist, show on /starred and u
 }) => {
   await signUp(page, "/problems");
   const sigmoidRow = catalogueRow(page, "Sigmoid Activation");
-  await toggleStar(page, sigmoidRow, "Star problem");
-  await expect(sigmoidRow.getByRole("button", { name: "Unstar problem" })).toHaveAttribute(
+  await toggleStar(page, sigmoidRow, "Sigmoid Activation");
+  await expect(starButton(sigmoidRow, "Sigmoid Activation")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
 
   await openProblem(page, "stable-softmax");
   const actions = page.getByRole("group", { name: "Code actions" });
-  await toggleStar(page, actions, "Star problem");
+  await toggleStar(page, actions, "Numerically Stable Softmax");
 
   await page.reload();
-  await expect(actions.getByRole("button", { name: "Unstar problem" })).toBeVisible();
+  await expect(starButton(actions, "Numerically Stable Softmax")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.goto("/problems");
-  await expect(sigmoidRow.getByRole("button", { name: "Unstar problem" })).toBeVisible();
-  await expect(
-    catalogueRow(page, "Numerically Stable Softmax").getByRole("button", {
-      name: "Unstar problem",
-    }),
-  ).toBeVisible();
+  await expect(starButton(sigmoidRow, "Sigmoid Activation")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(starButton(page, "Numerically Stable Softmax")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await page.getByRole("link", { name: "Starred problems" }).click();
   await expect(page).toHaveURL("/starred");
   const titles = page.locator("tbody tr a");
   await expect(titles).toHaveText(["Numerically Stable Softmax", "Sigmoid Activation"]);
 
-  await toggleStar(page, catalogueRow(page, "Numerically Stable Softmax"), "Unstar problem");
+  await toggleStar(page, page, "Numerically Stable Softmax");
   await expect(titles).toHaveText(["Sigmoid Activation"]);
+  // The row is gone, so focus moves to the next star rather than being lost.
+  await expect(starButton(page, "Sigmoid Activation")).toBeFocused();
   await page.reload();
   await expect(titles).toHaveText(["Sigmoid Activation"]);
 });
@@ -132,6 +142,20 @@ test("a note with bold text and a list survives a reload", async ({ page }) => {
   await expect(notesBox(page).locator("ul > li")).toHaveText("keepdims keeps the shapes aligned");
 });
 
+// Catches: Tab captured by the list item (to indent it), so a keyboard user cannot leave the
+// notes editor the way they entered it.
+test("Tab leaves the notes editor from inside a list", async ({ page }) => {
+  await signUp(page, "/problems/sigmoid");
+  await openNotes(page);
+  await notesBox(page).click();
+  await page.keyboard.type("- first");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("second");
+  await page.keyboard.press("Tab");
+  await expect(notesBox(page)).not.toBeFocused();
+  await expect(notesBox(page).locator("ul > li")).toHaveCount(2);
+});
+
 test("the landing page links today's problem to its workspace", async ({ page }) => {
   const potd = await (await page.request.get(`${API_URL}/api/potd`)).json();
   const href = `/problems/${potd.data.problem.slug}`;
@@ -151,7 +175,7 @@ for (const theme of ["dark", "light"] as const) {
     await setTheme(page, theme);
     await signUp(page, "/problems/sigmoid");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await toggleStar(page, page.getByRole("group", { name: "Code actions" }), "Star problem");
+    await toggleStar(page, page, "Sigmoid Activation");
     await openNotes(page);
     await writeNote(page);
     await expectNoAxeViolations(page);
