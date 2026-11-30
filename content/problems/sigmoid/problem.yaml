@@ -16,5 +16,5 @@ tolerance:
   rtol: 1.0e-6
   atol: 1.0e-8
 is_premium: false
-visualization: null
+visualization: activation-explorer
 related: [leaky-relu, stable-softmax, binary-cross-entropy]

@@ -37,7 +37,7 @@ export default async function ProblemsPage({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
       <CatalogueIntro />
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <Catalogue />
+        <Catalogue serverViewerId={viewer?.id ?? null} />
       </HydrationBoundary>
     </div>
   );

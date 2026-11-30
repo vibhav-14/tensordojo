@@ -1,18 +1,43 @@
-// Writes validated problems into the database in one transaction. Problems are
-// matched by slug and never deleted: one that leaves the content tree is archived,
-// because submissions keep referencing it.
+// Writes validated content into the database in one transaction. Problems and study plans
+// are matched by slug and never deleted: one that leaves the content tree is archived,
+// because submissions, stars and plan items keep referencing it.
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
-import { problem, problemTag, tag, testCase, type JsonValue } from "../db/schema/index.js";
-import type { LoadedProblem, LoadedTestCase } from "./loader.js";
+import {
+  problem,
+  problemTag,
+  studyPlan,
+  studyPlanItem,
+  studyPlanSection,
+  tag,
+  testCase,
+  type JsonValue,
+} from "../db/schema/index.js";
+import {
+  ContentError,
+  type LoadedContent,
+  type LoadedProblem,
+  type LoadedStudyPlan,
+  type LoadedTestCase,
+} from "./loader.js";
 
-export interface SyncSummary {
+interface RowCounts {
   created: number;
   updated: number;
   unchanged: number;
   archived: number;
+}
+
+export interface SyncSummary extends RowCounts {
   /** Test case rows inserted, updated or deleted. */
   testCases: number;
+}
+
+export type StudyPlanSyncSummary = RowCounts;
+
+export interface ContentSyncSummary {
+  problems: SyncSummary;
+  studyPlans: StudyPlanSyncSummary;
 }
 
 // Arbitrary constant naming the content-sync advisory lock.
@@ -106,87 +131,246 @@ async function syncTestCases(tx: Db, problemId: string, cases: LoadedTestCase[])
   return written + removed.length;
 }
 
-/**
- * Makes the database match `problems` in one transaction and reports what changed.
- * A problem whose content hash is unchanged (and that is not archived) is not touched.
- */
-export async function syncProblems(db: Db, problems: LoadedProblem[]): Promise<SyncSummary> {
-  // An empty list would archive the whole catalogue; that is never what a seed means.
-  if (problems.length === 0) throw new Error("syncProblems: no problems to sync");
+/** Runs `write` in one transaction holding the content-sync lock. */
+function inSyncTransaction<T>(db: Db, write: (tx: Db) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
     // Two deploys seeding at once would race on the same rows; the second waits here.
     await tx.execute(sql`select pg_advisory_xact_lock(${SYNC_LOCK_KEY})`);
-    const summary: SyncSummary = {
-      created: 0,
-      updated: 0,
-      unchanged: 0,
-      archived: 0,
-      testCases: 0,
-    };
-    const existing = new Map(
-      (
-        await tx
-          .select({
-            id: problem.id,
-            slug: problem.slug,
-            contentHash: problem.contentHash,
-            isArchived: problem.isArchived,
-          })
-          .from(problem)
-      ).map((r) => [r.slug, r]),
-    );
-
-    for (const p of problems) {
-      const row = existing.get(p.slug);
-      if (row && row.contentHash === p.contentHash && !row.isArchived) {
-        summary.unchanged++;
-        continue;
-      }
-      const values = {
-        slug: p.slug,
-        title: p.title,
-        difficulty: p.difficulty,
-        statementMd: p.statementMd,
-        starterCode: p.starterCode,
-        referenceSolution: p.referenceSolution,
-        functionMetadata: p.functionMetadata,
-        rtol: p.rtol,
-        atol: p.atol,
-        isPremium: p.isPremium,
-        visualizationKey: p.visualizationKey,
-        relatedSlugs: p.relatedSlugs,
-        contentHash: p.contentHash,
-        isArchived: false,
-      };
-      let problemId: string;
-      if (row) {
-        await tx
-          .update(problem)
-          .set({ ...values, updatedAt: sql`now()` })
-          .where(eq(problem.id, row.id));
-        problemId = row.id;
-        summary.updated++;
-      } else {
-        const [inserted] = await tx.insert(problem).values(values).returning({ id: problem.id });
-        problemId = inserted!.id;
-        summary.created++;
-      }
-      await syncTags(tx, problemId, p.tags);
-      summary.testCases += await syncTestCases(tx, problemId, p.testCases);
-    }
-
-    const contentSlugs = problems.map((p) => p.slug);
-    const archived = await tx
-      .update(problem)
-      .set({ isArchived: true, updatedAt: sql`now()` })
-      .where(and(eq(problem.isArchived, false), notInArray(problem.slug, contentSlugs)))
-      .returning({ id: problem.id });
-    summary.archived = archived.length;
-
-    // Archived problems keep their links, so only tags no problem uses at all are removed.
-    await tx
-      .delete(tag)
-      .where(sql`not exists (select 1 from ${problemTag} where ${problemTag.tagId} = ${tag.id})`);
-    return summary;
+    return write(tx);
   });
+}
+
+function assertSomeProblems(problems: LoadedProblem[], caller: string): void {
+  // An empty list would archive the whole catalogue; that is never what a seed means.
+  if (problems.length === 0) throw new Error(`${caller}: no problems to sync`);
+}
+
+/**
+ * Makes the database match `problems` in one transaction and reports what changed.
+ * A problem whose content hash is unchanged (and that is not archived) is not touched.
+ * Study plans are left as they are; syncContent syncs both.
+ */
+export async function syncProblems(db: Db, problems: LoadedProblem[]): Promise<SyncSummary> {
+  assertSomeProblems(problems, "syncProblems");
+  return inSyncTransaction(db, (tx) => writeProblems(tx, problems));
+}
+
+export interface SyncContentOptions {
+  /**
+   * Archive every live study plan when the content has none. Off by default: a missing or
+   * empty study-plans/ usually means CONTENT_DIR points at the wrong directory.
+   */
+  allowEmptyStudyPlans?: boolean;
+}
+
+/** Throws a ContentError when `plans` is empty but the database still lists live plans. */
+async function refuseToArchiveAllPlans(tx: Db, plans: LoadedStudyPlan[]): Promise<void> {
+  if (plans.length > 0) return;
+  const live = await tx.$count(studyPlan, eq(studyPlan.isArchived, false));
+  if (live === 0) return;
+  throw new ContentError([
+    {
+      problem: "study-plans",
+      message:
+        `no study plans found, but ${live} live plan(s) would be archived; check that ` +
+        "CONTENT_DIR points at the content directory, or pass --allow-empty-study-plans " +
+        "(allowEmptyStudyPlans) to archive them all",
+    },
+  ]);
+}
+
+/**
+ * Makes the database match all content in one transaction: problems first, then the study
+ * plans that reference them. Either everything is written or nothing is.
+ */
+export async function syncContent(
+  db: Db,
+  content: LoadedContent,
+  options: SyncContentOptions = {},
+): Promise<ContentSyncSummary> {
+  assertSomeProblems(content.problems, "syncContent");
+  return inSyncTransaction(db, async (tx) => {
+    if (!options.allowEmptyStudyPlans) await refuseToArchiveAllPlans(tx, content.studyPlans);
+    return {
+      problems: await writeProblems(tx, content.problems),
+      studyPlans: await writeStudyPlans(tx, content.studyPlans),
+    };
+  });
+}
+
+async function writeProblems(tx: Db, problems: LoadedProblem[]): Promise<SyncSummary> {
+  const summary: SyncSummary = {
+    created: 0,
+    updated: 0,
+    unchanged: 0,
+    archived: 0,
+    testCases: 0,
+  };
+  const existing = new Map(
+    (
+      await tx
+        .select({
+          id: problem.id,
+          slug: problem.slug,
+          contentHash: problem.contentHash,
+          isArchived: problem.isArchived,
+        })
+        .from(problem)
+    ).map((r) => [r.slug, r]),
+  );
+
+  for (const p of problems) {
+    const row = existing.get(p.slug);
+    if (row && row.contentHash === p.contentHash && !row.isArchived) {
+      summary.unchanged++;
+      continue;
+    }
+    const values = {
+      slug: p.slug,
+      title: p.title,
+      difficulty: p.difficulty,
+      statementMd: p.statementMd,
+      starterCode: p.starterCode,
+      referenceSolution: p.referenceSolution,
+      functionMetadata: p.functionMetadata,
+      rtol: p.rtol,
+      atol: p.atol,
+      isPremium: p.isPremium,
+      visualizationKey: p.visualizationKey,
+      relatedSlugs: p.relatedSlugs,
+      contentHash: p.contentHash,
+      isArchived: false,
+    };
+    let problemId: string;
+    if (row) {
+      await tx
+        .update(problem)
+        .set({ ...values, updatedAt: sql`now()` })
+        .where(eq(problem.id, row.id));
+      problemId = row.id;
+      summary.updated++;
+    } else {
+      const [inserted] = await tx.insert(problem).values(values).returning({ id: problem.id });
+      problemId = inserted!.id;
+      summary.created++;
+    }
+    await syncTags(tx, problemId, p.tags);
+    summary.testCases += await syncTestCases(tx, problemId, p.testCases);
+  }
+
+  const contentSlugs = problems.map((p) => p.slug);
+  const archived = await tx
+    .update(problem)
+    .set({ isArchived: true, updatedAt: sql`now()` })
+    .where(and(eq(problem.isArchived, false), notInArray(problem.slug, contentSlugs)))
+    .returning({ id: problem.id });
+  summary.archived = archived.length;
+
+  // Archived problems keep their links, so only tags no problem uses at all are removed.
+  await tx
+    .delete(tag)
+    .where(sql`not exists (select 1 from ${problemTag} where ${problemTag.tagId} = ${tag.id})`);
+  return summary;
+}
+
+/** Problem ids by slug for every problem the plans list; throws if one is missing. */
+async function problemIdsFor(tx: Db, plans: LoadedStudyPlan[]): Promise<Map<string, string>> {
+  const slugs = [...new Set(plans.flatMap((p) => p.sections.flatMap((s) => s.problemSlugs)))];
+  if (slugs.length === 0) return new Map();
+  const rows = await tx
+    .select({ id: problem.id, slug: problem.slug })
+    .from(problem)
+    .where(inArray(problem.slug, slugs));
+  const ids = new Map(rows.map((r) => [r.slug, r.id]));
+  const missing = slugs.filter((s) => !ids.has(s));
+  if (missing.length > 0) {
+    throw new Error(`study plans reference problems that do not exist: ${missing.join(", ")}`);
+  }
+  return ids;
+}
+
+/** Replaces a plan's sections and their items with the ones in `plan`. */
+async function replaceSections(
+  tx: Db,
+  planId: string,
+  plan: LoadedStudyPlan,
+  problemIds: Map<string, string>,
+): Promise<void> {
+  // Items go with their sections (on delete cascade).
+  await tx.delete(studyPlanSection).where(eq(studyPlanSection.planId, planId));
+  for (const [position, section] of plan.sections.entries()) {
+    const [inserted] = await tx
+      .insert(studyPlanSection)
+      .values({ planId, title: section.title, description: section.description, position })
+      .returning({ id: studyPlanSection.id });
+    await tx.insert(studyPlanItem).values(
+      section.problemSlugs.map((slug, itemPosition) => ({
+        sectionId: inserted!.id,
+        problemId: problemIds.get(slug)!,
+        position: itemPosition,
+      })),
+    );
+  }
+}
+
+/**
+ * Upserts plans by slug. A plan whose content hash is unchanged (and that is not archived)
+ * is not touched; any other plan has its row rewritten and its sections replaced. Plans
+ * missing from `plans` are archived.
+ */
+async function writeStudyPlans(tx: Db, plans: LoadedStudyPlan[]): Promise<StudyPlanSyncSummary> {
+  const summary: StudyPlanSyncSummary = { created: 0, updated: 0, unchanged: 0, archived: 0 };
+  const problemIds = await problemIdsFor(tx, plans);
+  const existing = new Map(
+    (
+      await tx
+        .select({
+          id: studyPlan.id,
+          slug: studyPlan.slug,
+          contentHash: studyPlan.contentHash,
+          isArchived: studyPlan.isArchived,
+        })
+        .from(studyPlan)
+    ).map((r) => [r.slug, r]),
+  );
+
+  for (const plan of plans) {
+    const row = existing.get(plan.slug);
+    if (row && row.contentHash === plan.contentHash && !row.isArchived) {
+      summary.unchanged++;
+      continue;
+    }
+    const values = {
+      slug: plan.slug,
+      title: plan.title,
+      description: plan.description,
+      isPremium: plan.isPremium,
+      position: plan.position,
+      contentHash: plan.contentHash,
+      isArchived: false,
+    };
+    let planId: string;
+    if (row) {
+      await tx
+        .update(studyPlan)
+        .set({ ...values, updatedAt: sql`now()` })
+        .where(eq(studyPlan.id, row.id));
+      planId = row.id;
+      summary.updated++;
+    } else {
+      const [inserted] = await tx.insert(studyPlan).values(values).returning({ id: studyPlan.id });
+      planId = inserted!.id;
+      summary.created++;
+    }
+    await replaceSections(tx, planId, plan, problemIds);
+  }
+
+  const contentSlugs = plans.map((p) => p.slug);
+  const archived = await tx
+    .update(studyPlan)
+    .set({ isArchived: true, updatedAt: sql`now()` })
+    .where(and(eq(studyPlan.isArchived, false), notInArray(studyPlan.slug, contentSlugs)))
+    .returning({ id: studyPlan.id });
+  summary.archived = archived.length;
+  return summary;
 }

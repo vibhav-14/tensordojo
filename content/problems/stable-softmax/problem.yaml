@@ -13,5 +13,5 @@ function:
     type: "list[float] | list[list[float]]"
     description: "Probabilities with the same shape as logits; each vector along the last axis sums to 1."
 is_premium: false
-visualization: null
+visualization: softmax-temperature
 related: [sigmoid, binary-cross-entropy]

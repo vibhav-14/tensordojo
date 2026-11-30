@@ -67,13 +67,23 @@ function AccountMenu({ user }: { user: SessionUser }) {
         aria-label={`Account menu for ${user.name}`}
         className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent uppercase transition-colors hover:bg-surface-2"
       >
-        {user.name.trim().charAt(0) || user.email.charAt(0)}
+        {Array.from(user.name.trim())[0] ?? Array.from(user.email)[0]}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="max-w-64">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <span className="truncate text-sm text-fg">{user.name}</span>
           <span className="truncate font-normal">{user.email}</span>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          {/* Without a username the profile is private, so the way to it is choosing one. */}
+          <Link href={user.username ? `/profiles/${user.username}` : "/settings"}>
+            Your profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings">Settings</Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()}>Sign out</DropdownMenuItem>
       </DropdownMenuContent>

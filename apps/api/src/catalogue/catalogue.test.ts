@@ -278,6 +278,7 @@ describe("GET /api/problems/:slug", () => {
       isPremium: false,
       statementMd: source.statementMd,
       starterCode: source.starterCode,
+      visualizationKey: "softmax-temperature",
       functionName: "stable_softmax",
       parameters: source.functionMetadata.parameters,
       returns: source.functionMetadata.returns,
@@ -305,6 +306,18 @@ describe("GET /api/problems/:slug", () => {
       prevSlug,
       nextSlug,
     });
+  });
+
+  // Catches: the visualisation key dropped between the content row and the response, or a
+  // problem without one answering with a stale or empty-string key instead of null.
+  it.each([
+    { slug: "sigmoid", key: "activation-explorer" },
+    { slug: "leaky-relu", key: "activation-explorer" },
+    { slug: "accuracy-score", key: null },
+  ])("serves $slug's visualization key $key from content", async ({ slug, key }) => {
+    expect(content.find((p) => p.slug === slug)?.visualizationKey).toBe(key);
+    const detail = await getData<ProblemDetailDto>(anonymous, `/api/problems/${slug}`);
+    expect(detail.visualizationKey).toBe(key);
   });
 
   // Catches: the detail page never showing a problem as solved.
@@ -512,6 +525,7 @@ describe("secrecy", () => {
         "statementMd",
         "tags",
         "title",
+        "visualizationKey",
       ]);
       for (const tag of detail.tags) expect(keysOf(tag)).toEqual(tagKeys);
       for (const c of detail.publicTestCases) expect(keysOf(c)).toEqual(["id", "inputs", "name"]);

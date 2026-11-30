@@ -9,6 +9,7 @@ import { describeError, type ExecutionMode, type FriendlyError } from "./errors"
 import { runCode, submitCode, submissionsKey } from "./queries";
 
 const PROBLEMS_PREFIX = ["problems"] as const;
+const STUDY_PLANS_PREFIX = ["study-plans"] as const;
 
 /** The latest finished run or submit. `seq` grows with each one, so views can reset on it. */
 export type Outcome =
@@ -91,6 +92,8 @@ export function useExecution(slug: string) {
           setSolvedNow(true);
           // The catalogue list and this problem's detail share the prefix.
           void queryClient.invalidateQueries({ queryKey: PROBLEMS_PREFIX });
+          // Study plan progress counts solves too.
+          void queryClient.invalidateQueries({ queryKey: STUDY_PLANS_PREFIX });
         }
       } catch (error) {
         fail(error, "submit");

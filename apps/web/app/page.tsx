@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { TodaysProblem } from "@/components/engagement/potd-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DifficultyBadge, VerdictBadge } from "@/components/ui/badge";
@@ -42,6 +44,10 @@ export default function HomePage() {
               <a href="#how-it-works">How it works</a>
             </Button>
           </div>
+          {/* Streams in after the hero; nothing takes its place while it loads or if it fails. */}
+          <Suspense fallback={null}>
+            <TodaysProblem />
+          </Suspense>
         </div>
         <SolveLoop />
       </section>

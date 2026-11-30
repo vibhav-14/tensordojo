@@ -9,9 +9,18 @@ export function SiteFooter() {
           <LogoMark className="size-4" />
           TensorDojo is open source. Practice ML by building it.
         </p>
-        <nav aria-label="Footer" className="flex gap-4">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
           <Link href="/problems" className="hover:text-fg">
             Problems
+          </Link>
+          <Link href="/study-plans" className="hover:text-fg">
+            Study plans
+          </Link>
+          <Link href="/problem-list" className="hover:text-fg">
+            Topics
+          </Link>
+          <Link href="/leaderboard" className="hover:text-fg">
+            Leaderboard
           </Link>
         </nav>
       </div>

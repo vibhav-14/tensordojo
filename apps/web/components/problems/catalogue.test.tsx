@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ProblemListDto } from "@tensordojo/shared";
+import type { ProblemListDto, StarredProblemDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Catalogue } from "./catalogue";
 import { parseFilters } from "./filters";
 import { problemListQuery, tagsQuery } from "./queries";
+import { starListKey, starStateKey } from "@/components/engagement/queries";
+import { ToastProvider } from "@/components/ui/toast";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { sessionPrefetchQuery } from "./session-prefetch";
 
@@ -49,7 +51,11 @@ const alice: SessionUser = {
 };
 
 /** Renders with the cache already holding what the server page would have prefetched. */
-function renderWith(viewer: SessionUser | null, data: ProblemListDto = list) {
+function renderWith(
+  viewer: SessionUser | null,
+  data: ProblemListDto = list,
+  stars: StarredProblemDto[] = [],
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -60,9 +66,12 @@ function renderWith(viewer: SessionUser | null, data: ProblemListDto = list) {
     { slug: "probability", name: "Probability", problemCount: 1 },
   ]);
   client.setQueryData(SESSION_QUERY_KEY, viewer);
+  if (viewer) client.setQueryData(starListKey(viewer.id), stars);
   render(
     <QueryClientProvider client={client}>
-      <Catalogue />
+      <ToastProvider>
+        <Catalogue />
+      </ToastProvider>
     </QueryClientProvider>,
   );
   return client;
@@ -84,6 +93,32 @@ describe("sessionPrefetchQuery", () => {
 });
 
 describe("Catalogue", () => {
+  // Catches: the catalogue rendering signed out (no status filter, no solved marks) while the
+  // browser's session lookup is still pending, over a page the server rendered signed in,
+  // which is a hydration mismatch and a visible flash on every load.
+  it("keeps the server's viewer while the browser session is still loading", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    const filters = parseFilters(new URLSearchParams(nav.search));
+    client.setQueryData(problemListQuery(filters, alice.id).queryKey, list);
+    client.setQueryData(tagsQuery().queryKey, []);
+    client.setQueryData(starListKey(alice.id), []);
+    render(
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <Catalogue serverViewerId={alice.id} />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("combobox", { name: "Status" })).toBeInTheDocument();
+    expect(screen.getByText("1 / 2 solved")).toBeInTheDocument();
+  });
+
   // Catches: signed-in users losing the status filter, solved count or solved marks.
   it("shows a signed-in user's progress and the status filter", () => {
     renderWith(alice);
@@ -119,10 +154,12 @@ describe("Catalogue", () => {
     let solved = true;
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
+      vi.fn(async (input: RequestInfo | URL) =>
         Response.json({
           status: "success",
-          data: { ...list, items: [{ ...list.items[0]!, solved }], total: 1 },
+          data: String(input).endsWith("/api/me/stars")
+            ? []
+            : { ...list, items: [{ ...list.items[0]!, solved }], total: 1 },
         }),
       ),
     );
@@ -137,6 +174,55 @@ describe("Catalogue", () => {
     const bobsTable = within(screen.getByRole("table"));
     expect(bobsTable.getByText("Not solved")).toBeInTheDocument();
     expect(bobsTable.queryByText("Solved")).not.toBeInTheDocument();
+  });
+
+  // Catches: rows not reflecting the viewer's stars, which the catalogue API does not carry.
+  it("marks the rows the viewer starred and links to the starred list", () => {
+    renderWith(alice, list, [{ ...list.items[1]!, starredAt: "2026-11-29T10:00:00.000Z" }]);
+    const [sigmoid, softmax] = screen.getAllByRole("row").slice(1);
+    expect(
+      within(sigmoid!).getByRole("button", { name: "Star Sigmoid Activation" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(
+      within(softmax!).getByRole("button", { name: "Star Numerically Stable Softmax" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: "Starred problems" })).toHaveAttribute(
+      "href",
+      "/starred",
+    );
+  });
+
+  // Catches: a visitor's star click sending a request that can only fail with 401.
+  it("asks a visitor to sign in before starring", () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    renderWith(null);
+    fireEvent.click(screen.getByRole("button", { name: "Star Sigmoid Activation" }));
+    expect(screen.getByRole("dialog", { name: "Sign in to star problems" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Starred problems" })).not.toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  // Catches: a failed star leaving behind the optimistic per-problem entry it created, so the
+  // workspace later shows a star the server never stored.
+  it("forgets the optimistic star state when starring fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          { status: "error", code: "INTERNAL", message: "Database down" },
+          { status: 500 },
+        ),
+      ),
+    );
+    const client = renderWith(alice);
+    fireEvent.click(screen.getByRole("button", { name: "Star Sigmoid Activation" }));
+    expect(await screen.findByText("Couldn't update the star")).toBeVisible();
+    expect(client.getQueryData(starStateKey(alice.id, "sigmoid"))).toBeUndefined();
+    expect(screen.getByRole("button", { name: "Star Sigmoid Activation" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 
   // Catches: every pause while typing adding a history entry, so Back steps through

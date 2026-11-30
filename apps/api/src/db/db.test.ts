@@ -1,10 +1,23 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 import type { Pool } from "pg";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDb, problem, solved, submission, testCase, user } from "./index.js";
+import {
+  createDb,
+  MIGRATIONS_DIR,
+  note,
+  problem,
+  solved,
+  star,
+  studyPlan,
+  studyPlanItem,
+  studyPlanSection,
+  submission,
+  testCase,
+  user,
+} from "./index.js";
 import { createTestDb, type TestDb } from "./testing.js";
 
 let t: TestDb;
@@ -53,10 +66,15 @@ describe("migrations", () => {
     );
     expect(tables.map((r) => r.table_name)).toEqual([
       "account",
+      "note",
       "problem",
       "problem_tag",
       "session",
       "solved",
+      "star",
+      "study_plan",
+      "study_plan_item",
+      "study_plan_section",
       "submission",
       "tag",
       "test_case",
@@ -76,7 +94,12 @@ describe("migrations", () => {
       const before = await read();
       await handle.migrate();
       expect(await read()).toEqual(before);
-      expect(before.length).toBeGreaterThan(0);
+      // Every committed migration ran once, so 0001 applied cleanly on top of 0000.
+      const journal = JSON.parse(
+        await readFile(path.join(MIGRATIONS_DIR, "meta", "_journal.json"), "utf8"),
+      ) as { entries: unknown[] };
+      expect(before).toHaveLength(journal.entries.length);
+      expect(before.length).toBeGreaterThanOrEqual(2);
     } finally {
       await handle.close();
     }
@@ -229,5 +252,100 @@ describe("jsonb round trip", () => {
     });
     const [row] = await t.db.select().from(testCase);
     expect(row!.expected).toEqual([0, 1]);
+  });
+});
+
+async function insertPlanWithItem(problemId: string) {
+  const [plan] = await t.db
+    .insert(studyPlan)
+    .values({ slug: "plan", title: "Plan", description: "d", position: 0, contentHash: "h" })
+    .returning();
+  const [section] = await t.db
+    .insert(studyPlanSection)
+    .values({ planId: plan!.id, title: "S", position: 0 })
+    .returning();
+  await t.db.insert(studyPlanItem).values({ sectionId: section!.id, problemId, position: 0 });
+  return { plan: plan!, section: section! };
+}
+
+const NOTE_DOC = { type: "doc", content: [{ type: "paragraph" }] };
+
+describe("engagement and study plan constraints", () => {
+  // Catches: a double click on the star button storing two stars, inflating counts.
+  it("rejects a second star or note for the same user and problem", async () => {
+    await insertUser();
+    const p = await insertProblem();
+    await t.db.insert(star).values({ userId: "u1", problemId: p.id });
+    await expect(t.db.insert(star).values({ userId: "u1", problemId: p.id })).rejects.toThrow();
+    await t.db.insert(note).values({ userId: "u1", problemId: p.id, content: NOTE_DOC });
+    await expect(
+      t.db.insert(note).values({ userId: "u1", problemId: p.id, content: NOTE_DOC }),
+    ).rejects.toThrow();
+  });
+
+  // Catches: a deleted account leaving its stars and private notes behind.
+  it("deleting a user cascades to their stars and notes only", async () => {
+    await insertUser("u1");
+    await insertUser("u2");
+    const p = await insertProblem();
+    for (const userId of ["u1", "u2"]) {
+      await t.db.insert(star).values({ userId, problemId: p.id });
+      await t.db.insert(note).values({ userId, problemId: p.id, content: NOTE_DOC });
+    }
+
+    await t.db.delete(user).where(sql`${user.id} = 'u1'`);
+
+    expect(await t.db.select({ userId: star.userId }).from(star)).toEqual([{ userId: "u2" }]);
+    expect(await t.db.select({ userId: note.userId }).from(note)).toEqual([{ userId: "u2" }]);
+  });
+
+  // Catches: hard-deleting a problem silently dropping stars, notes or plan entries.
+  it.each<[string, (problemId: string) => Promise<unknown>]>([
+    ["a star", async (problemId) => t.db.insert(star).values({ userId: "u1", problemId })],
+    [
+      "a note",
+      async (problemId) => t.db.insert(note).values({ userId: "u1", problemId, content: NOTE_DOC }),
+    ],
+    ["a study plan item", insertPlanWithItem],
+  ])("refuses to delete a problem referenced by %s", async (_label, reference) => {
+    await insertUser();
+    const p = await insertProblem();
+    await reference(p.id);
+    await expect(t.db.delete(problem).where(sql`${problem.id} = ${p.id}`)).rejects.toThrow();
+  });
+
+  // Catches: replacing a plan's sections leaving orphan items behind.
+  it("deleting a section or plan cascades to its items", async () => {
+    const p = await insertProblem();
+    const first = await insertPlanWithItem(p.id);
+    await t.db.delete(studyPlanSection).where(sql`${studyPlanSection.id} = ${first.section.id}`);
+    expect(await t.db.$count(studyPlanItem)).toBe(0);
+
+    await t.db
+      .insert(studyPlanSection)
+      .values({ planId: first.plan.id, title: "S2", position: 0 })
+      .returning();
+    await t.db.delete(studyPlan).where(sql`${studyPlan.id} = ${first.plan.id}`);
+    expect(await t.db.$count(studyPlanSection)).toBe(0);
+  });
+
+  // Catches: two sections claiming the same slot, making section order ambiguous.
+  it("rejects two sections at the same position in one plan", async () => {
+    const p = await insertProblem();
+    const { plan } = await insertPlanWithItem(p.id);
+    await expect(
+      t.db.insert(studyPlanSection).values({ planId: plan.id, title: "Again", position: 0 }),
+    ).rejects.toThrow();
+  });
+
+  // Catches: the activity heatmap and streak queries (one user's submissions over a date
+  // range) having no index that leads with (user_id, created_at).
+  it("serves a user's submissions over a date range from an index", async () => {
+    await t.db.execute(sql`set enable_seqscan = off`);
+    const plan = await rows<{ "QUERY PLAN": string }>(sql`
+      explain select created_at from submission
+      where user_id = 'u1' and created_at >= now() - interval '365 days'
+      order by created_at`);
+    expect(plan.map((r) => r["QUERY PLAN"]).join("\n")).toMatch(/submission_user_created_idx/);
   });
 });

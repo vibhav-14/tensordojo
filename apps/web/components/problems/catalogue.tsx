@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import type { ProblemListDto } from "@tensordojo/shared";
+import { starListQuery } from "@/components/engagement/queries";
+import { StarIcon } from "@/components/engagement/star-button";
 import { AlertIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/cn";
-import { useSession } from "@/lib/session";
+import { useViewerId } from "@/lib/use-viewer-id";
 import { ProblemTableSkeleton } from "./catalogue-skeleton";
 import { FilterBar, type ChangeOptions, type FilterPatch } from "./filter-bar";
 import { filtersToSearch, parseFilters, type CatalogueFilters } from "./filters";
@@ -56,20 +59,27 @@ function CountsSummary({
  * without a server round trip, so links are shareable and back/forward steps through
  * earlier filters.
  */
-export function Catalogue() {
+export function Catalogue({ serverViewerId = null }: { serverViewerId?: string | null }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
-  const { user, isLoading: sessionLoading } = useSession();
-  const viewerId = user?.id ?? null;
+  // The viewer the server rendered for until the browser's session answers, so hydration
+  // matches the server's HTML instead of flashing a signed-out list (see useViewerId).
+  const viewerId = useViewerId(serverViewerId);
+  const signedIn = viewerId !== null;
   const list = useQuery({
     ...problemListQuery(filters, viewerId),
     // Keep the old page on screen while the next loads, but never across users.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === viewerId ? previous : undefined,
-    enabled: !sessionLoading,
   });
   const tags = useQuery(tagsQuery());
+  // One request for every row's star; the catalogue API itself knows nothing about stars.
+  const stars = useQuery({ ...starListQuery(viewerId ?? ""), enabled: viewerId !== null });
+  const starredSlugs = useMemo(
+    () => (stars.data ? new Set(stars.data.map((s) => s.slug)) : undefined),
+    [stars.data],
+  );
 
   const navigate = useCallback(
     (next: CatalogueFilters, { replace = false }: ChangeOptions = {}) => {
@@ -98,13 +108,29 @@ export function Catalogue() {
     const pageCount = Math.ceil(data.total / data.pageSize);
     body = (
       <>
-        <CountsSummary list={data} signedIn={user !== null} status={filters.status} />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <CountsSummary list={data} signedIn={signedIn} status={filters.status} />
+          {signedIn ? (
+            <Link
+              href="/starred"
+              className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-fg-muted transition-colors hover:text-fg"
+            >
+              <StarIcon filled={false} />
+              Starred problems
+            </Link>
+          ) : null}
+        </div>
         {data.items.length > 0 ? (
           <div
             aria-busy={list.isPlaceholderData}
             className={cn("transition-opacity", list.isPlaceholderData && "opacity-60")}
           >
-            <ProblemTable items={data.items} tagNames={tagNames} />
+            <ProblemTable
+              items={data.items}
+              tagNames={tagNames}
+              viewerId={viewerId}
+              starredSlugs={starredSlugs}
+            />
           </div>
         ) : data.total > 0 ? (
           <EmptyState
@@ -161,7 +187,7 @@ export function Catalogue() {
         onChange={changeFilters}
         onClear={clearFilters}
         tags={tags.data ?? []}
-        showStatus={user !== null}
+        showStatus={signedIn}
       />
       {body}
     </div>

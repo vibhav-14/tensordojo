@@ -1,4 +1,4 @@
-"""Check every problem against the TensorDojo content contract.
+"""Check every problem and study plan against the TensorDojo content contract.
 
 Usage:
   python content/tools/validate.py [--root DIR] [--only SLUG]
@@ -6,13 +6,15 @@ Usage:
 For each problem folder this checks the files, problem.yaml, statement.md,
 the starter and solution signatures and tests.json, then runs solution.py on
 every case (it must match `expected`) and starter.py on the first case (it
-must not pass). Exits non-zero if any problem fails.
+must not pass). Then it checks every study-plans/<slug>.yaml, unless --only
+picks a single problem. Exits non-zero if anything fails.
 """
 
 from __future__ import annotations
 
 import argparse
 import inspect
+import math
 import re
 import sys
 from pathlib import Path
@@ -52,6 +54,17 @@ TOP_LEVEL_KEYS = {
 PARAMETER_KEYS = ("name", "type", "description", "example")
 CASE_KEYS = ("id", "name", "inputs", "expected", "is_public")
 STATEMENT_SECTIONS = ("## Input", "## Output", "## Examples", "## Constraints")
+STUDY_PLANS_DIR = "study-plans"
+STUDY_PLAN_SUFFIX = ".yaml"
+PLAN_KEYS = {
+    "slug": True,
+    "title": True,
+    "description": True,
+    "is_premium": False,
+    "position": True,
+    "sections": True,
+}
+SECTION_KEYS = {"title": True, "description": False, "problems": True}
 MIN_PUBLIC_CASES = 3
 MIN_HIDDEN_CASES = 5
 
@@ -166,8 +179,8 @@ def check_tolerance(c: Checker, tol: Any) -> None:
         if key in tol:
             value = tol[key]
             c.check(
-                isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0,
-                f"problem.yaml: tolerance.{key} must be a non-negative number",
+                isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0,
+                f"problem.yaml: tolerance.{key} must be a finite non-negative number",
             )
 
 
@@ -274,10 +287,93 @@ def run_solution_case(c: Checker, solution: Any, case: dict, rtol: float, atol: 
     c.check(reason is None, f"solution.py does not match expected on {case['id']}: {reason}")
 
 
+def study_plan_files(root: Path) -> list[Path]:
+    """Every non-hidden entry of study-plans/, sorted; none when the directory is absent."""
+    plans = root / STUDY_PLANS_DIR
+    if not plans.is_dir():
+        return []
+    return sorted(p for p in plans.iterdir() if not p.name.startswith("."))
+
+
+def non_empty_string(value: Any) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
+def check_keys(c: Checker, mapping: dict, spec: dict[str, bool], at: str) -> None:
+    """Required and unknown keys; `at` is the field path prefix such as "sections.0."."""
+    for key, required in spec.items():
+        if required:
+            c.check(key in mapping, f"{at}{key}: is required")
+    where = f"{at.rstrip('.')}: " if at else ""
+    for key in mapping:
+        c.check(key in spec, f'{where}unknown key "{key}"')
+
+
+def validate_study_plan(path: Path, all_slugs: set[str]) -> list[str]:
+    """Check one study-plans/<slug>.yaml. Field paths match the API loader's messages."""
+    c = Checker()
+    if not c.check(path.is_file() and path.suffix == STUDY_PLAN_SUFFIX, "not a <slug>.yaml file"):
+        return c.errors
+    check_text_format(c, path)
+    try:
+        plan = parse_yaml(path.read_text(encoding="utf-8"))
+    except ContentError as exc:
+        return c.errors + [f"{path.name}: {exc}"]
+    if not c.check(isinstance(plan, dict), "top level must be a mapping"):
+        return c.errors
+
+    check_keys(c, plan, PLAN_KEYS, "")
+    slug = plan.get("slug")
+    c.check(isinstance(slug, str) and bool(KEBAB_RE.match(slug)), "slug: must be kebab-case")
+    c.check(slug == path.stem, f'slug "{slug}" must equal the file name "{path.stem}"')
+    c.check(non_empty_string(plan.get("title")), "title: must be a non-empty string")
+    c.check(non_empty_string(plan.get("description")), "description: must be a non-empty string")
+    if "is_premium" in plan:
+        c.check(isinstance(plan["is_premium"], bool), "is_premium: must be true or false")
+    position = plan.get("position")
+    c.check(
+        isinstance(position, int) and not isinstance(position, bool) and position >= 0,
+        "position: must be a non-negative integer",
+    )
+
+    sections = plan.get("sections")
+    if not c.check(isinstance(sections, list), "sections: must be a list"):
+        return c.errors
+    c.check(bool(sections), "sections: needs at least one section")
+    seen: set[str] = set()
+    for i, section in enumerate(sections):
+        at = f"sections.{i}"
+        if not c.check(isinstance(section, dict), f"{at}: must be a mapping"):
+            continue
+        check_keys(c, section, SECTION_KEYS, f"{at}.")
+        c.check(non_empty_string(section.get("title")), f"{at}.title: must be a non-empty string")
+        if "description" in section:
+            c.check(non_empty_string(section["description"]), f"{at}.description: must be a non-empty string")
+        problems = section.get("problems")
+        if not c.check(isinstance(problems, list), f"{at}.problems: must be a list of problem slugs"):
+            continue
+        c.check(bool(problems), f"{at}.problems: needs at least one problem")
+        for j, ref in enumerate(problems):
+            if not c.check(isinstance(ref, str) and ref in all_slugs, f'{at}.problems.{j}: unknown problem slug "{ref}"'):
+                continue
+            c.check(ref not in seen, f'{at}.problems.{j}: problem "{ref}" appears more than once in the plan')
+            seen.add(ref)
+    return c.errors
+
+
+def report(name: str, errors: list[str]) -> None:
+    if errors:
+        print(f"FAIL {name}")
+        for error in errors:
+            print(f"  - {error}")
+    else:
+        print(f"OK   {name}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/)")
-    parser.add_argument("--only", help="validate a single problem by slug")
+    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/ and study-plans/)")
+    parser.add_argument("--only", help="validate a single problem by slug (skips study plans)")
     args = parser.parse_args()
 
     try:
@@ -293,15 +389,23 @@ def main() -> int:
             errors = validate_problem(problem, all_slugs)
         except Exception as exc:  # never let one problem crash the whole run
             errors = [f"validator crashed: {type(exc).__name__}: {exc}"]
-        if errors:
-            failed += 1
-            print(f"FAIL {problem.name}")
-            for error in errors:
-                print(f"  - {error}")
-        else:
-            print(f"OK   {problem.name}")
+        failed += bool(errors)
+        report(problem.name, errors)
+
+    plans = [] if args.only else study_plan_files(args.root)
+    failed_plans = 0
+    for plan in plans:
+        try:
+            errors = validate_study_plan(plan, all_slugs)
+        except Exception as exc:  # never let one plan crash the whole run
+            errors = [f"validator crashed: {type(exc).__name__}: {exc}"]
+        failed_plans += bool(errors)
+        report(f"{STUDY_PLANS_DIR}/{plan.name}", errors)
+
     print(f"\n{len(problems) - failed}/{len(problems)} problems OK")
-    return 1 if failed else 0
+    if not args.only:
+        print(f"{len(plans) - failed_plans}/{len(plans)} study plans OK")
+    return 1 if failed or failed_plans else 0
 
 
 if __name__ == "__main__":

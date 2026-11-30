@@ -1,0 +1,14 @@
+slug: neural-network-building-blocks
+title: "Neural Network Building Blocks"
+description: "Build the pieces a small neural network is made of, one function at a time: the activations between layers, the softmax and cross-entropy at the output, and the update rule that makes the weights learn.\n\nEach problem stresses numerical stability, so your code keeps working on extreme inputs."
+is_premium: false
+position: 2
+sections:
+  - title: "Activations"
+    description: "The element-wise non-linearities that let stacked layers model more than a straight line."
+    problems: [sigmoid, leaky-relu]
+  - title: "From scores to probabilities"
+    description: "Map raw scores to probabilities without overflow, then score them against the true labels."
+    problems: [stable-softmax, binary-cross-entropy]
+  - title: "Learning from the gradient"
+    problems: [linear-regression-gd-step]
