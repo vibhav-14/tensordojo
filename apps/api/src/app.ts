@@ -9,7 +9,9 @@ import { engagementRouter } from "./engagement/router.js";
 import type { AppEnv, Env } from "./env.js";
 import type { JudgeClient } from "./execution/judge-client.js";
 import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
+import { labsRouter } from "./labs/router.js";
 import { sessionMiddleware } from "./middleware/session.js";
+import { notationRouter } from "./notation/router.js";
 import { profilesRouter } from "./profiles/router.js";
 import { studyPlansRouter } from "./study-plans/router.js";
 
@@ -69,6 +71,8 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   if (deps.judge)
     app.route("/api", executionRouter({ judge: deps.judge, rateLimits: deps.rateLimits }));
   app.route("/api", profilesRouter());
+  app.route("/api", notationRouter);
+  app.route("/api", labsRouter);
 
   app.get("/api/health", () => ok({ ok: true }));
 
