@@ -332,8 +332,9 @@ export function StyleguideDemo() {
 
       <Section title="Visualisations">
         <p className="mb-4 max-w-2xl text-sm text-fg-muted">
-          Every registered problem visualisation, including ones no problem uses yet. A problem
-          names one with <code className="font-mono">visualization:</code> in its problem.yaml.
+          Every registered visualisation, including ones no problem or lesson uses yet. A problem
+          names one with <code className="font-mono">visualization:</code> in its problem.yaml; each
+          is also a lab, listed in <code className="font-mono">content/labs/labs.yaml</code>.
         </p>
         <div className="grid gap-6 lg:grid-cols-2">
           {VISUALIZATION_KEYS.map((key) => {

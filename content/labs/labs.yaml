@@ -13,3 +13,18 @@
   summary: "Step gradient descent down a bowl that is four times steeper in one direction than the other. Raise the learning rate to see the path speed up, zig-zag across the steep direction, and finally diverge."
   category: optimization
   position: 3
+- key: set-operations
+  title: "Set Operations"
+  summary: "Shade union, intersection, difference and complement on a Venn diagram of two or three sets drawn from the numbers 1 to 12. Pick any number to see which sets hold it and whether it lands in the result."
+  category: sets
+  position: 4
+- key: summation-explorer
+  title: "Summation Explorer"
+  summary: "Choose a term and the bounds of a sum, then add the terms one at a time and watch the partial sum climb towards the closed form. Includes an alternating sum, a telescoping sum and one with no closed form at all."
+  category: sums
+  position: 5
+- key: matrix-transform-2d
+  title: "2D Matrix Transform"
+  summary: "Edit a 2 by 2 matrix or drag its basis vectors and watch the grid and the unit square follow. The determinant shows up as the signed area of the square, and real eigenvectors as the lines the matrix only stretches."
+  category: linear-algebra
+  position: 6

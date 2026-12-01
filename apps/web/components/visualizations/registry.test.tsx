@@ -20,6 +20,9 @@ describe("visualisation registry", () => {
     ["activation-explorer", /activation functions plotted/i],
     ["softmax-temperature", /temperature/i],
     ["gradient-descent-path", /contours of the bowl/i],
+    ["set-operations", /venn diagram/i],
+    ["summation-explorer", /bar chart of the terms/i],
+    ["matrix-transform-2d", /the plane under a 2 by 2 matrix/i],
   ])("lazily loads %s behind a skeleton", async (key, accessibleName) => {
     const Visualization = getVisualization(key)!;
     render(<Visualization />);
