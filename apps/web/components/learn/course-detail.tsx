@@ -4,7 +4,6 @@ import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { CourseDto } from "@tensordojo/shared";
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
-import { Markdown } from "@/components/markdown/markdown";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -120,7 +119,9 @@ export function CourseDetail({
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
             {course.title}
           </h1>
-          <Markdown className="max-w-2xl text-fg-muted">{course.summary}</Markdown>
+          <div className="prose-dojo max-w-2xl text-fg-muted">
+            <MarkdownText>{course.summary}</MarkdownText>
+          </div>
           <p className="text-sm text-fg-muted tabular-nums">
             {plural(course.moduleCount, "module", "modules")} ·{" "}
             {plural(course.lessonCount, "lesson", "lessons")} ·{" "}
@@ -171,9 +172,9 @@ export function CourseDetail({
                   <h2 id={headingId} className="text-xl font-semibold tracking-tight">
                     {courseModule.title}
                   </h2>
-                  <Markdown className="max-w-2xl text-sm text-fg-muted">
-                    {courseModule.summary}
-                  </Markdown>
+                  <div className="prose-dojo max-w-2xl text-sm text-fg-muted">
+                    <MarkdownText>{courseModule.summary}</MarkdownText>
+                  </div>
                 </div>
                 <ol className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
                   {courseModule.lessons.map((lesson, position) => (

@@ -4,12 +4,12 @@ import Link from "next/link";
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import type { CourseDto, CourseSummaryDto, StudySection } from "@tensordojo/shared";
 import { AlertIcon, ChevronRightIcon, ClockIcon } from "@/components/icons";
-import { Markdown } from "@/components/markdown/markdown";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { CourseProgress } from "./course-progress";
+import { MarkdownText } from "./markdown-text";
 import {
   courseQuery,
   coursesQuery,
@@ -70,9 +70,9 @@ function CourseCard({
             <ChevronRightIcon className="text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
           </Link>
         </h3>
-        <Markdown className="text-sm text-fg-muted [&_p]:text-fg-muted">
-          {course.summary.split(/\n\s*\n/)[0] ?? ""}
-        </Markdown>
+        <div className="prose-dojo text-sm text-fg-muted [&_p]:text-fg-muted">
+          <MarkdownText>{course.summary.split(/\n\s*\n/)[0] ?? ""}</MarkdownText>
+        </div>
         <div className="mt-auto flex flex-col gap-4 border-t border-border pt-4">
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted tabular-nums">
             <span>{plural(course.lessonCount, "lesson", "lessons")}</span>

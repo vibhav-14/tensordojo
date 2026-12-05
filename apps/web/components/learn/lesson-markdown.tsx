@@ -10,10 +10,10 @@ import { forgetVisualization, getVisualization } from "@/components/visualizatio
 import { cn } from "@/lib/cn";
 import { CheckBlock } from "./check-block";
 import { parseCheckBlock, parseLabBlock, tableOfContents, type TocEntry } from "./directives";
-import { rehypePlugins, remarkPlugins } from "./markdown-text";
+import { safeMarkdownProps } from "./markdown-text";
 
-// Lesson bodies use markdown-text.tsx's pipeline (the safe settings of the shared Markdown
-// component) plus the two lesson directives and heading anchors for the table of contents.
+// Lesson bodies use markdown-text.tsx's pipeline (no raw HTML, no images, safe link protocols)
+// plus the two lesson directives and heading anchors for the table of contents.
 // Nothing here renders author HTML: directives become React components built from parsed,
 // checked values.
 
@@ -169,12 +169,7 @@ export function LessonMarkdown({
   );
   return (
     <div className={cn("prose-dojo", className)}>
-      <ReactMarkdown
-        remarkPlugins={remarkPlugins}
-        rehypePlugins={rehypePlugins}
-        components={components}
-        skipHtml
-      >
+      <ReactMarkdown {...safeMarkdownProps} components={components}>
         {children}
       </ReactMarkdown>
     </div>

@@ -4,6 +4,7 @@ import type { LabSummaryDto } from "@tensordojo/shared";
 import { describe, expect, it } from "vitest";
 import { isAccepted, parseCheckBlock, tableOfContents } from "./directives";
 import { LessonMarkdown } from "./lesson-markdown";
+import { MarkdownText } from "./markdown-text";
 
 // The first import of a lab chunk can be slow while the whole suite runs in parallel.
 const LOAD = { timeout: 5_000 };
@@ -113,6 +114,48 @@ describe("lesson directives", () => {
     const { container } = render(<LessonMarkdown labs={[]}>{body}</LessonMarkdown>);
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByText("This self-check could not be shown.")).toBeInTheDocument();
+  });
+
+  // Catches: a Markdown image making the reader's browser fetch an outside URL (a tracking
+  // pixel) in a lesson body or in any short text rendered with MarkdownText.
+  it("renders no Markdown images, in a lesson body or a short text", () => {
+    const image = "Look: ![a pixel](https://evil.example/x.png)";
+    const { container } = render(
+      <>
+        <LessonMarkdown labs={[]}>{image}</LessonMarkdown>
+        <MarkdownText>{image}</MarkdownText>
+        <MarkdownText inline>{image}</MarkdownText>
+      </>,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.innerHTML).not.toContain("evil.example");
+  });
+
+  // Catches: a link with a protocol other than http, https or mailto (javascript:, data:, or
+  // ones react-markdown's default lets through such as irc: and xmpp:) keeping its target.
+  it("keeps only http, https, mailto and relative link targets", () => {
+    const links = {
+      web: "https://example.com/a?b=c:d",
+      plain: "http://example.com",
+      mail: "mailto:team@example.com",
+      relative: "/learn/x",
+      anchor: "#section-sets",
+      script: "javascript:alert(1)",
+      data: "data:text/html,hi",
+      chat: "irc://irc.example.com/room",
+      jabber: "xmpp:someone@example.com",
+    };
+    const body = Object.entries(links)
+      .map(([name, url]) => `[${name}](${url})`)
+      .join(" ");
+    render(<LessonMarkdown labs={[]}>{body}</LessonMarkdown>);
+    const href = (name: string) => screen.getByText(name).closest("a")?.getAttribute("href");
+    for (const name of ["web", "plain", "mail", "relative", "anchor"] as const) {
+      expect(href(name), name).toBe(links[name]);
+    }
+    for (const name of ["script", "data", "chat", "jabber"]) {
+      expect(href(name) ?? "", name).toBe("");
+    }
   });
 
   // Catches: table-of-contents links pointing at ids the headings do not carry.
