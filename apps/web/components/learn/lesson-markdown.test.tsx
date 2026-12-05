@@ -164,13 +164,57 @@ describe("lesson directives", () => {
       "## Sets\n\nText.\n\n```python\n## not a heading\n```\n\n### The $\\sum$ sign\n\n## Sets";
     const toc = tableOfContents(body);
     expect(toc.map((e) => [e.level, e.id])).toEqual([
-      [2, "sets"],
-      [3, "the-sign"],
-      [2, "sets-2"],
+      [2, "section-sets"],
+      [3, "section-the-sign"],
+      [2, "section-sets-2"],
     ]);
     render(<LessonMarkdown labs={[]}>{body}</LessonMarkdown>);
     const headings = screen.getAllByRole("heading");
-    expect(headings.map((h) => h.id)).toEqual(["sets", "the-sign", "sets-2"]);
+    expect(headings.map((h) => h.id)).toEqual([
+      "section-sets",
+      "section-the-sign",
+      "section-sets-2",
+    ]);
+  });
+
+  // Catches: a heading such as "Lesson notation" taking the id the reader's own h1 or panels
+  // carry, which would break their aria-labelledby and anchors.
+  it("never gives a body heading an id the reader uses", () => {
+    const toc = tableOfContents("## Lesson title\n\n## Lesson notation\n\n## Lesson practice");
+    expect(toc.map((e) => e.id)).toEqual([
+      "section-lesson-title",
+      "section-lesson-notation",
+      "section-lesson-practice",
+    ]);
+  });
+
+  // Catches: underlined (setext) headings rendered without an anchor or missing from the table
+  // of contents, a body h1 competing with the page title, or a thematic break under a list
+  // taken for a heading.
+  it("anchors setext headings and renders a body h1 as an h2", () => {
+    const body = [
+      "# Big idea",
+      "",
+      "Two line",
+      "title",
+      "=====",
+      "",
+      "Smaller",
+      "-------",
+      "",
+      "- a list item",
+      "---",
+    ].join("\n");
+    const toc = tableOfContents(body);
+    expect(toc.map((e) => [e.level, e.text, e.id])).toEqual([
+      [2, "Big idea", "section-big-idea"],
+      [2, "Two line title", "section-two-line-title"],
+      [2, "Smaller", "section-smaller"],
+    ]);
+    const { container } = render(<LessonMarkdown labs={[]}>{body}</LessonMarkdown>);
+    expect(container.querySelector("h1")).toBeNull();
+    expect([...container.querySelectorAll("h2")].map((h) => h.id)).toEqual(toc.map((e) => e.id));
+    expect(container.querySelector("hr")).not.toBeNull();
   });
 });
 

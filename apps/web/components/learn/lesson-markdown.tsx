@@ -117,6 +117,8 @@ function buildComponents(labs: LabSummaryDto[], toc: TocEntry[]): Components {
       </Tag>
     );
   return {
+    // The page title is the lesson's h1; a body h1 sits one level below it.
+    h1: heading("h2"),
     h2: heading("h2"),
     h3: heading("h3"),
     pre: ({ node, children, className }) => {
