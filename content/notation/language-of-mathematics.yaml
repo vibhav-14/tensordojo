@@ -1,0 +1,372 @@
+- slug: defined-as
+  symbol_latex: ':='
+  reading: "is defined to be"
+  meaning: 'Introduces a new name for something: $f(x) := 2x + 1$ declares $f$ rather than claiming a fact. A plain $=$ states that two things already defined are equal.'
+  example_latex: 'S := \{1, 2, 3\}'
+  position: 1
+- slug: approximately-equal
+  symbol_latex: '\approx'
+  reading: "is approximately equal to"
+  meaning: 'Says the two sides are close, not identical. The text should say how close, for example to three decimal places.'
+  example_latex: '\pi \approx 3.14'
+  position: 2
+- slug: identically-equal
+  symbol_latex: '\equiv'
+  reading: "is identically equal to, or is equivalent to"
+  meaning: 'Says two expressions agree for every allowed value of their variables, or that a function is constant: $f \equiv 0$ means $f(x) = 0$ for every $x$.'
+  example_latex: 'f \equiv 0'
+  position: 3
+- slug: proportional-to
+  symbol_latex: '\propto'
+  reading: "is proportional to"
+  meaning: '$a \propto b$ says $a = c\,b$ for some constant $c$ that does not depend on the variables of interest. It is how papers drop normalising constants.'
+  example_latex: 'p(x) \propto e^{-x^2}'
+  position: 4
+- slug: vector-bold
+  symbol_latex: '\mathbf{x}'
+  reading: "bold x, or the vector x"
+  meaning: 'A bold lowercase letter names a vector, a list of numbers. Its entries are written with the plain letter and an index: $x_1, x_2, \dots$.'
+  example_latex: '\mathbf{x} = (x_1, x_2, x_3)'
+  position: 5
+- slug: matrix-bold
+  symbol_latex: '\mathbf{A}'
+  reading: "bold A, or the matrix A"
+  meaning: 'A bold capital letter names a matrix, a rectangular table of numbers. Its entry in row $i$ and column $j$ is written $A_{ij}$.'
+  example_latex: '\mathbf{A} \in \mathbb{R}^{m \times n}'
+  position: 6
+- slug: calligraphic-set
+  symbol_latex: '\mathcal{S}'
+  reading: "script S, or the set S"
+  meaning: 'A calligraphic capital letter is often used for a set with a special role, such as a data set $\mathcal{D}$, a label set $\mathcal{Y}$ or a collection of sets.'
+  example_latex: '\mathcal{Y} = \{0, 1\}'
+  position: 7
+- slug: natural-numbers
+  symbol_latex: '\mathbb{N}'
+  reading: "the natural numbers"
+  meaning: 'The counting numbers. Texts disagree on whether $0$ is included, so check the convention; this course writes $\{0, 1, 2, \dots\}$ when it matters.'
+  example_latex: '3 \in \mathbb{N}'
+  position: 8
+- slug: integers
+  symbol_latex: '\mathbb{Z}'
+  reading: "the integers"
+  meaning: 'All whole numbers, negative, zero and positive: $\dots, -2, -1, 0, 1, 2, \dots$.'
+  example_latex: '-4 \in \mathbb{Z}'
+  position: 9
+- slug: rational-numbers
+  symbol_latex: '\mathbb{Q}'
+  reading: "the rational numbers"
+  meaning: 'All fractions $p/q$ of two integers with $q \neq 0$.'
+  example_latex: '\tfrac{3}{4} \in \mathbb{Q}'
+  position: 10
+- slug: complex-numbers
+  symbol_latex: '\mathbb{C}'
+  reading: "the complex numbers"
+  meaning: 'All numbers $a + bi$ with $a, b \in \mathbb{R}$ and $i^2 = -1$.'
+  example_latex: '2 + 3i \in \mathbb{C}'
+  position: 11
+- slug: closed-interval
+  symbol_latex: '[a, b]'
+  reading: "the closed interval from a to b"
+  meaning: 'All real numbers $x$ with $a \le x \le b$, endpoints included. A round bracket leaves an endpoint out, so $(a, b]$ keeps $b$ but not $a$.'
+  example_latex: '[0, 1] = \{x \in \mathbb{R} \mid 0 \le x \le 1\}'
+  position: 12
+- slug: half-open-interval
+  symbol_latex: '(a, b]'
+  reading: "the interval open at a and closed at b"
+  meaning: 'All real numbers $x$ with $a < x \le b$. An infinite end is always written with a round bracket, as in $(0, \infty)$.'
+  example_latex: '(0, 1] = \{x \in \mathbb{R} \mid 0 < x \le 1\}'
+  position: 13
+- slug: euclidean-space
+  symbol_latex: '\mathbb{R}^n'
+  reading: "R n, or n-dimensional real space"
+  meaning: 'The set of all lists $(x_1, \dots, x_n)$ of $n$ real numbers. A data point with $n$ features lives here.'
+  example_latex: '(1.5, -2, 0) \in \mathbb{R}^3'
+  position: 14
+- slug: non-negative-reals
+  symbol_latex: '\mathbb{R}_{\ge 0}'
+  reading: "the non-negative reals"
+  meaning: 'The real numbers that are at least $0$, the same set as $[0, \infty)$. A subscript $>0$ gives the strictly positive reals.'
+  example_latex: '\{x \in \mathbb{R} \mid x \ge 0\}'
+  position: 15
+- slug: complement
+  symbol_latex: 'A^c'
+  reading: "the complement of A, or not A"
+  meaning: 'Everything in the universe that is not in $A$: $A^c = U \setminus A$. It only makes sense once the universe $U$ is fixed.'
+  example_latex: 'U = \{1, 2, 3, 4\},\ \{1, 2\}^c = \{3, 4\}'
+  position: 16
+- slug: symmetric-difference
+  symbol_latex: 'A \triangle B'
+  reading: "the symmetric difference of A and B"
+  meaning: 'The members that are in exactly one of the two sets: $(A \setminus B) \cup (B \setminus A)$.'
+  example_latex: '\{1, 2, 3\} \triangle \{3, 4\} = \{1, 2, 4\}'
+  position: 17
+- slug: power-set
+  symbol_latex: '\mathcal{P}(A)'
+  reading: "the power set of A"
+  meaning: 'The set of all subsets of $A$, including $\varnothing$ and $A$ itself. Also written $2^A$. A finite set with $n$ members has $2^n$ subsets.'
+  example_latex: '\mathcal{P}(\{a, b\}) = \{\varnothing, \{a\}, \{b\}, \{a, b\}\}'
+  position: 18
+- slug: indexed-union
+  symbol_latex: '\bigcup_{i=1}^{n} A_i'
+  reading: "the union of A sub i for i from 1 to n"
+  meaning: 'The set of objects that belong to at least one of $A_1, \dots, A_n$. The matching symbol $\bigcap$ keeps objects that belong to all of them.'
+  example_latex: '\bigcup_{i=1}^{3} \{i\} = \{1, 2, 3\}'
+  position: 19
+- slug: indexed-intersection
+  symbol_latex: '\bigcap_{i=1}^{n} A_i'
+  reading: "the intersection of A sub i for i from 1 to n"
+  meaning: 'The set of objects that belong to every one of $A_1, \dots, A_n$.'
+  example_latex: '\bigcap_{i=1}^{2} \{i, 3\} = \{3\}'
+  position: 20
+- slug: ordered-pair
+  symbol_latex: '(a, b)'
+  reading: "the pair a, b"
+  meaning: 'An ordered pair: unlike the set $\{a, b\}$, the order matters and repeats are allowed, so $(1, 2) \neq (2, 1)$ and $(3, 3)$ is a valid pair. Longer lists are called tuples.'
+  example_latex: '(1, 2) \neq (2, 1)'
+  position: 21
+- slug: cartesian-power
+  symbol_latex: 'A^n'
+  reading: "A to the n"
+  meaning: 'The set of all $n$-tuples whose entries all come from $A$, that is, $A \times \dots \times A$ with $n$ factors. For $A = \mathbb{R}$ it is $\mathbb{R}^n$.'
+  example_latex: '\{0, 1\}^3 \text{ has } 8 \text{ members}'
+  position: 22
+- slug: indexed-product-of-sets
+  symbol_latex: '\prod_{i=1}^{n} A_i'
+  reading: "the product of the sets A sub i"
+  meaning: 'The set of all tuples $(a_1, \dots, a_n)$ with $a_i \in A_i$ for every $i$: the Cartesian product of $n$ sets, each allowed to differ.'
+  example_latex: '\prod_{i=1}^{2} A_i = A_1 \times A_2'
+  position: 23
+- slug: function-signature
+  symbol_latex: 'f : A \to B'
+  reading: "f from A to B"
+  meaning: 'Declares that $f$ takes each member of the domain $A$ to exactly one member of the codomain $B$.'
+  example_latex: 'f : \mathbb{R}^d \to \mathbb{R}'
+  position: 24
+- slug: maps-to
+  symbol_latex: 'x \mapsto f(x)'
+  reading: "x maps to f of x"
+  meaning: 'Names the rule of a function without naming the function: $x \mapsto x^2$ is the squaring function.'
+  example_latex: 'x \mapsto 2x + 1'
+  position: 25
+- slug: composition
+  symbol_latex: 'g \circ f'
+  reading: "g after f, or g composed with f"
+  meaning: 'The function that applies $f$ first and then $g$: $(g \circ f)(x) = g(f(x))$.'
+  example_latex: '(g \circ f)(x) = g(f(x))'
+  position: 26
+- slug: inverse-function
+  symbol_latex: 'f^{-1}'
+  reading: "f inverse"
+  meaning: 'For a bijection $f$, the function that undoes it: $f^{-1}(f(x)) = x$. It is not the reciprocal $1/f$.'
+  example_latex: 'f(x) = 2x \ \Rightarrow\ f^{-1}(y) = y/2'
+  position: 27
+- slug: image-of-set
+  symbol_latex: 'f(S)'
+  reading: "the image of S under f"
+  meaning: 'The set $\{f(x) \mid x \in S\}$ of outputs produced by the inputs in $S$.'
+  example_latex: 'f(x) = x^2:\ f(\{-2, 2\}) = \{4\}'
+  position: 28
+- slug: preimage
+  symbol_latex: 'f^{-1}(T)'
+  reading: "the preimage of T under f"
+  meaning: 'The set $\{x \mid f(x) \in T\}$ of inputs whose outputs land in $T$. It is defined even when $f$ has no inverse.'
+  example_latex: 'f(x) = x^2:\ f^{-1}(\{4\}) = \{-2, 2\}'
+  position: 29
+- slug: parameterised-function
+  symbol_latex: 'f_{\theta}'
+  reading: "f sub theta"
+  meaning: 'A function whose rule depends on parameters $\theta$ that are held fixed while the input varies. Training a model means searching for good values of $\theta$.'
+  example_latex: 'f_{\theta}(x) = \theta_1 x + \theta_0'
+  position: 30
+- slug: indicator-of-set
+  symbol_latex: '\mathbb{1}_A(x)'
+  reading: "the indicator of A at x"
+  meaning: 'Equals $1$ if $x \in A$ and $0$ otherwise. It turns membership in a set into a number.'
+  example_latex: '\mathbb{1}_{\{1, 2\}}(2) = 1'
+  position: 31
+- slug: supremum
+  symbol_latex: '\sup'
+  reading: "the supremum, or least upper bound"
+  meaning: 'The smallest number that is at least as large as every member of a set. It may not belong to the set: $\sup\,[0, 1) = 1$.'
+  example_latex: '\sup\,[0, 1) = 1'
+  position: 32
+- slug: infimum
+  symbol_latex: '\inf'
+  reading: "the infimum, or greatest lower bound"
+  meaning: 'The largest number that is at most as large as every member of a set. It may not belong to the set: $\inf\,(0, 1] = 0$.'
+  example_latex: '\inf\,(0, 1] = 0'
+  position: 33
+- slug: maximum
+  symbol_latex: '\max'
+  reading: "the maximum"
+  meaning: 'The largest member of a set, when the set has one. $\max\,S$ exists exactly when $\sup S$ belongs to $S$.'
+  example_latex: '\max\{2, 5, 3\} = 5'
+  position: 34
+- slug: minimum
+  symbol_latex: '\min'
+  reading: "the minimum"
+  meaning: 'The smallest member of a set, when the set has one. $\min\,S$ exists exactly when $\inf S$ belongs to $S$.'
+  example_latex: '\min\{2, 5, 3\} = 2'
+  position: 35
+- slug: interior
+  symbol_latex: '\operatorname{int} A'
+  reading: "the interior of A"
+  meaning: 'The points of $A$ that have a small ball around them lying entirely inside $A$.'
+  example_latex: '\operatorname{int}\,[0, 1] = (0, 1)'
+  position: 36
+- slug: boundary
+  symbol_latex: '\partial A'
+  reading: "the boundary of A"
+  meaning: 'The points such that every ball around them contains points inside $A$ and points outside $A$. A boundary point may or may not belong to $A$.'
+  example_latex: '\partial\,[0, 1] = \{0, 1\}'
+  position: 37
+- slug: closure
+  symbol_latex: '\bar{A}'
+  reading: "the closure of A"
+  meaning: 'The set $A$ together with its boundary points. It is the smallest closed set that contains $A$.'
+  example_latex: '\overline{(0, 1)} = [0, 1]'
+  position: 38
+- slug: open-ball
+  symbol_latex: 'B_{\varepsilon}(x)'
+  reading: "the ball of radius epsilon around x"
+  meaning: 'All points whose distance from $x$ is less than $\varepsilon$: an open interval in one dimension, a disc in the plane.'
+  example_latex: 'B_{0.5}(1) = (0.5, 1.5)'
+  position: 39
+- slug: argmax
+  symbol_latex: '\arg\max_{x \in S} f(x)'
+  reading: "the argument that maximises f over S"
+  meaning: 'The set of inputs $x \in S$ at which $f(x)$ is as large as possible. Several inputs can tie, so it is a set, though texts often treat it as a single value.'
+  example_latex: '\arg\max_{x \in \{1, 2, 3\}} (4 - x)^2 = \{1\}'
+  position: 40
+- slug: argmin
+  symbol_latex: '\arg\min_{\theta} L(\theta)'
+  reading: "the argument that minimises L"
+  meaning: 'The set of parameter values at which the loss $L$ is as small as possible. Training aims to find a member of it.'
+  example_latex: '\arg\min_{x \in \mathbb{R}} (x - 3)^2 = \{3\}'
+  position: 41
+- slug: prediction-hat
+  symbol_latex: '\hat{y}'
+  reading: "y hat"
+  meaning: 'A hat marks an estimate or a model output: $\hat{y}$ is the prediction, $y$ the true value.'
+  example_latex: '\hat{y} = \arg\max_k s_k'
+  position: 42
+- slug: negation
+  symbol_latex: '\neg'
+  reading: "not"
+  meaning: '$\neg P$ is true exactly when the statement $P$ is false.'
+  example_latex: '\neg(3 > 5)'
+  position: 43
+- slug: conjunction
+  symbol_latex: '\land'
+  reading: "and"
+  meaning: '$P \land Q$ is true exactly when both $P$ and $Q$ are true.'
+  example_latex: '(x > 0) \land (x < 1)'
+  position: 44
+- slug: disjunction
+  symbol_latex: '\lor'
+  reading: "or"
+  meaning: '$P \lor Q$ is true when at least one of $P$ and $Q$ is true. Mathematical "or" includes the case where both are true.'
+  example_latex: '(x < 0) \lor (x > 1)'
+  position: 45
+- slug: exclusive-or
+  symbol_latex: '\oplus'
+  reading: "exclusive or, or xor"
+  meaning: '$P \oplus Q$ is true when exactly one of $P$ and $Q$ is true.'
+  example_latex: 'T \oplus F = T,\ T \oplus T = F'
+  position: 46
+- slug: true-symbol
+  symbol_latex: '\top'
+  reading: "true"
+  meaning: 'The statement that is always true.'
+  example_latex: 'P \lor \neg P \equiv \top'
+  position: 47
+- slug: false-symbol
+  symbol_latex: '\bot'
+  reading: "false"
+  meaning: 'The statement that is always false.'
+  example_latex: 'P \land \neg P \equiv \bot'
+  position: 48
+- slug: implies
+  symbol_latex: '\Rightarrow'
+  reading: "implies"
+  meaning: '$P \Rightarrow Q$ says that whenever $P$ is true, $Q$ is true as well. It says nothing when $P$ is false.'
+  example_latex: 'x > 2 \Rightarrow x^2 > 4'
+  position: 49
+- slug: implied-by
+  symbol_latex: '\Leftarrow'
+  reading: "is implied by"
+  meaning: '$P \Leftarrow Q$ is the same statement as $Q \Rightarrow P$ read in the other direction.'
+  example_latex: 'x^2 > 4 \Leftarrow x > 2'
+  position: 50
+- slug: if-and-only-if
+  symbol_latex: '\Leftrightarrow'
+  reading: "if and only if"
+  meaning: '$P \Leftrightarrow Q$ says that $P \Rightarrow Q$ and $Q \Rightarrow P$: the two statements are true together or false together. Often abbreviated iff.'
+  example_latex: 'x > 2 \Leftrightarrow x - 2 > 0'
+  position: 51
+- slug: therefore
+  symbol_latex: '\therefore'
+  reading: "therefore"
+  meaning: 'Introduces a conclusion that follows from the lines just above it.'
+  example_latex: '\therefore\ x = 4'
+  position: 52
+- slug: for-all
+  symbol_latex: '\forall'
+  reading: "for all, or for every"
+  meaning: '$\forall x \in S,\ P(x)$ says that $P(x)$ holds for every member $x$ of $S$.'
+  example_latex: '\forall x \in \mathbb{R},\ x^2 \ge 0'
+  position: 53
+- slug: there-exists
+  symbol_latex: '\exists'
+  reading: "there exists"
+  meaning: '$\exists x \in S,\ P(x)$ says that at least one member $x$ of $S$ makes $P(x)$ true.'
+  example_latex: '\exists x \in \mathbb{R},\ x^2 = 2'
+  position: 54
+- slug: exists-unique
+  symbol_latex: '\exists !'
+  reading: "there exists exactly one"
+  meaning: '$\exists!\,x,\ P(x)$ says that exactly one $x$ makes $P(x)$ true.'
+  example_latex: '\exists!\, x \in \mathbb{R},\ 2x = 6'
+  position: 55
+- slug: not-exists
+  symbol_latex: '\nexists'
+  reading: "there does not exist"
+  meaning: '$\nexists\, x,\ P(x)$ says that no $x$ makes $P(x)$ true. It means the same as $\forall x,\ \neg P(x)$.'
+  example_latex: '\nexists\, x \in \mathbb{R},\ x^2 = -1'
+  position: 56
+- slug: end-of-proof
+  symbol_latex: '\blacksquare'
+  reading: "end of proof"
+  meaning: 'Marks the end of an argument. Older texts write Q.E.D. or draw an empty square.'
+  example_latex: '\blacksquare'
+  position: 57
+- slug: big-o
+  symbol_latex: 'O(g(n))'
+  reading: "big O of g of n"
+  meaning: 'Functions that grow no faster than a constant multiple of $g(n)$ once $n$ is large enough. It is an upper bound on growth.'
+  example_latex: '3n^2 + 5n = O(n^2)'
+  position: 58
+- slug: big-omega
+  symbol_latex: '\Omega(g(n))'
+  reading: "big omega of g of n"
+  meaning: 'Functions that grow at least as fast as a constant multiple of $g(n)$ once $n$ is large enough. It is a lower bound on growth.'
+  example_latex: 'n^2 = \Omega(n)'
+  position: 59
+- slug: big-theta
+  symbol_latex: '\Theta(g(n))'
+  reading: "big theta of g of n"
+  meaning: 'Functions that grow at the same rate as $g(n)$: both $O(g(n))$ and $\Omega(g(n))$.'
+  example_latex: '3n^2 + 5n = \Theta(n^2)'
+  position: 60
+- slug: little-o
+  symbol_latex: 'o(g(n))'
+  reading: "little o of g of n"
+  meaning: 'Functions that grow strictly slower than $g(n)$: their ratio to $g(n)$ tends to $0$.'
+  example_latex: 'n = o(n^2)'
+  position: 61
+- slug: little-omega
+  symbol_latex: '\omega(g(n))'
+  reading: "little omega of g of n"
+  meaning: 'Functions that grow strictly faster than $g(n)$: their ratio to $g(n)$ tends to infinity.'
+  example_latex: 'n^2 = \omega(n)'
+  position: 62

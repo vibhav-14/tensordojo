@@ -3,6 +3,7 @@ slug: reading-set-notation
 title: "Reading set notation"
 summary: "Sets are the vocabulary of machine learning definitions. Learn to read membership, set-builder notation, subsets, the operations that combine sets and the size of a set."
 estimated_minutes: 20
+prerequisites: [number-systems]
 notation: [element-of, not-element-of, empty-set, set-builder, subset, proper-subset, union, intersection, set-difference, cardinality]
 ---
 
@@ -93,6 +94,29 @@ so $1000 - 720 = 280$ images carry neither tag.
 question: 'With $A = \{a, b, c, d\}$ and $B = \{c, d, e\}$, what is $|A \setminus B| + |B \setminus A|$?'
 answer: "3"
 explanation: '$A \setminus B = \{a, b\}$ has two members and $B \setminus A = \{e\}$ has one, so the total is $3$. These are exactly the members that belong to one set but not to the other.'
+```
+
+## Sets in the plane
+
+The ambient set before the bar matters. The condition $x^2 < 4$ describes different sets depending on where $x$ may come from: $\{x \in \mathbb{Z} \mid x^2 < 4\} = \{-1, 0, 1\}$, while $\{x \in \mathbb{R} \mid x^2 < 4\}$ is the whole interval $(-2, 2)$. A condition with no stated source is not a complete definition.
+
+When the source is $\mathbb{R}^2$, the members are pairs and the set is a region of the plane. Two conditions joined by "and" cut out the overlap of their regions:
+
+$$D = \{(x, y) \in \mathbb{R}^2 \mid x^2 + y^2 \le 1\} \qquad H = \{(x, y) \in \mathbb{R}^2 \mid x + y > 1\}$$
+
+$D$ is the closed unit disc and $H$ is the half-plane above the line $x + y = 1$. Test the point $(0.5, 0.5)$: $0.25 + 0.25 = 0.5 \le 1$, so it is in $D$, but $0.5 + 0.5 = 1$ is not greater than $1$, so it is not in $H$. The point $(1, 1)$ is the other way round: $1 + 1 = 2 > 1$ puts it in $H$, while $1^2 + 1^2 = 2$ is not at most $1$, so it lies outside $D$.
+
+Regions like these are everywhere in ML. A linear classifier's positive class is $\{\mathbf{x} \in \mathbb{R}^2 \mid w_1 x_1 + w_2 x_2 + b > 0\}$, and the feasible region of a constrained optimisation problem is the set of points that satisfy every constraint.
+
+```check
+question: 'Which point belongs to $R = \{(x, y) \in \mathbb{R}^2 \mid x \ge 0 \text{ and } x + 2y \le 0\}$?'
+choices:
+  - '$(1, 1)$'
+  - '$(-1, -2)$'
+  - '$(2, -1)$'
+  - '$(0, 1)$'
+answer: 2
+explanation: 'For $(2, -1)$: $x = 2 \ge 0$ and $x + 2y = 2 - 2 = 0 \le 0$, so both conditions hold. $(1, 1)$ gives $x + 2y = 3$, $(0, 1)$ gives $2$, and $(-1, -2)$ has $x < 0$, so each fails one condition.'
 ```
 
 ## Reading notation in the wild
