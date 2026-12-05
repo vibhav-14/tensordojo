@@ -248,7 +248,15 @@ export default function SetOperations() {
           fill="none"
           stroke="var(--border-strong)"
         />
-        <text x={PAD + 6} y={HEIGHT - PAD - 6} fontSize={11} fill="var(--fg-muted)">
+        {/* Top centre: the corners hold the elements outside every set. */}
+        <text
+          x={WIDTH / 2}
+          y={PAD + 15}
+          textAnchor="middle"
+          fontSize={12}
+          fontWeight={600}
+          fill="var(--fg-muted)"
+        >
           U
         </text>
 

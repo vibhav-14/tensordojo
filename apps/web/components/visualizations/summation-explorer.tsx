@@ -74,7 +74,8 @@ export default function SummationExplorer() {
   // The axis covers every term and partial sum up front, so it holds still while terms arrive.
   const values = [0, ...steps.flatMap((s) => [s.term, s.partial])];
   let yMin = Math.min(...values);
-  let yMax = Math.max(...values);
+  const dataMax = Math.max(...values);
+  let yMax = dataMax;
   if (yMin === yMax) yMax = yMin + 1;
   const margin = (yMax - yMin) * 0.06;
   yMin = yMin < 0 ? yMin - margin : 0;
@@ -129,15 +130,17 @@ export default function SummationExplorer() {
         >
           0
         </text>
-        <text
-          x={PAD.left - 6}
-          y={PAD.top + 8}
-          textAnchor="end"
-          fontSize={10}
-          fill="var(--fg-muted)"
-        >
-          {fmt(Number(yMax.toPrecision(3)))}
-        </text>
+        {dataMax > 0 ? (
+          <text
+            x={PAD.left - 6}
+            y={round(sy(dataMax)) + 4}
+            textAnchor="end"
+            fontSize={10}
+            fill="var(--fg-muted)"
+          >
+            {fmt(dataMax)}
+          </text>
+        ) : null}
 
         <g clipPath={`url(#${clipId})`}>
           {closed !== null && steps.length > 0 ? (
