@@ -1,0 +1,102 @@
+- slug: linear-system-matrix-form
+  symbol_latex: '\mathbf{A}\mathbf{x} = \mathbf{b}'
+  reading: "A times x equals b"
+  meaning: 'The whole system of linear equations in one line. The matrix $\mathbf{A}$ holds the coefficients, the vector $\mathbf{x}$ the unknowns and the vector $\mathbf{b}$ the right-hand sides.'
+  example_latex: '\begin{bmatrix}1 & 1\\ 1 & -1\end{bmatrix}\begin{bmatrix}x\\ y\end{bmatrix} = \begin{bmatrix}3\\ 1\end{bmatrix}'
+  position: 1
+- slug: augmented-matrix
+  symbol_latex: '[\mathbf{A} \mid \mathbf{b}]'
+  reading: "A augmented with b"
+  meaning: 'The matrix $\mathbf{A}$ with the column $\mathbf{b}$ attached on the right, usually separated by a vertical bar. Row operations on it act on the equations and their right-hand sides together.'
+  example_latex: '\left[\begin{array}{cc|c}1 & 1 & 3\\ 1 & -1 & 1\end{array}\right]'
+  position: 2
+- slug: hyperplane
+  symbol_latex: '\mathbf{w}^\top\mathbf{x} + b = 0'
+  reading: "w transpose x plus b equals zero"
+  meaning: 'The set of points $\mathbf{x}$ that satisfy one linear equation: a line in the plane, a plane in space, a hyperplane in higher dimensions. The vector $\mathbf{w}$ is normal (perpendicular) to it, and the sign of $\mathbf{w}^\top\mathbf{x} + b$ says which side a point is on.'
+  example_latex: '2x_1 - x_2 - 1 = 0'
+  position: 3
+- slug: row-replacement
+  symbol_latex: 'R_i \leftarrow R_i - c R_j'
+  reading: "row i becomes row i minus c times row j"
+  meaning: 'Elementary row operation: subtract $c$ times row $j$ from row $i$ and store the result in row $i$. It never changes the solutions of the system.'
+  example_latex: 'R_2 \leftarrow R_2 - 2R_1'
+  position: 4
+- slug: row-swap
+  symbol_latex: 'R_i \leftrightarrow R_j'
+  reading: "swap row i and row j"
+  meaning: 'Elementary row operation that exchanges two rows. It only reorders the equations.'
+  example_latex: 'R_1 \leftrightarrow R_3'
+  position: 5
+- slug: rref
+  symbol_latex: '\operatorname{rref}(\mathbf{A})'
+  reading: "the reduced row echelon form of A"
+  meaning: 'The matrix that elimination produces when every pivot is $1$ and is the only non-zero entry in its column. Every matrix has exactly one.'
+  example_latex: '\operatorname{rref}\begin{bmatrix}1 & 2\\ 3 & 4\end{bmatrix} = \begin{bmatrix}1 & 0\\ 0 & 1\end{bmatrix}'
+  position: 6
+- slug: particular-plus-homogeneous
+  symbol_latex: '\mathbf{x} = \mathbf{x}_p + t\,\mathbf{v}'
+  reading: "x equals a particular solution plus t times v"
+  meaning: 'Describes an infinite solution set of $\mathbf{A}\mathbf{x} = \mathbf{b}$: one particular solution $\mathbf{x}_p$ plus any multiple $t$ of a direction $\mathbf{v}$ that solves $\mathbf{A}\mathbf{v} = \mathbf{0}$. With several free variables there is one such term per free variable.'
+  example_latex: '\begin{bmatrix}3\\ 0\\ 4\end{bmatrix} + t\begin{bmatrix}-2\\ 1\\ 0\end{bmatrix}'
+  position: 7
+- slug: linear-map
+  symbol_latex: 'T(\mathbf{x}) = \mathbf{A}\mathbf{x}'
+  reading: "T of x equals A x"
+  meaning: 'The linear transformation $T$ defined by the matrix $\mathbf{A}$. Its columns are the images $T(\mathbf{e}_1), T(\mathbf{e}_2), \ldots$ of the standard basis vectors.'
+  example_latex: 'T\!\left(\begin{bmatrix}x\\ y\end{bmatrix}\right) = \begin{bmatrix}x + y\\ y\end{bmatrix}'
+  position: 8
+- slug: rotation-matrix
+  symbol_latex: '\mathbf{R}_\theta'
+  reading: "R sub theta"
+  meaning: 'The $2 \times 2$ matrix that rotates every vector of the plane counter-clockwise by the angle $\theta$ about the origin.'
+  example_latex: '\mathbf{R}_\theta = \begin{bmatrix}\cos\theta & -\sin\theta\\ \sin\theta & \cos\theta\end{bmatrix}'
+  position: 9
+- slug: composition
+  symbol_latex: 'T_2 \circ T_1'
+  reading: "T two after T one"
+  meaning: 'Apply $T_1$ first and then $T_2$. For matrix maps the matrices multiply in the opposite order to the reading order: $(T_2 \circ T_1)(\mathbf{x}) = \mathbf{A}_2\mathbf{A}_1\mathbf{x}$.'
+  example_latex: '(T_2 \circ T_1)(\mathbf{x}) = T_2(T_1(\mathbf{x}))'
+  position: 10
+- slug: determinant
+  symbol_latex: '\det(\mathbf{A})'
+  reading: "the determinant of A"
+  meaning: 'The signed factor by which the square matrix $\mathbf{A}$ scales area (in 2D) or volume (in 3D). Its sign is negative when orientation is flipped, and it is $0$ exactly when $\mathbf{A}$ collapses space. Also written $|\mathbf{A}|$.'
+  example_latex: '\det\begin{bmatrix}a & b\\ c & d\end{bmatrix} = ad - bc'
+  position: 11
+- slug: log-determinant
+  symbol_latex: '\log\det(\mathbf{A})'
+  reading: "log det of A"
+  meaning: 'The natural logarithm of the determinant, defined when $\det(\mathbf{A}) > 0$. It turns the product of pivots into a sum and avoids overflow for large matrices.'
+  example_latex: '\log\det\begin{bmatrix}2 & 0\\ 0 & 3\end{bmatrix} = \log 6'
+  position: 12
+- slug: matrix-inverse
+  symbol_latex: '\mathbf{A}^{-1}'
+  reading: "A inverse"
+  meaning: 'The matrix that undoes $\mathbf{A}$: $\mathbf{A}^{-1}\mathbf{A} = \mathbf{A}\mathbf{A}^{-1} = \mathbf{I}$. It exists only for square matrices that do not collapse space.'
+  example_latex: '\begin{bmatrix}2 & 1\\ 5 & 3\end{bmatrix}^{-1} = \begin{bmatrix}3 & -1\\ -5 & 2\end{bmatrix}'
+  position: 13
+- slug: inverse-transpose
+  symbol_latex: '\mathbf{A}^{-\top}'
+  reading: "A inverse transpose"
+  meaning: 'Shorthand for $(\mathbf{A}^{-1})^\top$, which equals $(\mathbf{A}^\top)^{-1}$, so the order of the two operations does not matter.'
+  example_latex: '(\mathbf{A}^\top)^{-1} = (\mathbf{A}^{-1})^\top'
+  position: 14
+- slug: lu-factorisation
+  symbol_latex: '\mathbf{P}\mathbf{A} = \mathbf{L}\mathbf{U}'
+  reading: "P A equals L U"
+  meaning: 'Elimination recorded as a product: $\mathbf{L}$ is lower triangular with ones on the diagonal and holds the multipliers, $\mathbf{U}$ is upper triangular, and the permutation matrix $\mathbf{P}$ records row swaps. Without swaps it is just $\mathbf{A} = \mathbf{L}\mathbf{U}$.'
+  example_latex: '\begin{bmatrix}2 & 1\\ 4 & 5\end{bmatrix} = \begin{bmatrix}1 & 0\\ 2 & 1\end{bmatrix}\begin{bmatrix}2 & 1\\ 0 & 3\end{bmatrix}'
+  position: 15
+- slug: affine-map
+  symbol_latex: '\mathbf{x} \mapsto \mathbf{A}\mathbf{x} + \mathbf{b}'
+  reading: "x maps to A x plus b"
+  meaning: 'A linear map followed by a translation by $\mathbf{b}$. A neural-network layer $\mathbf{W}\mathbf{x} + \mathbf{b}$ is an affine map.'
+  example_latex: '\begin{bmatrix}x\\ y\end{bmatrix} \mapsto \begin{bmatrix}2 & 0\\ 0 & 2\end{bmatrix}\begin{bmatrix}x\\ y\end{bmatrix} + \begin{bmatrix}1\\ -1\end{bmatrix}'
+  position: 16
+- slug: homogeneous-matrix
+  symbol_latex: '\begin{bmatrix}\mathbf{A} & \mathbf{b}\\ \mathbf{0}^\top & 1\end{bmatrix}'
+  reading: "A and b on top, a row of zeros and a one below"
+  meaning: 'One matrix that performs the affine map $\mathbf{x} \mapsto \mathbf{A}\mathbf{x} + \mathbf{b}$ when applied to the extended vector $(\mathbf{x}, 1)$. Composing affine maps is then plain matrix multiplication.'
+  example_latex: '\begin{bmatrix}0 & -1 & 2\\ 1 & 0 & 1\\ 0 & 0 & 1\end{bmatrix}'
+  position: 17
