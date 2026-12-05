@@ -116,7 +116,11 @@ const MAX_DESCRIPTION_LENGTH = 160;
 /** The first paragraph of a Markdown summary as plain text, cut to a meta description length. */
 export function plainSummary(markdown: string): string {
   const first = markdown.split(/\n\s*\n/)[0] ?? "";
-  const text = first.replace(/[*_`#>[\]$]/g, "").trim();
+  const text = first
+    // A link or image keeps its text and loses its target: "[text](url)" reads "text".
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`#>[\]$]/g, "")
+    .trim();
   return text.length > MAX_DESCRIPTION_LENGTH
     ? `${text.slice(0, MAX_DESCRIPTION_LENGTH - 1).trimEnd()}…`
     : text;

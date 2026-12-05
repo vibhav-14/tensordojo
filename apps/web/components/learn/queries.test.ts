@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { prefetchViewerId, sameViewerPlaceholder } from "./queries";
+import { plainSummary, prefetchViewerId, sameViewerPlaceholder } from "./queries";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -66,5 +66,17 @@ describe("prefetchViewerId", () => {
       vi.fn(async () => reply()),
     );
     expect(await prefetchViewerId(new QueryClient(), "session=abc")).toBe(expected);
+  });
+});
+
+describe("plainSummary", () => {
+  // Catches: link and image targets ("(https://...)", "(/learn/...)") leaking into the meta
+  // description search results show.
+  it.each([
+    ["See [the notation library](/notation) first.", "See the notation library first."],
+    ["A plot: ![sigmoid](https://example.com/s.png) and **more**.", "A plot: sigmoid and more."],
+    ["Uses $x \in A$.\n\nSecond paragraph.", "Uses x \in A."],
+  ])("reads %j as plain text", (markdown, expected) => {
+    expect(plainSummary(markdown)).toBe(expected);
   });
 });
