@@ -197,9 +197,7 @@ async function replaceCode(code: string) {
 const runButton = () => screen.getByRole("button", { name: "Run" });
 const submitButton = () => screen.getByRole("button", { name: "Submit" });
 
-// jsdom renders with user-event typing are slow when every workspace suite runs in parallel,
-// which can pass vitest's 5 s default.
-describe("Workspace", { timeout: 30_000 }, () => {
+describe("Workspace", () => {
   // Catches: the page losing the statement, the signature or the starter code.
   it("shows the statement, the function signature and the starter code", async () => {
     renderWorkspace();

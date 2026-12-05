@@ -82,11 +82,7 @@ async function countRealStudyFiles() {
   };
 }
 
-// Loading and validating a content tree reads many files; under a parallel workspace run that
-// can pass vitest's 5 s default, so tests here get more room.
-const SLOW_TEST = { timeout: 30_000 };
-
-describe("the real content tree", SLOW_TEST, () => {
+describe("the real content tree", () => {
   // Catches: the labs index naming a lab the web app cannot render, or the web registry
   // shipping a lab the labs index never lists.
   it("lists exactly the labs the web visualisation registry registers", async () => {
@@ -143,7 +139,7 @@ describe("the real content tree", SLOW_TEST, () => {
   }, 60_000);
 });
 
-describe("loading the valid fixture", SLOW_TEST, () => {
+describe("loading the valid fixture", () => {
   // Catches: the loader losing order, positions, resolved references or the lesson body.
   it("returns courses, modules and lessons in order with resolved references", async () => {
     const content = await loadContentFromDisk(root);
@@ -218,7 +214,7 @@ describe("loading the valid fixture", SLOW_TEST, () => {
   }, 60_000);
 });
 
-describe("rejecting malformed study content", SLOW_TEST, () => {
+describe("rejecting malformed study content", () => {
   // Each case breaks one thing. The loader and validate.py must both reject it, naming the
   // same file (and only that file) and the same cause.
   it.each<[string, () => Promise<unknown>, string, RegExp]>([
@@ -678,7 +674,7 @@ describe("rejecting malformed study content", SLOW_TEST, () => {
   });
 });
 
-describe("finding prerequisite cycles", SLOW_TEST, () => {
+describe("finding prerequisite cycles", () => {
   // Catches: a cycle reported from wherever the search entered it, so validate.py and the
   // loader (or two runs) could name different files for the same cycle.
   it("reports each cycle once, starting at its smallest lesson", () => {
