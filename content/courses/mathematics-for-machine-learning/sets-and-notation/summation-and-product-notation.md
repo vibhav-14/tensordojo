@@ -4,7 +4,7 @@ title: "Summation and product notation"
 summary: "Read and manipulate the sum and product signs behind means, losses, accuracy and likelihoods, and see why products of probabilities become sums of logarithms."
 estimated_minutes: 25
 prerequisites: [reading-set-notation]
-problems: [mean-squared-error, accuracy-score, stable-softmax]
+problems: [mean-squared-error, accuracy-score, stable-softmax, binary-cross-entropy]
 notation: [summation, product, sum-over-set, conditional-sum, double-summation, ellipsis, sample-mean, indicator-function]
 ---
 
@@ -70,7 +70,7 @@ The index does not have to run over a range of integers. A sum can run over the 
 
 $$\sum_{x \in S} f(x) \qquad\qquad \sum_{i \,:\, y_i = 1} p_i$$
 
-The first adds $f(x)$ once for each member of $S$; for a finite set the order does not matter. The second adds $p_i$ only for the examples whose label is $1$. The softmax denominator $\sum_{k=1}^{K} e^{z_k}$ is a plain range sum over the $K$ classes. It is the same for every output, which is why the outputs add up to $1$.
+The first adds $f(x)$ once for each member of $S$; for a finite set the order does not matter. The second adds $p_i$ only for the examples whose label is $1$. The softmax denominator $\sum_{k=1}^{K} e^{z_k}$ is a plain range sum over the $K$ classes, and it is exactly the sum of the numerators $e^{z_i}$. Adding up all $K$ outputs therefore divides that sum by itself, which is why the outputs add up to $1$.
 
 ## Double sums
 
@@ -90,7 +90,9 @@ The empty product is $1$, the number that leaves a product unchanged, just as th
 
 $$\log \prod_{i=1}^{n} p_i = \sum_{i=1}^{n} \log p_i$$
 
-This identity is why training objectives are written as sums of log-probabilities.
+This identity is why training objectives are written as sums of log-probabilities. Binary cross-entropy is one: if a model predicts probability $\hat{y}_i$ that example $i$ is positive, the probability it gives to the true label $y_i \in \{0, 1\}$ is $\hat{y}_i$ when $y_i = 1$ and $1 - \hat{y}_i$ when $y_i = 0$. Its logarithm is $y_i \log \hat{y}_i + (1 - y_i) \log (1 - \hat{y}_i)$, because one of the two terms is always zero. The loss is the sum of these logarithms, negated so that lower is better and divided by $n$:
+
+$$\text{BCE} = -\frac{1}{n} \sum_{i=1}^{n} \Big[ y_i \log \hat{y}_i + (1 - y_i) \log (1 - \hat{y}_i) \Big]$$
 
 ```check
 question: 'What is $\prod_{i=1}^{3} \frac{i}{i + 1}$?'
