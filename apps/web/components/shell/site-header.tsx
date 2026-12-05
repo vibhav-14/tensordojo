@@ -31,7 +31,7 @@ export function SiteHeader() {
         <Link href="/" aria-label="TensorDojo home" className="shrink-0 rounded-md">
           <Wordmark />
         </Link>
-        <nav aria-label="Main" className="flex min-w-0 items-center gap-1">
+        <nav aria-label="Main" className="flex items-center gap-1">
           {NAV_LINKS.map(({ href, label, shownFrom }) => (
             <NavLink
               key={href}
