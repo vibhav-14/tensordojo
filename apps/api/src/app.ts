@@ -12,6 +12,7 @@ import { executionRouter, type ExecutionRateLimits } from "./execution/router.js
 import { sessionMiddleware } from "./middleware/session.js";
 import { profilesRouter } from "./profiles/router.js";
 import { studyPlansRouter } from "./study-plans/router.js";
+import { studyRouter } from "./study/router.js";
 
 export interface AppConfig {
   /** Browser origin allowed to call the API with cookies. */
@@ -69,6 +70,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   if (deps.judge)
     app.route("/api", executionRouter({ judge: deps.judge, rateLimits: deps.rateLimits }));
   app.route("/api", profilesRouter());
+  app.route("/api", studyRouter());
 
   app.get("/api/health", () => ok({ ok: true }));
 
