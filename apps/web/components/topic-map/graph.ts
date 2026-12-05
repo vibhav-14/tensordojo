@@ -79,6 +79,10 @@ export function courseInitials(slug: string): string {
     .join("");
 }
 
+/** How node labels wrap: characters per line and lines per node. */
+export const LABEL_CHARS = 19;
+export const LABEL_LINES = 2;
+
 /**
  * Splits a title into at most `maxLines` lines of about `maxChars` characters, breaking at
  * spaces, with an ellipsis when it does not fit. The full title stays in the node's label.

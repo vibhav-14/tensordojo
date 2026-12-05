@@ -6,7 +6,11 @@
 //    then a few barycenter sweeps, alternately left to right (by prerequisites) and right to
 //    left (by dependants). A lesson moves towards the mean relative height of its neighbours
 //    in the other columns, which removes most crossings. Each sweep is O(E + V log V).
-// 3. Coordinates: fixed-size boxes on a grid. Every column starts at the top.
+// 3. Wrapping: a column taller than MAX_COLUMN_ROWS is split into side-by-side columns of
+//    equal height. Most lessons without prerequisites share column 0, so without this a
+//    sparse curriculum of hundreds of lessons would be one column thousands of pixels tall.
+//    Edges only join different layers, so every edge still points rightwards.
+// 4. Coordinates: fixed-size boxes on a grid. Every column starts at the top.
 //
 // No dummy nodes are added for edges that skip columns: the curriculum has hundreds of
 // lessons, and dummies would multiply the work and the SVG for little gain at this scale.
@@ -19,9 +23,12 @@ export interface LayoutInput {
 
 export interface PlacedNode {
   id: string;
+  /** Prerequisite depth: 0 without prerequisites, else one past the deepest prerequisite. */
   layer: number;
-  /** Index within its layer, top to bottom. */
+  /** Index within its layer, top to bottom, before wrapping. */
   row: number;
+  /** The drawn column, left to right; a wrapped layer spans several. */
+  column: number;
   /** Top-left corner of the node's box. */
   x: number;
   y: number;
@@ -32,6 +39,8 @@ export interface Layout {
   nodes: PlacedNode[];
   byId: ReadonlyMap<string, PlacedNode>;
   layerCount: number;
+  /** The number of drawn columns, at least `layerCount`. */
+  columnCount: number;
   width: number;
   height: number;
 }
@@ -41,6 +50,8 @@ export const NODE_HEIGHT = 56;
 export const COLUMN_GAP = 96;
 export const ROW_GAP = 20;
 export const MARGIN = 24;
+/** The most lessons drawn in one column; about what fits a laptop screen at the fit scale. */
+export const MAX_COLUMN_ROWS = 12;
 const SWEEPS = 4;
 
 /**
@@ -133,26 +144,32 @@ export function layoutGraph({ nodes, edges }: LayoutInput): Layout {
   }
 
   const placed: PlacedNode[] = [];
+  let column = 0;
   let tallest = 0;
-  columns.forEach((column, l) => {
-    tallest = Math.max(tallest, column.length);
-    column.forEach((id, row) =>
+  columns.forEach((ids, l) => {
+    // Splits a layer longer than MAX_COLUMN_ROWS into consecutive columns of equal height.
+    const height = Math.ceil(ids.length / Math.ceil(ids.length / MAX_COLUMN_ROWS));
+    tallest = Math.max(tallest, height);
+    ids.forEach((id, row) => {
+      const c = column + Math.floor(row / height);
       placed.push({
         id,
         layer: l,
         row,
-        x: MARGIN + l * (NODE_WIDTH + COLUMN_GAP),
-        y: MARGIN + row * (NODE_HEIGHT + ROW_GAP),
-      }),
-    );
+        column: c,
+        x: MARGIN + c * (NODE_WIDTH + COLUMN_GAP),
+        y: MARGIN + (row % height) * (NODE_HEIGHT + ROW_GAP),
+      });
+    });
+    column += Math.ceil(ids.length / height);
   });
 
   return {
     nodes: placed,
     byId: new Map(placed.map((n) => [n.id, n])),
     layerCount,
-    width:
-      layerCount === 0 ? 0 : 2 * MARGIN + layerCount * NODE_WIDTH + (layerCount - 1) * COLUMN_GAP,
+    columnCount: column,
+    width: column === 0 ? 0 : 2 * MARGIN + column * NODE_WIDTH + (column - 1) * COLUMN_GAP,
     height: tallest === 0 ? 0 : 2 * MARGIN + tallest * NODE_HEIGHT + (tallest - 1) * ROW_GAP,
   };
 }

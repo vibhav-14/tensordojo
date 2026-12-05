@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { courseInitials, courseName, reachable, wrapLabel } from "./graph";
-import { layoutGraph, NODE_HEIGHT, NODE_WIDTH, type Layout, type LayoutInput } from "./layout";
+import {
+  courseInitials,
+  courseName,
+  LABEL_CHARS,
+  LABEL_LINES,
+  reachable,
+  wrapLabel,
+} from "./graph";
+import {
+  layoutGraph,
+  MARGIN,
+  MAX_COLUMN_ROWS,
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  ROW_GAP,
+  type Layout,
+  type LayoutInput,
+} from "./layout";
 
 const columns = (layout: Layout) => {
   const out: string[][] = [];
@@ -102,7 +118,12 @@ describe("layoutGraph", () => {
         { from: "c", to: "b" },
       ],
     });
-    expect(layout.nodes.map((n) => n.id).sort()).toEqual(["a", "b", "c"]);
+    // The cycle's lessons fall back to the first column instead of looping.
+    expect(Object.fromEntries(layout.nodes.map((n) => [n.id, n.layer]))).toEqual({
+      a: 0,
+      b: 0,
+      c: 0,
+    });
     expect(layoutGraph({ nodes: [], edges: [] })).toMatchObject({ width: 0, height: 0 });
   });
 
@@ -126,6 +147,30 @@ describe("layoutGraph", () => {
     }
     // A generous budget: the layout takes a few milliseconds; a quadratic slip takes seconds.
     expect(elapsed).toBeLessThan(500);
+  });
+
+  // Catches: a sparse curriculum (most lessons without prerequisites) drawn as one column
+  // thousands of pixels tall, or wrapping that sends an edge leftwards or overlaps boxes.
+  it("wraps a sparse 500-lesson graph into columns of bounded height", () => {
+    const nodes = Array.from({ length: 500 }, (_, i) => `course-${i % 5}/lesson-${i}`);
+    // A few short chains; the other lessons stand alone.
+    const edges = Array.from({ length: 20 }, (_, i) => ({
+      from: nodes[i * 20]!,
+      to: nodes[i * 20 + 1]!,
+    }));
+    edges.push({ from: nodes[1]!, to: nodes[2]! });
+    const layout = layoutGraph({ nodes, edges });
+
+    const maxHeight = 2 * MARGIN + MAX_COLUMN_ROWS * NODE_HEIGHT + (MAX_COLUMN_ROWS - 1) * ROW_GAP;
+    expect(layout.height).toBeLessThanOrEqual(maxHeight);
+    expect(layout.nodes).toHaveLength(500);
+    expect(new Set(layout.nodes.map((n) => `${n.x},${n.y}`)).size).toBe(500);
+    for (const { from, to } of edges) {
+      expect(layout.byId.get(to)!.x).toBeGreaterThan(layout.byId.get(from)!.x);
+    }
+    // Reading order stays column by column, top to bottom.
+    const order = layout.nodes.map((n) => n.x * 1e6 + n.y);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   // Catches: the barycenter sweeps making a large graph worse than the order they start from.
@@ -173,14 +218,15 @@ describe("topic map helpers", () => {
 
   // Catches: long titles overflowing their box, or short ones gaining a stray ellipsis.
   it.each([
-    ["Functions and mappings", ["Functions and mappings"]],
-    ["Reading set notation in definitions", ["Reading set notation in", "definitions"]],
+    ["Set notation", ["Set notation"]],
+    ["Functions and mappings", ["Functions and", "mappings"]],
+    ["Reading set notation in definitions", ["Reading set", "notation in…"]],
     [
       "Summation and product notation for losses and likelihoods",
-      ["Summation and product", "notation for losses…"],
+      ["Summation and", "product notation…"],
     ],
-    ["Supercalifragilisticexpialidocious", ["Supercalifragilisticex…"]],
+    ["Supercalifragilisticexpialidocious", ["Supercalifragilist…"]],
   ])("wraps %j", (title, lines) => {
-    expect(wrapLabel(title, 23, 2)).toEqual(lines);
+    expect(wrapLabel(title, LABEL_CHARS, LABEL_LINES)).toEqual(lines);
   });
 });

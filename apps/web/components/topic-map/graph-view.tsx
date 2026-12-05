@@ -5,12 +5,10 @@ import { memo, useCallback, useEffect, useMemo, useRef, type KeyboardEvent } fro
 import { CheckIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { courseInitials, courseName, wrapLabel } from "./graph";
+import { courseInitials, courseName, LABEL_CHARS, LABEL_LINES, wrapLabel } from "./graph";
 import { edgePath, NODE_HEIGHT, NODE_WIDTH, type Layout, type PlacedNode } from "./layout";
 import { usePanZoom } from "./use-pan-zoom";
 
-const LABEL_CHARS = 19;
-const LABEL_LINES = 2;
 const LABEL_X = 52;
 const LINE_HEIGHT = 15;
 
@@ -140,12 +138,12 @@ const GraphNode = memo(function GraphNode({
   );
 });
 
-/** Index of the node in the next or previous column nearest in height to `from`. */
+/** The node in the next or previous drawn column nearest in height to `from`. */
 function sideways(layout: Layout, from: PlacedNode, step: 1 | -1): PlacedNode | null {
-  const target = from.layer + step;
+  const target = from.column + step;
   let best: PlacedNode | null = null;
   for (const n of layout.nodes) {
-    if (n.layer !== target) continue;
+    if (n.column !== target) continue;
     if (!best || Math.abs(n.y - from.y) < Math.abs(best.y - from.y)) best = n;
   }
   return best;
