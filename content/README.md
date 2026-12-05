@@ -389,7 +389,7 @@ A function is a rule that sends each member of one set to exactly one member of 
 
 Each list defaults to empty and may not name the same item twice. Prerequisites must not form a cycle, a lesson cannot be its own prerequisite, and every reference must exist.
 
-The body is Markdown with KaTeX maths: `$...$` inline and `$$...$$` for display. Use `##` and `###` headings (the page renders the title), fenced code blocks, lists, tables and links. **Raw HTML is not allowed**: outside code spans, code blocks and maths, any `<` followed by a letter, `/`, `!` or `?` is rejected, which also rules out HTML comments and `<https://...>` autolinks (write `[text](url)`). Inside maths, `<` is fine, so write comparisons as maths. Use fenced code blocks rather than indented ones.
+The body is Markdown with KaTeX maths: `$...$` inline and `$$...$$` for display. Use `##` and `###` headings (the page renders the title), fenced code blocks, lists, tables and links. Images are not rendered, and links keep only `http`, `https`, `mailto` and relative or `#anchor` targets. **Raw HTML is not allowed**: outside code spans, code blocks and maths, any `<` followed by a letter, `/`, `!` or `?` is rejected, which also rules out HTML comments and `<https://...>` autolinks (write `[text](url)`). Inside maths, `<` is fine, so write comparisons as maths. Use fenced code blocks rather than indented ones.
 
 The body may use two directives, both written as fenced code blocks. They are the only syntax beyond Markdown.
 
