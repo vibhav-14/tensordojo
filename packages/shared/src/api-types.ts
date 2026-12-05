@@ -295,6 +295,10 @@ export interface LabSummaryDto {
   summary: string;
   category: string;
 }
+/** GET /api/labs/:key: the summary plus the live lessons that embed the lab. */
+export interface LabDetailDto extends LabSummaryDto {
+  lessons: LessonRefDto[];
+}
 /** GET /api/notation?q=&category= item. */
 export interface NotationEntryDto {
   slug: string;

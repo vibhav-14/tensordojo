@@ -1,4 +1,4 @@
-import type { LabSummaryDto } from "@tensordojo/shared";
+import type { LabDetailDto, LabSummaryDto } from "@tensordojo/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { authClient, createAuthApp } from "../auth/testing.js";
@@ -6,7 +6,6 @@ import { loadContentFromDisk } from "../content/loader.js";
 import { syncContent } from "../content/sync.js";
 import { lab, lesson } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import type { LabDetail } from "./queries.js";
 
 // Seeding PGlite from the real content tree can be slow while the whole suite runs in parallel.
 const SETUP_TIMEOUT_MS = 60_000;
@@ -63,7 +62,7 @@ describe("labs read API", () => {
   // Catches: the detail missing the lessons that embed the lab, listing a lesson that only
   // names it in prose, or extra fields leaking out.
   it("returns one lab with the lessons that embed it", async () => {
-    const detail = await getData<LabDetail>("/api/labs/activation-explorer");
+    const detail = await getData<LabDetailDto>("/api/labs/activation-explorer");
     expect(Object.keys(detail).sort()).toEqual(DETAIL_KEYS);
     for (const ref of detail.lessons) expect(Object.keys(ref).sort()).toEqual(LESSON_KEYS);
     expect(detail).toMatchObject({ key: "activation-explorer", category: "functions" });
@@ -77,7 +76,7 @@ describe("labs read API", () => {
   });
 
   it("returns an empty lesson list for a lab no lesson embeds yet", async () => {
-    const detail = await getData<LabDetail>("/api/labs/gradient-descent-path");
+    const detail = await getData<LabDetailDto>("/api/labs/gradient-descent-path");
     expect(detail.lessons).toEqual([]);
   });
 
@@ -119,7 +118,7 @@ describe("labs read API", () => {
       const labs = await getData<LabSummaryDto[]>("/api/labs");
       expect(labs.map((l) => l.key)).not.toContain("softmax-temperature");
       expect((await app.request("/api/labs/softmax-temperature")).status).toBe(404);
-      const detail = await getData<LabDetail>("/api/labs/activation-explorer");
+      const detail = await getData<LabDetailDto>("/api/labs/activation-explorer");
       expect(detail.lessons).toEqual([]);
     } finally {
       await t.db.update(lab).set({ isArchived: false }).where(eq(lab.key, "softmax-temperature"));

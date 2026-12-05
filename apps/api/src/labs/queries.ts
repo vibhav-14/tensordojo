@@ -1,6 +1,6 @@
 // Read-side queries for the labs index. Each query selects only the columns the DTO needs and
 // maps rows field by field. Archived labs are never returned.
-import type { LabSummaryDto, LessonRefDto } from "@tensordojo/shared";
+import type { LabDetailDto, LabSummaryDto } from "@tensordojo/shared";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { course, courseModule, lab, lesson, lessonLab, type Db } from "../db/index.js";
 import {
@@ -9,9 +9,6 @@ import {
   lessonRefColumns,
   toLessonRef,
 } from "../notation/lesson-refs.js";
-
-/** GET /api/labs/:key: the summary plus the live lessons that embed the lab. */
-export type LabDetail = LabSummaryDto & { lessons: LessonRefDto[] };
 
 const labColumns = {
   key: lab.key,
@@ -37,7 +34,7 @@ export async function listLabs(db: Db): Promise<LabSummaryDto[]> {
 }
 
 /** A live lab with the live lessons that embed it in reading order, or null. */
-export async function getLab(db: Db, key: string): Promise<LabDetail | null> {
+export async function getLab(db: Db, key: string): Promise<LabDetailDto | null> {
   const [row] = await db
     .select(labColumns)
     .from(lab)
