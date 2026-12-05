@@ -175,7 +175,7 @@ Wave C3+  [content batches: about 12 original lessons per coder, reviewed for ac
 | Slice                      | Wave | Owns (paths)                                                                                                                                                                                                                                | Depends on |
 | -------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | C1 Study foundation        | C1   | `apps/api/src/db/schema` (study tables), `apps/api/drizzle` (0002), `apps/api/src/content` (courses, roadmaps, notation), `content/courses`, `content/roadmaps`, `content/notation`, `content/tools`, study DTOs appended to `api-types.ts` | none       |
-| C2a Courses and progress   | C2   | `apps/api/src/study`, `/learn`, `/learn/[course]`, `/learn/[course]/[module]/[lesson]`, lesson renderer and directives                                                                                                                      | C1         |
+| C2a Courses and progress   | C2   | `apps/api/src/study`, `/learn`, `/learn/[course]`, `/learn/[course]/[lesson]`, lesson renderer and directives                                                                                                                               | C1         |
 | C2b Roadmaps and topic map | C2   | `apps/api/src/roadmaps`, `/roadmaps`, `/roadmaps/[slug]`, `/topics/map`                                                                                                                                                                     | C1         |
 | C2c Notation and labs      | C2   | `apps/api/src/notation`, `/notation`, `/labs`, `/labs/[key]`, new lab registrations                                                                                                                                                         | C1         |
 | C3 Content batches         | C3+  | `content/courses/**` only, one module or batch per coder                                                                                                                                                                                    | C2a        |
@@ -220,24 +220,24 @@ Hardware is optional: every course runs in simulation (open simulators and recor
 - **Learner code.** Learners write the controller or filter in Python. It runs in the browser through Pyodide in a worker, called once per control tick with a time budget; if a tick runs too long, the sim pauses with a clear message. No server round trip, so the loop stays live. Graded versions also run headless on the judge, using the same scenario files and pass criteria (for example: settles within 2 s, overshoot under 10 %, tracking error under 5 cm).
 - **Content format.** Scenarios are content-as-code, `content/sims/<key>/sim.yaml`: model, parameters, ranges, noise, faults, a starter controller and pass criteria. They are validated by both validators like labs, and embedded in a lesson with a `sim` directive.
 - **Simulations per course** (first set; the syllabus extension slice expands it lesson by lesson):
-  - *Robotics foundations*: a 2-link arm's forward and inverse kinematics; joint PID control; a cart-pole; a differential-drive robot following a path; A* and RRT planners on an editable map.
-  - *Sensors and calibration*: the learner calibrates live, simulated sensors.
+  - _Robotics foundations_: a 2-link arm's forward and inverse kinematics; joint PID control; a cart-pole; a differential-drive robot following a path; A* and RRT planners on an editable map.
+  - _Sensors and calibration_: the learner calibrates live, simulated sensors.
     - IMU: six-position accelerometer calibration, and estimating gyro bias from a still period.
     - Magnetometer: a hard- and soft-iron ellipse fit, from raw points to a sphere.
     - Camera: a virtual checkerboard for intrinsics and distortion.
     - Extrinsics: camera-LiDAR alignment, and hand-eye calibration on a simulated arm.
     - Time synchronisation: a time-offset estimator.
     - Each one shows the residual errors before and after.
-  - *State estimation and sensor fusion*: a 1-D and 2-D Kalman filter with a covariance ellipse; EKF localisation against landmarks; a complementary filter versus an EKF for attitude; a particle filter on a map; a small pose-graph SLAM.
-  - *Aerial robotics: drones*:
+  - _State estimation and sensor fusion_: a 1-D and 2-D Kalman filter with a covariance ellipse; EKF localisation against landmarks; a complementary filter versus an EKF for attitude; a particle filter on a map; a small pose-graph SLAM.
+  - _Aerial robotics: drones_:
     - A quadrotor in 3-D with motor and propeller models.
     - Cascaded PID tuning (rate, then attitude, then position), with step responses.
     - ESC and motor thrust-curve calibration.
     - Wind and gust rejection.
     - Failsafe behaviour: link loss, low battery, geofence return-to-home.
     - Replaying a recorded flight log against the sim.
-  - *Machine learning for robots*: training a small policy in the browser (cart-pole or reach) with live reward curves; domain randomisation sliders that show the gap between sim and "real"; imitation learning from recorded demonstrations.
-  - *Safety-critical autonomy*: runtime monitors and safety envelopes (a filter that overrides an unsafe command); GNSS spoofing and IMU fault detection with a fallback; sensor-degradation sweeps for V&V. Defensive only, under the scope line above.
+  - _Machine learning for robots_: training a small policy in the browser (cart-pole or reach) with live reward curves; domain randomisation sliders that show the gap between sim and "real"; imitation learning from recorded demonstrations.
+  - _Safety-critical autonomy_: runtime monitors and safety envelopes (a filter that overrides an unsafe command); GNSS spoofing and IMU fault detection with a fallback; sensor-degradation sweeps for V&V. Defensive only, under the scope line above.
 - **Heavier work** (full ROS/Gazebo-class scenes, photoreal camera sims) stays optional: lessons link to open simulators that learners run locally, with step-by-step setup notes. The in-browser sims cover everything needed to finish a course.
 
 **Sequencing.** After the C2 platform merges: (a) a small format slice adds `readings` and the Library page, and a `robotics` section value; (b) a syllabus extension slice writes `docs/syllabus/` files for the four new robotics courses in the same per-lesson format, naming the simulation each lesson uses; (c) a simulation engine slice builds the runtime, the `sim.yaml` format, the `sim` directive, Pyodide controllers and headless judge grading, proved with three sims (2-link arm, 1-D Kalman filter, quadrotor attitude PID); (d) reading curation runs per course alongside content batches; (e) robotics content batches, each shipping its lessons' sims, run after the maths course's foundations they depend on (linear algebra, probability, calculus).
