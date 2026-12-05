@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { TopicMapDto } from "@tensordojo/shared";
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { AlertIcon } from "@/components/icons";
@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { courseInitials, courseName, neighbours, reachable } from "./graph";
-import { GraphView, nodeSelector, type Highlight } from "./graph-view";
+import { focusNodeIn, GraphView, type Highlight } from "./graph-view";
 import { layoutGraph } from "./layout";
 import { LessonList } from "./lesson-list";
 import { LessonPanel } from "./lesson-panel";
@@ -92,8 +92,7 @@ function TopicMapBody({ map }: { map: TopicMapDto }) {
   );
   const tabStop = activeId && visible.ids.has(activeId) ? activeId : (layout.nodes[0]?.id ?? null);
 
-  const focusNode = (id: string) =>
-    root.current?.querySelector<SVGGElement>(nodeSelector(id))?.focus();
+  const focusNode = (id: string) => focusNodeIn(root.current, id);
 
   const select = useCallback((id: string) => {
     setSelectedId((current) => (current === id ? null : id));
@@ -164,10 +163,14 @@ function TopicMapBody({ map }: { map: TopicMapDto }) {
         <Legend courses={courses} colours={colours} />
       </div>
 
+      <p role="status" className="sr-only">
+        {selected ? `${selected.title}: details shown after the map.` : ""}
+      </p>
+
       <LessonList
         lessons={visible.lessons}
         nodes={nodesById}
-        preds={shown.preds}
+        preds={all.preds}
         visible={listView}
       />
 
@@ -177,6 +180,7 @@ function TopicMapBody({ map }: { map: TopicMapDto }) {
             layout={layout}
             nodes={nodesById}
             edges={visible.edges}
+            preds={all.preds}
             colours={colours}
             highlight={highlight}
             activeId={tabStop}
@@ -213,7 +217,8 @@ function TopicMapSkeleton() {
 /** The topic map with the viewer's progress, hydrated from the server's copy. */
 export function TopicMap({ serverViewerId }: { serverViewerId: string | null }) {
   const viewerId = useViewerId(serverViewerId);
-  const query = useQuery({ ...topicMapQuery(viewerId), placeholderData: keepPreviousData });
+  // No placeholder from the previous key: that would show another viewer's completions.
+  const query = useQuery(topicMapQuery(viewerId));
 
   if (query.data) {
     if (query.data.nodes.length === 0) {

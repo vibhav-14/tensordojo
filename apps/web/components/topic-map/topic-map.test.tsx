@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { TopicMapDto } from "@tensordojo/shared";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SESSION_QUERY_KEY } from "@/lib/session";
 import { topicMapQuery } from "./queries";
 import { TopicMap } from "./topic-map";
@@ -32,17 +32,27 @@ const MAP: TopicMapDto = {
   ],
 };
 
-function renderMap() {
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/**
+ * Renders the map with the server's copy cached under `serverViewerId`. The browser's session
+ * is a visitor's unless `sessionPending`, when it stays loading until the test answers it.
+ */
+function renderMap({ serverViewerId = null as string | null, sessionPending = false } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  client.setQueryData(SESSION_QUERY_KEY, null);
-  client.setQueryData(topicMapQuery(null).queryKey, MAP);
+  if (sessionPending) vi.stubGlobal("fetch", () => new Promise(() => {}));
+  else client.setQueryData(SESSION_QUERY_KEY, null);
+  client.setQueryData(topicMapQuery(serverViewerId).queryKey, MAP);
   render(
     <QueryClientProvider client={client}>
-      <TopicMap serverViewerId={null} />
+      <TopicMap serverViewerId={serverViewerId} />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const graph = () => screen.getByRole("group", { name: /^Prerequisite graph of 4 lessons/ });
@@ -89,8 +99,9 @@ describe("TopicMap", () => {
         .map((b) => b.textContent),
     ).toEqual(["Sums, show on the map", "Deploying a model, show on the map"]);
     expect(nodeButton("Functions")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Functions: details shown");
     // Everything is related to Functions here, so nothing is dimmed and its edges light up.
-    expect(document.querySelectorAll("g.opacity-35")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-dimmed]")).toHaveLength(0);
     expect(document.querySelector('[data-edge="maths/sets>maths/functions"]')).toHaveAttribute(
       "marker-end",
       "url(#topic-map-arrow-on)",
@@ -103,8 +114,13 @@ describe("TopicMap", () => {
     renderMap();
     await user.click(nodeButton("Deploying a model"));
     // Sums neither leads to nor follows from Deploying a model.
-    expect(nodeButton("Sums")).toHaveClass("opacity-35");
-    expect(nodeButton("Sets")).not.toHaveClass("opacity-35");
+    expect(nodeButton("Sums")).toHaveAttribute("data-dimmed", "true");
+    expect(nodeButton("Sets")).not.toHaveAttribute("data-dimmed");
+    // Dimming must not fade the title below a readable contrast (WCAG 1.4.3).
+    expect(nodeButton("Sums")).not.toHaveClass("opacity-35");
+    expect(
+      within(nodeButton("Sums")).getByText("Sums").closest("text")!.getAttribute("style"),
+    ).toBe("fill: var(--fg-subtle);");
   });
 
   // Catches: a graph with many tab stops, arrow keys that do not move focus, Enter not
@@ -119,10 +135,9 @@ describe("TopicMap", () => {
     await user.keyboard("{ArrowRight}");
     expect(nodeButton("Functions")).toHaveFocus();
     await user.keyboard("{ArrowDown}");
-    // Reading order: Functions is alone in its column, so Down goes on to the next column.
-    expect(
-      nodeButton("Sums").matches(":focus") || nodeButton("Deploying a model").matches(":focus"),
-    ).toBe(true);
+    // Reading order: Functions is alone in its column, so Down goes on to the top of the next,
+    // where Sums comes first (both hang off Functions; curriculum order breaks the tie).
+    expect(nodeButton("Sums")).toHaveFocus();
     await user.keyboard("{Home}");
     expect(nodeButton("Sets")).toHaveFocus();
 
@@ -133,14 +148,41 @@ describe("TopicMap", () => {
     await waitFor(() => expect(nodeButton("Sets")).toHaveFocus());
   });
 
-  // Catches: the course filter leaving other courses' lessons or edges into them on screen.
-  it("filters the graph to one course", async () => {
+  // Catches: browser shortcuts (Alt + Left is "back", Ctrl + Home) swallowed by the graph.
+  it.each(["{Alt>}{ArrowRight}{/Alt}", "{Control>}{End}{/Control}", "{Meta>}{ArrowDown}{/Meta}"])(
+    "leaves %s to the browser",
+    async (keys) => {
+      const user = userEvent.setup();
+      renderMap();
+      nodeButton("Sets").focus();
+      await user.keyboard(keys);
+      expect(nodeButton("Sets")).toHaveFocus();
+    },
+  );
+
+  // Catches: the course filter leaving other courses' lessons or edges into them on screen,
+  // or hiding a lesson's prerequisites in other courses from its label and the list.
+  it("filters the graph to one course, still naming prerequisites in other courses", async () => {
     const user = userEvent.setup();
     renderMap();
     await user.selectOptions(screen.getByLabelText("Course"), "production-ai");
     const filtered = screen.getByRole("group", { name: /^Prerequisite graph of 1 lesson\./ });
     expect(within(filtered).getAllByRole("button")).toHaveLength(1);
     expect(document.querySelectorAll("[data-edge]")).toHaveLength(0);
+    expect(within(filtered).getByRole("button")).toHaveAccessibleName(/1 prerequisite$/);
+    const list = screen.getByRole("region", { name: "Lessons and their prerequisites" });
+    expect(list).toHaveTextContent("Needs: Functions");
+  });
+
+  // Catches: another viewer's completions left on screen while this viewer's map loads (after
+  // a sign-out, say), as a placeholder from the previous query key would.
+  it("shows a skeleton, not the server viewer's map, while a new viewer's map loads", async () => {
+    const client = renderMap({ serverViewerId: "alice", sessionPending: true });
+    expect(graph()).toBeInTheDocument();
+    // The browser's session answers: this is a visitor now, whose map is still loading.
+    act(() => client.setQueryData(SESSION_QUERY_KEY, null));
+    expect(await screen.findByText("Loading the topic map")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /^Prerequisite graph/ })).not.toBeInTheDocument();
   });
 
   // Catches: the list fallback missing lessons or prerequisites, or hidden links staying in

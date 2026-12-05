@@ -8,7 +8,8 @@ interface LessonListProps {
   /** Lessons in curriculum order. */
   lessons: readonly TopicMapNodeDto[];
   nodes: ReadonlyMap<string, TopicMapNodeDto>;
-  preds: ReadonlyMap<string, string[]>;
+  /** Every lesson's prerequisites, including ones in courses the filter hides. */
+  preds: ReadonlyMap<string, readonly string[]>;
   /** Shown on screen; otherwise only screen readers get it, and its links leave the tab order. */
   visible: boolean;
 }

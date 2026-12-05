@@ -1,7 +1,7 @@
 "use client";
 
 import type { TopicMapNodeDto } from "@tensordojo/shared";
-import { memo, useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import { memo, useCallback, useEffect, useRef, type KeyboardEvent } from "react";
 import { CheckIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -13,7 +13,12 @@ const LABEL_X = 52;
 const LINE_HEIGHT = 15;
 
 /** The selector of a node's element; ids are kebab-case slugs joined by "/", safe to quote. */
-export const nodeSelector = (id: string) => `[data-node-id="${id}"]`;
+const nodeSelector = (id: string) => `[data-node-id="${id}"]`;
+
+/** Focuses a node under `root` without scrolling; the graph pans it into view on focus. */
+export function focusNodeIn(root: Element | null, id: string): void {
+  root?.querySelector<SVGGElement>(nodeSelector(id))?.focus({ preventScroll: true });
+}
 
 /** Which lessons to emphasise: the selected one, its ancestors and its descendants. */
 export interface Highlight {
@@ -26,6 +31,8 @@ interface GraphViewProps {
   layout: Layout;
   nodes: ReadonlyMap<string, TopicMapNodeDto>;
   edges: readonly { from: string; to: string }[];
+  /** Every lesson's prerequisites, including ones the course filter hides. */
+  preds: ReadonlyMap<string, readonly string[]>;
   colours: ReadonlyMap<string, string>;
   highlight: Highlight | null;
   /** The node that holds the graph's single tab stop. */
@@ -82,8 +89,9 @@ const GraphNode = memo(function GraphNode({
       tabIndex={active ? 0 : -1}
       aria-label={nodeLabel(node, preds)}
       aria-pressed={selected}
+      data-dimmed={dimmed || undefined}
       transform={`translate(${placed.x} ${placed.y})`}
-      className={cn("group cursor-pointer outline-none", dimmed && "opacity-35")}
+      className="group cursor-pointer outline-none"
       onClick={() => onSelect(node.id)}
       onFocus={() => onFocusNode(node.id)}
     >
@@ -92,12 +100,21 @@ const GraphNode = memo(function GraphNode({
         height={NODE_HEIGHT}
         rx={8}
         style={{
-          fill: selected ? "var(--surface-2)" : "var(--surface)",
-          stroke: selected ? colour : "var(--border-strong)",
+          fill: selected ? "var(--surface-2)" : dimmed ? "var(--bg)" : "var(--surface)",
+          stroke: selected ? colour : dimmed ? "var(--border)" : "var(--border-strong)",
           strokeWidth: selected ? 2 : 1,
         }}
       />
-      <rect x={0} y={0} width={6} height={NODE_HEIGHT} rx={3} style={{ fill: colour }} />
+      {/* Dimming fades the decoration only: the text keeps a readable contrast. */}
+      <rect
+        x={0}
+        y={0}
+        width={6}
+        height={NODE_HEIGHT}
+        rx={3}
+        className={cn(dimmed && "opacity-35")}
+        style={{ fill: colour }}
+      />
       <rect x={12} y={NODE_HEIGHT / 2 - 9} width={32} height={18} rx={4} style={{ fill: colour }} />
       <text
         x={28}
@@ -108,7 +125,10 @@ const GraphNode = memo(function GraphNode({
       >
         {courseInitials(node.courseSlug)}
       </text>
-      <text className="text-[12.5px] font-medium" style={{ fill: "var(--fg)" }}>
+      <text
+        className="text-[12.5px] font-medium"
+        style={{ fill: dimmed ? "var(--fg-subtle)" : "var(--fg)" }}
+      >
         {lines.map((line, i) => (
           <tspan key={i} x={LABEL_X} y={firstLineY + i * LINE_HEIGHT}>
             {line}
@@ -138,6 +158,40 @@ const GraphNode = memo(function GraphNode({
   );
 });
 
+interface EdgesProps {
+  layout: Layout;
+  edges: readonly { from: string; to: string }[];
+  highlight: Highlight | null;
+}
+
+/** The arrows. Memoised: panning re-renders the view every frame, and these do not move. */
+const Edges = memo(function Edges({ layout, edges, highlight }: EdgesProps) {
+  return (
+    <g aria-hidden="true">
+      {edges.map((e) => {
+        const from = layout.byId.get(e.from);
+        const to = layout.byId.get(e.to);
+        if (!from || !to) return null;
+        const on = highlight !== null && inChain(highlight, e.from, e.to);
+        return (
+          <path
+            key={`${e.from}>${e.to}`}
+            data-edge={`${e.from}>${e.to}`}
+            d={edgePath(from, to)}
+            markerEnd={`url(#${on ? "topic-map-arrow-on" : "topic-map-arrow"})`}
+            className={cn(highlight && !on && "opacity-25")}
+            style={{
+              fill: "none",
+              stroke: on ? "var(--accent)" : "var(--border-strong)",
+              strokeWidth: on ? 2 : 1.25,
+            }}
+          />
+        );
+      })}
+    </g>
+  );
+});
+
 /** The node in the next or previous drawn column nearest in height to `from`. */
 function sideways(layout: Layout, from: PlacedNode, step: 1 | -1): PlacedNode | null {
   const target = from.column + step;
@@ -159,6 +213,7 @@ export function GraphView({
   nodes,
   edges,
   colours,
+  preds,
   highlight,
   activeId,
   onActiveChange,
@@ -172,21 +227,25 @@ export function GraphView({
     layout.width,
     layout.height,
   );
-  const preds = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const e of edges) counts.set(e.to, (counts.get(e.to) ?? 0) + 1);
-    return counts;
-  }, [edges]);
 
-  // Keyboard focus follows the active node and keeps it in view.
+  // Keyboard focus follows the active node.
   const focusOnChange = useRef(false);
   useEffect(() => {
     if (!focusOnChange.current || !activeId) return;
     focusOnChange.current = false;
-    const placed = layout.byId.get(activeId);
-    if (placed) reveal(placed.x, placed.y, NODE_WIDTH, NODE_HEIGHT);
-    svg.current?.querySelector<SVGGElement>(nodeSelector(activeId))?.focus();
-  }, [activeId, layout, reveal]);
+    focusNodeIn(svg.current, activeId);
+  }, [activeId]);
+
+  // A focused node is panned into view. Focus itself must not scroll: the viewport clips its
+  // overflow, and a scrolled viewport would put the drawing out of step with the pan.
+  const onFocusNode = useCallback(
+    (id: string) => {
+      const placed = layout.byId.get(id);
+      if (placed) reveal(placed.x, placed.y, NODE_WIDTH, NODE_HEIGHT);
+      onActiveChange(id);
+    },
+    [layout, reveal, onActiveChange],
+  );
 
   const moveTo = (node: PlacedNode | null | undefined) => {
     if (!node) return;
@@ -195,6 +254,8 @@ export function GraphView({
   };
 
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
+    // Alt + Left is "back", Ctrl + Home and the like are the browser's: leave them alone.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const current = activeId ? layout.byId.get(activeId) : undefined;
     if (!current) return;
     const index = layout.nodes.indexOf(current);
@@ -274,28 +335,7 @@ export function GraphView({
             ))}
           </defs>
           <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.k})`}>
-            <g aria-hidden="true">
-              {edges.map((e) => {
-                const from = layout.byId.get(e.from);
-                const to = layout.byId.get(e.to);
-                if (!from || !to) return null;
-                const on = highlight !== null && inChain(highlight, e.from, e.to);
-                return (
-                  <path
-                    key={`${e.from}>${e.to}`}
-                    data-edge={`${e.from}>${e.to}`}
-                    d={edgePath(from, to)}
-                    markerEnd={`url(#${on ? "topic-map-arrow-on" : "topic-map-arrow"})`}
-                    className={cn(highlight && !on && "opacity-25")}
-                    style={{
-                      fill: "none",
-                      stroke: on ? "var(--accent)" : "var(--border-strong)",
-                      strokeWidth: on ? 2 : 1.25,
-                    }}
-                  />
-                );
-              })}
-            </g>
+            <Edges layout={layout} edges={edges} highlight={highlight} />
             {layout.nodes.map((placed) => {
               const node = nodes.get(placed.id)!;
               const isSelected = highlight?.selected === placed.id;
@@ -309,12 +349,12 @@ export function GraphView({
                   placed={placed}
                   node={node}
                   colour={colours.get(node.courseSlug)!}
-                  preds={preds.get(placed.id) ?? 0}
+                  preds={preds.get(placed.id)?.length ?? 0}
                   active={placed.id === activeId}
                   selected={isSelected}
                   dimmed={highlight !== null && !related}
                   onSelect={selectUnlessDragged}
-                  onFocusNode={onActiveChange}
+                  onFocusNode={onFocusNode}
                 />
               );
             })}
