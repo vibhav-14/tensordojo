@@ -53,7 +53,7 @@ test.describe("home", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     const names: string[] = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 12; i++) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -67,9 +67,15 @@ test.describe("home", () => {
     expect(names).toEqual([
       "Skip to content",
       "TensorDojo home",
+      // Desktop Chrome's 1280 px viewport shows every main-nav link.
       "Problems",
+      "Learn",
+      "Roadmaps",
+      "Labs",
       "Study plans",
+      "Notation",
       "Leaderboard",
+      "Topic map",
       "Switch to light theme",
       "Sign in",
     ]);
