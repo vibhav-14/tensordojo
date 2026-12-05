@@ -2,6 +2,7 @@ import { memo } from "react";
 import Link from "next/link";
 import type { NotationEntryDto } from "@tensordojo/shared";
 import { Markdown } from "@/components/markdown/markdown";
+import { LESSON_PREFETCH } from "@/components/roadmaps/queries";
 import { cn } from "@/lib/cn";
 import { CopyLatex } from "./copy-latex";
 import { humanize } from "./queries";
@@ -70,8 +71,8 @@ export const NotationCard = memo(function NotationCard({
               <li key={`${lesson.courseSlug}/${lesson.slug}`}>
                 <Link
                   href={`/learn/${lesson.courseSlug}/${lesson.slug}`}
-                  // Lesson pages are a separate section; no need to prefetch every one listed.
-                  prefetch={false}
+                  // The library lists every entry, so its lesson links are not prefetched on sight either.
+                  prefetch={LESSON_PREFETCH}
                   className="font-medium text-accent underline-offset-2 hover:underline"
                 >
                   {lesson.title}

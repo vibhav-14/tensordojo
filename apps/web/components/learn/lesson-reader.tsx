@@ -86,8 +86,6 @@ function NotationChips({ notation }: { notation: LessonDto["notation"] }) {
           <li key={entry.slug}>
             <Link
               href={`/notation#${entry.slug}`}
-              // The notation library is its own slice; no prefetch until a reader asks for it.
-              prefetch={false}
               className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm transition-colors hover:border-border-strong"
             >
               <span className="whitespace-nowrap text-fg">

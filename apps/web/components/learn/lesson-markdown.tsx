@@ -56,8 +56,6 @@ function LabEmbed({ lab }: { lab: LabSummaryDto }) {
         </span>
         <Link
           href={`/labs/${lab.key}`}
-          // The labs pages are their own slice; no prefetch until a reader asks for one.
-          prefetch={false}
           className="inline-flex items-center gap-1 rounded-sm text-sm font-medium"
           aria-label={`Open the ${lab.title} lab full page`}
         >

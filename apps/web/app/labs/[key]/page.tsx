@@ -63,8 +63,6 @@ export default async function LabPage({ params }: PageProps<"/labs/[key]">) {
               <li key={`${lesson.courseSlug}/${lesson.slug}`}>
                 <Link
                   href={`/learn/${lesson.courseSlug}/${lesson.slug}`}
-                  // Lesson pages are a separate section; no need to prefetch every one listed.
-                  prefetch={false}
                   className="font-medium text-accent underline-offset-2 hover:underline"
                 >
                   {lesson.title}
