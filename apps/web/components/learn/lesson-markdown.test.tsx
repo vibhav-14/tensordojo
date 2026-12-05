@@ -1,0 +1,149 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { LabSummaryDto } from "@tensordojo/shared";
+import { describe, expect, it } from "vitest";
+import { isAccepted, parseCheckBlock, tableOfContents } from "./directives";
+import { LessonMarkdown } from "./lesson-markdown";
+
+// The first import of a lab chunk can be slow while the whole suite runs in parallel.
+const LOAD = { timeout: 5_000 };
+
+const ACTIVATION: LabSummaryDto = {
+  key: "activation-explorer",
+  title: "Activation Explorer",
+  summary: "Plot activations.",
+  category: "functions",
+};
+
+const fence = (lang: string, body: string) => `\`\`\`${lang}\n${body}\n\`\`\``;
+
+const CHOICE = fence(
+  "check",
+  [
+    "question: 'Which set is $A \\cap B$ for $A = \\{1, 2\\}$, $B = \\{2, 3\\}$?'",
+    "choices:",
+    "  - '$\\{1, 2, 3\\}$'",
+    "  - '$\\{2\\}$'",
+    "answer: 1",
+    "explanation: 'Only 2 is in both.'",
+  ].join("\n"),
+);
+
+const FREE = fence(
+  "check",
+  [
+    "question: 'Name the symbol for union.'",
+    'answer: "cup"',
+    'accept: ["set union", 7]',
+    "explanation: 'It is written with a cup.'",
+  ].join("\n"),
+);
+
+describe("lesson directives", () => {
+  // Catches: a wrong answer reported as right (or the reverse), or the explanation withheld.
+  it("judges a multiple-choice check, wrong then right, with the explanation", async () => {
+    const user = userEvent.setup();
+    render(<LessonMarkdown labs={[]}>{CHOICE}</LessonMarkdown>);
+    const group = screen.getByRole("radiogroup");
+    const status = screen.getByRole("status");
+
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(status).toHaveTextContent("Pick an answer first.");
+
+    await user.click(within(group).getAllByRole("radio")[0]!);
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(status).toHaveTextContent("Not quite.");
+    expect(status).toHaveTextContent("Only 2 is in both.");
+
+    // Picking again clears the verdict until the next check.
+    await user.click(within(group).getAllByRole("radio")[1]!);
+    expect(status).toBeEmptyDOMElement();
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(status).toHaveTextContent("Correct.");
+    // The maths in the choices is typeset.
+    expect(group.querySelector(".katex")).not.toBeNull();
+  });
+
+  // Catches: free-response matching that is case- or whitespace-sensitive, ignores `accept`,
+  // or crashes on a non-string entry in it.
+  it("accepts a free response by the answer or an accepted alternative", async () => {
+    const user = userEvent.setup();
+    render(<LessonMarkdown labs={[]}>{FREE}</LessonMarkdown>);
+    const input = screen.getByRole("textbox", { name: "Your answer" });
+    const status = screen.getByRole("status");
+
+    await user.type(input, "cap");
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(status).toHaveTextContent("Not quite.");
+    expect(status).not.toHaveTextContent("written with a cup");
+
+    await user.clear(input);
+    await user.type(input, "  Set   UNION ");
+    await user.click(screen.getByRole("button", { name: "Check" }));
+    expect(status).toHaveTextContent("Correct.");
+    expect(status).toHaveTextContent("It is written with a cup.");
+
+    await user.click(screen.getByRole("button", { name: "Show answer" }));
+    expect(status).toHaveTextContent("Answer: cup");
+  });
+
+  // Catches: a lab block for an unknown or unlisted key crashing the page, and a listed one
+  // not rendering its widget and full-page link.
+  it("embeds a listed lab and notes an unavailable one", async () => {
+    const body = [fence("lab", "key: activation-explorer"), fence("lab", "key: no-such-lab")].join(
+      "\n\n",
+    );
+    render(<LessonMarkdown labs={[ACTIVATION]}>{body}</LessonMarkdown>);
+    expect(screen.getByRole("link", { name: /Activation Explorer lab full page/ })).toHaveAttribute(
+      "href",
+      "/labs/activation-explorer",
+    );
+    expect(screen.getByText("This lab is unavailable right now.")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("img", { name: /activation functions plotted/i }, LOAD),
+    ).toBeInTheDocument();
+  });
+
+  // Catches: author HTML reaching the DOM through the lesson renderer, or a malformed check
+  // block taking the page down.
+  it("renders no raw HTML and notes a malformed check", () => {
+    const body = ['<img src="x" onerror="alert(1)">', fence("check", "question: [unclosed")].join(
+      "\n\n",
+    );
+    const { container } = render(<LessonMarkdown labs={[]}>{body}</LessonMarkdown>);
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("This self-check could not be shown.")).toBeInTheDocument();
+  });
+
+  // Catches: table-of-contents links pointing at ids the headings do not carry.
+  it("anchors h2 and h3 headings for the table of contents, skipping code", () => {
+    const body =
+      "## Sets\n\nText.\n\n```python\n## not a heading\n```\n\n### The $\\sum$ sign\n\n## Sets";
+    const toc = tableOfContents(body);
+    expect(toc.map((e) => [e.level, e.id])).toEqual([
+      [2, "sets"],
+      [3, "the-sign"],
+      [2, "sets-2"],
+    ]);
+    render(<LessonMarkdown labs={[]}>{body}</LessonMarkdown>);
+    const headings = screen.getAllByRole("heading");
+    expect(headings.map((h) => h.id)).toEqual(["sets", "the-sign", "sets-2"]);
+  });
+});
+
+describe("check parsing", () => {
+  // Catches: an out-of-range answer index accepted, which would make no choice right.
+  it.each([
+    ["an answer index past the choices", "choices: [a, b]\nanswer: 2"],
+    ["a single choice", "choices: [a]\nanswer: 0"],
+    ["a missing answer", ""],
+  ])("rejects %s", (_, rest) => {
+    expect(parseCheckBlock(`question: q\nexplanation: e\n${rest}`)).toBeNull();
+  });
+
+  it("ignores an accept that is not a list", () => {
+    const question = parseCheckBlock('question: q\nexplanation: e\nanswer: "3"\naccept: three');
+    expect(question).toMatchObject({ kind: "free", accept: [] });
+    expect(isAccepted(" 3 ", question as Extract<typeof question, { kind: "free" }>)).toBe(true);
+  });
+});
