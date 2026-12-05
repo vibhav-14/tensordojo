@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  courseInitials,
-  courseName,
-  LABEL_CHARS,
-  LABEL_LINES,
-  reachable,
-  wrapLabel,
-} from "./graph";
+import { courseInitials, LABEL_CHARS, LABEL_LINES, reachable, wrapLabel } from "./graph";
 import {
   layoutGraph,
   MARGIN,
@@ -206,13 +199,12 @@ describe("topic map helpers", () => {
     expect(reachable("a", preds).size).toBe(0);
   });
 
-  // Catches: a legend or panel showing raw slugs, or initials that read as colour-only marks.
+  // Catches: initials that read as colour-only marks, or that include small words.
   it.each([
-    ["mathematics-for-machine-learning", "Mathematics for machine learning", "MML"],
-    ["production-ai-systems", "Production AI systems", "PAS"],
-    ["fixture-course", "Fixture course", "FC"],
-  ])("names %s as %s with initials %s", (slug, name, initials) => {
-    expect(courseName(slug)).toBe(name);
+    ["mathematics-for-machine-learning", "MML"],
+    ["production-ai-systems", "PAS"],
+    ["fixture-course", "FC"],
+  ])("abbreviates %s as %s", (slug, initials) => {
     expect(courseInitials(slug)).toBe(initials);
   });
 

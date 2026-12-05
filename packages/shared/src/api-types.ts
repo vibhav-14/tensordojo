@@ -356,6 +356,7 @@ export interface RoadmapDto extends RoadmapSummaryDto {
 export interface TopicMapNodeDto {
   id: string;
   courseSlug: string;
+  courseTitle: string;
   slug: string;
   title: string;
   moduleTitle: string;

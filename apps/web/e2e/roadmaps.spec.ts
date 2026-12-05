@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Page } from "@playwright/test";
 import type { RoadmapDto, RoadmapSummaryDto, TopicMapDto } from "@tensordojo/shared";
-import { courseName, neighbours, reachable } from "../components/topic-map/graph";
+import { neighbours, reachable } from "../components/topic-map/graph";
 import { E2E_API_URL, E2E_CLIENT_IP_HEADER } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
@@ -169,7 +169,7 @@ test("the topic map draws the lessons and their prerequisites", async ({ page, r
   const edge = map.edges[0]!;
   await expect(page.locator(`[data-edge="${edge.from}>${edge.to}"]`)).toHaveCount(1);
   await expect(main(page).getByRole("list", { name: "Courses" })).toContainText(
-    courseName(map.nodes[0]!.courseSlug),
+    map.nodes[0]!.courseTitle,
   );
 });
 

@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { TopicMapNodeDto } from "@tensordojo/shared";
 import { LESSON_PREFETCH, lessonHref } from "@/components/roadmaps/queries";
 import { cn } from "@/lib/cn";
-import { courseName } from "./graph";
 
 interface LessonListProps {
   /** Lessons in curriculum order. */
@@ -21,11 +20,11 @@ interface LessonListProps {
  * users meet it first and keyboard users are not sent through links they cannot see.
  */
 export function LessonList({ lessons, nodes, preds, visible }: LessonListProps) {
-  const courses: { slug: string; lessons: TopicMapNodeDto[] }[] = [];
+  const courses: { slug: string; title: string; lessons: TopicMapNodeDto[] }[] = [];
   for (const lesson of lessons) {
     const last = courses.at(-1);
     if (last?.slug === lesson.courseSlug) last.lessons.push(lesson);
-    else courses.push({ slug: lesson.courseSlug, lessons: [lesson] });
+    else courses.push({ slug: lesson.courseSlug, title: lesson.courseTitle, lessons: [lesson] });
   }
   const tabIndex = visible ? undefined : -1;
 
@@ -41,7 +40,7 @@ export function LessonList({ lessons, nodes, preds, visible }: LessonListProps) 
               id={`topic-list-${course.slug}`}
               className="mb-3 text-lg font-semibold tracking-tight"
             >
-              {courseName(course.slug)}
+              {course.title}
             </h3>
             <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
               {course.lessons.map((lesson) => {

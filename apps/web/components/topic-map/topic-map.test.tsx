@@ -10,6 +10,7 @@ import { TopicMap } from "./topic-map";
 const node = (courseSlug: string, slug: string, title: string, completed = false) => ({
   id: `${courseSlug}/${slug}`,
   courseSlug,
+  courseTitle: courseSlug === "maths" ? "Maths for ML" : "Production AI",
   slug,
   title,
   moduleTitle: courseSlug === "maths" ? "Sets" : "Serving",
@@ -61,16 +62,17 @@ const nodeButton = (title: string) =>
 const panel = () => screen.queryByRole("complementary", { name: /./ });
 
 describe("TopicMap", () => {
-  // Catches: lessons or edges missing from the drawing, or completion shown by colour alone.
+  // Catches: lessons or edges missing from the drawing, completion shown by colour alone, or a
+  // course named from its slug instead of its title.
   it("draws every lesson and every prerequisite edge, with completion in the label", () => {
     renderMap();
     expect(within(graph()).getAllByRole("button")).toHaveLength(4);
     expect(document.querySelectorAll("[data-edge]")).toHaveLength(4);
     expect(nodeButton("Sets")).toHaveAccessibleName(
-      "Sets. Maths, Sets. completed. no prerequisites",
+      "Sets. Maths for ML, Sets. completed. no prerequisites",
     );
     expect(nodeButton("Sums")).toHaveAccessibleName(/2 prerequisites$/);
-    expect(screen.getByRole("list", { name: "Courses" })).toHaveTextContent("MMaths (3)");
+    expect(screen.getByRole("list", { name: "Courses" })).toHaveTextContent("MMaths for ML (3)");
   });
 
   // Catches: the panel showing the wrong lesson's links, a cross-course dependant left out,

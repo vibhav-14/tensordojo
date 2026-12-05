@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useRef, type KeyboardEvent } from "react"
 import { CheckIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { courseInitials, courseName, LABEL_CHARS, LABEL_LINES, wrapLabel } from "./graph";
+import { courseInitials, LABEL_CHARS, LABEL_LINES, wrapLabel } from "./graph";
 import { edgePath, NODE_HEIGHT, NODE_WIDTH, type Layout, type PlacedNode } from "./layout";
 import { usePanZoom } from "./use-pan-zoom";
 
@@ -50,7 +50,7 @@ function inChain(h: Highlight, from: string, to: string): boolean {
 }
 
 function nodeLabel(node: TopicMapNodeDto, preds: number): string {
-  const parts = [node.title, `${courseName(node.courseSlug)}, ${node.moduleTitle}`];
+  const parts = [node.title, `${node.courseTitle}, ${node.moduleTitle}`];
   if (node.completed) parts.push("completed");
   parts.push(preds === 0 ? "no prerequisites" : `${preds} prerequisite${preds === 1 ? "" : "s"}`);
   return parts.join(". ");

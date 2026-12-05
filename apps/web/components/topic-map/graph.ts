@@ -49,23 +49,7 @@ const MINOR_WORDS = new Set([
   "the",
   "to",
 ]);
-const ACRONYM_MAX_LENGTH = 2;
 const MAX_INITIALS = 3;
-
-/**
- * A readable course name from its slug ("production-ai-systems" -> "Production AI systems").
- * The topic map API names courses by slug only.
- */
-export function courseName(slug: string): string {
-  return slug
-    .split("-")
-    .map((word, i) => {
-      if (MINOR_WORDS.has(word) && i > 0) return word;
-      if (word.length <= ACRONYM_MAX_LENGTH && !MINOR_WORDS.has(word)) return word.toUpperCase();
-      return i === 0 ? word[0]!.toUpperCase() + word.slice(1) : word;
-    })
-    .join(" ");
-}
 
 /**
  * Up to three initials for a course, skipping small words ("mathematics-for-machine-learning"

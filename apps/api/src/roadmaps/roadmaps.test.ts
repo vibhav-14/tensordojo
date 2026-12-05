@@ -33,7 +33,7 @@ const DETAIL_KEYS = [...SUMMARY_KEYS, "steps"].sort();
 const STEP_KEYS = ["description", "lessons", "title"];
 const STEP_LESSON_KEYS = ["completed", "courseSlug", "slug", "title"];
 const TOPIC_MAP_KEYS = ["edges", "nodes"];
-const NODE_KEYS = ["completed", "courseSlug", "id", "moduleTitle", "slug", "title"];
+const NODE_KEYS = ["completed", "courseSlug", "courseTitle", "id", "moduleTitle", "slug", "title"];
 const EDGE_KEYS = ["from", "to"];
 
 type App = ReturnType<typeof createAuthApp>;
@@ -105,6 +105,7 @@ function expected(content: LoadedContent) {
     [...c.modules].sort(byPosition).flatMap((m) =>
       [...m.lessons].sort(byPosition).map((l) => ({
         id: `${c.slug}/${l.slug}`,
+        courseTitle: c.title,
         moduleTitle: m.title,
         prerequisites: l.prerequisites.map((p) => `${p.courseSlug}/${p.slug}`),
       })),
@@ -171,6 +172,7 @@ describe("roadmaps and topic map over the real content", () => {
     const map = await getData<TopicMapDto>(app, "/api/topic-map");
     expect(map.nodes.map((n) => n.id)).toEqual(want.lessons.map((l) => l.id));
     expect(map.nodes.map((n) => n.moduleTitle)).toEqual(want.lessons.map((l) => l.moduleTitle));
+    expect(map.nodes.map((n) => n.courseTitle)).toEqual(want.lessons.map((l) => l.courseTitle));
     expect(map.nodes.some((n) => n.completed)).toBe(false);
     expect(sortedEdges(map)).toEqual(want.edges);
   });

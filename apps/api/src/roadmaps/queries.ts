@@ -167,6 +167,7 @@ export async function getTopicMap(db: Db, userId: string | null): Promise<TopicM
     db
       .select({
         courseSlug: course.slug,
+        courseTitle: course.title,
         slug: lesson.slug,
         title: lesson.title,
         moduleTitle: courseModule.title,
@@ -211,6 +212,7 @@ export async function getTopicMap(db: Db, userId: string | null): Promise<TopicM
   const nodes: TopicMapNodeDto[] = nodeRows.map((r) => ({
     id: nodeId(r.courseSlug, r.slug),
     courseSlug: r.courseSlug,
+    courseTitle: r.courseTitle,
     slug: r.slug,
     title: r.title,
     moduleTitle: r.moduleTitle,

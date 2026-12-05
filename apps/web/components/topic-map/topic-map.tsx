@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
-import { courseInitials, courseName, neighbours, reachable } from "./graph";
+import { courseInitials, neighbours, reachable } from "./graph";
 import { focusNodeIn, GraphView, type Highlight } from "./graph-view";
 import { layoutGraph } from "./layout";
 import { LessonList } from "./lesson-list";
@@ -23,7 +23,7 @@ function Legend({
   courses,
   colours,
 }: {
-  courses: { slug: string; count: number }[];
+  courses: { slug: string; title: string; count: number }[];
   colours: ReadonlyMap<string, string>;
 }) {
   return (
@@ -38,7 +38,7 @@ function Legend({
             {courseInitials(c.slug)}
           </span>
           <span>
-            {courseName(c.slug)} <span className="text-fg-subtle">({c.count})</span>
+            {c.title} <span className="text-fg-subtle">({c.count})</span>
           </span>
         </li>
       ))}
@@ -57,9 +57,13 @@ function TopicMapBody({ map }: { map: TopicMapDto }) {
   const all = useMemo(() => neighbours(map), [map]);
   const colours = useMemo(() => courseColours(map.nodes.map((n) => n.courseSlug)), [map]);
   const courses = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const n of map.nodes) counts.set(n.courseSlug, (counts.get(n.courseSlug) ?? 0) + 1);
-    return [...counts].map(([slug, count]) => ({ slug, count }));
+    const bySlug = new Map<string, { slug: string; title: string; count: number }>();
+    for (const n of map.nodes) {
+      const entry = bySlug.get(n.courseSlug);
+      if (entry) entry.count += 1;
+      else bySlug.set(n.courseSlug, { slug: n.courseSlug, title: n.courseTitle, count: 1 });
+    }
+    return [...bySlug.values()];
   }, [map]);
 
   const visible = useMemo(() => {
@@ -144,7 +148,7 @@ function TopicMapBody({ map }: { map: TopicMapDto }) {
             <option value={ALL_COURSES}>All courses</option>
             {courses.map((c) => (
               <option key={c.slug} value={c.slug}>
-                {courseName(c.slug)}
+                {c.title}
               </option>
             ))}
           </select>

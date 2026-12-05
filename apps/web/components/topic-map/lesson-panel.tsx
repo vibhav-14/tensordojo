@@ -3,7 +3,7 @@ import type { TopicMapNodeDto } from "@tensordojo/shared";
 import { CheckIcon, ChevronRightIcon, CrossIcon } from "@/components/icons";
 import { LESSON_PREFETCH, lessonHref } from "@/components/roadmaps/queries";
 import { Button } from "@/components/ui/button";
-import { courseInitials, courseName } from "./graph";
+import { courseInitials } from "./graph";
 
 interface LessonPanelProps {
   lesson: TopicMapNodeDto;
@@ -75,7 +75,7 @@ export function LessonPanel({
             >
               {courseInitials(lesson.courseSlug)}
             </span>
-            {courseName(lesson.courseSlug)}
+            {lesson.courseTitle}
           </p>
           <h2 id="topic-panel-title" className="text-lg font-semibold tracking-tight text-balance">
             {lesson.title}
