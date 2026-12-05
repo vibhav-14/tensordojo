@@ -1,0 +1,90 @@
+- slug: span-of-vectors
+  symbol_latex: '\operatorname{span}\{\mathbf{v}_1, \dots, \mathbf{v}_k\}'
+  reading: "the span of v sub 1 up to v sub k"
+  meaning: 'The set of all linear combinations $c_1\mathbf{v}_1 + \cdots + c_k\mathbf{v}_k$ with real coefficients $c_i$. It always contains $\mathbf{0}$.'
+  example_latex: '\operatorname{span}\{(1, 0), (0, 1)\} = \mathbb{R}^2'
+  position: 1
+- slug: trivial-combination-test
+  symbol_latex: '\sum_i c_i\mathbf{v}_i = \mathbf{0} \Rightarrow c_i = 0'
+  reading: "if a combination of the v's is zero, then every coefficient is zero"
+  meaning: 'The definition of linear independence: the only way to combine the vectors into $\mathbf{0}$ is to take every coefficient equal to $0$. If some other choice of coefficients also gives $\mathbf{0}$, the vectors are dependent.'
+  example_latex: 'c_1(1, 2) + c_2(2, 4) = \mathbf{0} \text{ for } (c_1, c_2) = (2, -1)'
+  position: 2
+- slug: vector-space
+  symbol_latex: 'V'
+  reading: "the vector space V"
+  meaning: 'A set of objects that can be added and scaled by real numbers, with the usual rules (a zero object, negatives, associativity, distributivity). $\mathbb{R}^n$ is the main example; spaces of matrices, polynomials and functions also qualify.'
+  example_latex: 'V = \mathbb{R}^3'
+  position: 3
+- slug: subspace-of
+  symbol_latex: 'W \le V'
+  reading: "W is a subspace of V"
+  meaning: 'The set $W$ sits inside $V$ and is itself a vector space under the same operations: it contains $\mathbf{0}$ and is closed under addition and scaling.'
+  example_latex: '\{(x, 2x) \mid x \in \mathbb{R}\} \le \mathbb{R}^2'
+  position: 4
+- slug: polynomial-space
+  symbol_latex: '\mathcal{P}_n'
+  reading: "P n, the polynomials of degree at most n"
+  meaning: 'The vector space of all polynomials $a_0 + a_1 x + \cdots + a_n x^n$ with real coefficients. It has dimension $n + 1$.'
+  example_latex: '2 + 3x - x^2 \in \mathcal{P}_2'
+  position: 5
+- slug: column-space
+  symbol_latex: '\operatorname{col}(\mathbf{A})'
+  reading: "the column space of A"
+  meaning: 'The span of the columns of $\mathbf{A}$: every vector of the form $\mathbf{A}\mathbf{x}$. Also written $\mathcal{C}(\mathbf{A})$. The equation $\mathbf{A}\mathbf{x} = \mathbf{b}$ is solvable exactly when $\mathbf{b} \in \operatorname{col}(\mathbf{A})$.'
+  example_latex: '\operatorname{col}\begin{pmatrix} 1 & 2 \ 2 & 4 \end{pmatrix} = \operatorname{span}\{(1, 2)\}'
+  position: 6
+- slug: null-space
+  symbol_latex: '\operatorname{null}(\mathbf{A})'
+  reading: "the null space of A"
+  meaning: 'The set of all $\mathbf{x}$ with $\mathbf{A}\mathbf{x} = \mathbf{0}$, the inputs that $\mathbf{A}$ sends to zero. Also called the kernel and written $\ker(\mathbf{A})$ or $\mathcal{N}(\mathbf{A})$.'
+  example_latex: '\ker\begin{pmatrix} 1 & 2 \ 2 & 4 \end{pmatrix} = \operatorname{span}\{(-2, 1)\}'
+  position: 7
+- slug: basis-set
+  symbol_latex: '\mathcal{B} = \{\mathbf{b}_1, \dots, \mathbf{b}_n\}'
+  reading: "the basis B consisting of b sub 1 up to b sub n"
+  meaning: 'An independent set of vectors that spans the space. Every vector of the space is a combination of the $\mathbf{b}_i$ in exactly one way.'
+  example_latex: '\mathcal{B} = \{(1, 1), (1, -1)\}'
+  position: 8
+- slug: coordinate-vector
+  symbol_latex: '[\mathbf{x}]_\mathcal{B}'
+  reading: "the coordinates of x relative to the basis B"
+  meaning: 'The list $(c_1, \dots, c_n)$ of coefficients that write $\mathbf{x} = c_1\mathbf{b}_1 + \cdots + c_n\mathbf{b}_n$ in the basis $\mathcal{B}$.'
+  example_latex: '[(5, 1)]_\mathcal{B} = (3, 2) \text{ for } \mathcal{B} = \{(1, 1), (1, -1)\}'
+  position: 9
+- slug: standard-basis-vector
+  symbol_latex: '\mathbf{e}_i'
+  reading: "e sub i"
+  meaning: 'The vector with a $1$ in position $i$ and $0$ everywhere else. The vectors $\mathbf{e}_1, \dots, \mathbf{e}_n$ form the standard basis of $\mathbb{R}^n$.'
+  example_latex: '\mathbf{e}_2 = (0, 1, 0) \in \mathbb{R}^3'
+  position: 10
+- slug: dimension
+  symbol_latex: '\dim V'
+  reading: "the dimension of V"
+  meaning: 'The number of vectors in any basis of $V$. Every basis of a given space has the same size.'
+  example_latex: '\dim \mathbb{R}^3 = 3'
+  position: 11
+- slug: rank
+  symbol_latex: '\operatorname{rank}(\mathbf{A})'
+  reading: "the rank of A"
+  meaning: 'The dimension of the column space of $\mathbf{A}$: the number of independent directions it can output. It equals the number of pivots after elimination, and also the dimension of the row space.'
+  example_latex: '\operatorname{rank}\begin{pmatrix} 1 & 2 \ 2 & 4 \end{pmatrix} = 1'
+  position: 12
+- slug: nullity
+  symbol_latex: '\operatorname{nullity}(\mathbf{A})'
+  reading: "the nullity of A"
+  meaning: 'The dimension of the null space of $\mathbf{A}$, the number of free variables after elimination. For an $m \times n$ matrix, $\operatorname{rank}(\mathbf{A}) + \operatorname{nullity}(\mathbf{A}) = n$.'
+  example_latex: '\operatorname{nullity}\begin{pmatrix} 1 & 2 \ 2 & 4 \end{pmatrix} = 1'
+  position: 13
+- slug: change-of-basis-matrix
+  symbol_latex: '\mathbf{P}_{\mathcal{B} \leftarrow \mathcal{C}}'
+  reading: "the change-of-basis matrix from C to B"
+  meaning: 'The matrix that converts coordinates relative to $\mathcal{C}$ into coordinates relative to $\mathcal{B}$: $[\mathbf{x}]_\mathcal{B} = \mathbf{P}_{\mathcal{B} \leftarrow \mathcal{C}}[\mathbf{x}]_\mathcal{C}$.'
+  example_latex: '[\mathbf{x}]_\mathcal{B} = \mathbf{P}^{-1}\mathbf{x}'
+  position: 14
+- slug: similarity-transform
+  symbol_latex: '\mathbf{P}^{-1}\mathbf{A}\mathbf{P}'
+  reading: "P inverse A P"
+  meaning: 'The matrix of the map $\mathbf{x} \mapsto \mathbf{A}\mathbf{x}$ written in the basis formed by the columns of $\mathbf{P}$. Matrices related this way are called similar; they describe one transformation in different coordinates.'
+  example_latex: '\mathbf{P}^{-1}\mathbf{A}\mathbf{P} = \operatorname{diag}(3, 1)'
+  position: 15
