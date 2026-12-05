@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
-import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
 import { CourseIndex } from "@/components/learn/course-index";
-import { courseQuery, coursesQuery } from "@/components/learn/queries";
+import { courseQuery, coursesQuery, prefetchViewerId } from "@/components/learn/queries";
 
 export const metadata: Metadata = {
   title: "Learn",
@@ -19,13 +18,15 @@ export const metadata: Metadata = {
 export default async function LearnPage() {
   const cookie = (await headers()).get("cookie") ?? undefined;
   const queryClient = new QueryClient();
-  // Every cache key holds the viewer id, so the session has to be known first.
-  const viewer = await queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => null);
-  const viewerId = viewer?.id ?? null;
-  const courses = await queryClient.fetchQuery(coursesQuery(viewerId, cookie)).catch(() => []);
-  await Promise.all(
-    courses.map((c) => queryClient.prefetchQuery(courseQuery(c.slug, viewerId, cookie))),
-  );
+  // Every cache key holds the viewer id, so the session has to be known first; without it
+  // nothing is prefetched and the client loads the courses itself.
+  const viewerId = await prefetchViewerId(queryClient, cookie);
+  if (viewerId !== undefined) {
+    const courses = await queryClient.fetchQuery(coursesQuery(viewerId, cookie)).catch(() => []);
+    await Promise.all(
+      courses.map((c) => queryClient.prefetchQuery(courseQuery(c.slug, viewerId, cookie))),
+    );
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">
@@ -41,7 +42,7 @@ export default async function LearnPage() {
         </p>
       </header>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <CourseIndex serverViewerId={viewerId} />
+        <CourseIndex serverViewerId={viewerId ?? null} />
       </HydrationBoundary>
     </div>
   );

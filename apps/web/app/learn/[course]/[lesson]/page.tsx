@@ -3,9 +3,13 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
-import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
 import { LessonReader } from "@/components/learn/lesson-reader";
-import { fetchLesson, lessonQuery, plainSummary } from "@/components/learn/queries";
+import {
+  fetchLesson,
+  lessonQuery,
+  plainSummary,
+  prefetchViewerId,
+} from "@/components/learn/queries";
 import { ApiError } from "@/lib/api";
 
 /**
@@ -38,15 +42,17 @@ export default async function LessonPage({ params }: PageProps<"/learn/[course]/
   const { course, lesson } = await params;
   const cookie = (await headers()).get("cookie") ?? undefined;
   const queryClient = new QueryClient();
-  const [found, viewer] = await Promise.all([
+  const [found, viewerId] = await Promise.all([
     loadLesson(course, lesson),
-    queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => null),
+    prefetchViewerId(queryClient, cookie),
   ]);
-  queryClient.setQueryData(lessonQuery(course, lesson, viewer?.id ?? null).queryKey, found);
+  if (viewerId !== undefined) {
+    queryClient.setQueryData(lessonQuery(course, lesson, viewerId).queryKey, found);
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <LessonReader courseSlug={course} lessonSlug={lesson} serverViewerId={viewer?.id ?? null} />
+      <LessonReader courseSlug={course} lessonSlug={lesson} serverViewerId={viewerId ?? null} />
     </HydrationBoundary>
   );
 }
