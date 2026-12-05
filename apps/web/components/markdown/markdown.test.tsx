@@ -71,4 +71,42 @@ describe("Markdown", () => {
     expect(pre).toHaveAttribute("tabindex", "0");
     expect(pre?.querySelector("code")).toHaveTextContent("x = 1");
   });
+
+  // Catches: a statement or study text making the reader's browser fetch an outside URL (a
+  // tracking pixel) through a Markdown image.
+  it("renders no Markdown images", () => {
+    const { container } = render(<Markdown>{"![pixel](https://tracker.example/p.gif)"}</Markdown>);
+    expect(container.querySelector("img")).toBeNull();
+  });
+
+  // Catches: a link scheme other than http, https or mailto (data:, vbscript:) surviving.
+  it.each([
+    ["https://example.org/a", "https://example.org/a"],
+    ["mailto:team@example.org", "mailto:team@example.org"],
+    ["/learn/course/lesson", "/learn/course/lesson"],
+    ["#section", "#section"],
+    ["data:text/html,hi", ""],
+    ["vbscript:msgbox(1)", ""],
+  ])("keeps only safe link targets: %s", (url, expected) => {
+    render(<Markdown>{`[link](${url})`}</Markdown>);
+    expect(screen.getByText("link").closest("a")?.getAttribute("href") ?? "").toBe(expected);
+  });
+
+  // Catches: a caller's components replacing the defaults instead of adding to them.
+  it("adds caller components on top of the defaults", () => {
+    const { container } = render(
+      <Markdown components={{ h2: ({ children }) => <h2 id="custom">{children}</h2> }}>
+        {"## Title\n\n```\nx\n```"}
+      </Markdown>,
+    );
+    expect(container.querySelector("h2#custom")).toHaveTextContent("Title");
+    expect(container.querySelector("pre")).toHaveAttribute("tabindex", "0");
+  });
+
+  // Catches: KaTeX's hard-coded red error colour, unreadable against the dark theme.
+  it("shows maths KaTeX cannot parse in the theme's danger colour", () => {
+    const { container } = render(<Markdown>{String.raw`$\frac{1}{$`}</Markdown>);
+    const error = container.querySelector<HTMLElement>("[style*='color']");
+    expect(error?.getAttribute("style")).toContain("var(--color-danger)");
+  });
 });

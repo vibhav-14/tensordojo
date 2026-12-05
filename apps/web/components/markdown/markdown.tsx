@@ -1,4 +1,5 @@
-import ReactMarkdown, { type Components } from "react-markdown";
+import type { ComponentProps } from "react";
+import ReactMarkdown, { type Components, type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex, { type Options as KatexOptions } from "rehype-katex";
@@ -9,16 +10,52 @@ const remarkPlugins = [remarkGfm, remarkMath];
 
 // KaTeX's `trust: false` default keeps \href and \url from emitting javascript: links. The
 // limits stop untrusted input from drawing page-sized boxes or expanding macros without end.
-const katexOptions: KatexOptions = { maxSize: 10, maxExpand: 1000 };
+// KaTeX writes errorColor inline, so a theme token keeps an error readable in dark mode.
+const katexOptions: KatexOptions = {
+  maxSize: 10,
+  maxExpand: 1000,
+  errorColor: "var(--color-danger)",
+};
 const rehypePlugins: [[typeof rehypeKatex, KatexOptions]] = [[rehypeKatex, katexOptions]];
 
-const components: Components = {
-  // A code block wider than its pane scrolls sideways; focusable so keyboard users can too.
-  pre: ({ children, className }) => (
+const SAFE_PROTOCOL = /^(https?|mailto)$/i;
+
+/**
+ * A URL with an http, https or mailto protocol, or none at all (a relative path or an
+ * #anchor), passes unchanged; any other (javascript:, data:, vbscript:, ...) becomes "".
+ */
+export function safeUrl(url: string): string {
+  const colon = url.indexOf(":");
+  // A colon after the first "/", "?" or "#" belongs to the path, not to a protocol.
+  const pathStart = url.search(/[/?#]/);
+  const relative = colon === -1 || (pathStart !== -1 && colon > pathStart);
+  return relative || SAFE_PROTOCOL.test(url.slice(0, colon)) ? url : "";
+}
+
+/**
+ * The ReactMarkdown props every renderer shares: GFM, maths, no raw HTML (skipHtml, no
+ * rehype-raw), no images (so rendering never loads a third-party URL) and only the link
+ * protocols safeUrl keeps. Renderers add components on top of it but never loosen it.
+ */
+export const safeMarkdownProps = {
+  remarkPlugins,
+  rehypePlugins,
+  skipHtml: true,
+  disallowedElements: ["img"],
+  urlTransform: safeUrl,
+} satisfies Partial<Options>;
+
+/** A code block wider than its pane scrolls sideways; focusable so keyboard users can too. */
+export function ScrollablePre({ children, className }: ComponentProps<"pre">) {
+  return (
     <pre tabIndex={0} className={className}>
       {children}
     </pre>
-  ),
+  );
+}
+
+const defaultComponents: Components = {
+  pre: ({ children, className }) => <ScrollablePre className={className}>{children}</ScrollablePre>,
   // Wide tables scroll inside their own box instead of widening the page.
   table: ({ children, className }) => (
     <div className="table-scroll">
@@ -28,18 +65,24 @@ const components: Components = {
 };
 
 /**
- * Renders a problem statement: GitHub-flavoured Markdown with $inline$ and $$display$$ maths.
- * Safe for untrusted input: raw HTML is never rendered (react-markdown drops it without
- * rehype-raw), and link and image URLs with unsafe protocols are blanked by its URL transform.
+ * Renders untrusted Markdown (problem statements, study content) with $inline$ and
+ * $$display$$ maths under safeMarkdownProps. `components` overrides or adds element
+ * renderers on top of the defaults (scrollable code blocks and tables).
  */
-export function Markdown({ children, className }: { children: string; className?: string }) {
+export function Markdown({
+  children,
+  className,
+  components,
+}: {
+  children: string;
+  className?: string;
+  components?: Components;
+}) {
   return (
     <div className={cn("prose-dojo", className)}>
       <ReactMarkdown
-        remarkPlugins={remarkPlugins}
-        rehypePlugins={rehypePlugins}
-        components={components}
-        skipHtml
+        {...safeMarkdownProps}
+        components={components ? { ...defaultComponents, ...components } : defaultComponents}
       >
         {children}
       </ReactMarkdown>

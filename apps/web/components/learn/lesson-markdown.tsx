@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import { Component, useMemo, useState, type ReactNode } from "react";
-import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
+import type { Components, ExtraProps } from "react-markdown";
 import type { LabSummaryDto } from "@tensordojo/shared";
 import { ChevronRightIcon } from "@/components/icons";
+import { Markdown, ScrollablePre } from "@/components/markdown/markdown";
 import { Button } from "@/components/ui/button";
 import { forgetVisualization, getVisualization } from "@/components/visualizations/registry";
 import { cn } from "@/lib/cn";
 import { CheckBlock } from "./check-block";
 import { parseCheckBlock, parseLabBlock, tableOfContents, type TocEntry } from "./directives";
-import { safeMarkdownProps } from "./markdown-text";
 
-// Lesson bodies use markdown-text.tsx's pipeline (no raw HTML, no images, safe link protocols)
+// Lesson bodies use the shared Markdown pipeline (no raw HTML, no images, safe link protocols)
 // plus the two lesson directives and heading anchors for the table of contents.
 // Nothing here renders author HTML: directives become React components built from parsed,
 // checked values.
@@ -140,18 +140,8 @@ function buildComponents(labs: LabSummaryDto[], toc: TocEntry[]): Components {
           <DirectiveNote>This self-check could not be shown.</DirectiveNote>
         );
       }
-      // A code block wider than its pane scrolls sideways; focusable so keyboard users can too.
-      return (
-        <pre tabIndex={0} className={className}>
-          {children}
-        </pre>
-      );
+      return <ScrollablePre className={className}>{children}</ScrollablePre>;
     },
-    table: ({ children, className }) => (
-      <div className="table-scroll">
-        <table className={className}>{children}</table>
-      </div>
-    ),
   };
 }
 
@@ -170,10 +160,8 @@ export function LessonMarkdown({
     [labs, children],
   );
   return (
-    <div className={cn("prose-dojo", className)}>
-      <ReactMarkdown {...safeMarkdownProps} components={components}>
-        {children}
-      </ReactMarkdown>
-    </div>
+    <Markdown className={className} components={components}>
+      {children}
+    </Markdown>
   );
 }
