@@ -371,7 +371,7 @@ export default function SetOperations() {
               setChecked(Number(event.target.value));
               announce();
             }}
-            className={cn(fieldClasses, "w-28 cursor-pointer")}
+            className={cn(fieldClasses, "cursor-pointer")}
           >
             {UNIVERSE.map((x) => (
               <option key={x} value={x}>

@@ -321,7 +321,7 @@ export default function MatrixTransform2d() {
                   value={drafts[cell]}
                   aria-invalid={parseEntry(drafts[cell]) === null || undefined}
                   onChange={(event) => editCell(cell, event.target.value)}
-                  className="w-20 font-mono tabular-nums"
+                  className="font-mono tabular-nums"
                 />
               ))}
             </div>

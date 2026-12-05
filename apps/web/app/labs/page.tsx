@@ -46,7 +46,7 @@ export default async function LabsPage() {
                   <LabPreview labKey={lab.key} />
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <h3 id={`lab-${lab.key}`} className="text-base font-semibold">
-                      {/* The link covers the whole card; the summary stays selectable text. */}
+                      {/* The link's overlay makes the whole card one click target. */}
                       <Link
                         href={`/labs/${lab.key}`}
                         className="rounded-sm after:absolute after:inset-0 after:rounded-lg"
