@@ -869,7 +869,8 @@ describe("Workspace", () => {
   describe("notes tab", () => {
     const noteRequests = () => requests.filter((r) => r.path === "/api/problems/sigmoid/note");
     const notePuts = () => noteRequests().filter((r) => r.method === "PUT");
-    const notesBox = () => screen.findByRole("textbox", { name: "Notes" });
+    const notesBox = () =>
+      screen.findByRole("textbox", { name: "Notes" }, { timeout: SAVE_WAIT_MS });
 
     /** The live Tiptap editor behind the Notes textbox, to type the way a keystroke does. */
     async function notesEditor(): Promise<Editor> {
