@@ -1,6 +1,19 @@
 import Link from "next/link";
 import { LogoMark } from "./logo";
 
+// Every section, so a narrow screen (where the header shows only Problems) reaches them all.
+const FOOTER_LINKS = [
+  { href: "/problems", label: "Problems" },
+  { href: "/learn", label: "Learn" },
+  { href: "/roadmaps", label: "Roadmaps" },
+  { href: "/study-plans", label: "Study plans" },
+  { href: "/topics/map", label: "Topic map" },
+  { href: "/notation", label: "Notation" },
+  { href: "/labs", label: "Labs" },
+  { href: "/problem-list", label: "Topics" },
+  { href: "/leaderboard", label: "Leaderboard" },
+] as const;
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-border">
@@ -10,18 +23,11 @@ export function SiteFooter() {
           TensorDojo is open source. Practice ML by building it.
         </p>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
-          <Link href="/problems" className="hover:text-fg">
-            Problems
-          </Link>
-          <Link href="/study-plans" className="hover:text-fg">
-            Study plans
-          </Link>
-          <Link href="/problem-list" className="hover:text-fg">
-            Topics
-          </Link>
-          <Link href="/leaderboard" className="hover:text-fg">
-            Leaderboard
-          </Link>
+          {FOOTER_LINKS.map(({ href, label }) => (
+            <Link key={href} href={href} className="hover:text-fg">
+              {label}
+            </Link>
+          ))}
         </nav>
       </div>
     </footer>

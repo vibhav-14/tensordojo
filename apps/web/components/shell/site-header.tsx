@@ -1,7 +1,21 @@
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { Wordmark } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
+
+// Each link appears from the width where it still fits beside the logo and controls, most used
+// first; the footer links every section, so nothing is out of reach on a narrow screen.
+const NAV_LINKS = [
+  { href: "/problems", label: "Problems", shownFrom: "inline-flex" },
+  { href: "/learn", label: "Learn", shownFrom: "hidden sm:inline-flex" },
+  { href: "/roadmaps", label: "Roadmaps", shownFrom: "hidden sm:inline-flex" },
+  { href: "/labs", label: "Labs", shownFrom: "hidden md:inline-flex" },
+  { href: "/study-plans", label: "Study plans", shownFrom: "hidden md:inline-flex" },
+  { href: "/notation", label: "Notation", shownFrom: "hidden lg:inline-flex" },
+  { href: "/leaderboard", label: "Leaderboard", shownFrom: "hidden lg:inline-flex" },
+  { href: "/topics/map", label: "Topic map", shownFrom: "hidden xl:inline-flex" },
+] as const;
 
 export function SiteHeader() {
   return (
@@ -13,31 +27,24 @@ export function SiteHeader() {
         Skip to content
       </a>
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-6">
-        <Link href="/" aria-label="TensorDojo home" className="rounded-md">
+        <Link href="/" aria-label="TensorDojo home" className="shrink-0 rounded-md">
           <Wordmark />
         </Link>
-        {/* Below sm only Problems fits beside the logo and controls; the footer links the rest. */}
-        <nav aria-label="Main" className="flex items-center gap-1">
-          <Link
-            href="/problems"
-            className="rounded-md px-2.5 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
-          >
-            Problems
-          </Link>
-          <Link
-            href="/study-plans"
-            className="hidden rounded-md px-2.5 py-1.5 sm:inline-flex text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
-          >
-            Study plans
-          </Link>
-          <Link
-            href="/leaderboard"
-            className="hidden rounded-md px-2.5 py-1.5 sm:inline-flex text-sm font-medium text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
-          >
-            Leaderboard
-          </Link>
+        <nav aria-label="Main" className="flex min-w-0 items-center gap-1">
+          {NAV_LINKS.map(({ href, label, shownFrom }) => (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
+                "rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg",
+                shownFrom,
+              )}
+            >
+              {label}
+            </Link>
+          ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
           <UserMenu />
         </div>
