@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { CourseDto } from "@tensordojo/shared";
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,14 @@ import { useViewerId } from "@/lib/use-viewer-id";
 import { SECTIONS } from "./course-index";
 import { CourseProgress, LessonMark } from "./course-progress";
 import { MarkdownText } from "./markdown-text";
-import { courseQuery, firstUnfinished, formatMinutes, lessonHref, plural } from "./queries";
+import {
+  courseQuery,
+  firstUnfinished,
+  formatMinutes,
+  lessonHref,
+  plural,
+  sameViewerPlaceholder,
+} from "./queries";
 
 const PAGE_CLASSES = "mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-6";
 
@@ -70,7 +77,10 @@ export function CourseDetail({
 }) {
   const viewerId = useViewerId(serverViewerId);
   const signedIn = viewerId !== null;
-  const query = useQuery({ ...courseQuery(slug, viewerId), placeholderData: keepPreviousData });
+  const query = useQuery({
+    ...courseQuery(slug, viewerId),
+    placeholderData: sameViewerPlaceholder(viewerId),
+  });
   const course = query.data;
   if (!course) {
     if (!query.isError) return <CourseDetailSkeleton />;

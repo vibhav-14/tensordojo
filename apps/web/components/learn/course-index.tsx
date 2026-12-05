@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import type { CourseDto, CourseSummaryDto, StudySection } from "@tensordojo/shared";
 import { AlertIcon, ChevronRightIcon, ClockIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   formatMinutes,
   lessonHref,
   plural,
+  sameViewerPlaceholder,
 } from "./queries";
 
 export const SECTIONS: { section: StudySection; title: string; blurb: string }[] = [
@@ -115,13 +116,14 @@ function IndexSkeleton() {
 export function CourseIndex({ serverViewerId }: { serverViewerId: string | null }) {
   const viewerId = useViewerId(serverViewerId);
   const signedIn = viewerId !== null;
-  const query = useQuery({ ...coursesQuery(viewerId), placeholderData: keepPreviousData });
+  const placeholderData = sameViewerPlaceholder(viewerId);
+  const query = useQuery({ ...coursesQuery(viewerId), placeholderData });
   const courses = query.data;
   // Each card's Continue link needs the course's lessons; the page prefetches them all.
   const details = useQueries({
     queries: (courses ?? []).map((c) => ({
       ...courseQuery(c.slug, viewerId),
-      placeholderData: keepPreviousData,
+      placeholderData,
     })),
   });
 

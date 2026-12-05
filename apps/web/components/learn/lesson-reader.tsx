@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { LessonDto, LessonRefDto } from "@tensordojo/shared";
 import {
   AlertIcon,
@@ -20,7 +20,7 @@ import { CompleteToggle } from "./complete-toggle";
 import { tableOfContents } from "./directives";
 import { LessonMarkdown } from "./lesson-markdown";
 import { MarkdownText } from "./markdown-text";
-import { formatMinutes, lessonHref, lessonQuery } from "./queries";
+import { formatMinutes, lessonHref, lessonQuery, sameViewerPlaceholder } from "./queries";
 
 const PAGE_CLASSES =
   "mx-auto grid w-full max-w-6xl gap-12 px-4 py-10 sm:px-6 xl:grid-cols-[minmax(0,1fr)_15rem]";
@@ -220,7 +220,7 @@ export function LessonReader({
   const viewerId = useViewerId(serverViewerId);
   const query = useQuery({
     ...lessonQuery(courseSlug, lessonSlug, viewerId),
-    placeholderData: keepPreviousData,
+    placeholderData: sameViewerPlaceholder(viewerId),
   });
   const lesson = query.data;
   if (!lesson) {
