@@ -75,7 +75,7 @@ describe("plainSummary", () => {
   it.each([
     ["See [the notation library](/notation) first.", "See the notation library first."],
     ["A plot: ![sigmoid](https://example.com/s.png) and **more**.", "A plot: sigmoid and more."],
-    ["Uses $x \in A$.\n\nSecond paragraph.", "Uses x \in A."],
+    ["Uses $x$ and $y$.\n\nSecond paragraph.", "Uses x and y."],
   ])("reads %j as plain text", (markdown, expected) => {
     expect(plainSummary(markdown)).toBe(expected);
   });
