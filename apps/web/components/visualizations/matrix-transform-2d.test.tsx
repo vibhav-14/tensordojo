@@ -24,14 +24,41 @@ describe("MatrixTransform2d", () => {
     );
   });
 
-  // Catches: a typed entry not reaching the matrix, or an out-of-range one being accepted.
-  it("applies typed entries and ignores ones out of range", () => {
+  // Catches: a typed entry not reaching the matrix, an out-of-range one being accepted
+  // silently, or a rejected value left in the box after the reader moves on.
+  it("applies typed entries, explains a rejected one and puts back the value in use", () => {
     render(<MatrixTransform2d />);
     fireEvent.change(entry("Row 2, column 1"), { target: { value: "0" } });
     described("sends î to (1.50, 0.00)");
     fireEvent.change(entry("Row 2, column 1"), { target: { value: "7" } });
     expect(entry("Row 2, column 1")).toHaveAttribute("aria-invalid", "true");
+    expect(entry("Row 2, column 1")).toHaveAccessibleDescription(
+      expect.stringContaining("Enter a number between −3 and 3"),
+    );
     described("sends î to (1.50, 0.00)");
+    fireEvent.blur(entry("Row 2, column 1"));
+    expect(entry("Row 2, column 1")).toHaveValue(0);
+    expect(entry("Row 2, column 1")).not.toHaveAttribute("aria-invalid");
+  });
+
+  // Catches: a typed edit that changes the picture without a screen-reader user hearing it.
+  it("announces a valid typed entry once it settles", () => {
+    vi.useFakeTimers();
+    render(<MatrixTransform2d />);
+    fireEvent.change(entry("Row 2, column 1"), { target: { value: "0" } });
+    act(() => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS));
+    expect(liveStatus()).toHaveTextContent("sends î to (1.50, 0.00)");
+  });
+
+  // Catches: overlapping handles where the one just grabbed sits underneath and cannot be
+  // picked up again.
+  it("draws the handle last grabbed on top", () => {
+    const { container } = render(<MatrixTransform2d />);
+    const topStroke = () =>
+      [...container.querySelectorAll("circle")].at(-1)?.getAttribute("stroke");
+    expect(topStroke()).toBe("var(--verdict-error)");
+    fireEvent.pointerDown(container.querySelector('circle[stroke="var(--accent)"]')!);
+    expect(topStroke()).toBe("var(--accent)");
   });
 
   // Catches: the eigen readout wrong for each kind of matrix the presets cover.

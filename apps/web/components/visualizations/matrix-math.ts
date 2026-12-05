@@ -73,6 +73,15 @@ export function eigen(m: Matrix): Eigen {
   };
 }
 
+/** How the unit square comes out: flattened (area 0), kept the same way round, or flipped. */
+export type Orientation = "flat" | "kept" | "flipped";
+
+/** One reading of the determinant's sign, so the colour and the description cannot disagree. */
+export function orientation(det: number): Orientation {
+  if (Math.abs(det) < EPSILON) return "flat";
+  return det > 0 ? "kept" : "flipped";
+}
+
 /** Snaps a value to the editing grid, so dragged and typed matrices hold tidy numbers. */
 export function snap(value: number, step: number): number {
   const snapped = Math.round(value / step) * step;

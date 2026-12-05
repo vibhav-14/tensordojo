@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apply, determinant, eigen, snap, type Matrix, type Vec } from "./matrix-math";
+import { apply, determinant, eigen, orientation, snap, type Matrix, type Vec } from "./matrix-math";
 
 const m = (a: number, b: number, c: number, d: number): Matrix => ({ a, b, c, d });
 
@@ -73,5 +73,18 @@ describe("2x2 matrix", () => {
     expect(snap(-0.04, 0.1)).toBe(0);
     expect(Object.is(snap(-0.04, 0.1), -0)).toBe(false);
     expect(snap(1.26, 0.1)).toBe(1.3);
+  });
+});
+
+describe("orientation", () => {
+  // Catches: rounding noise in a determinant painting a flattened square as flipped while
+  // the description says area 0.
+  it.each([
+    [1e-12, "flat"],
+    [-1e-12, "flat"],
+    [0.5, "kept"],
+    [-0.5, "flipped"],
+  ] as const)("reads det %s as %s", (det, expected) => {
+    expect(orientation(det)).toBe(expected);
   });
 });

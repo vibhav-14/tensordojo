@@ -4,7 +4,17 @@ import { useRef, useState, type PointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LiveStatus, Summary, useSvgId } from "./controls";
-import { apply, determinant, eigen, snap, type Eigen, type Matrix, type Vec } from "./matrix-math";
+import {
+  apply,
+  determinant,
+  eigen,
+  orientation,
+  snap,
+  type Eigen,
+  type Matrix,
+  type Orientation,
+  type Vec,
+} from "./matrix-math";
 import { formatNumber, linearScale, round } from "./plot";
 import { useAnnouncer } from "./use-announcer";
 
@@ -17,7 +27,8 @@ const ENTRY_LIMIT = 3;
 const ENTRY_STEP = 0.1;
 /** Grid lines drawn from -GRID to GRID; far enough that a stretched grid still fills the view. */
 const GRID = 8;
-const HANDLE_RADIUS = 9;
+// 12 px in the 360 px view: a comfortable target on a phone once the figure is scaled down.
+const HANDLE_RADIUS = 12;
 
 const sx = linearScale(X_DOMAIN, [0, WIDTH]);
 const sy = linearScale(Y_DOMAIN, [HEIGHT, 0]);
@@ -56,12 +67,22 @@ function parseEntry(text: string): number | null {
   return Number.isFinite(value) && Math.abs(value) <= ENTRY_LIMIT ? value : null;
 }
 
+const AREA_COLOR: Record<Orientation, string> = {
+  flat: "var(--fg-muted)",
+  kept: "var(--accent)",
+  flipped: "var(--danger)",
+};
+
 function describeArea(det: number): string {
-  if (Math.abs(det) < 1e-9) return "the unit square collapses onto a line or a point, area 0";
   const area = `the unit square becomes a parallelogram of area ${fmt(Math.abs(det))}`;
-  return det > 0
-    ? `${area}, keeping its orientation`
-    : `${area}, flipped over (negative orientation)`;
+  switch (orientation(det)) {
+    case "flat":
+      return "the unit square collapses onto a line or a point, area 0";
+    case "kept":
+      return `${area}, keeping its orientation`;
+    case "flipped":
+      return `${area}, flipped over (negative orientation)`;
+  }
 }
 
 function describeEigen(e: Eigen): string {
@@ -107,12 +128,15 @@ export default function MatrixTransform2d() {
   const [matrix, setMatrix] = useState<Matrix>(DEFAULT_MATRIX);
   const [drafts, setDrafts] = useState(() => draftsOf(DEFAULT_MATRIX));
   const [dragging, setDragging] = useState<"i" | "j" | null>(null);
+  // The handle last grabbed is drawn on top, so it stays reachable when the two overlap.
+  const [topHandle, setTopHandle] = useState<"i" | "j">("j");
   const svgRef = useRef<SVGSVGElement>(null);
   const titleId = useSvgId();
   const summaryId = useSvgId();
   const markerI = useSvgId();
   const markerJ = useSvgId();
   const clipId = useSvgId();
+  const entryErrorId = useSvgId();
 
   const summary = describe(matrix);
   const { message, announce } = useAnnouncer(summary);
@@ -129,8 +153,14 @@ export default function MatrixTransform2d() {
   const editCell = (cell: Cell, text: string) => {
     setDrafts((current) => ({ ...current, [cell]: text }));
     const value = parseEntry(text);
-    if (value !== null) setMatrix((current) => ({ ...current, [cell]: value }));
+    if (value === null) return;
+    setMatrix((current) => ({ ...current, [cell]: value }));
+    announce();
   };
+
+  // Leaving a box that holds no usable number puts back the value in use.
+  const settleCell = (cell: Cell) =>
+    setDrafts((current) => ({ ...current, [cell]: String(matrix[cell]) }));
 
   /** The pointer's position in plane coordinates, snapped and kept inside the editable range. */
   const pointerToPlane = (event: PointerEvent<SVGSVGElement>): Vec | null => {
@@ -151,6 +181,7 @@ export default function MatrixTransform2d() {
   const startDrag = (which: "i" | "j") => (event: PointerEvent<SVGCircleElement>) => {
     svgRef.current?.setPointerCapture(event.pointerId);
     setDragging(which);
+    setTopHandle(which);
   };
 
   const endDrag = () => {
@@ -170,7 +201,12 @@ export default function MatrixTransform2d() {
     { x: 1, y: 1 },
     { x: 0, y: 1 },
   ];
-  const areaColor = det >= 0 ? "var(--accent)" : "var(--danger)";
+  const areaColor = AREA_COLOR[orientation(det)];
+  const iHandle = { which: "i" as const, at: iHat, color: "var(--accent)" };
+  const jHandle = { which: "j" as const, at: jHat, color: "var(--verdict-error)" };
+  // SVG paints in document order, so the handle drawn last is on top.
+  const handles = topHandle === "i" ? [jHandle, iHandle] : [iHandle, jHandle];
+  const anyInvalid = CELLS.some(({ cell }) => parseEntry(drafts[cell]) === null);
 
   return (
     <div className="relative flex flex-col gap-4">
@@ -282,10 +318,7 @@ export default function MatrixTransform2d() {
           <Arrow to={jHat} color="var(--verdict-error)" markerId={markerJ} />
         </g>
         {/* Pointer-only shortcuts; the matrix entries below do the same from the keyboard. */}
-        {[
-          { which: "i" as const, at: iHat, color: "var(--accent)" },
-          { which: "j" as const, at: jHat, color: "var(--verdict-error)" },
-        ].map(({ which, at, color }) => (
+        {handles.map(({ which, at, color }) => (
           <circle
             key={which}
             cx={round(sx(at.x))}
@@ -309,21 +342,26 @@ export default function MatrixTransform2d() {
               className="w-1.5 rounded-l-sm border-y-2 border-l-2 border-fg-muted"
             />
             <div className="grid grid-cols-2 gap-1.5">
-              {CELLS.map(({ cell, label }) => (
-                <Input
-                  key={cell}
-                  type="number"
-                  inputMode="decimal"
-                  aria-label={label}
-                  min={-ENTRY_LIMIT}
-                  max={ENTRY_LIMIT}
-                  step={ENTRY_STEP}
-                  value={drafts[cell]}
-                  aria-invalid={parseEntry(drafts[cell]) === null || undefined}
-                  onChange={(event) => editCell(cell, event.target.value)}
-                  className="font-mono tabular-nums"
-                />
-              ))}
+              {CELLS.map(({ cell, label }) => {
+                const invalid = parseEntry(drafts[cell]) === null;
+                return (
+                  <Input
+                    key={cell}
+                    type="number"
+                    inputMode="decimal"
+                    aria-label={label}
+                    min={-ENTRY_LIMIT}
+                    max={ENTRY_LIMIT}
+                    step={ENTRY_STEP}
+                    value={drafts[cell]}
+                    aria-invalid={invalid || undefined}
+                    aria-describedby={invalid ? entryErrorId : undefined}
+                    onChange={(event) => editCell(cell, event.target.value)}
+                    onBlur={() => settleCell(cell)}
+                    className="font-mono tabular-nums"
+                  />
+                );
+              })}
             </div>
             <span
               aria-hidden
@@ -333,6 +371,12 @@ export default function MatrixTransform2d() {
           <p className="mt-1.5 text-xs text-fg-muted">
             Each entry from −3 to 3. Column 1 is where î lands, column 2 where ĵ lands.
           </p>
+          {anyInvalid ? (
+            <p id={entryErrorId} className="mt-1.5 text-sm text-danger">
+              Enter a number between −{ENTRY_LIMIT} and {ENTRY_LIMIT}; the last valid value is used
+              until then.
+            </p>
+          ) : null}
         </fieldset>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
