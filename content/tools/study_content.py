@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from content_lib import (
     KEBAB_RE,
@@ -189,6 +189,20 @@ def check_text_fields(c: Checker, data: dict, keys: tuple[str, ...], at: str = "
         c.check(non_empty_string(data.get(key)), f"{at}{key}: must be a non-empty string")
 
 
+def check_markdown_fields(c: Checker, data: dict, keys: tuple[str, ...], at: str = "") -> None:
+    """The lesson body's Markdown rules, for text fields the web app renders as Markdown."""
+    for key in keys:
+        value = data.get(key)
+        if isinstance(value, str):
+            check_markdown_text(c, value, f"{at}{key}")
+
+
+def check_markdown_text(c: Checker, text: str, where: str) -> None:
+    # A multi-line field reports each problem once, without line numbers.
+    for problem in dict.fromkeys(problem for _, problem in markdown_problems(text, "use Markdown")):
+        c.check(False, f"{where}: {problem}")
+
+
 def check_position(c: Checker, data: dict, at: str = "") -> None:
     c.check(is_position(data.get("position")), f"{at}position: must be an integer from 0 to {MAX_POSITION}")
 
@@ -220,6 +234,7 @@ def validate_labs(root: Path, out: Issues) -> set[str]:
         if isinstance(key, str):
             keys.append(key)
         check_text_fields(c, entry, ("title", "summary"), f"{i}.")
+        check_markdown_fields(c, entry, ("summary",), f"{i}.")
         category = entry.get("category")
         c.check(isinstance(category, str) and bool(KEBAB_RE.match(category)), f"{i}.category: must be kebab-case")
         check_position(c, entry, f"{i}.")
@@ -244,6 +259,7 @@ def validate_notation(root: Path, out: Issues) -> set[str]:
             if isinstance(slug, str):
                 slugs.append(slug)
             check_text_fields(c, item, ("symbol_latex", "reading", "meaning"), f"{i}.")
+            check_markdown_fields(c, item, ("meaning",), f"{i}.")
             if "example_latex" in item:
                 c.check(non_empty_string(item["example_latex"]), f"{i}.example_latex: must be a non-empty string")
             check_position(c, item, f"{i}.")
@@ -272,6 +288,7 @@ def scan_courses(root: Path, out: Issues) -> Scan:
         check_keys(c, meta, COURSE_KEYS, "")
         check_slug(c, meta, entry.name, "folder name")
         check_text_fields(c, meta, ("title", "summary"))
+        check_markdown_fields(c, meta, ("summary",))
         c.check(meta.get("section") in COURSE_SECTIONS, f"section: must be one of {', '.join(COURSE_SECTIONS)}")
         check_position(c, meta)
         modules = listed_slugs(
@@ -324,6 +341,7 @@ def scan_module(out: Issues, course_dir: Path, module: str, course_lessons: dict
     check_keys(c, meta, MODULE_KEYS, "")
     check_slug(c, meta, module, "folder name")
     check_text_fields(c, meta, ("title", "summary"))
+    check_markdown_fields(c, meta, ("summary",))
     lessons = listed_slugs(
         c,
         meta,
@@ -386,6 +404,7 @@ def validate_lesson(c: Checker, lesson: LessonFile, known: Known) -> list[str] |
     check_keys(c, meta, LESSON_KEYS, "")
     check_slug(c, meta, lesson.slug, "file name")
     check_text_fields(c, meta, ("title", "summary"))
+    check_markdown_fields(c, meta, ("summary",))
     minutes = meta.get("estimated_minutes")
     c.check(
         is_int(minutes) and MIN_MINUTES <= minutes <= MAX_MINUTES,
@@ -488,6 +507,12 @@ def check_check_block(c: Checker, block: list[str], lineno: int) -> None:
     for key in spec:
         c.check(key in CHECK_KEYS, f'{at}: unknown key "{key}"')
     check_text_fields(c, spec, ("question", "explanation"), f"{at}: ")
+    check_markdown_fields(c, spec, ("question", "explanation"), f"{at}: ")
+    for key in ("choices", "accept"):
+        items = spec.get(key)
+        for j, item in enumerate(items if isinstance(items, list) else []):
+            if isinstance(item, str):
+                check_markdown_text(c, item, f"{at}: {key}.{j}")
     answer = spec.get("answer")
     if "choices" in spec:
         c.check("accept" not in spec, f"{at}: accept: only allowed when there are no choices")
@@ -526,21 +551,25 @@ def is_short_answer(value: Any) -> bool:
 
 def check_prose(c: Checker, prose: list[str], first: int) -> None:
     """Raw HTML, images and link destinations in the Markdown outside fenced blocks."""
-    text = "\n".join(prose)
+    for k, problem in markdown_problems("\n".join(prose), "use Markdown and the lab and check blocks"):
+        c.check(False, f"line {first + k}: {problem}")
+
+
+def markdown_problems(text: str, html_advice: str) -> Iterator[tuple[int, str]]:
+    """(line index, problem) for raw HTML, images and disallowed link destinations in Markdown."""
     # Code spans and maths may hold "<" legitimately; blank them, keeping line numbers.
     for pattern in (CODE_SPAN_RE, DISPLAY_MATH_RE, INLINE_MATH_RE):
         text = pattern.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     for k, line in enumerate(text.split("\n")):
-        at = f"line {first + k}"
-        c.check(not HTML_RE.search(line), f"{at}: raw HTML is not allowed; use Markdown and the lab and check blocks")
-        c.check(not IMAGE_RE.search(line), f"{at}: images are not allowed")
+        if HTML_RE.search(line):
+            yield k, f"raw HTML is not allowed; {html_advice}"
+        if IMAGE_RE.search(line):
+            yield k, "images are not allowed"
         reference = REFERENCE_RE.match(line)
         destinations = LINK_RE.findall(line) + ([reference.group(1)] if reference else [])
         for destination in destinations:
-            c.check(
-                link_destination_ok(destination),
-                f'{at}: link destination "{destination}" is not allowed; use an http(s) or mailto URL, a relative path or a #anchor',
-            )
+            if not link_destination_ok(destination):
+                yield k, f'link destination "{destination}" is not allowed; use an http(s) or mailto URL, a relative path or a #anchor'
 
 
 def find_cycles(edges: dict[str, list[str]]) -> list[list[str]]:
@@ -586,6 +615,7 @@ def validate_roadmaps(root: Path, out: Issues, lessons: set[str]) -> None:
         check_keys(c, meta, ROADMAP_KEYS, "")
         check_slug(c, meta, entry.stem, "file name")
         check_text_fields(c, meta, ("title", "summary"))
+        check_markdown_fields(c, meta, ("summary",))
         c.check(meta.get("section") in ROADMAP_SECTIONS, f"section: must be one of {', '.join(ROADMAP_SECTIONS)}")
         check_position(c, meta)
         steps = meta.get("steps")
@@ -599,6 +629,7 @@ def validate_roadmaps(root: Path, out: Issues, lessons: set[str]) -> None:
                 continue
             check_keys(c, step, STEP_KEYS, f"{at}.")
             check_text_fields(c, step, ("title", "description"), f"{at}.")
+            check_markdown_fields(c, step, ("description",), f"{at}.")
             refs = step.get("lessons")
             if not c.check(isinstance(refs, list), f'{at}.lessons: must be a list of "course/lesson" references'):
                 continue

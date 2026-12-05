@@ -351,6 +351,20 @@ function checkTextFields(c: Checker, m: Mapping, keys: string[], at = ""): void 
   for (const key of keys) c.check(isText(m[key]), `${at}${key}: must be a non-empty string`);
 }
 
+/** The lesson body's Markdown rules, for text fields the web app renders as Markdown. */
+function checkMarkdownFields(c: Checker, m: Mapping, keys: string[], at = ""): void {
+  for (const key of keys) {
+    const value = m[key];
+    if (typeof value === "string") checkMarkdownText(c, value, `${at}${key}`);
+  }
+}
+
+function checkMarkdownText(c: Checker, text: string, where: string): void {
+  // A multi-line field reports each problem once, without line numbers.
+  const problems = new Set([...markdownProblems(text, "use Markdown")].map(([, p]) => p));
+  for (const problem of problems) c.check(false, `${where}: ${problem}`);
+}
+
 function checkPosition(c: Checker, m: Mapping, at = ""): void {
   c.check(isPosition(m.position), `${at}position: must be an integer from 0 to ${MAX_POSITION}`);
 }
@@ -404,6 +418,7 @@ async function validateLabs(root: string, out: Issues): Promise<Mapping[]> {
     }
     if (typeof e.key === "string") keys.push(e.key);
     checkTextFields(c, e, ["title", "summary"], `${i}.`);
+    checkMarkdownFields(c, e, ["summary"], `${i}.`);
     c.check(isKebab(e.category), `${i}.category: must be kebab-case`);
     checkPosition(c, e, `${i}.`);
   });
@@ -437,6 +452,7 @@ async function validateNotation(
       }
       if (typeof e.slug === "string") slugs.push(e.slug);
       checkTextFields(c, e, ["symbol_latex", "reading", "meaning"], `${i}.`);
+      checkMarkdownFields(c, e, ["meaning"], `${i}.`);
       if (has(e, "example_latex")) {
         c.check(isText(e.example_latex), `${i}.example_latex: must be a non-empty string`);
       }
@@ -524,6 +540,7 @@ async function scanCourses(root: string, out: Issues): Promise<Scan> {
     checkKeys(c, meta, COURSE_KEYS, "");
     checkSlug(c, meta, entry.name, "folder name");
     checkTextFields(c, meta, ["title", "summary"]);
+    checkMarkdownFields(c, meta, ["summary"]);
     c.check(
       (COURSE_SECTIONS as readonly unknown[]).includes(meta.section),
       `section: must be one of ${COURSE_SECTIONS.join(", ")}`,
@@ -576,6 +593,7 @@ async function scanModule(
   checkKeys(c, meta, MODULE_KEYS, "");
   checkSlug(c, meta, module, "folder name");
   checkTextFields(c, meta, ["title", "summary"]);
+  checkMarkdownFields(c, meta, ["summary"]);
   const lessons = await listedSlugs(c, meta, "lessons", "lesson", async (s) =>
     (await kindOf(path.join(dir, `${s}${LESSON_SUFFIX}`))) === "file"
       ? null
@@ -666,6 +684,7 @@ async function validateLesson(
   checkKeys(c, meta, LESSON_KEYS, "");
   checkSlug(c, meta, lesson.slug, "file name");
   checkTextFields(c, meta, ["title", "summary"]);
+  checkMarkdownFields(c, meta, ["summary"]);
   const minutes = meta.estimated_minutes;
   c.check(
     isInt(minutes) && minutes >= BigInt(MIN_MINUTES) && minutes <= BigInt(MAX_MINUTES),
@@ -803,6 +822,13 @@ function checkCheckBlock(c: Checker, block: string[], lineno: number): void {
   }
   for (const key of Object.keys(spec)) c.check(has(CHECK_KEYS, key), `${at}: unknown key "${key}"`);
   checkTextFields(c, spec, ["question", "explanation"], `${at}: `);
+  checkMarkdownFields(c, spec, ["question", "explanation"], `${at}: `);
+  for (const key of ["choices", "accept"]) {
+    const items = spec[key];
+    (Array.isArray(items) ? items : []).forEach((item: unknown, j) => {
+      if (typeof item === "string") checkMarkdownText(c, item, `${at}: ${key}.${j}`);
+    });
+  }
   const answer = spec.answer;
   if (has(spec, "choices")) {
     c.check(!has(spec, "accept"), `${at}: accept: only allowed when there are no choices`);
@@ -854,31 +880,36 @@ function checkCheckBlock(c: Checker, block: string[], lineno: number): void {
 
 /** Raw HTML, images and link destinations in the Markdown outside fenced blocks. */
 function checkProse(c: Checker, prose: string[], first: number): void {
-  let text = prose.join("\n");
+  const advice = "use Markdown and the lab and check blocks";
+  for (const [k, problem] of markdownProblems(prose.join("\n"), advice)) {
+    c.check(false, `line ${first + k}: ${problem}`);
+  }
+}
+
+/** [line index, problem] for raw HTML, images and disallowed link destinations in Markdown. */
+function* markdownProblems(text: string, htmlAdvice: string): Generator<[number, string]> {
   // Code spans and maths may hold "<" legitimately; blank them, keeping line numbers.
   for (const pattern of [CODE_SPAN_RE, DISPLAY_MATH_RE, INLINE_MATH_RE]) {
     text = text.replace(pattern, (m) => "\n".repeat(m.split("\n").length - 1));
   }
-  text.split("\n").forEach((line, k) => {
-    const at = `line ${first + k}`;
-    c.check(
-      !HTML_RE.test(line),
-      `${at}: raw HTML is not allowed; use Markdown and the lab and check blocks`,
-    );
-    c.check(!IMAGE_RE.test(line), `${at}: images are not allowed`);
+  for (const [k, line] of text.split("\n").entries()) {
+    if (HTML_RE.test(line)) yield [k, `raw HTML is not allowed; ${htmlAdvice}`];
+    if (IMAGE_RE.test(line)) yield [k, "images are not allowed"];
     const reference = REFERENCE_RE.exec(line);
     const destinations = [
       ...[...line.matchAll(LINK_RE)].map((m) => m[1]!),
       ...(reference ? [reference[1]!] : []),
     ];
     for (const destination of destinations) {
-      c.check(
-        linkDestinationOk(destination),
-        `${at}: link destination "${destination}" is not allowed; use an http(s) or mailto ` +
-          "URL, a relative path or a #anchor",
-      );
+      if (!linkDestinationOk(destination)) {
+        yield [
+          k,
+          `link destination "${destination}" is not allowed; use an http(s) or mailto URL, ` +
+            "a relative path or a #anchor",
+        ];
+      }
     }
-  });
+  }
 }
 
 /** Prerequisite cycles, each rotated to start at its smallest key, in discovery order. */
@@ -930,6 +961,7 @@ async function validateRoadmaps(
     checkKeys(c, meta, ROADMAP_KEYS, "");
     checkSlug(c, meta, stem, "file name");
     checkTextFields(c, meta, ["title", "summary"]);
+    checkMarkdownFields(c, meta, ["summary"]);
     c.check(
       (ROADMAP_SECTIONS as readonly unknown[]).includes(meta.section),
       `section: must be one of ${ROADMAP_SECTIONS.join(", ")}`,
@@ -945,6 +977,7 @@ async function validateRoadmaps(
       const s = step as Mapping;
       checkKeys(c, s, STEP_KEYS, `${at}.`);
       checkTextFields(c, s, ["title", "description"], `${at}.`);
+      checkMarkdownFields(c, s, ["description"], `${at}.`);
       if (
         !c.check(
           Array.isArray(s.lessons),
