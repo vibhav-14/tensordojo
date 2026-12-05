@@ -1,9 +1,10 @@
 // Read and write queries for courses, lessons and lesson progress. Every query selects only
 // the columns a DTO needs and maps rows through mappers.ts. Archived content is invisible: a
-// lesson is live only while it, its module and its course are all live. Progress rows of an
-// archived lesson are kept (the reader gets them back if the lesson returns) but never counted.
+// lesson is live only while it, its module and its course are all live, and a module is shown
+// and counted only while it has a live lesson. Progress rows of an archived lesson are kept (the
+// reader gets them back if the lesson returns) but never counted.
 import type { CourseDto, CourseModuleDto, CourseSummaryDto, LessonDto } from "@tensordojo/shared";
-import { and, asc, count, eq, exists, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, countDistinct, eq, exists, sql, type SQL } from "drizzle-orm";
 import { solvedBy, tagSlugsByProblem } from "../catalogue/queries.js";
 import type { Db } from "../db/index.js";
 import {
@@ -90,21 +91,17 @@ function totalsOf(moduleCount: number, lessons: OrderedLessonRow[]): CourseTotal
  * The "C" collation keeps the slug tie-break the same on every Postgres build and PGlite.
  */
 export async function listCourses(db: Db, userId: string | null): Promise<CourseSummaryDto[]> {
-  const [courses, modules, lessons] = await Promise.all([
+  const [courses, lessons] = await Promise.all([
     db
       .select(courseColumns)
       .from(course)
       .where(courseLive)
       .orderBy(asc(course.section), asc(course.position), sql`${course.slug} collate "C"`),
     db
-      .select({ courseId: courseModule.courseId, n: count() })
-      .from(courseModule)
-      .where(moduleLive)
-      .groupBy(courseModule.courseId),
-    db
       .select({
         courseId: lesson.courseId,
         n: count(),
+        modules: countDistinct(lesson.moduleId),
         minutes: sql<number>`coalesce(sum(${lesson.estimatedMinutes}), 0)`.mapWith(Number),
         completed: sql<number>`count(*) filter (where ${completedBy(db, userId)})`.mapWith(Number),
       })
@@ -113,12 +110,11 @@ export async function listCourses(db: Db, userId: string | null): Promise<Course
       .where(lessonLive)
       .groupBy(lesson.courseId),
   ]);
-  const moduleCounts = new Map(modules.map((m) => [m.courseId, m.n]));
   const lessonTotals = new Map(lessons.map((l) => [l.courseId, l]));
   return courses.map((c) => {
     const totals = lessonTotals.get(c.id);
     return toCourseSummary(c, {
-      moduleCount: moduleCounts.get(c.id) ?? 0,
+      moduleCount: totals?.modules ?? 0,
       lessonCount: totals?.n ?? 0,
       estimatedMinutes: totals?.minutes ?? 0,
       completedCount: totals?.completed ?? 0,
@@ -150,13 +146,15 @@ export async function getCourse(
       .orderBy(asc(courseModule.position)),
     orderedLessons(db, found.id, userId),
   ]);
-  const mapped: CourseModuleDto[] = modules.map((m) => ({
-    slug: m.slug,
-    title: m.title,
-    summary: m.summary,
-    lessons: lessons.filter((l) => l.moduleSlug === m.slug).map(toLessonSummary),
-  }));
-  return { ...toCourseSummary(found, totalsOf(modules.length, lessons)), modules: mapped };
+  const mapped: CourseModuleDto[] = modules
+    .map((m) => ({
+      slug: m.slug,
+      title: m.title,
+      summary: m.summary,
+      lessons: lessons.filter((l) => l.moduleSlug === m.slug).map(toLessonSummary),
+    }))
+    .filter((m) => m.lessons.length > 0);
+  return { ...toCourseSummary(found, totalsOf(mapped.length, lessons)), modules: mapped };
 }
 
 /** The id of the live lesson `courseSlug/lessonSlug`, or null when there is none. */

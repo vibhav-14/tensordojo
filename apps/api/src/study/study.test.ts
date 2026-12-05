@@ -465,6 +465,20 @@ describe("course API over the fixture content", () => {
     expect(rows.map((r) => r.slug).sort()).toEqual(["first-lesson", "second-lesson"]);
   });
 
+  // Catches: a module whose lessons are all archived still listed as an empty section of the
+  // course page, or still counted in the course's module total.
+  it("leaves out and does not count a module with no live lessons", async () => {
+    await t.db.update(lesson).set({ isArchived: true }).where(eq(lesson.slug, "third-lesson"));
+
+    const [summary] = await get<CourseSummaryDto[]>(app, "/api/courses");
+    expect(summary).toMatchObject({ slug: FIXTURE, moduleCount: 1, lessonCount: 2 });
+    const detail = await get<CourseDto>(app, `/api/courses/${FIXTURE}`);
+    expect(detail.moduleCount).toBe(1);
+    expect(lessonSlugs(detail)).toEqual([
+      { module: "basics", lessons: ["first-lesson", "second-lesson"] },
+    ]);
+  });
+
   // Catches: courses sorted by position across sections, which would put a build course
   // with a low position ahead of the learn section.
   it("lists every learn course before any build course, whatever their positions", async () => {
