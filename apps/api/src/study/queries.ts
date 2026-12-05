@@ -4,7 +4,7 @@
 // and counted only while it has a live lesson. Progress rows of an archived lesson are kept (the
 // reader gets them back if the lesson returns) but never counted.
 import type { CourseDto, CourseModuleDto, CourseSummaryDto, LessonDto } from "@tensordojo/shared";
-import { and, asc, count, countDistinct, eq, exists, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, exists, sql, type SQL } from "drizzle-orm";
 import { solvedBy, tagSlugsByProblem } from "../catalogue/queries.js";
 import type { Db } from "../db/index.js";
 import {
@@ -55,15 +55,19 @@ const courseColumns = {
   section: course.section,
 };
 
-/** The live lessons of a course in reading order: module by module, each in lesson order. */
+/**
+ * Live lessons in reading order (module by module, each in lesson order): of one course, or
+ * of every course when `courseId` is omitted.
+ */
 async function orderedLessons(
   db: Db,
-  courseId: string,
   userId: string | null,
-): Promise<(OrderedLessonRow & { id: string })[]> {
+  courseId?: string,
+): Promise<(OrderedLessonRow & { id: string; courseId: string })[]> {
   return db
     .select({
       id: lesson.id,
+      courseId: lesson.courseId,
       moduleSlug: courseModule.slug,
       slug: lesson.slug,
       title: lesson.title,
@@ -73,16 +77,19 @@ async function orderedLessons(
     })
     .from(lesson)
     .innerJoin(courseModule, and(eq(courseModule.id, lesson.moduleId), moduleLive))
-    .where(and(eq(lesson.courseId, courseId), lessonLive))
+    .where(and(courseId === undefined ? undefined : eq(lesson.courseId, courseId), lessonLive))
     .orderBy(asc(courseModule.position), asc(lesson.position));
 }
 
-function totalsOf(moduleCount: number, lessons: OrderedLessonRow[]): CourseTotals {
+/** A course's totals from its live lessons in reading order, each with its module. */
+function totalsOf(courseSlug: string, lessons: OrderedLessonRow[]): CourseTotals {
+  const next = lessons.find((l) => !l.completed);
   return {
-    moduleCount,
+    moduleCount: new Set(lessons.map((l) => l.moduleSlug)).size,
     lessonCount: lessons.length,
     estimatedMinutes: lessons.reduce((sum, l) => sum + l.estimatedMinutes, 0),
     completedCount: lessons.filter((l) => l.completed).length,
+    nextLesson: next ? toLessonRef({ courseSlug, slug: next.slug, title: next.title }) : null,
   };
 }
 
@@ -97,29 +104,17 @@ export async function listCourses(db: Db, userId: string | null): Promise<Course
       .from(course)
       .where(courseLive)
       .orderBy(asc(course.section), asc(course.position), sql`${course.slug} collate "C"`),
-    db
-      .select({
-        courseId: lesson.courseId,
-        n: count(),
-        modules: countDistinct(lesson.moduleId),
-        minutes: sql<number>`coalesce(sum(${lesson.estimatedMinutes}), 0)`.mapWith(Number),
-        completed: sql<number>`count(*) filter (where ${completedBy(db, userId)})`.mapWith(Number),
-      })
-      .from(lesson)
-      .innerJoin(courseModule, and(eq(courseModule.id, lesson.moduleId), moduleLive))
-      .where(lessonLive)
-      .groupBy(lesson.courseId),
+    // Every live lesson of every course in one query, so the list costs two queries whatever
+    // the number of courses; each course's totals and next lesson come from its own rows.
+    orderedLessons(db, userId),
   ]);
-  const lessonTotals = new Map(lessons.map((l) => [l.courseId, l]));
-  return courses.map((c) => {
-    const totals = lessonTotals.get(c.id);
-    return toCourseSummary(c, {
-      moduleCount: totals?.modules ?? 0,
-      lessonCount: totals?.n ?? 0,
-      estimatedMinutes: totals?.minutes ?? 0,
-      completedCount: totals?.completed ?? 0,
-    });
-  });
+  const byCourse = new Map<string, OrderedLessonRow[]>();
+  for (const l of lessons) {
+    const own = byCourse.get(l.courseId);
+    if (own) own.push(l);
+    else byCourse.set(l.courseId, [l]);
+  }
+  return courses.map((c) => toCourseSummary(c, totalsOf(c.slug, byCourse.get(c.id) ?? [])));
 }
 
 async function findCourse(db: Db, slug: string): Promise<(CourseRow & { id: string }) | null> {
@@ -144,7 +139,7 @@ export async function getCourse(
       .from(courseModule)
       .where(and(eq(courseModule.courseId, found.id), moduleLive))
       .orderBy(asc(courseModule.position)),
-    orderedLessons(db, found.id, userId),
+    orderedLessons(db, userId, found.id),
   ]);
   const mapped: CourseModuleDto[] = modules
     .map((m) => ({
@@ -154,7 +149,7 @@ export async function getCourse(
       lessons: lessons.filter((l) => l.moduleSlug === m.slug).map(toLessonSummary),
     }))
     .filter((m) => m.lessons.length > 0);
-  return { ...toCourseSummary(found, totalsOf(mapped.length, lessons)), modules: mapped };
+  return { ...toCourseSummary(found, totalsOf(found.slug, lessons)), modules: mapped };
 }
 
 /** The id of the live lesson `courseSlug/lessonSlug`, or null when there is none. */
@@ -248,7 +243,7 @@ export async function getLesson(
       )
       .where(eq(lessonNotation.lessonId, row.id))
       .orderBy(asc(lessonNotation.position)),
-    orderedLessons(db, row.courseId, userId),
+    orderedLessons(db, userId, row.courseId),
   ]);
   const tags = await tagSlugsByProblem(
     db,

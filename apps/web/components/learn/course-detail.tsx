@@ -11,20 +11,13 @@ import { useViewerId } from "@/lib/use-viewer-id";
 import { SECTIONS } from "./course-index";
 import { CourseProgress, LessonMark } from "./course-progress";
 import { MarkdownText } from "./markdown-text";
-import {
-  courseQuery,
-  firstUnfinished,
-  formatMinutes,
-  lessonHref,
-  plural,
-  sameViewerPlaceholder,
-} from "./queries";
+import { courseQuery, formatMinutes, lessonHref, plural, sameViewerPlaceholder } from "./queries";
 
 const PAGE_CLASSES = "mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-6";
 
 /** Start, Continue or a finished state, pointing at the first unfinished lesson. */
 function NextStep({ course }: { course: CourseDto }) {
-  const next = firstUnfinished(course);
+  const next = course.nextLesson;
   if (course.lessonCount === 0) return null;
   if (!next) {
     return (

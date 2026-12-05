@@ -34,6 +34,7 @@ const SUMMARY_KEYS = [
   "estimatedMinutes",
   "lessonCount",
   "moduleCount",
+  "nextLesson",
   "section",
   "slug",
   "summary",
@@ -124,8 +125,8 @@ describe("course API over the real content", () => {
     await t?.close();
   });
 
-  // Catches: courses listed by slug or title instead of section then position, or totals
-  // that miss a module or count lessons twice across joins.
+  // Catches: courses listed by slug or title instead of section then position, totals that
+  // miss a module or count lessons twice, or a next lesson that is not the first one.
   it("lists live courses by section then position with their totals", async () => {
     const courses = await get<CourseSummaryDto[]>(app, "/api/courses");
     expect(courses).toEqual<CourseSummaryDto[]>([
@@ -138,6 +139,11 @@ describe("course API over the real content", () => {
         lessonCount: 3,
         estimatedMinutes: 70,
         completedCount: 0,
+        nextLesson: {
+          courseSlug: MATHS,
+          slug: "reading-set-notation",
+          title: "Reading set notation",
+        },
       },
       {
         slug: PRODUCTION,
@@ -148,6 +154,11 @@ describe("course API over the real content", () => {
         lessonCount: 1,
         estimatedMinutes: 20,
         completedCount: 0,
+        nextLesson: {
+          courseSlug: PRODUCTION,
+          slug: "what-changes-in-production",
+          title: "What changes when a model goes to production",
+        },
       },
     ]);
   });
@@ -304,6 +315,8 @@ describe("course API over the real content", () => {
 
     const [summary] = await get<CourseSummaryDto[]>(app, "/api/courses", viewer.cookie);
     expect(summary!.completedCount).toBe(1);
+    // The first lesson is still unfinished, so it stays the next one, not the one after.
+    expect(summary!.nextLesson?.slug).toBe("reading-set-notation");
     const detail = await get<CourseDto>(app, `/api/courses/${MATHS}`, viewer.cookie);
     expect(detail.completedCount).toBe(1);
     expect(detail.modules[0]!.lessons.map((l) => l.completed)).toEqual([false, true, false]);
@@ -439,12 +452,14 @@ describe("course API over the fixture content", () => {
     await edit(ROADMAP, (s) => s.replace(", fixture-course/second-lesson", ""));
     await seed();
 
+    // The archived second lesson is skipped: the viewer continues at the third.
     const [summary] = await get<CourseSummaryDto[]>(app, "/api/courses", viewer.cookie);
     expect(summary).toMatchObject({
       slug: FIXTURE,
       lessonCount: 2,
       estimatedMinutes: 25,
       completedCount: 1,
+      nextLesson: { courseSlug: FIXTURE, slug: "third-lesson" },
     });
     const detail = await get<CourseDto>(app, `/api/courses/${FIXTURE}`, viewer.cookie);
     expect(lessonSlugs(detail)).toEqual([

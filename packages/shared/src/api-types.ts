@@ -252,7 +252,11 @@ export interface StudyPlanDto extends StudyPlanSummaryDto {
 }
 /** A study course's half of the study section; used by GET /api/courses and GET /api/roadmaps. */
 export type StudySection = "learn" | "build";
-/** GET /api/courses item; completedCount is 0 for an anonymous caller. */
+/**
+ * GET /api/courses item; completedCount is 0 for an anonymous caller. nextLesson is the first
+ * lesson in reading order the caller has not completed (the first lesson when anonymous), or
+ * null when every lesson is complete or the course has none.
+ */
 export interface CourseSummaryDto {
   slug: string;
   title: string;
@@ -262,6 +266,7 @@ export interface CourseSummaryDto {
   lessonCount: number;
   estimatedMinutes: number;
   completedCount: number;
+  nextLesson: LessonRefDto | null;
 }
 /** One lesson in a module of GET /api/courses/:course. */
 export interface LessonSummaryDto {

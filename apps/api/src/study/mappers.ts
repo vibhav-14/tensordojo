@@ -33,6 +33,7 @@ export interface CourseTotals {
   lessonCount: number;
   estimatedMinutes: number;
   completedCount: number;
+  nextLesson: LessonRefDto | null;
 }
 
 export function toCourseSummary(row: CourseRow, totals: CourseTotals): CourseSummaryDto {
@@ -45,6 +46,7 @@ export function toCourseSummary(row: CourseRow, totals: CourseTotals): CourseSum
     lessonCount: totals.lessonCount,
     estimatedMinutes: totals.estimatedMinutes,
     completedCount: totals.completedCount,
+    nextLesson: totals.nextLesson,
   };
 }
 

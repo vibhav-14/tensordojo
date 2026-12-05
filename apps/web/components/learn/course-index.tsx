@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import type { CourseDto, CourseSummaryDto, StudySection } from "@tensordojo/shared";
+import { useQuery } from "@tanstack/react-query";
+import type { CourseSummaryDto, StudySection } from "@tensordojo/shared";
 import { AlertIcon, ChevronRightIcon, ClockIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,15 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { CourseProgress } from "./course-progress";
 import { MarkdownText } from "./markdown-text";
-import {
-  courseQuery,
-  coursesQuery,
-  firstUnfinished,
-  formatMinutes,
-  lessonHref,
-  plural,
-  sameViewerPlaceholder,
-} from "./queries";
+import { coursesQuery, formatMinutes, lessonHref, plural, sameViewerPlaceholder } from "./queries";
 
 export const SECTIONS: { section: StudySection; title: string; blurb: string }[] = [
   {
@@ -36,8 +28,8 @@ export const SECTIONS: { section: StudySection; title: string; blurb: string }[]
 ];
 
 /** Where a course card sends the reader: the first unfinished lesson, or the course itself. */
-function nextStep(summary: CourseSummaryDto, detail: CourseDto | undefined) {
-  const next = detail ? firstUnfinished(detail) : null;
+function nextStep(summary: CourseSummaryDto) {
+  const next = summary.nextLesson;
   if (summary.lessonCount > 0 && summary.completedCount === summary.lessonCount) {
     return { label: "Review", href: `/learn/${summary.slug}` };
   }
@@ -45,17 +37,9 @@ function nextStep(summary: CourseSummaryDto, detail: CourseDto | undefined) {
   return { label, href: next ? lessonHref(next) : `/learn/${summary.slug}` };
 }
 
-function CourseCard({
-  course,
-  detail,
-  signedIn,
-}: {
-  course: CourseSummaryDto;
-  detail: CourseDto | undefined;
-  signedIn: boolean;
-}) {
+function CourseCard({ course, signedIn }: { course: CourseSummaryDto; signedIn: boolean }) {
   const titleId = `course-${course.slug}`;
-  const step = nextStep(course, detail);
+  const step = nextStep(course);
   return (
     <li>
       <article
@@ -119,13 +103,6 @@ export function CourseIndex({ serverViewerId }: { serverViewerId: string | null 
   const placeholderData = sameViewerPlaceholder(viewerId);
   const query = useQuery({ ...coursesQuery(viewerId), placeholderData });
   const courses = query.data;
-  // Each card's Continue link needs the course's lessons; the page prefetches them all.
-  const details = useQueries({
-    queries: (courses ?? []).map((c) => ({
-      ...courseQuery(c.slug, viewerId),
-      placeholderData,
-    })),
-  });
 
   if (!courses) {
     if (!query.isError) return <IndexSkeleton />;
@@ -145,9 +122,6 @@ export function CourseIndex({ serverViewerId }: { serverViewerId: string | null 
     );
   }
 
-  const detailBySlug = new Map(
-    details.flatMap((d) => (d.data ? [[d.data.slug, d.data] as const] : [])),
-  );
   return (
     <div className="flex flex-col gap-14">
       {SECTIONS.map(({ section, title, blurb }) => {
@@ -166,12 +140,7 @@ export function CourseIndex({ serverViewerId }: { serverViewerId: string | null 
             ) : (
               <ul className="grid gap-4 md:grid-cols-2">
                 {inSection.map((c) => (
-                  <CourseCard
-                    key={c.slug}
-                    course={c}
-                    detail={detailBySlug.get(c.slug)}
-                    signedIn={signedIn}
-                  />
+                  <CourseCard key={c.slug} course={c} signedIn={signedIn} />
                 ))}
               </ul>
             )}

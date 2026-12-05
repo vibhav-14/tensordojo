@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
 import { CourseIndex } from "@/components/learn/course-index";
-import { courseQuery, coursesQuery, prefetchViewerId } from "@/components/learn/queries";
+import { coursesQuery, prefetchViewerId } from "@/components/learn/queries";
 
 export const metadata: Metadata = {
   title: "Learn",
@@ -21,12 +21,7 @@ export default async function LearnPage() {
   // Every cache key holds the viewer id, so the session has to be known first; without it
   // nothing is prefetched and the client loads the courses itself.
   const viewerId = await prefetchViewerId(queryClient, cookie);
-  if (viewerId !== undefined) {
-    const courses = await queryClient.fetchQuery(coursesQuery(viewerId, cookie)).catch(() => []);
-    await Promise.all(
-      courses.map((c) => queryClient.prefetchQuery(courseQuery(c.slug, viewerId, cookie))),
-    );
-  }
+  if (viewerId !== undefined) await queryClient.prefetchQuery(coursesQuery(viewerId, cookie));
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">

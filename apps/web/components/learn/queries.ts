@@ -93,15 +93,6 @@ export function setLessonProgress(course: string, lesson: string, completed: boo
   });
 }
 
-/** The first lesson in reading order the viewer has not completed, or null once all are. */
-export function firstUnfinished(course: CourseDto): LessonRefDto | null {
-  for (const courseModule of course.modules) {
-    const found = courseModule.lessons.find((l) => !l.completed);
-    if (found) return { courseSlug: course.slug, slug: found.slug, title: found.title };
-  }
-  return null;
-}
-
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** "45 min" or "1 h 10 min". */
