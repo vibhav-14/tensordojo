@@ -360,9 +360,12 @@ function checkMarkdownFields(c: Checker, m: Mapping, keys: string[], at = ""): v
 }
 
 function checkMarkdownText(c: Checker, text: string, where: string): void {
-  // A multi-line field reports each problem once, without line numbers.
-  const problems = new Set([...markdownProblems(text, "use Markdown")].map(([, p]) => p));
-  for (const problem of problems) c.check(false, `${where}: ${problem}`);
+  for (const problem of markdownFieldProblems(text)) c.check(false, `${where}: ${problem}`);
+}
+
+/** The body's Markdown problems in one text field, each once and without line numbers. */
+export function markdownFieldProblems(text: string): string[] {
+  return [...new Set([...markdownProblems(text, "use Markdown")].map(([, p]) => p))];
 }
 
 function checkPosition(c: Checker, m: Mapping, at = ""): void {
@@ -823,12 +826,9 @@ function checkCheckBlock(c: Checker, block: string[], lineno: number): void {
   for (const key of Object.keys(spec)) c.check(has(CHECK_KEYS, key), `${at}: unknown key "${key}"`);
   checkTextFields(c, spec, ["question", "explanation"], `${at}: `);
   checkMarkdownFields(c, spec, ["question", "explanation"], `${at}: `);
-  for (const key of ["choices", "accept"]) {
-    const items = spec[key];
-    (Array.isArray(items) ? items : []).forEach((item: unknown, j) => {
-      if (typeof item === "string") checkMarkdownText(c, item, `${at}: ${key}.${j}`);
-    });
-  }
+  (Array.isArray(spec.choices) ? spec.choices : []).forEach((choice: unknown, j) => {
+    if (typeof choice === "string") checkMarkdownText(c, choice, `${at}: choices.${j}`);
+  });
   const answer = spec.answer;
   if (has(spec, "choices")) {
     c.check(!has(spec, "accept"), `${at}: accept: only allowed when there are no choices`);

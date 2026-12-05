@@ -198,9 +198,13 @@ def check_markdown_fields(c: Checker, data: dict, keys: tuple[str, ...], at: str
 
 
 def check_markdown_text(c: Checker, text: str, where: str) -> None:
-    # A multi-line field reports each problem once, without line numbers.
-    for problem in dict.fromkeys(problem for _, problem in markdown_problems(text, "use Markdown")):
+    for problem in markdown_field_problems(text):
         c.check(False, f"{where}: {problem}")
+
+
+def markdown_field_problems(text: str) -> list[str]:
+    """The body's Markdown problems in one text field, each once and without line numbers."""
+    return list(dict.fromkeys(problem for _, problem in markdown_problems(text, "use Markdown")))
 
 
 def check_position(c: Checker, data: dict, at: str = "") -> None:
@@ -508,11 +512,10 @@ def check_check_block(c: Checker, block: list[str], lineno: int) -> None:
         c.check(key in CHECK_KEYS, f'{at}: unknown key "{key}"')
     check_text_fields(c, spec, ("question", "explanation"), f"{at}: ")
     check_markdown_fields(c, spec, ("question", "explanation"), f"{at}: ")
-    for key in ("choices", "accept"):
-        items = spec.get(key)
-        for j, item in enumerate(items if isinstance(items, list) else []):
-            if isinstance(item, str):
-                check_markdown_text(c, item, f"{at}: {key}.{j}")
+    choices = spec.get("choices")
+    for j, choice in enumerate(choices if isinstance(choices, list) else []):
+        if isinstance(choice, str):
+            check_markdown_text(c, choice, f"{at}: choices.{j}")
     answer = spec.get("answer")
     if "choices" in spec:
         c.check("accept" not in spec, f"{at}: accept: only allowed when there are no choices")

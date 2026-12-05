@@ -16,6 +16,7 @@ const COURSE = "courses/fixture-course/course.yaml";
 const MODULE = "courses/fixture-course/basics/module.yaml";
 const LESSON = "courses/fixture-course/basics/first-lesson.md";
 const ROADMAP = "roadmaps/fixture-roadmap.yaml";
+const PLAN = "study-plans/starter-plan.yaml";
 // Both validators run per case, and validate.py starts a Python process each time.
 const CASE_TIMEOUT_MS = 60_000;
 
@@ -115,11 +116,18 @@ describe("Markdown in content fields", () => {
       /check block: choices\.0: images are not allowed/,
     ],
     [
-      "raw HTML in an accepted answer",
-      LESSON,
-      'answer: "cup"',
-      'answer: "cup"\naccept: ["<b>cup</b>"]',
-      /check block: accept\.0: raw HTML is not allowed/,
+      "raw HTML in a study plan description",
+      PLAN,
+      '"A fixture plan.',
+      '"A <b>fixture</b> plan.',
+      /description: raw HTML is not allowed; use Markdown/,
+    ],
+    [
+      "a javascript link in a study plan section description",
+      PLAN,
+      '"Add one."',
+      '"Add [one](javascript:alert(1))."',
+      /sections\.0\.description: link destination "javascript:alert\(1" is not allowed/,
     ],
     [
       "raw HTML in a roadmap summary",
