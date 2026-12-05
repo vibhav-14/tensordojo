@@ -6,7 +6,7 @@ import type { Components, ExtraProps } from "react-markdown";
 import type { LabSummaryDto } from "@tensordojo/shared";
 import { ChevronRightIcon } from "@/components/icons";
 import { Markdown, ScrollablePre } from "@/components/markdown/markdown";
-import { LoadBoundary } from "@/components/visualizations/explore-card";
+import { LoadBoundary } from "@/components/visualizations/load-boundary";
 import { forgetVisualization, getVisualization } from "@/components/visualizations/registry";
 import { cn } from "@/lib/cn";
 import { CheckBlock } from "./check-block";

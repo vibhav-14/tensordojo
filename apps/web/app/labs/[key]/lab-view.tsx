@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LoadBoundary } from "@/components/visualizations/explore-card";
+import { LoadBoundary } from "@/components/visualizations/load-boundary";
 import { forgetVisualization, getVisualization } from "@/components/visualizations/registry";
 
 /**
