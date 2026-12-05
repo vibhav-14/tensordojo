@@ -86,19 +86,22 @@ describe("labs read API", () => {
     const res = await app.request("/api/labs/no-such-lab");
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({ status: "error", code: "NOT_FOUND" });
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
   });
 
-  // Catches: labs cached privately for signed-in viewers (they hold nothing about them), or
-  // without Vary: Cookie, on either route.
+  // Catches, on either route: a visitor's answer not cached, a signed-in answer (which may
+  // carry a session refresh Set-Cookie) marked public, or either sent without Vary: Cookie.
   it.each(["/api/labs", "/api/labs/set-operations"])(
-    "lets any cache keep %s for five minutes, signed in or not",
+    "caches %s for visitors only",
     async (path) => {
       const { cookie } = await authClient(app).signUp();
-      for (const headers of [{}, { cookie }]) {
+      for (const [headers, cacheControl] of [
+        [{}, "public, max-age=300"],
+        [{ cookie }, "private, no-store"],
+      ] as const) {
         const res = await app.request(path, { headers });
         expect(res.status).toBe(200);
-        expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+        expect(res.headers.get("cache-control")).toBe(cacheControl);
         expect(res.headers.get("vary")).toMatch(/\bCookie\b/);
       }
     },

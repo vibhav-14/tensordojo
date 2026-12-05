@@ -2,7 +2,7 @@ import { fail, ok } from "@tensordojo/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env.js";
-import { publicContentCache } from "./public-cache.js";
+import { cacheForVisitors } from "./public-cache.js";
 import { listNotation } from "./queries.js";
 
 const MAX_QUERY_LENGTH = 100;
@@ -31,7 +31,7 @@ const listQuerySchema = z.object({
 
 /** The notation library's public read API, mounted under /api with one line in app.ts. */
 export const notationRouter = new Hono<AppEnv>()
-  .use("/notation", publicContentCache)
+  .use("/notation", cacheForVisitors)
   .get("/notation", async (c) => {
     const parsed = listQuerySchema.safeParse(c.req.query());
     if (!parsed.success) {

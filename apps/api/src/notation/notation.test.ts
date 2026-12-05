@@ -157,20 +157,25 @@ describe("notation read API", () => {
     const res = await app.request(`/api/notation${query}`);
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ status: "error", code: "VALIDATION" });
-    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
   });
 
-  // Catches: notation cached privately for signed-in viewers (it holds nothing about them),
-  // or without Vary: Cookie.
-  it("lets any cache keep the answer for five minutes, signed in or not", async () => {
-    const client = authClient(app);
-    const { cookie } = await client.signUp();
-    for (const headers of [{}, { cookie }]) {
-      const res = await app.request("/api/notation", { headers });
-      expect(res.status).toBe(200);
-      expect(res.headers.get("cache-control")).toBe("public, max-age=300");
-      expect(res.headers.get("vary")).toMatch(/\bCookie\b/);
-    }
+  // Catches: a visitor's answer not cached, or cached without Vary: Cookie.
+  it("lets any cache keep a visitor's answer for five minutes", async () => {
+    const res = await app.request("/api/notation");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(res.headers.get("vary")).toMatch(/\bCookie\b/);
+  });
+
+  // Catches: a signed-in answer, which may carry a session refresh Set-Cookie, marked public
+  // so a shared cache hands that cookie to the next visitor.
+  it("never stores a signed-in answer", async () => {
+    const { cookie } = await authClient(app).signUp();
+    const res = await app.request("/api/notation", { headers: { cookie } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("vary")).toMatch(/\bCookie\b/);
   });
 
   // Catches: archived entries listed, or archived lessons still offered as "introduced in".
