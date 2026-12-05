@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { asc, eq, sql } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { problem, studyPlan, studyPlanItem, studyPlanSection } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import {
@@ -15,6 +15,10 @@ import {
 } from "./loader.js";
 import { syncContent, syncProblems } from "./sync.js";
 import { REPO_ROOT, validatePy } from "./validate-py.js";
+
+// These tests take about a second alone but can exceed vitest's 5 s default when several
+// suites run at once on a loaded machine, so each test gets more room.
+vi.setConfig({ testTimeout: 30_000 });
 
 const VALID_FIXTURE = fileURLToPath(new URL("./__fixtures__/valid", import.meta.url));
 const PLAN = "starter-plan.yaml";

@@ -15,6 +15,10 @@ import {
 } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 
+// These tests take about a second alone but can exceed vitest's 5 s default when several
+// suites run at once on a loaded machine, so each test gets more room.
+vi.setConfig({ testTimeout: 30_000 });
+
 // Seeding PGlite from the real content tree can be slow while the whole suite runs in parallel.
 const SETUP_TIMEOUT_MS = 60_000;
 

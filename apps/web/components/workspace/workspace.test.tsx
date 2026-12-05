@@ -20,6 +20,10 @@ import { problemDetailKey, submissionsKey } from "./queries";
 import { codeStorageKey } from "./use-saved-code";
 import { Workspace } from "./workspace";
 
+// These tests take about a second alone but can exceed vitest's 5 s default when several
+// suites run at once on a loaded machine, so each test gets more room.
+vi.setConfig({ testTimeout: 30_000 });
+
 const STARTER = "def sigmoid(x):\n    pass\n";
 
 const PROBLEM: ProblemDetailDto = {
@@ -884,6 +888,9 @@ describe("Workspace", () => {
           : baseRoutes(request);
       return held;
     }
+    // A save fires a second after typing stops; a loaded machine can take several more to
+    // render it, so waits for a save are generous (they return as soon as it lands).
+    const SAVE_WAIT_MS = 15_000;
     const paragraphDoc = (text: string) => ({
       type: "doc",
       content: [{ type: "paragraph", content: [{ type: "text", text }] }],
@@ -897,19 +904,19 @@ describe("Workspace", () => {
       await user.click(screen.getByRole("tab", { name: "Notes" }));
       const editor = await notesEditor();
       act(() => void editor.commands.insertContent("one"));
-      await waitFor(() => expect(notePuts()).toHaveLength(1), { timeout: AUTOSAVE_DELAY_MS * 3 });
+      await waitFor(() => expect(notePuts()).toHaveLength(1), { timeout: SAVE_WAIT_MS });
       expect(client.getQueryData(noteKey(ADA.id, "sigmoid"))).toMatchObject({ content: null });
 
       act(() => void editor.commands.insertContent(" two"));
       await new Promise((resolve) => setTimeout(resolve, AUTOSAVE_DELAY_MS * 1.5));
       expect(notePuts()).toHaveLength(1);
       act(() => held.shift()!());
-      await waitFor(() => expect(notePuts()).toHaveLength(2));
+      await waitFor(() => expect(notePuts()).toHaveLength(2), { timeout: SAVE_WAIT_MS });
       expect(notePuts()[1]!.body).toEqual({ content: paragraphDoc("one two") });
       expect(screen.getByText("Saving…")).toBeVisible();
 
       act(() => held.shift()!());
-      expect(await screen.findByText("Saved")).toBeVisible();
+      expect(await screen.findByText("Saved", {}, { timeout: SAVE_WAIT_MS })).toBeVisible();
       expect(client.getQueryData(noteKey(ADA.id, "sigmoid"))).toMatchObject({
         content: paragraphDoc("one two"),
       });
@@ -923,7 +930,7 @@ describe("Workspace", () => {
       await user.click(screen.getByRole("tab", { name: "Notes" }));
       const editor = await notesEditor();
       act(() => void editor.commands.insertContent("one"));
-      await waitFor(() => expect(notePuts()).toHaveLength(1), { timeout: AUTOSAVE_DELAY_MS * 3 });
+      await waitFor(() => expect(notePuts()).toHaveLength(1), { timeout: SAVE_WAIT_MS });
 
       act(() => void editor.commands.insertContent(" two"));
       window.dispatchEvent(new Event("pagehide"));
@@ -998,9 +1005,7 @@ describe("Workspace", () => {
       expect(screen.getByText("Saving…")).toBeVisible();
       expect(notePuts()).toHaveLength(0);
 
-      expect(
-        await screen.findByText("Saved", {}, { timeout: AUTOSAVE_DELAY_MS * 3 }),
-      ).toBeVisible();
+      expect(await screen.findByText("Saved", {}, { timeout: SAVE_WAIT_MS })).toBeVisible();
       expect(notePuts()).toHaveLength(1);
       expect(notePuts()[0]!.body).toEqual({
         content: {

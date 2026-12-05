@@ -3,6 +3,7 @@
 import type { RunResultDto, SubmissionSummaryDto, SubmitResultDto } from "@tensordojo/shared";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -24,8 +25,6 @@ const PYTHON = fileURLToPath(
     import.meta.url,
   ),
 );
-const JUDGE_PORT = 4610;
-const JUDGE_URL = `http://127.0.0.1:${JUDGE_PORT}`;
 const JUDGE_SECRET = "integration-test-judge-secret";
 const STARTUP_TIMEOUT_MS = 30_000;
 const POLL_INTERVAL_MS = 200;
@@ -116,6 +115,16 @@ const HOSTILE_SUBMISSIONS: [string, string][] = [
 
 let judgeProcess: ChildProcess | undefined;
 let judgeLog = "";
+let judgeUrl = "";
+
+/** A port free right now, so parallel checkouts running this suite do not collide. */
+async function freePort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
 
 async function waitForJudge(): Promise<void> {
   const deadline = Date.now() + STARTUP_TIMEOUT_MS;
@@ -124,7 +133,7 @@ async function waitForJudge(): Promise<void> {
       throw new Error(`judge exited with ${judgeProcess?.exitCode}:\n${judgeLog}`);
     }
     try {
-      if ((await fetch(`${JUDGE_URL}/health`)).ok) return;
+      if ((await fetch(`${judgeUrl}/health`)).ok) return;
     } catch {
       // Not listening yet.
     }
@@ -140,6 +149,8 @@ describe.skipIf(!existsSync(PYTHON))(
     let client: ReturnType<typeof authClient>;
 
     beforeAll(async () => {
+      const judgePort = await freePort();
+      judgeUrl = `http://127.0.0.1:${judgePort}`;
       judgeProcess = spawn(PYTHON, ["-m", "judge"], {
         cwd: JUDGE_DIR,
         env: {
@@ -148,7 +159,7 @@ describe.skipIf(!existsSync(PYTHON))(
           JUDGE_SANDBOX: "local-unsafe",
           JUDGE_ALLOW_UNSAFE_LOCAL: "1",
           JUDGE_SECRET,
-          JUDGE_PORT: String(JUDGE_PORT),
+          JUDGE_PORT: String(judgePort),
         },
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -160,7 +171,7 @@ describe.skipIf(!existsSync(PYTHON))(
 
       t = await createTestDb();
       await syncProblems(t.db, await loadProblemsFromDisk());
-      const judge = createJudgeClient({ url: JUDGE_URL, secret: JUDGE_SECRET });
+      const judge = createJudgeClient({ url: judgeUrl, secret: JUDGE_SECRET });
       const app = createApp(
         { webOrigin: TEST_ENV.WEB_ORIGIN, exposeErrorDetails: true },
         { db: t.db, auth: createAuth({ db: t.db, env: TEST_ENV }), judge },

@@ -8,6 +8,10 @@ import { ToastProvider } from "@/components/ui/toast";
 import { STARRED_LIST_LIMIT, starListKey } from "./queries";
 import { StarredList } from "./starred-list";
 
+// These tests take about a second alone but can exceed vitest's 5 s default when several
+// suites run at once on a loaded machine, so each test gets more room.
+vi.setConfig({ testTimeout: 30_000 });
+
 const starred = (slug: string, title: string): StarredProblemDto => ({
   slug,
   title,
