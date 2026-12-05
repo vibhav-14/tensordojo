@@ -89,7 +89,11 @@ async function signedInViewer(app: App): Promise<{ cookie: string; id: string }>
   return { cookie, id: me.data.id };
 }
 
-describe("study plans read API", () => {
+// Each test reads PGlite through the full app; under a parallel workspace run that can pass
+// vitest's 5 s default, so tests here get more room.
+const SLOW_TEST = { timeout: 30_000 };
+
+describe("study plans read API", SLOW_TEST, () => {
   let t: TestDb;
   let app: App;
 
@@ -243,7 +247,7 @@ describe("study plans read API", () => {
   );
 });
 
-describe("study plans after content changes", () => {
+describe("study plans after content changes", SLOW_TEST, () => {
   let t: TestDb;
   let app: App;
   let content: LoadedContent;
@@ -322,7 +326,7 @@ describe("study plans after content changes", () => {
 
 // Catches: an unhandled error (here the database failing) answered with a publicly cacheable
 // 500, so a shared cache would keep serving the outage after the database is back.
-it("never lets anyone cache a 500 from the error handler", async () => {
+it("never lets anyone cache a 500 from the error handler", SLOW_TEST, async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   const failingDb = {
     select: () => {

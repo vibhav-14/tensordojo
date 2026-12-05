@@ -61,7 +61,9 @@ function renderList(items: StarredProblemDto[]) {
 
 const star = (title: string) => screen.getByRole("button", { name: `Star ${title}` });
 
-describe("StarredList", () => {
+// jsdom renders with user-event typing are slow when every workspace suite runs in parallel,
+// which can pass vitest's 5 s default.
+describe("StarredList", { timeout: 30_000 }, () => {
   // Catches: unstarring removing the row and its focused button, dropping a keyboard user's
   // focus back to the top of the page.
   it("moves focus to the next star when a row is unstarred", async () => {

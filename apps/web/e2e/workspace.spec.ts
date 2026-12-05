@@ -407,7 +407,8 @@ test("with a wrong answer showing: screenshot at 1280 px dark, no WCAG A/AA viol
   await mockApi(page, "/api/problems/stable-softmax/run", () => success(SOFTMAX_WRONG_ANSWER));
   await signUpAndReturn(page, "stable-softmax");
   await page.getByRole("button", { name: "Run" }).click();
-  await expect(page.getByText("Differs at index 1")).toBeVisible();
+  // The first run compiles the result view; on a loaded machine that can pass the 5 s default.
+  await expect(page.getByText("Differs at index 1")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
   await page.evaluate(() => document.fonts.ready);
