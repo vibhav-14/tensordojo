@@ -12,7 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
 import { useViewerId } from "@/lib/use-viewer-id";
-import { lessonHref, nextLesson, roadmapQuery, sectionLabel } from "./queries";
+import { LESSON_PREFETCH, lessonHref, nextLesson, roadmapQuery, sectionLabel } from "./queries";
 import { RoadmapProgress } from "./roadmap-progress";
 
 type StepLesson = RoadmapStepDto["lessons"][number];
@@ -56,6 +56,7 @@ function LessonRow({ lesson, isNext }: { lesson: StepLesson; isNext: boolean }) 
       </span>
       <Link
         href={lessonHref(lesson)}
+        prefetch={LESSON_PREFETCH}
         className="min-w-0 flex-1 rounded-sm font-medium text-fg transition-colors hover:text-accent"
       >
         {lesson.title}
@@ -79,7 +80,7 @@ function NextUp({ roadmap, next }: { roadmap: RoadmapDto; next: StepLesson | nul
   return (
     <div className="flex flex-col gap-2">
       <Button asChild size="lg" className="w-full">
-        <Link href={lessonHref(next)}>
+        <Link href={lessonHref(next)} prefetch={LESSON_PREFETCH}>
           {roadmap.completedCount === 0 ? "Start the roadmap" : "Continue"}
           <ChevronRightIcon />
         </Link>

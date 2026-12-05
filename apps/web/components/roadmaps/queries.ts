@@ -38,6 +38,12 @@ export function roadmapQuery(slug: string, viewerId: string | null) {
   });
 }
 
+/**
+ * Lesson links are not prefetched on sight: the topic map lists every lesson (hundreds once
+ * the curriculum is written), so viewport prefetching would fetch most of them at once.
+ */
+export const LESSON_PREFETCH = false;
+
 /** Where a lesson lives in the courses section. */
 export function lessonHref(lesson: Pick<LessonRefDto, "courseSlug" | "slug">): string {
   return `/learn/${encodeURIComponent(lesson.courseSlug)}/${encodeURIComponent(lesson.slug)}`;
