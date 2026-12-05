@@ -1,8 +1,8 @@
 import { fail, ok, type LessonProgressDto } from "@tensordojo/shared";
 import { Hono } from "hono";
-import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../env.js";
 import { createRateLimiter, type RateLimit } from "../execution/rate-limit.js";
+import { cacheByViewer } from "../middleware/public-cache.js";
 import { requireUser } from "../middleware/session.js";
 import {
   clearComplete,
@@ -13,26 +13,11 @@ import {
   markComplete,
 } from "./queries.js";
 
+// Courses change only on a content seed; a signed-in copy carries that user's progress.
 const ANONYMOUS_MAX_AGE_SECONDS = 60;
 const MINUTE_MS = 60_000;
 /** Far above anyone ticking lessons by hand; it only stops a script hammering the table. */
 export const DEFAULT_PROGRESS_WRITE_LIMIT: RateLimit = { max: 120, windowMs: MINUTE_MS };
-
-/**
- * Courses change only on a content seed, so a visitor's read may be cached briefly by anyone.
- * A signed-in answer carries that user's progress and must never be stored, and neither may a
- * write or an error. `Vary: Cookie` keeps a shared cache from serving the visitor copy to
- * someone signed in.
- */
-const cacheByViewer = createMiddleware<AppEnv>(async (c, next) => {
-  await next();
-  const cacheable = c.req.method === "GET" && c.res.ok && c.get("user") === null;
-  c.res.headers.set(
-    "Cache-Control",
-    cacheable ? `public, max-age=${ANONYMOUS_MAX_AGE_SECONDS}` : "private, no-store",
-  );
-  c.res.headers.append("Vary", "Cookie");
-});
 
 const lessonNotFound = () => fail("Lesson not found", "NOT_FOUND", 404);
 
@@ -57,7 +42,7 @@ export function studyRouter({
   const limiter = createRateLimiter(progressWriteLimit);
   const router = new Hono<AppEnv>();
   // Hono's "/courses/*" also matches "/courses" itself, so this covers every route here.
-  router.use("/courses/*", cacheByViewer);
+  router.use("/courses/*", cacheByViewer(ANONYMOUS_MAX_AGE_SECONDS));
 
   router.get("/courses", async (c) =>
     ok(await listCourses(c.get("db"), c.get("user")?.id ?? null)),
