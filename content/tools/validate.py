@@ -42,7 +42,7 @@ from content_lib import (  # noqa: E402
     problem_dirs,
     to_json,
 )
-from study_content import STUDY_KINDS, validate_study  # noqa: E402
+from study_content import STUDY_KINDS, markdown_field_problems, validate_study  # noqa: E402
 
 DIFFICULTIES = ("easy", "medium", "hard")
 TOP_LEVEL_KEYS = {
@@ -274,6 +274,13 @@ def study_plan_files(root: Path) -> list[Path]:
     return sorted(p for p in plans.iterdir() if not p.name.startswith("."))
 
 
+def check_plan_markdown(c: Checker, value: Any, where: str) -> None:
+    """Plan descriptions are rendered as Markdown, so they follow the lesson body's rules."""
+    if isinstance(value, str):
+        for problem in markdown_field_problems(value):
+            c.check(False, f"{where}: {problem}")
+
+
 def validate_study_plan(path: Path, all_slugs: set[str]) -> list[str]:
     """Check one study-plans/<slug>.yaml. Field paths match the API loader's messages."""
     c = Checker()
@@ -293,6 +300,7 @@ def validate_study_plan(path: Path, all_slugs: set[str]) -> list[str]:
     c.check(slug == path.stem, f'slug "{slug}" must equal the file name "{path.stem}"')
     c.check(non_empty_string(plan.get("title")), "title: must be a non-empty string")
     c.check(non_empty_string(plan.get("description")), "description: must be a non-empty string")
+    check_plan_markdown(c, plan.get("description"), "description")
     if "is_premium" in plan:
         c.check(isinstance(plan["is_premium"], bool), "is_premium: must be true or false")
     position = plan.get("position")
@@ -314,6 +322,7 @@ def validate_study_plan(path: Path, all_slugs: set[str]) -> list[str]:
         c.check(non_empty_string(section.get("title")), f"{at}.title: must be a non-empty string")
         if "description" in section:
             c.check(non_empty_string(section["description"]), f"{at}.description: must be a non-empty string")
+            check_plan_markdown(c, section["description"], f"{at}.description")
         problems = section.get("problems")
         if not c.check(isinstance(problems, list), f"{at}.problems: must be a list of problem slugs"):
             continue

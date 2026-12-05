@@ -407,7 +407,7 @@ Inside maths, `<` is fine, so write comparisons as maths.
 
 Any other scheme (`javascript:`, `data:`, `vbscript:`, ...) is rejected, as is a protocol-relative `//host/path`. A relative path may not contain `:`, `&` or `\` before its first `/`, `?` or `#`, because an entity or a backslash escape could otherwise spell out a scheme. Autolinks are covered by the raw HTML rule.
 
-The same three rules (raw HTML, images, links) apply to every text field the site renders as Markdown: the `summary` of a lab, course, module, lesson and roadmap, a notation entry's `meaning`, a roadmap step's `description`, and a check block's `question`, `explanation`, `choices` and `accept` entries. A field's message names the field instead of a line, and reports each problem once.
+The same three rules (raw HTML, images, links) apply to every text field the site renders as Markdown: the `summary` of a lab, course, module, lesson and roadmap, a notation entry's `meaning`, a roadmap step's `description`, a check block's `question`, `explanation` and `choices`, and a study plan's `description` and section `description`s. (`accept` entries are only compared with what the reader types, never rendered, so they are not checked.) A field's message names the field instead of a line, and reports each problem once.
 
 The body may use two directives, both written as fenced code blocks. They are the only syntax beyond Markdown.
 

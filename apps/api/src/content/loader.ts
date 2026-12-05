@@ -9,7 +9,11 @@ import { LineCounter, parseDocument, parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type { FunctionMetadata, JsonValue } from "../db/schema/index.js";
 import { ContentError, type ContentIssue, subsetErrors, SYNC_FORMAT_VERSION } from "./format.js";
-import { loadStudyContentFromDisk, type LoadedStudyContent } from "./study-loader.js";
+import {
+  loadStudyContentFromDisk,
+  markdownFieldProblems,
+  type LoadedStudyContent,
+} from "./study-loader.js";
 
 export { ContentError, type ContentIssue, SYNC_FORMAT_VERSION } from "./format.js";
 
@@ -402,6 +406,11 @@ function parseStudyPlan(
   const errors: string[] = [];
   const stem = file.slice(0, -STUDY_PLAN_EXTENSION.length);
   if (p.slug !== stem) errors.push(`slug "${p.slug}" must equal the file name "${stem}"`);
+  // Plan descriptions are rendered as Markdown, so they follow the lesson body's rules.
+  const markdown = (text: string | undefined, where: string) =>
+    markdownFieldProblems(text ?? "").forEach((problem) => errors.push(`${where}: ${problem}`));
+  markdown(p.description, "description");
+  p.sections.forEach((section, i) => markdown(section.description, `sections.${i}.description`));
   const seen = new Set<string>();
   p.sections.forEach((section, i) =>
     section.problems.forEach((slug, j) => {
