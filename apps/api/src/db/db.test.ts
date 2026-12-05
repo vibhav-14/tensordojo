@@ -116,7 +116,8 @@ describe("migrations", () => {
     } finally {
       await handle.close();
     }
-  });
+    // Builds and migrates its own PGlite database, which can take over 5 s under load.
+  }, 60_000);
 });
 
 describe("createDb with a postgres:// URL", () => {

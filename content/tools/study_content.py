@@ -54,7 +54,7 @@ LESSON_KEYS = {
     "labs": False,
     "notation": False,
 }
-CHECK_KEYS = {"question": True, "choices": False, "answer": True, "explanation": True}
+CHECK_KEYS = {"question": True, "choices": False, "answer": True, "accept": False, "explanation": True}
 ROADMAP_KEYS = {"slug": True, "title": True, "summary": True, "section": True, "position": True, "steps": True}
 STEP_KEYS = {"title": True, "description": True, "lessons": True}
 COURSE_SECTIONS = ("learn", "build")
@@ -62,17 +62,29 @@ ROADMAP_SECTIONS = ("learn", "build", "both")
 MIN_MINUTES, MAX_MINUTES = 1, 120
 MIN_CHOICES, MAX_CHOICES = 2, 6
 MAX_SHORT_ANSWER = 100
+MAX_ACCEPTED = 10
+MAX_POSITION = 1_000_000
 
 _SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 LESSON_REF_RE = re.compile(rf"^{_SLUG}(?:/{_SLUG})?$")
 FULL_REF_RE = re.compile(rf"^{_SLUG}/{_SLUG}$")
 LAB_LINE_RE = re.compile(rf"^key: *({_SLUG})$")
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
-# Raw HTML is any "<" followed by a tag name, "/", "!" or "?", outside code and maths.
-HTML_RE = re.compile(r"<[A-Za-z/!?]")
-CODE_SPAN_RE = re.compile(r"(`+)[\s\S]*?\1")
-DISPLAY_MATH_RE = re.compile(r"\$\$[\s\S]*?\$\$")
-INLINE_MATH_RE = re.compile(r"\$[^$\n]+\$")
+# Raw HTML is any "<" followed by a tag name, "/", "!" or "?", outside code and maths, except
+# the "<" that opens an angle-bracket link destination right after "](".
+HTML_RE = re.compile(r"(?<!\]\()<[A-Za-z/!?]")
+# Code spans and maths never cross a blank line, so a stray delimiter cannot blank later
+# paragraphs. A code span closes on a backtick run of exactly its opening length.
+_IN_PARAGRAPH = r"(?:(?!\n[ \t]*\n)[\s\S])"
+CODE_SPAN_RE = re.compile(rf"(?<![`\\])(`+)(?!`){_IN_PARAGRAPH}*?(?<!`)\1(?!`)")
+DISPLAY_MATH_RE = re.compile(rf"\$\${_IN_PARAGRAPH}*?\$\$")
+# Inline maths is stricter than any renderer: the opening "$" is not followed by a space, the
+# closing "$" is not preceded by a space or followed by a digit, so "$5 ... $6" is not maths.
+INLINE_MATH_RE = re.compile(r"(?<![\\$])\$(?![\s$])(?:[^$\n]*?[^\s\\$])?\$(?![\d$])")
+IMAGE_RE = re.compile(r"(?<!\\)!\[")
+LINK_RE = re.compile(r"\]\(\s*(<[^>\n]*>|[^\s)]*)")
+REFERENCE_RE = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^>\n]*>|\S+)")
+ALLOWED_SCHEME_RE = re.compile(r"^(?:https?|mailto):", re.IGNORECASE)
 
 # The validate.py summary: label prefix -> what its files are called.
 STUDY_KINDS = ((LABS_DIR, "lab files"), (NOTATION_DIR, "notation files"), (COURSES_DIR, "course files"), (ROADMAPS_DIR, "roadmap files"))
@@ -111,7 +123,25 @@ def is_int(value: Any) -> bool:
 
 
 def is_position(value: Any) -> bool:
-    return is_int(value) and value >= 0
+    return is_int(value) and 0 <= value <= MAX_POSITION
+
+
+def normalize_answer(text: str) -> str:
+    """How a free-response answer is compared: trimmed, inner whitespace collapsed, lower-cased."""
+    return " ".join(text.split()).lower()
+
+
+def link_destination_ok(destination: str) -> bool:
+    """http(s) and mailto URLs, #anchors and relative paths. A relative path may not hide a
+    scheme behind an entity or a backslash escape before its first "/", "?" or "#"."""
+    if destination.startswith("<") and destination.endswith(">"):
+        destination = destination[1:-1]
+    if destination.startswith("#") or ALLOWED_SCHEME_RE.match(destination):
+        return True
+    if destination.startswith("//"):
+        return False
+    head = re.split(r"[/?#]", destination, maxsplit=1)[0]
+    return not any(ch in head for ch in ":&\\")
 
 
 def visible(directory: Path) -> list[Path]:
@@ -160,7 +190,7 @@ def check_text_fields(c: Checker, data: dict, keys: tuple[str, ...], at: str = "
 
 
 def check_position(c: Checker, data: dict, at: str = "") -> None:
-    c.check(is_position(data.get("position")), f"{at}position: must be a non-negative integer")
+    c.check(is_position(data.get("position")), f"{at}position: must be an integer from 0 to {MAX_POSITION}")
 
 
 # ---------------------------------------------------------------------------
@@ -413,6 +443,10 @@ def check_body(c: Checker, body: list[str], first: int, labs: list[str]) -> None
             i += 1
             continue
         marker, info = match.group(1), match.group(2).strip()
+        if marker[0] == "`" and "`" in info:
+            # Not a fence (CommonMark): "```x```" is an inline code span on one line.
+            i += 1
+            continue
         closing = re.compile(rf"^ {{0,3}}(?:{re.escape(marker[0])}){{{len(marker)},}}[ \t]*$")
         close = next((j for j in range(i + 1, len(body)) if closing.match(body[j])), None)
         lineno = first + i
@@ -427,7 +461,7 @@ def check_body(c: Checker, body: list[str], first: int, labs: list[str]) -> None
         for j in range(i, close + 1):
             prose[j] = ""
         i = close + 1
-    check_no_html(c, prose, first)
+    check_prose(c, prose, first)
 
 
 def check_lab_block(c: Checker, block: list[str], lineno: int, labs: list[str]) -> None:
@@ -456,28 +490,57 @@ def check_check_block(c: Checker, block: list[str], lineno: int) -> None:
     check_text_fields(c, spec, ("question", "explanation"), f"{at}: ")
     answer = spec.get("answer")
     if "choices" in spec:
+        c.check("accept" not in spec, f"{at}: accept: only allowed when there are no choices")
         choices = spec["choices"]
         valid = isinstance(choices, list) and MIN_CHOICES <= len(choices) <= MAX_CHOICES and all(non_empty_string(x) for x in choices)
         if not c.check(valid, f"{at}: choices: must be a list of {MIN_CHOICES} to {MAX_CHOICES} non-empty strings"):
             return
+        normalized = [normalize_answer(choice) for choice in choices]
+        for j, choice in enumerate(normalized):
+            c.check(choice not in normalized[:j], f"{at}: choices.{j}: repeats an earlier choice")
         c.check(
             is_int(answer) and 0 <= answer < len(choices),
             f"{at}: answer: must be the index of the right choice, from 0 to {len(choices) - 1}",
         )
-    else:
-        c.check(
-            non_empty_string(answer) and len(answer) <= MAX_SHORT_ANSWER,
-            f"{at}: answer: must be a non-empty string of at most {MAX_SHORT_ANSWER} characters when there are no choices",
-        )
+        return
+    if not c.check(
+        is_short_answer(answer),
+        f"{at}: answer: must be a non-empty string of at most {MAX_SHORT_ANSWER} characters when there are no choices",
+    ):
+        return
+    if "accept" not in spec:
+        return
+    accept = spec["accept"]
+    valid = isinstance(accept, list) and 1 <= len(accept) <= MAX_ACCEPTED and all(is_short_answer(x) for x in accept)
+    if not c.check(valid, f"{at}: accept: must be a list of 1 to {MAX_ACCEPTED} non-empty strings of at most {MAX_SHORT_ANSWER} characters"):
+        return
+    seen = [normalize_answer(answer)]
+    for j, extra in enumerate(accept):
+        c.check(normalize_answer(extra) not in seen, f"{at}: accept.{j}: repeats the answer or an earlier accepted answer")
+        seen.append(normalize_answer(extra))
 
 
-def check_no_html(c: Checker, prose: list[str], first: int) -> None:
+def is_short_answer(value: Any) -> bool:
+    return non_empty_string(value) and len(value) <= MAX_SHORT_ANSWER
+
+
+def check_prose(c: Checker, prose: list[str], first: int) -> None:
+    """Raw HTML, images and link destinations in the Markdown outside fenced blocks."""
     text = "\n".join(prose)
     # Code spans and maths may hold "<" legitimately; blank them, keeping line numbers.
     for pattern in (CODE_SPAN_RE, DISPLAY_MATH_RE, INLINE_MATH_RE):
         text = pattern.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     for k, line in enumerate(text.split("\n")):
-        c.check(not HTML_RE.search(line), f"line {first + k}: raw HTML is not allowed; use Markdown and the lab and check blocks")
+        at = f"line {first + k}"
+        c.check(not HTML_RE.search(line), f"{at}: raw HTML is not allowed; use Markdown and the lab and check blocks")
+        c.check(not IMAGE_RE.search(line), f"{at}: images are not allowed")
+        reference = REFERENCE_RE.match(line)
+        destinations = LINK_RE.findall(line) + ([reference.group(1)] if reference else [])
+        for destination in destinations:
+            c.check(
+                link_destination_ok(destination),
+                f'{at}: link destination "{destination}" is not allowed; use an http(s) or mailto URL, a relative path or a #anchor',
+            )
 
 
 def find_cycles(edges: dict[str, list[str]]) -> list[list[str]]:

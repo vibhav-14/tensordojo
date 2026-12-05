@@ -291,7 +291,7 @@ LaTeX is full of backslashes, and double-quoted YAML strings accept only JSON es
 | `title` | yes | display title |
 | `summary` | yes | non-empty markdown string |
 | `category` | yes | kebab-case group, such as `functions`, `probability` or `optimization` |
-| `position` | yes | non-negative integer; the index is sorted by position, ties by key |
+| `position` | yes | integer from 0 to 1000000; the index is sorted by position, ties by key |
 
 The file holds a non-empty list. `labs/` may hold only `labs.yaml`.
 
@@ -315,7 +315,7 @@ Each `notation/<category>.yaml` (for example `sets.yaml`, `sums.yaml`, `linear-a
 | `reading` | yes | how to say it out loud |
 | `meaning` | yes | non-empty markdown string; maths in `$...$` |
 | `example_latex` | no | a small example as KaTeX source |
-| `position` | yes | non-negative integer; sort order within the category |
+| `position` | yes | integer from 0 to 1000000; sort order within the category |
 
 ### Courses and modules
 
@@ -336,7 +336,7 @@ modules: [sets-and-notation]
 | `title` | yes | display title |
 | `summary` | yes | non-empty markdown string |
 | `section` | yes | `learn` or `build` |
-| `position` | yes | non-negative integer; courses are listed by position, ties by slug |
+| `position` | yes | integer from 0 to 1000000; courses are listed by position, ties by slug |
 | `modules` | yes | non-empty list of module slugs, in order, each listed once |
 
 Each module is a folder `courses/<course>/<module>/` with a `module.yaml` and one Markdown file per lesson:
@@ -389,7 +389,23 @@ A function is a rule that sends each member of one set to exactly one member of 
 
 Each list defaults to empty and may not name the same item twice. Prerequisites must not form a cycle, a lesson cannot be its own prerequisite, and every reference must exist.
 
-The body is Markdown with KaTeX maths: `$...$` inline and `$$...$$` for display. Use `##` and `###` headings (the page renders the title), fenced code blocks, lists, tables and links. **Raw HTML is not allowed**: outside code spans, code blocks and maths, any `<` followed by a letter, `/`, `!` or `?` is rejected, which also rules out HTML comments and `<https://...>` autolinks (write `[text](url)`). Inside maths, `<` is fine, so write comparisons as maths. Use fenced code blocks rather than indented ones.
+The body is Markdown with KaTeX maths: `$...$` inline and `$$...$$` for display. Use `##` and `###` headings (the page renders the title), fenced code blocks, lists, tables and links.
+
+**Raw HTML is not allowed**: outside code spans, fenced code and maths, any `<` followed by a letter, `/`, `!` or `?` is rejected. That also rules out HTML comments and `<https://...>` autolinks (write `[text](url)`). The one exception is an angle-bracket link destination, `[text](<url with spaces>)`. So that nothing can hide from this check, the validators recognise code and maths more strictly than a renderer does:
+
+- Inline maths is `$...$` only when the opening `$` is not followed by a space and the closing `$` is not preceded by a space or followed by a digit. "It costs $5 or $6" is therefore not maths, and anything between the two prices is checked. Write `$x < y$`, not `$ x < y $`.
+- Display maths (`$$...$$`) and code spans never cross a blank line, and a code span closes only on a backtick run of the same length as its opening. A stray backtick cannot hide later paragraphs.
+- A backtick fence whose info string contains a backtick (```` ```x``` ````) is not a fence. A fence is closed only by a line of the same character, at least as long as the opening, with nothing after it, so a `~~~` fence can contain ```` ``` ```` lines and a ```` ```` ```` fence can contain ```` ``` ```` fences. Use fenced code blocks rather than indented ones.
+
+Inside maths, `<` is fine, so write comparisons as maths.
+
+**Images are not allowed**, local or remote: the site has no image pipeline yet, and a remote image would leak readers' visits to another server. Draw with a lab instead. **Links** (inline links, reference definitions such as `[ref]: https://example.com`, and angle-bracket destinations) may point only at:
+
+- `http://`, `https://` or `mailto:` URLs;
+- relative paths such as `../other-lesson` or `/learn`;
+- in-page anchors such as `#worked-example`.
+
+Any other scheme (`javascript:`, `data:`, `vbscript:`, ...) is rejected, as is a protocol-relative `//host/path`. A relative path may not contain `:`, `&` or `\` before its first `/`, `?` or `#`, because an entity or a backslash escape could otherwise spell out a scheme. Autolinks are covered by the raw HTML rule.
 
 The body may use two directives, both written as fenced code blocks. They are the only syntax beyond Markdown.
 
@@ -408,6 +424,7 @@ A **check block** is a short self-check question whose answer the reader reveals
 | `question` | yes | non-empty markdown string |
 | `choices` | no | 2 to 6 non-empty markdown strings; omit it for a free-response question |
 | `answer` | yes | with `choices`: the index of the right choice, counting from 0. Without: the expected answer as a non-empty string of at most 100 characters (quote numbers, `answer: "3"`) |
+| `accept` | no | free-response only: 1 to 10 other answers to accept, each a non-empty string of at most 100 characters |
 | `explanation` | yes | non-empty markdown string saying why the answer is right |
 
 ````markdown
@@ -420,6 +437,10 @@ answer: 0
 explanation: 'Only $2$ is in both sets.'
 ```
 ````
+
+A free-response answer is matched after normalising both the reader's text and each accepted answer: trim the ends, collapse every run of whitespace to one space, and lower-case (JavaScript `toLowerCase`, Python `lower`). So `"Concept  Drift "` matches `answer: "concept drift"`. List spellings that normalisation does not cover, such as `"3.0"` next to `"3"` or a synonym, in `accept`. The validators reject an accepted answer that normalises to the answer or to an earlier one, and choices that normalise to the same text.
+
+Checks are a reading aid, not a test: the answer and explanation ship to the browser inside the lesson body, so a curious reader can see them. That is fine for free content; never put anything secret in a check.
 
 Every check answer must be right: work it out again before you commit, and say in the explanation why the other choices are wrong when that helps.
 
@@ -445,7 +466,7 @@ steps:
 | `title` | yes | display title |
 | `summary` | yes | non-empty markdown string |
 | `section` | yes | `learn`, `build` or `both` |
-| `position` | yes | non-negative integer; roadmaps are listed by position, ties by slug |
+| `position` | yes | integer from 0 to 1000000; roadmaps are listed by position, ties by slug |
 | `steps` | yes | non-empty list of steps, in order |
 | `steps[].title` | yes | display title |
 | `steps[].description` | yes | non-empty markdown string |
@@ -455,9 +476,11 @@ Every referenced lesson must exist, and a lesson appears at most once per roadma
 
 ### How the study section is checked and synced
 
-`validate.py` (through `tools/study_content.py`) and the API's seed loader (`apps/api/src/content/study-loader.ts`) apply the same rules with the same messages, and the API tests run both on the same broken files. The loader does not check the text format rules or the less common YAML subset rules (anchors, tags, flow mappings), so always run `validate.py`; CI runs it on every change. Both report each problem against the file that holds it, with the field path or the file line (`line 17: check block: answer: ...`).
+`validate.py` (through `tools/study_content.py`) and the API's seed loader (`apps/api/src/content/study-loader.ts`) apply the same rules with the same messages, including the text format rules, and the API tests run both on the same broken files. The loader does not check the less common YAML subset rules (anchors, tags, flow mappings), so always run `validate.py`; CI runs it on every change. Both report each problem against the file that holds it, with the field path or the file line (`line 17: check block: answer: ...`).
 
-The seed syncs the study section after problems and study plans, in the same transaction, in this order: labs, notation, courses with their modules and lessons, then roadmaps. Rows are matched by lab key, notation slug, course slug, course and module slug, course and lesson slug, and roadmap slug. A row whose file did not change is not touched (each has a content hash). A changed course rewrites its modules; a changed lesson rewrites its row and replaces its problem, prerequisite, lab and notation links; a changed roadmap replaces its steps. Reordering lessons or moving one to another module of the same course keeps its identity, so readers keep their progress; moving a lesson to another course makes it a new lesson there and archives the old one.
+The seed syncs the study section after problems and study plans, in the same transaction, in this order: labs, notation, courses with their modules and lessons, then roadmaps. Rows are matched by lab key, notation slug, course slug, course and module slug, course and lesson slug, and roadmap slug. A row whose file did not change is not touched (each has a content hash). A changed course rewrites its modules; a changed lesson rewrites its row and replaces its problem, prerequisite, lab and notation links; a changed roadmap replaces its steps.
+
+**A lesson's identity is its course slug and its lesson slug.** Editing a lesson, reordering it or moving it to another module of the same course keeps that identity, so readers keep their progress. Renaming the lesson's file (its slug), renaming its course, or moving it to another course creates a new lesson with no progress; the old lesson is archived and the readers' progress stays on that archived row. Do not rename published lessons or courses casually.
 
 Nothing is ever deleted. A lab, notation entry, course, module, lesson or roadmap that disappears from the files is archived (hidden) and comes back if the file returns; a reader's lesson progress survives either way.
 

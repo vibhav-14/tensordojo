@@ -1,4 +1,4 @@
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,9 +52,34 @@ async function edit(rel: string, change: (text: string) => string) {
   if (after === before) throw new Error(`edit of ${rel} changed nothing`);
   await writeFile(file(rel), after);
 }
+/** Adds a paragraph (or block) at the end of a lesson; for SECOND it starts on line 11. */
+const appendTo = (rel: string, markdown: string) => edit(rel, (s) => `${s}\n${markdown}\n`);
 async function write(rel: string, text: string) {
   await mkdir(path.dirname(file(rel)), { recursive: true });
   await writeFile(file(rel), text);
+}
+
+/** Labs, notation entries, courses, lesson files and roadmaps in the real content tree. */
+async function countRealStudyFiles() {
+  const content = path.join(REPO_ROOT, "content");
+  const count = (text: string, re: RegExp) => text.match(re)?.length ?? 0;
+  const notationFiles = await readdir(path.join(content, "notation"));
+  let notationEntries = 0;
+  for (const name of notationFiles) {
+    notationEntries += count(
+      await readFile(path.join(content, "notation", name), "utf8"),
+      /^- slug: /gm,
+    );
+  }
+  const courseDirs = await readdir(path.join(content, "courses"));
+  const all = await readdir(path.join(content, "courses"), { recursive: true });
+  return {
+    labs: count(await readFile(path.join(content, "labs", "labs.yaml"), "utf8"), /^- key: /gm),
+    notation: notationEntries,
+    courses: courseDirs.length,
+    lessons: all.filter((p) => p.endsWith(".md")).length,
+    roadmaps: (await readdir(path.join(content, "roadmaps"))).length,
+  };
 }
 
 describe("the real content tree", () => {
@@ -80,12 +105,24 @@ describe("the real content tree", () => {
     try {
       const content = await loadContentFromDisk();
       const lessons = content.courses.flatMap((c) => c.modules.flatMap((m) => m.lessons));
+      // Expected counts come from the files themselves, not from the loader under test.
+      const onDisk = await countRealStudyFiles();
       expect(content.courses.map((c) => c.section).sort()).toEqual(["build", "learn"]);
-      expect(lessons.length).toBeGreaterThanOrEqual(4);
-      expect(content.notation.length).toBeGreaterThanOrEqual(16);
-      expect(content.roadmaps.length).toBeGreaterThanOrEqual(1);
-      const first = await syncContent(t.db, content);
-      expect(first.lessons).toMatchObject({ created: lessons.length });
+      expect({
+        labs: content.labs.length,
+        notation: content.notation.length,
+        courses: content.courses.length,
+        lessons: lessons.length,
+        roadmaps: content.roadmaps.length,
+      }).toEqual(onDisk);
+      const created = (n: number) => ({ created: n, updated: 0, unchanged: 0, archived: 0 });
+      expect(await syncContent(t.db, content)).toMatchObject({
+        labs: created(onDisk.labs),
+        notation: created(onDisk.notation),
+        courses: created(onDisk.courses),
+        lessons: created(onDisk.lessons),
+        roadmaps: created(onDisk.roadmaps),
+      });
       const second = await syncContent(t.db, await loadContentFromDisk());
       const unchanged = (n: number) => ({ created: 0, updated: 0, unchanged: n, archived: 0 });
       expect(second).toMatchObject({
@@ -395,7 +432,13 @@ describe("rejecting malformed study content", () => {
       "a lab position written as a float",
       () => edit("labs/labs.yaml", (s) => s.replace("position: 1", "position: 1.0")),
       "labs/labs.yaml",
-      /0\.position: must be a non-negative integer/,
+      /0\.position: must be an integer from 0 to 1000000/,
+    ],
+    [
+      "a position above the limit",
+      () => edit("labs/labs.yaml", (s) => s.replace("position: 1", "position: 1000001")),
+      "labs/labs.yaml",
+      /0\.position: must be an integer from 0 to 1000000/,
     ],
     [
       "a block scalar in front matter",
@@ -408,6 +451,170 @@ describe("rejecting malformed study content", () => {
       () => write("courses/notes.txt", "x\n"),
       "courses/notes.txt",
       /not a course directory/,
+    ],
+    // Link and image destinations: a lesson may not point readers at a script or a remote image.
+    [
+      "a remote image",
+      () => appendTo(SECOND, "![chart](https://example.com/chart.png)"),
+      SECOND,
+      /line 11: images are not allowed/,
+    ],
+    [
+      "a repo-relative image (images are banned outright)",
+      () => appendTo(SECOND, "![chart](chart.png)"),
+      SECOND,
+      /line 11: images are not allowed/,
+    ],
+    [
+      "a javascript: link",
+      () => appendTo(SECOND, "[run](javascript:alert(1))"),
+      SECOND,
+      /line 11: link destination "javascript:alert\(1" is not allowed/,
+    ],
+    [
+      "a data: link in angle brackets",
+      () => appendTo(SECOND, "[run](<data:text/html,hi>)"),
+      SECOND,
+      /line 11: link destination "<data:text\/html,hi>" is not allowed/,
+    ],
+    [
+      "a scheme spelled with an entity",
+      () => appendTo(SECOND, "[run](javascript&#58;alert(1))"),
+      SECOND,
+      /line 11: link destination "javascript&#58;alert\(1" is not allowed/,
+    ],
+    [
+      "a scheme spelled with a backslash escape",
+      () => appendTo(SECOND, "[run](javascript\\:alert(1))"),
+      SECOND,
+      /line 11: link destination "javascript\\:alert\(1" is not allowed/,
+    ],
+    [
+      "a protocol-relative link",
+      () => appendTo(SECOND, "[away](//evil.example/x)"),
+      SECOND,
+      /line 11: link destination "\/\/evil\.example\/x" is not allowed/,
+    ],
+    [
+      "a reference definition with a bad scheme",
+      () => appendTo(SECOND, "[ref]: vbscript:msgbox"),
+      SECOND,
+      /line 11: link destination "vbscript:msgbox" is not allowed/,
+    ],
+    [
+      "an autolink with a bad scheme",
+      () => appendTo(SECOND, "<javascript:alert(1)>"),
+      SECOND,
+      /line 11: raw HTML is not allowed/,
+    ],
+    // Places raw HTML could hide from a naive scan.
+    [
+      "HTML between two prices",
+      () => appendTo(SECOND, "It costs $5 <img src=x onerror=1> or $6."),
+      SECOND,
+      /line 11: raw HTML is not allowed/,
+    ],
+    [
+      "HTML in a paragraph after a stray backtick",
+      () => appendTo(SECOND, "A stray ` backtick.\n\nThen <b>bold</b> and `code`."),
+      SECOND,
+      /line 13: raw HTML is not allowed/,
+    ],
+    [
+      "HTML after a one-line backtick fence",
+      () => appendTo(SECOND, "```x```\n\n<b>bold</b>\n\n```\nend\n```"),
+      SECOND,
+      /line 13: raw HTML is not allowed/,
+    ],
+    [
+      "a tilde fence closed only by backticks",
+      () => appendTo(SECOND, "~~~\ncode\n```"),
+      SECOND,
+      /line 11: code fence is never closed/,
+    ],
+    [
+      "a prerequisite cycle across courses",
+      () =>
+        edit(FIRST, (s) =>
+          s.replace(
+            "estimated_minutes: 10",
+            "estimated_minutes: 10\nprerequisites: [other-course/cross-lesson]",
+          ),
+        ),
+      FIRST,
+      /prerequisites form a cycle: fixture-course\/first-lesson -> other-course\/cross-lesson -> fixture-course\/third-lesson -> fixture-course\/second-lesson -> fixture-course\/first-lesson/,
+    ],
+    [
+      "LaTeX in a double-quoted string",
+      () => edit(FIRST, (s) => s.replace('summary: "Starts the course."', 'summary: "\\in"')),
+      FIRST,
+      /first-lesson\.md: line 4: invalid double-quoted string/,
+    ],
+    // Check blocks.
+    [
+      "a 101-character free-response answer",
+      () => edit(FIRST, (s) => s.replace('answer: "cup"', `answer: "${"a".repeat(101)}"`)),
+      FIRST,
+      /line 26: check block: answer: must be a non-empty string of at most 100 characters/,
+    ],
+    [
+      "a choice repeated up to case and spacing",
+      () =>
+        edit(FIRST, (s) => s.replace('"An ordered list"', '"a collection  THAT ignores order"')),
+      FIRST,
+      /line 17: check block: choices\.1: repeats an earlier choice/,
+    ],
+    [
+      "accepted answers on a multiple-choice check",
+      () => edit(FIRST, (s) => s.replace("answer: 1", 'answer: 1\naccept: ["x"]')),
+      FIRST,
+      /line 17: check block: accept: only allowed when there are no choices/,
+    ],
+    [
+      "more than ten accepted answers",
+      () =>
+        edit(FIRST, (s) =>
+          s.replace('answer: "cup"', 'answer: "cup"\naccept: [a, b, c, d, e, f, g, h, i, j, k]'),
+        ),
+      FIRST,
+      /line 26: check block: accept: must be a list of 1 to 10 non-empty strings of at most 100 characters/,
+    ],
+    [
+      "an accepted answer that repeats the answer",
+      () => edit(FIRST, (s) => s.replace('answer: "cup"', 'answer: "cup"\naccept: ["  CUP "]')),
+      FIRST,
+      /line 26: check block: accept\.0: repeats the answer or an earlier accepted answer/,
+    ],
+    // Text format rules, which the loader now applies to study files as validate.py does.
+    [
+      "a byte order mark",
+      () => edit(FIRST, (s) => `\uFEFF${s}`),
+      FIRST,
+      /first-lesson\.md: remove the byte order mark/,
+    ],
+    [
+      "CRLF line endings",
+      () => edit(BASICS, (s) => s.replace(/\n/g, "\r\n")),
+      BASICS,
+      /module\.yaml: use LF line endings/,
+    ],
+    [
+      "trailing whitespace",
+      () => edit(ROADMAP, (s) => s.replace("position: 1\n", "position: 1  \n")),
+      ROADMAP,
+      /fixture-roadmap\.yaml: trailing whitespace on line\(s\) \[5\]/,
+    ],
+    [
+      "a missing final newline",
+      () => edit("labs/labs.yaml", (s) => s.slice(0, -1)),
+      "labs/labs.yaml",
+      /labs\.yaml: must end with exactly one newline/,
+    ],
+    [
+      "a doubled final newline",
+      () => edit("notation/sets.yaml", (s) => `${s}\n`),
+      "notation/sets.yaml",
+      /sets\.yaml: must end with exactly one newline/,
     ],
   ])(
     "%s",
@@ -425,6 +632,33 @@ describe("rejecting malformed study content", () => {
       expect(py.stdout.match(/^FAIL .*$/gm)).toEqual([`FAIL ${target}`]);
       expect(py.stdout).toMatch(cause);
       expect(py.stdout).not.toMatch(/validator crashed|Traceback/);
+    },
+    60_000,
+  );
+
+  // Each body must pass both validators: rules that reject legitimate Markdown would push
+  // authors towards workarounds, and the two validators must agree on what is allowed.
+  it.each<[string, string]>([
+    ["HTML inside a tilde fence that contains backtick lines", "~~~\n```\n<div>\n```\n~~~"],
+    ["HTML inside nested backtick fences", "````md\n```\n<div>\n```\n````"],
+    ["prices and maths without HTML", "It costs $5 or $6, and $x < y$ holds when $x$ is small."],
+    ["a code span holding a tag", "Write `<b>` for bold in HTML."],
+    [
+      "every allowed kind of link",
+      "[a](https://example.com) [b](mailto:a@example.com) [c](../other) [d](#top) " +
+        "[e](/learn) [f](<https://example.com/a b>)\n\n[ref]: https://example.com",
+    ],
+    [
+      "a free-response check with accepted answers",
+      '```check\nquestion: "Name the symbol."\nanswer: "cup"\naccept: ["union", "cup sign"]\n' +
+        'explanation: "It is the union symbol."\n```',
+    ],
+  ])(
+    "accepts %s",
+    async (_label, body) => {
+      await appendTo(SECOND, body);
+      await expect(loadContentFromDisk(root)).resolves.toBeDefined();
+      expect(await validatePy(root)).toMatchObject({ code: 0 });
     },
     60_000,
   );
@@ -455,7 +689,8 @@ describe("finding prerequisite cycles", () => {
   });
 });
 
-describe("syncing the study section", () => {
+// Every test seeds PGlite two or three times, which can take over 5 s under load.
+describe("syncing the study section", { timeout: 60_000 }, () => {
   let t: TestDb;
   beforeEach(async () => {
     t = await createTestDb();
@@ -683,6 +918,100 @@ describe("syncing the study section", () => {
   });
 
   // Catches: an edited roadmap appending to its old steps instead of replacing them.
+  // Catches: a lesson moved to another module of its course becoming a new row (losing its
+  // progress), or its old and new siblings keeping stale positions.
+  it("moves a lesson to another module in place", async () => {
+    await seed();
+    const second = await lessonRow("second-lesson");
+    await rename(file(SECOND), file(`${COURSE}/more/second-lesson.md`));
+    await edit(BASICS, (s) => s.replace("[first-lesson, second-lesson]", "[first-lesson]"));
+    await edit(`${COURSE}/more/module.yaml`, (s) =>
+      s.replace("[third-lesson]", "[second-lesson, third-lesson]"),
+    );
+
+    expect(await seed()).toMatchObject({
+      courses: { updated: 1, unchanged: 1 },
+      lessons: { created: 0, updated: 2, unchanged: 2, archived: 0 },
+    });
+    expect(await moduleLessons("basics")).toEqual(["first-lesson"]);
+    expect(await moduleLessons("more")).toEqual(["second-lesson", "third-lesson"]);
+    expect((await lessonRow("second-lesson")).id).toBe(second.id);
+  });
+
+  // Catches: reordering modules tripping the live-position index or creating new module rows,
+  // and an added or removed module not appearing or not being archived.
+  it("reorders, adds and removes modules, keeping module ids", async () => {
+    await seed();
+    const moduleIds = async () =>
+      Object.fromEntries(
+        (
+          await t.db
+            .select({
+              slug: courseModule.slug,
+              id: courseModule.id,
+              position: courseModule.position,
+              live: sql<boolean>`not ${courseModule.isArchived}`,
+            })
+            .from(courseModule)
+        ).map((m) => [m.slug, m]),
+      );
+    const before = await moduleIds();
+    await edit(`${COURSE}/course.yaml`, (s) =>
+      s.replace("[basics, more]", "[more, basics, extra]"),
+    );
+    await write(
+      `${COURSE}/extra/module.yaml`,
+      'slug: extra\ntitle: "Extra"\nsummary: "Added later."\nlessons: [extra-lesson]\n',
+    );
+    await write(
+      `${COURSE}/extra/extra-lesson.md`,
+      '---\nslug: extra-lesson\ntitle: "Extra"\nsummary: "Added."\nestimated_minutes: 5\n---\n\nExtra.\n',
+    );
+
+    expect(await seed()).toMatchObject({
+      courses: { updated: 1 },
+      lessons: { created: 1, updated: 0, unchanged: 4 },
+    });
+    const reordered = await moduleIds();
+    expect(reordered.more).toMatchObject({ id: before.more!.id, position: 0, live: true });
+    expect(reordered.basics).toMatchObject({ id: before.basics!.id, position: 1, live: true });
+    expect(reordered.extra).toMatchObject({ position: 2, live: true });
+
+    await rm(file(`${COURSE}/extra`), { recursive: true });
+    await edit(`${COURSE}/course.yaml`, (s) => s.replace(", extra]", "]"));
+    expect((await seed()).lessons).toMatchObject({ archived: 1, unchanged: 4 });
+    const removed = await moduleIds();
+    expect(removed.extra).toMatchObject({ id: reordered.extra!.id, live: false });
+    expect((await lessonRow("extra-lesson")).isArchived).toBe(true);
+    expect(removed.more).toMatchObject({ id: before.more!.id, live: true });
+  });
+
+  // Catches: a course that returns to the content tree coming back as new rows (orphaning
+  // progress) or staying hidden, along with its modules and lessons.
+  it("restores an archived course with its original ids", async () => {
+    await seed();
+    const [other] = await t.db.select().from(course).where(eq(course.slug, "other-course"));
+    const cross = await lessonRow("cross-lesson");
+    const saved = await read(ROADMAP);
+    const backup = path.join(root, "..", `${path.basename(root)}-other-course`);
+    await cp(file("courses/other-course"), backup, { recursive: true });
+    await rm(file("courses/other-course"), { recursive: true });
+    await edit(ROADMAP, (s) => s.replace(", other-course/cross-lesson", ""));
+    await seed();
+
+    await cp(backup, file("courses/other-course"), { recursive: true });
+    await rm(backup, { recursive: true });
+    await writeFile(file(ROADMAP), saved);
+    expect(await seed()).toMatchObject({
+      courses: { updated: 1, archived: 0 },
+      lessons: { updated: 1, archived: 0 },
+    });
+    const [restored] = await t.db.select().from(course).where(eq(course.slug, "other-course"));
+    expect(restored).toMatchObject({ id: other!.id, isArchived: false });
+    expect(await lessonRow("cross-lesson")).toMatchObject({ id: cross.id, isArchived: false });
+    expect(await moduleLessons("only")).toEqual(["cross-lesson"]);
+  });
+
   it("replaces the steps of an edited roadmap", async () => {
     await seed();
     await edit(ROADMAP, (s) =>
@@ -718,6 +1047,26 @@ describe("syncing the study section", () => {
     expect(await snapshot()).toEqual(before);
   });
 
+  // Catches: an operator unable to retire a whole kind on purpose. The content bypasses the
+  // loader so each kind can be emptied alone (courses take their roadmaps with them).
+  it.each<[string, Partial<LoadedContent>, SyncContentOptions, Record<string, object>]>([
+    [
+      "courses",
+      { courses: [], roadmaps: [] },
+      { allowEmptyCourses: true, allowEmptyRoadmaps: true },
+      { courses: { archived: 2 }, lessons: { archived: 4 }, roadmaps: { archived: 1 } },
+    ],
+    ["labs", { labs: [] }, { allowEmptyLabs: true }, { labs: { archived: 1 } }],
+    ["notation", { notation: [] }, { allowEmptyNotation: true }, { notation: { archived: 2 } }],
+  ])(
+    "archives every %s when that is explicitly allowed",
+    async (_kind, empty, options, summary) => {
+      await seed();
+      const content = { ...(await loadContentFromDisk(root)), ...empty };
+      expect(await syncContent(t.db, content, options)).toMatchObject(summary);
+    },
+  );
+
   // Catches: the guard making it impossible to retire the last roadmap on purpose, and the
   // flag named in the guard's message not being one the seed CLI accepts.
   it("archives every roadmap when that is explicitly allowed", async () => {
@@ -747,15 +1096,25 @@ describe("syncing the study section", () => {
 
   // Catches: a roadmap write failing after problems, plans and courses were written, leaving
   // one seed half applied. The input bypasses the loader so the failure comes from the sync.
+  // The changed lesson goes through the archive-then-restore parking step before the roadmap
+  // write fails, so this also proves parked lessons come back live on rollback.
   it("rolls back every write when a roadmap cannot be written", async () => {
     await seed();
     const before = await snapshot();
     const content = await loadContentFromDisk(root);
     const [fixture] = content.courses;
+    const [basics, ...otherModules] = fixture!.modules;
+    const [firstLesson, ...otherLessons] = basics!.lessons;
+    const changedLesson = { ...firstLesson!, bodyMd: "Changed.", contentHash: "changed" };
     const broken: LoadedContent = {
       ...content,
       courses: [
-        { ...fixture!, title: "Changed", contentHash: "changed" },
+        {
+          ...fixture!,
+          title: "Changed",
+          contentHash: "changed",
+          modules: [{ ...basics!, lessons: [changedLesson, ...otherLessons] }, ...otherModules],
+        },
         ...content.courses.slice(1),
       ],
       roadmaps: [

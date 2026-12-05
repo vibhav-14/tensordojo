@@ -48,7 +48,13 @@ const LESSON_KEYS: KeySpec = {
   labs: false,
   notation: false,
 };
-const CHECK_KEYS: KeySpec = { question: true, choices: false, answer: true, explanation: true };
+const CHECK_KEYS: KeySpec = {
+  question: true,
+  choices: false,
+  answer: true,
+  accept: false,
+  explanation: true,
+};
 const ROADMAP_KEYS: KeySpec = {
   slug: true,
   title: true,
@@ -65,6 +71,8 @@ const MAX_MINUTES = 120;
 const MIN_CHOICES = 2;
 const MAX_CHOICES = 6;
 const MAX_SHORT_ANSWER = 100;
+const MAX_ACCEPTED = 10;
+const MAX_POSITION = 1_000_000;
 
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const KEBAB_RE = new RegExp(`^${SLUG}$`);
@@ -72,11 +80,20 @@ const LESSON_REF_RE = new RegExp(`^${SLUG}(?:/${SLUG})?$`);
 const FULL_REF_RE = new RegExp(`^${SLUG}/${SLUG}$`);
 const LAB_LINE_RE = new RegExp(`^key: *(${SLUG})$`);
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-// Raw HTML is any "<" followed by a tag name, "/", "!" or "?", outside code and maths.
-const HTML_RE = /<[A-Za-z/!?]/;
-const CODE_SPAN_RE = /(`+)[\s\S]*?\1/g;
-const DISPLAY_MATH_RE = /\$\$[\s\S]*?\$\$/g;
-const INLINE_MATH_RE = /\$[^$\n]+\$/g;
+// Raw HTML is any "<" followed by a tag name, "/", "!" or "?", outside code and maths, except
+// the "<" that opens an angle-bracket link destination right after "](".
+const HTML_RE = /(?<!\]\()<[A-Za-z/!?]/;
+// Code spans and maths never cross a blank line, so a stray delimiter cannot blank later
+// paragraphs. A code span closes on a backtick run of exactly its opening length.
+const CODE_SPAN_RE = /(?<![`\\])(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\1(?!`)/g;
+const DISPLAY_MATH_RE = /\$\$(?:(?!\n[ \t]*\n)[\s\S])*?\$\$/g;
+// Inline maths is stricter than any renderer: the opening "$" is not followed by a space, the
+// closing "$" is not preceded by a space or followed by a digit, so "$5 ... $6" is not maths.
+const INLINE_MATH_RE = /(?<![\\$])\$(?![\s$])(?:[^$\n]*?[^\s\\$])?\$(?![\d$])/g;
+const IMAGE_RE = /(?<!\\)!\[/;
+const LINK_RE = /\]\(\s*(<[^>\n]*>|[^\s)]*)/g;
+const REFERENCE_RE = /^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^>\n]*>|\S+)/;
+const ALLOWED_SCHEME_RE = /^(?:https?|mailto):/i;
 
 export type StudySectionValue = (typeof COURSE_SECTIONS)[number];
 export type RoadmapSectionValue = (typeof ROADMAP_SECTIONS)[number];
@@ -201,7 +218,26 @@ const isMapping = (v: unknown): v is Mapping =>
 const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 // YAML is parsed with integers as BigInt, so `1.0` (a float to YAML) is not an integer.
 const isInt = (v: unknown): v is bigint => typeof v === "bigint";
-const isPosition = (v: unknown): v is bigint => isInt(v) && v >= 0n;
+const isPosition = (v: unknown): v is bigint => isInt(v) && v >= 0n && v <= BigInt(MAX_POSITION);
+const isShortAnswer = (v: unknown): v is string => isText(v) && [...v].length <= MAX_SHORT_ANSWER;
+
+/** How a free-response answer is compared: trimmed, inner whitespace collapsed, lower-cased. */
+function normalizeAnswer(text: string): string {
+  return text.trim().split(/\s+/).filter(Boolean).join(" ").toLowerCase();
+}
+
+/**
+ * http(s) and mailto URLs, #anchors and relative paths. A relative path may not hide a scheme
+ * behind an entity or a backslash escape before its first "/", "?" or "#".
+ */
+function linkDestinationOk(destination: string): boolean {
+  let d = destination;
+  if (d.startsWith("<") && d.endsWith(">")) d = d.slice(1, -1);
+  if (d.startsWith("#") || ALLOWED_SCHEME_RE.test(d)) return true;
+  if (d.startsWith("//")) return false;
+  const head = d.split(/[/?#]/, 1)[0]!;
+  return ![":", "&", "\\"].some((ch) => head.includes(ch));
+}
 const isKebab = (v: unknown): v is string => typeof v === "string" && KEBAB_RE.test(v);
 const has = (m: object, key: string) => Object.hasOwn(m, key);
 
@@ -239,9 +275,33 @@ async function visible(dir: string): Promise<{ name: string; kind: EntryKind | n
   );
 }
 
-/** Reads a text file with line endings normalised, so hashes do not depend on git settings. */
-async function readText(file: string): Promise<string> {
-  return (await readFile(file, "utf8")).replace(/\r\n/g, "\n");
+/**
+ * Reads a study file and checks validate.py's text format rules on it: UTF-8, no byte order
+ * mark, LF line endings, no trailing whitespace, exactly one trailing newline. Returns the text
+ * with line endings normalised, so the other checks still run on a file that breaks them.
+ */
+async function readText(c: Checker, file: string): Promise<string> {
+  const name = path.basename(file);
+  const raw = await readFile(file);
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
+  } catch {
+    c.check(false, `${name}: not valid UTF-8`);
+    text = raw.toString("utf8");
+  }
+  c.check(!text.startsWith("﻿"), `${name}: remove the byte order mark`);
+  c.check(!text.includes("\r"), `${name}: use LF line endings`);
+  c.check(
+    text.endsWith("\n") && !text.endsWith("\n\n"),
+    `${name}: must end with exactly one newline`,
+  );
+  const trailing = text.split("\n").flatMap((line, i) => (line !== line.trimEnd() ? [i + 1] : []));
+  c.check(
+    trailing.length === 0,
+    `${name}: trailing whitespace on line(s) [${trailing.slice(0, 5).join(", ")}]`,
+  );
+  return text.replace(/\r\n?/g, "\n");
 }
 
 /** Parses YAML as validate.py's subset parser would; `prefix` starts every error message. */
@@ -253,7 +313,14 @@ function parseYamlSubset(
   const lines = new LineCounter();
   const doc = parseDocument(source, { intAsBigInt: true, lineCounter: lines });
   if (doc.errors.length > 0) {
-    for (const e of doc.errors) c.check(false, `${prefix}: invalid YAML: ${e.message}`);
+    // A YAML-only escape such as "\i" is a parse error here but a subset error to validate.py;
+    // report it in validate.py's words when that is the cause.
+    const unsupported = subsetErrors(prefix, source, doc, lines);
+    const messages =
+      unsupported.length > 0
+        ? unsupported
+        : doc.errors.map((e) => `${prefix}: invalid YAML: ${e.message}`);
+    for (const message of messages) c.check(false, message);
     return { ok: false };
   }
   if (doc.contents === null) {
@@ -285,11 +352,11 @@ function checkTextFields(c: Checker, m: Mapping, keys: string[], at = ""): void 
 }
 
 function checkPosition(c: Checker, m: Mapping, at = ""): void {
-  c.check(isPosition(m.position), `${at}position: must be a non-negative integer`);
+  c.check(isPosition(m.position), `${at}position: must be an integer from 0 to ${MAX_POSITION}`);
 }
 
 async function parseListFile(c: Checker, file: string, what: string): Promise<unknown[] | null> {
-  const parsed = parseYamlSubset(c, path.basename(file), await readText(file));
+  const parsed = parseYamlSubset(c, path.basename(file), await readText(c, file));
   if (!parsed.ok || !c.check(Array.isArray(parsed.value), `top level must be a list of ${what}`)) {
     return null;
   }
@@ -302,7 +369,7 @@ async function parseMappingFile(
   c: Checker,
   file: string,
 ): Promise<{ meta: Mapping; source: string } | null> {
-  const source = await readText(file);
+  const source = await readText(c, file);
   const parsed = parseYamlSubset(c, path.basename(file), source);
   if (!parsed.ok || !c.check(isMapping(parsed.value), "top level must be a mapping")) return null;
   return { meta: parsed.value as Mapping, source };
@@ -579,7 +646,7 @@ async function validateLesson(
   lesson: LessonFile,
   known: Known,
 ): Promise<ParsedLesson | null> {
-  const source = await readText(lesson.file);
+  const source = await readText(c, lesson.file);
   const lines = source.split("\n");
   if (!c.check(lines[0] === FRONT_MATTER_FENCE, 'must start with a "---" front matter line')) {
     return null;
@@ -673,6 +740,11 @@ function checkBody(c: Checker, body: string[], first: number, labs: string[]): v
     }
     const marker = match[1]!;
     const info = match[2]!.trim();
+    if (marker[0] === "`" && info.includes("`")) {
+      // Not a fence (CommonMark): "```x```" is an inline code span on one line.
+      i++;
+      continue;
+    }
     const closing = new RegExp(`^ {0,3}(?:\\${marker[0]}){${marker.length},}[ \\t]*$`);
     let close = -1;
     for (let j = i + 1; j < body.length; j++) {
@@ -692,7 +764,7 @@ function checkBody(c: Checker, body: string[], first: number, labs: string[]): v
     for (let j = i; j <= close; j++) prose[j] = "";
     i = close + 1;
   }
-  checkNoHtml(c, prose, first);
+  checkProse(c, prose, first);
 }
 
 function checkLabBlock(c: Checker, block: string[], lineno: number, labs: string[]): void {
@@ -733,6 +805,7 @@ function checkCheckBlock(c: Checker, block: string[], lineno: number): void {
   checkTextFields(c, spec, ["question", "explanation"], `${at}: `);
   const answer = spec.answer;
   if (has(spec, "choices")) {
+    c.check(!has(spec, "accept"), `${at}: accept: only allowed when there are no choices`);
     const choices = spec.choices;
     const valid =
       Array.isArray(choices) &&
@@ -741,31 +814,70 @@ function checkCheckBlock(c: Checker, block: string[], lineno: number): void {
       choices.every(isText);
     const choicesMessage = `${at}: choices: must be a list of ${MIN_CHOICES} to ${MAX_CHOICES} non-empty strings`;
     if (!c.check(valid, choicesMessage)) return;
-    const count = (choices as unknown[]).length;
+    const normalized = (choices as string[]).map(normalizeAnswer);
+    normalized.forEach((choice, j) => {
+      c.check(
+        !normalized.slice(0, j).includes(choice),
+        `${at}: choices.${j}: repeats an earlier choice`,
+      );
+    });
     c.check(
-      isInt(answer) && answer >= 0n && answer < BigInt(count),
-      `${at}: answer: must be the index of the right choice, from 0 to ${count - 1}`,
+      isInt(answer) && answer >= 0n && answer < BigInt(normalized.length),
+      `${at}: answer: must be the index of the right choice, from 0 to ${normalized.length - 1}`,
     );
-  } else {
-    c.check(
-      isText(answer) && [...answer].length <= MAX_SHORT_ANSWER,
-      `${at}: answer: must be a non-empty string of at most ${MAX_SHORT_ANSWER} characters ` +
-        "when there are no choices",
-    );
+    return;
   }
+  const answerMessage =
+    `${at}: answer: must be a non-empty string of at most ${MAX_SHORT_ANSWER} characters ` +
+    "when there are no choices";
+  if (!c.check(isShortAnswer(answer), answerMessage)) return;
+  if (!has(spec, "accept")) return;
+  const accept = spec.accept;
+  const valid =
+    Array.isArray(accept) &&
+    accept.length >= 1 &&
+    accept.length <= MAX_ACCEPTED &&
+    accept.every(isShortAnswer);
+  const acceptMessage =
+    `${at}: accept: must be a list of 1 to ${MAX_ACCEPTED} non-empty strings of at most ` +
+    `${MAX_SHORT_ANSWER} characters`;
+  if (!c.check(valid, acceptMessage)) return;
+  const seen = [normalizeAnswer(answer as string)];
+  (accept as string[]).forEach((extra, j) => {
+    c.check(
+      !seen.includes(normalizeAnswer(extra)),
+      `${at}: accept.${j}: repeats the answer or an earlier accepted answer`,
+    );
+    seen.push(normalizeAnswer(extra));
+  });
 }
 
-function checkNoHtml(c: Checker, prose: string[], first: number): void {
+/** Raw HTML, images and link destinations in the Markdown outside fenced blocks. */
+function checkProse(c: Checker, prose: string[], first: number): void {
   let text = prose.join("\n");
   // Code spans and maths may hold "<" legitimately; blank them, keeping line numbers.
   for (const pattern of [CODE_SPAN_RE, DISPLAY_MATH_RE, INLINE_MATH_RE]) {
     text = text.replace(pattern, (m) => "\n".repeat(m.split("\n").length - 1));
   }
   text.split("\n").forEach((line, k) => {
+    const at = `line ${first + k}`;
     c.check(
       !HTML_RE.test(line),
-      `line ${first + k}: raw HTML is not allowed; use Markdown and the lab and check blocks`,
+      `${at}: raw HTML is not allowed; use Markdown and the lab and check blocks`,
     );
+    c.check(!IMAGE_RE.test(line), `${at}: images are not allowed`);
+    const reference = REFERENCE_RE.exec(line);
+    const destinations = [
+      ...[...line.matchAll(LINK_RE)].map((m) => m[1]!),
+      ...(reference ? [reference[1]!] : []),
+    ];
+    for (const destination of destinations) {
+      c.check(
+        linkDestinationOk(destination),
+        `${at}: link destination "${destination}" is not allowed; use an http(s) or mailto ` +
+          "URL, a relative path or a #anchor",
+      );
+    }
   });
 }
 
