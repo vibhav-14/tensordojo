@@ -214,7 +214,33 @@ Scope line for the last course: TensorDojo teaches the engineering that makes au
 
 Hardware is optional: every course runs in simulation (open simulators and recorded sensor datasets), with notes for learners who have a drone or robot arm.
 
-**Sequencing.** After the C2 platform merges: (a) a small format slice adds `readings` and the Library page, and a `robotics` section value; (b) a syllabus extension slice writes `docs/syllabus/` files for the four new robotics courses in the same per-lesson format; (c) reading curation runs per course alongside content batches; (d) robotics content batches run after the maths course's foundations they depend on (linear algebra, probability, calculus).
+**3. Live simulations for the robotics section.** Every robotics course gets interactive simulations that run live in the browser, embedded in lessons and listed under `/labs`. The learner changes parameters, or writes a controller or estimator, and watches the system respond in real time.
+
+- **Engine.** A small client-side simulation runtime in `apps/web`: a fixed-step physics loop (RK4, with a semi-implicit Euler option) in a Web Worker, rendered on a canvas (2-D) or WebGL via three.js (3-D). Runs are deterministic: seeded noise, so a run can be replayed, shared by URL and checked in tests. It provides play, pause, step, slow-motion, reset, live plots of states and errors, and fault injection (sensor bias, noise, dropout, delay, wind gusts, motor loss).
+- **Learner code.** Learners write the controller or filter in Python. It runs in the browser through Pyodide in a worker, called once per control tick with a time budget; if a tick runs too long, the sim pauses with a clear message. No server round trip, so the loop stays live. Graded versions also run headless on the judge, using the same scenario files and pass criteria (for example: settles within 2 s, overshoot under 10 %, tracking error under 5 cm).
+- **Content format.** Scenarios are content-as-code, `content/sims/<key>/sim.yaml`: model, parameters, ranges, noise, faults, a starter controller and pass criteria. They are validated by both validators like labs, and embedded in a lesson with a `sim` directive.
+- **Simulations per course** (first set; the syllabus extension slice expands it lesson by lesson):
+  - *Robotics foundations*: a 2-link arm's forward and inverse kinematics; joint PID control; a cart-pole; a differential-drive robot following a path; A* and RRT planners on an editable map.
+  - *Sensors and calibration*: the learner calibrates live, simulated sensors.
+    - IMU: six-position accelerometer calibration, and estimating gyro bias from a still period.
+    - Magnetometer: a hard- and soft-iron ellipse fit, from raw points to a sphere.
+    - Camera: a virtual checkerboard for intrinsics and distortion.
+    - Extrinsics: camera-LiDAR alignment, and hand-eye calibration on a simulated arm.
+    - Time synchronisation: a time-offset estimator.
+    - Each one shows the residual errors before and after.
+  - *State estimation and sensor fusion*: a 1-D and 2-D Kalman filter with a covariance ellipse; EKF localisation against landmarks; a complementary filter versus an EKF for attitude; a particle filter on a map; a small pose-graph SLAM.
+  - *Aerial robotics: drones*:
+    - A quadrotor in 3-D with motor and propeller models.
+    - Cascaded PID tuning (rate, then attitude, then position), with step responses.
+    - ESC and motor thrust-curve calibration.
+    - Wind and gust rejection.
+    - Failsafe behaviour: link loss, low battery, geofence return-to-home.
+    - Replaying a recorded flight log against the sim.
+  - *Machine learning for robots*: training a small policy in the browser (cart-pole or reach) with live reward curves; domain randomisation sliders that show the gap between sim and "real"; imitation learning from recorded demonstrations.
+  - *Safety-critical autonomy*: runtime monitors and safety envelopes (a filter that overrides an unsafe command); GNSS spoofing and IMU fault detection with a fallback; sensor-degradation sweeps for V&V. Defensive only, under the scope line above.
+- **Heavier work** (full ROS/Gazebo-class scenes, photoreal camera sims) stays optional: lessons link to open simulators that learners run locally, with step-by-step setup notes. The in-browser sims cover everything needed to finish a course.
+
+**Sequencing.** After the C2 platform merges: (a) a small format slice adds `readings` and the Library page, and a `robotics` section value; (b) a syllabus extension slice writes `docs/syllabus/` files for the four new robotics courses in the same per-lesson format, naming the simulation each lesson uses; (c) a simulation engine slice builds the runtime, the `sim.yaml` format, the `sim` directive, Pyodide controllers and headless judge grading, proved with three sims (2-link arm, 1-D Kalman filter, quadrotor attitude PID); (d) reading curation runs per course alongside content batches; (e) robotics content batches, each shipping its lessons' sims, run after the maths course's foundations they depend on (linear algebra, probability, calculus).
 
 ## Later phases
 
