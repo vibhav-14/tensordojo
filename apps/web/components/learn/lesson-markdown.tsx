@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Component, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Components, ExtraProps } from "react-markdown";
 import type { LabSummaryDto } from "@tensordojo/shared";
 import { ChevronRightIcon } from "@/components/icons";
 import { Markdown, ScrollablePre } from "@/components/markdown/markdown";
-import { Button } from "@/components/ui/button";
+import { LoadBoundary } from "@/components/visualizations/explore-card";
 import { forgetVisualization, getVisualization } from "@/components/visualizations/registry";
 import { cn } from "@/lib/cn";
 import { CheckBlock } from "./check-block";
@@ -41,30 +41,6 @@ function DirectiveNote({ children }: { children: ReactNode }) {
   );
 }
 
-/** Catches a lab that fails to load or render, so only its card shows the failure. */
-class LabBoundary extends Component<
-  { onRetry: () => void; children: ReactNode },
-  { failed: boolean }
-> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  override render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-fg-muted">
-        <p>Couldn&apos;t load the lab.</p>
-        <Button variant="secondary" size="sm" onClick={this.props.onRetry}>
-          Retry
-        </Button>
-      </div>
-    );
-  }
-}
-
 /** An embedded lab in a card, with a link to its full page. */
 function LabEmbed({ lab }: { lab: LabSummaryDto }) {
   const [attempt, setAttempt] = useState(0);
@@ -90,15 +66,16 @@ function LabEmbed({ lab }: { lab: LabSummaryDto }) {
         </Link>
       </figcaption>
       <div className="p-4">
-        <LabBoundary
+        <LoadBoundary
           key={attempt}
+          what="lab"
           onRetry={() => {
             forgetVisualization(lab.key);
             setAttempt((n) => n + 1);
           }}
         >
           <Visualization />
-        </LabBoundary>
+        </LoadBoundary>
       </div>
     </figure>
   );

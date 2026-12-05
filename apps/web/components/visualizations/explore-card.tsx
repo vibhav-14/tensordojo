@@ -52,9 +52,12 @@ function useRememberedOpen(slug: string) {
   return [open, () => writeOpen(key, !open)] as const;
 }
 
-/** Catches a visualisation that fails to load or render, so only the card shows the failure. */
-class LoadBoundary extends Component<
-  { onRetry: () => void; children: ReactNode },
+/**
+ * Catches a visualisation (a lab) that fails to load or render, so only its own panel shows
+ * the failure, with a Retry. `what` names it in the message.
+ */
+export class LoadBoundary extends Component<
+  { onRetry: () => void; what?: string; children: ReactNode },
   { failed: boolean }
 > {
   override state = { failed: false };
@@ -66,8 +69,11 @@ class LoadBoundary extends Component<
   override render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-fg-muted">
-        <p>Couldn&apos;t load the visualisation.</p>
+      <div
+        role="alert"
+        className="flex flex-wrap items-center justify-between gap-3 text-sm text-fg-muted"
+      >
+        <p>Couldn&apos;t load the {this.props.what ?? "visualisation"}.</p>
         <Button variant="secondary" size="sm" onClick={this.props.onRetry}>
           Retry
         </Button>

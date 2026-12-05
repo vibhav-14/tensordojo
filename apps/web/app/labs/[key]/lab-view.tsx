@@ -1,35 +1,8 @@
 "use client";
 
-import { Component, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { LoadBoundary } from "@/components/visualizations/explore-card";
 import { forgetVisualization, getVisualization } from "@/components/visualizations/registry";
-
-/** Catches a lab that fails to load or render, so only the lab's panel shows the failure. */
-class LabBoundary extends Component<
-  { onRetry: () => void; children: ReactNode },
-  { failed: boolean }
-> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  override render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <div
-        role="alert"
-        className="flex flex-wrap items-center justify-between gap-3 text-sm text-fg-muted"
-      >
-        <p>Couldn&apos;t load this lab.</p>
-        <Button variant="secondary" size="sm" onClick={this.props.onRetry}>
-          Retry
-        </Button>
-      </div>
-    );
-  }
-}
 
 /**
  * The registered visualisation for a lab, loaded lazily (its own chunk) inside an error
@@ -47,14 +20,15 @@ export function LabView({ labKey }: { labKey: string }) {
     );
   }
   return (
-    <LabBoundary
+    <LoadBoundary
       key={attempt}
+      what="lab"
       onRetry={() => {
         forgetVisualization(labKey);
         setAttempt((n) => n + 1);
       }}
     >
       <Visualization />
-    </LabBoundary>
+    </LoadBoundary>
   );
 }
