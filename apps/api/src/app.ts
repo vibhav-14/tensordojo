@@ -11,6 +11,7 @@ import type { JudgeClient } from "./execution/judge-client.js";
 import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
 import { sessionMiddleware } from "./middleware/session.js";
 import { profilesRouter } from "./profiles/router.js";
+import { roadmapsRouter } from "./roadmaps/router.js";
 import { studyPlansRouter } from "./study-plans/router.js";
 import { studyRouter } from "./study/router.js";
 
@@ -71,6 +72,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
     app.route("/api", executionRouter({ judge: deps.judge, rateLimits: deps.rateLimits }));
   app.route("/api", profilesRouter());
   app.route("/api", studyRouter());
+  app.route("/api", roadmapsRouter);
 
   app.get("/api/health", () => ok({ ok: true }));
 

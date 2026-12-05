@@ -23,6 +23,9 @@ process.env.E2E_DB_DIR ??= mkdtempSync(join(tmpdir(), "tensordojo-e2e-"));
 // limiter (3 per 10 s per client) does not trip across tests, retries or repeats.
 export const E2E_CLIENT_IP_HEADER = "x-e2e-client-ip";
 
+/** The suite's API, for specs that read what the seeded content holds. */
+export const E2E_API_URL = apiURL;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
