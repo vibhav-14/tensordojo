@@ -1,11 +1,15 @@
-// Writes validated content into the database in one transaction. Problems and study plans
-// are matched by slug and never deleted: one that leaves the content tree is archived,
-// because submissions, stars and plan items keep referencing it.
+// Writes validated content into the database in one transaction. Problems, study plans and
+// the study section are matched by slug and never deleted: one that leaves the content tree
+// is archived, because submissions, stars, plan items and lesson progress keep referencing it.
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import {
+  course,
+  lab,
+  notation,
   problem,
   problemTag,
+  roadmap,
   studyPlan,
   studyPlanItem,
   studyPlanSection,
@@ -20,13 +24,15 @@ import {
   type LoadedStudyPlan,
   type LoadedTestCase,
 } from "./loader.js";
+import {
+  type RowCounts,
+  writeCourses,
+  writeLabs,
+  writeNotation,
+  writeRoadmaps,
+} from "./study-sync.js";
 
-interface RowCounts {
-  created: number;
-  updated: number;
-  unchanged: number;
-  archived: number;
-}
+export type { RowCounts } from "./study-sync.js";
 
 export interface SyncSummary extends RowCounts {
   /** Test case rows inserted, updated or deleted. */
@@ -38,6 +44,11 @@ export type StudyPlanSyncSummary = RowCounts;
 export interface ContentSyncSummary {
   problems: SyncSummary;
   studyPlans: StudyPlanSyncSummary;
+  labs: RowCounts;
+  notation: RowCounts;
+  courses: RowCounts;
+  lessons: RowCounts;
+  roadmaps: RowCounts;
 }
 
 // Arbitrary constant naming the content-sync advisory lock.
@@ -155,33 +166,94 @@ export async function syncProblems(db: Db, problems: LoadedProblem[]): Promise<S
   return inSyncTransaction(db, (tx) => writeProblems(tx, problems));
 }
 
-export interface SyncContentOptions {
-  /**
-   * Archive every live study plan when the content has none. Off by default: a missing or
-   * empty study-plans/ usually means CONTENT_DIR points at the wrong directory.
-   */
-  allowEmptyStudyPlans?: boolean;
+/**
+ * The seed CLI flag for each opt-in below. Without its opt-in, a sync refuses to archive every
+ * live row of a kind when the content has none of it: a missing or empty directory usually
+ * means CONTENT_DIR points at the wrong place.
+ */
+export const ALLOW_EMPTY_FLAGS = {
+  allowEmptyStudyPlans: "--allow-empty-study-plans",
+  allowEmptyLabs: "--allow-empty-labs",
+  allowEmptyNotation: "--allow-empty-notation",
+  allowEmptyCourses: "--allow-empty-courses",
+  allowEmptyRoadmaps: "--allow-empty-roadmaps",
+} as const;
+
+export type SyncContentOptions = Partial<Record<keyof typeof ALLOW_EMPTY_FLAGS, boolean>>;
+
+interface EmptyGuard {
+  option: keyof typeof ALLOW_EMPTY_FLAGS;
+  /** The content directory, reported as the issue's item. */
+  dir: string;
+  what: string;
+  loaded: (content: LoadedContent) => number;
+  live: (tx: Db) => Promise<number>;
 }
 
-/** Throws a ContentError when `plans` is empty but the database still lists live plans. */
-async function refuseToArchiveAllPlans(tx: Db, plans: LoadedStudyPlan[]): Promise<void> {
-  if (plans.length > 0) return;
-  const live = await tx.$count(studyPlan, eq(studyPlan.isArchived, false));
-  if (live === 0) return;
-  throw new ContentError([
-    {
-      problem: "study-plans",
+const EMPTY_GUARDS: EmptyGuard[] = [
+  {
+    option: "allowEmptyStudyPlans",
+    dir: "study-plans",
+    what: "study plans",
+    loaded: (c) => c.studyPlans.length,
+    live: (tx) => tx.$count(studyPlan, eq(studyPlan.isArchived, false)),
+  },
+  {
+    option: "allowEmptyLabs",
+    dir: "labs",
+    what: "labs",
+    loaded: (c) => c.labs.length,
+    live: (tx) => tx.$count(lab, eq(lab.isArchived, false)),
+  },
+  {
+    option: "allowEmptyNotation",
+    dir: "notation",
+    what: "notation entries",
+    loaded: (c) => c.notation.length,
+    live: (tx) => tx.$count(notation, eq(notation.isArchived, false)),
+  },
+  {
+    option: "allowEmptyCourses",
+    dir: "courses",
+    what: "courses",
+    loaded: (c) => c.courses.length,
+    live: (tx) => tx.$count(course, eq(course.isArchived, false)),
+  },
+  {
+    option: "allowEmptyRoadmaps",
+    dir: "roadmaps",
+    what: "roadmaps",
+    loaded: (c) => c.roadmaps.length,
+    live: (tx) => tx.$count(roadmap, eq(roadmap.isArchived, false)),
+  },
+];
+
+/** Throws a ContentError for every kind the content lacks while the database has live rows. */
+async function refuseToArchiveAll(
+  tx: Db,
+  content: LoadedContent,
+  options: SyncContentOptions,
+): Promise<void> {
+  const issues = [];
+  for (const guard of EMPTY_GUARDS) {
+    if (options[guard.option] || guard.loaded(content) > 0) continue;
+    const live = await guard.live(tx);
+    if (live === 0) continue;
+    issues.push({
+      problem: guard.dir,
       message:
-        `no study plans found, but ${live} live plan(s) would be archived; check that ` +
-        "CONTENT_DIR points at the content directory, or pass --allow-empty-study-plans " +
-        "(allowEmptyStudyPlans) to archive them all",
-    },
-  ]);
+        `no ${guard.what} found, but ${live} live ${guard.what} would be archived; check that ` +
+        `CONTENT_DIR points at the content directory, or pass ${ALLOW_EMPTY_FLAGS[guard.option]} ` +
+        `(${guard.option}) to archive them all`,
+    });
+  }
+  if (issues.length > 0) throw new ContentError(issues);
 }
 
 /**
  * Makes the database match all content in one transaction: problems first, then the study
- * plans that reference them. Either everything is written or nothing is.
+ * plans that reference them, then labs, notation, courses with their modules and lessons,
+ * and roadmaps. Either everything is written or nothing is.
  */
 export async function syncContent(
   db: Db,
@@ -190,11 +262,14 @@ export async function syncContent(
 ): Promise<ContentSyncSummary> {
   assertSomeProblems(content.problems, "syncContent");
   return inSyncTransaction(db, async (tx) => {
-    if (!options.allowEmptyStudyPlans) await refuseToArchiveAllPlans(tx, content.studyPlans);
-    return {
-      problems: await writeProblems(tx, content.problems),
-      studyPlans: await writeStudyPlans(tx, content.studyPlans),
-    };
+    await refuseToArchiveAll(tx, content, options);
+    const problems = await writeProblems(tx, content.problems);
+    const studyPlans = await writeStudyPlans(tx, content.studyPlans);
+    const labs = await writeLabs(tx, content.labs);
+    const notationSummary = await writeNotation(tx, content.notation);
+    const { courses, lessons } = await writeCourses(tx, content.courses);
+    const roadmaps = await writeRoadmaps(tx, content.roadmaps);
+    return { problems, studyPlans, labs, notation: notationSummary, courses, lessons, roadmaps };
   });
 }
 

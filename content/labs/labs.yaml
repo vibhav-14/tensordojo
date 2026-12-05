@@ -1,0 +1,15 @@
+- key: activation-explorer
+  title: "Activation Explorer"
+  summary: "Plot sigmoid, tanh, ReLU and leaky ReLU on one set of axes. Move the input to read each function's value and slope at that point, and drag the leaky slope to see how it changes the negative side."
+  category: functions
+  position: 1
+- key: softmax-temperature
+  title: "Softmax Temperature"
+  summary: "Edit a vector of logits and turn the temperature up or down to watch the probabilities sharpen or flatten. Push the logits far enough and the textbook formula overflows while the shifted, stable version keeps working."
+  category: probability
+  position: 2
+- key: gradient-descent-path
+  title: "Gradient Descent Path"
+  summary: "Step gradient descent down a bowl that is four times steeper in one direction than the other. Raise the learning rate to see the path speed up, zig-zag across the steep direction, and finally diverge."
+  category: optimization
+  position: 3

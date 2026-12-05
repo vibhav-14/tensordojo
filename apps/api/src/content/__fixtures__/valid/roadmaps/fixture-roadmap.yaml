@@ -1,0 +1,12 @@
+slug: fixture-roadmap
+title: "Fixture Roadmap"
+summary: "Walks through both courses."
+section: both
+position: 1
+steps:
+  - title: "Begin"
+    description: "The basics."
+    lessons: [fixture-course/first-lesson, fixture-course/second-lesson]
+  - title: "Go further"
+    description: "Across courses."
+    lessons: [fixture-course/third-lesson, other-course/cross-lesson]

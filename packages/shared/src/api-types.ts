@@ -250,3 +250,115 @@ export interface StudyPlanSectionDto {
 export interface StudyPlanDto extends StudyPlanSummaryDto {
   sections: StudyPlanSectionDto[];
 }
+/** A study course's half of the study section; used by GET /api/courses and GET /api/roadmaps. */
+export type StudySection = "learn" | "build";
+/** GET /api/courses item; completedCount is 0 for an anonymous caller. */
+export interface CourseSummaryDto {
+  slug: string;
+  title: string;
+  summary: string;
+  section: StudySection;
+  moduleCount: number;
+  lessonCount: number;
+  estimatedMinutes: number;
+  completedCount: number;
+}
+/** One lesson in a module of GET /api/courses/:course. */
+export interface LessonSummaryDto {
+  slug: string;
+  title: string;
+  summary: string;
+  estimatedMinutes: number;
+  completed: boolean;
+}
+/** One module of GET /api/courses/:course. */
+export interface CourseModuleDto {
+  slug: string;
+  title: string;
+  summary: string;
+  lessons: LessonSummaryDto[];
+}
+/** GET /api/courses/:course. */
+export interface CourseDto extends CourseSummaryDto {
+  modules: CourseModuleDto[];
+}
+/** A link to a lesson, as GET /api/courses/:course/lessons/:lesson and GET /api/notation list them. */
+export interface LessonRefDto {
+  courseSlug: string;
+  slug: string;
+  title: string;
+}
+/** GET /api/labs item. */
+export interface LabSummaryDto {
+  key: string;
+  title: string;
+  summary: string;
+  category: string;
+}
+/** GET /api/notation?q=&category= item. */
+export interface NotationEntryDto {
+  slug: string;
+  symbolLatex: string;
+  reading: string;
+  meaning: string;
+  exampleLatex: string | null;
+  category: string;
+  lessons: LessonRefDto[];
+}
+/** GET /api/courses/:course/lessons/:lesson. */
+export interface LessonDto {
+  courseSlug: string;
+  courseTitle: string;
+  moduleSlug: string;
+  moduleTitle: string;
+  slug: string;
+  title: string;
+  summary: string;
+  bodyMd: string;
+  estimatedMinutes: number;
+  prerequisites: LessonRefDto[];
+  problems: ProblemSummaryDto[];
+  labs: LabSummaryDto[];
+  notation: Pick<NotationEntryDto, "slug" | "symbolLatex" | "reading">[];
+  completed: boolean;
+  prev: LessonRefDto | null;
+  next: LessonRefDto | null;
+}
+/** PUT/DELETE /api/courses/:course/lessons/:lesson/progress response. */
+export interface LessonProgressDto {
+  completed: boolean;
+  completedAt: string | null;
+}
+/** GET /api/roadmaps item; completedCount is 0 for an anonymous caller. */
+export interface RoadmapSummaryDto {
+  slug: string;
+  title: string;
+  summary: string;
+  section: StudySection | "both";
+  lessonCount: number;
+  completedCount: number;
+}
+/** One step of GET /api/roadmaps/:slug. */
+export interface RoadmapStepDto {
+  title: string;
+  description: string;
+  lessons: (LessonRefDto & { completed: boolean })[];
+}
+/** GET /api/roadmaps/:slug. */
+export interface RoadmapDto extends RoadmapSummaryDto {
+  steps: RoadmapStepDto[];
+}
+/** A lesson in GET /api/topic-map; id is `course/lesson`. */
+export interface TopicMapNodeDto {
+  id: string;
+  courseSlug: string;
+  slug: string;
+  title: string;
+  moduleTitle: string;
+  completed: boolean;
+}
+/** GET /api/topic-map; each edge goes from a prerequisite (`from`) to the lesson that needs it (`to`). */
+export interface TopicMapDto {
+  nodes: TopicMapNodeDto[];
+  edges: { from: string; to: string }[];
+}

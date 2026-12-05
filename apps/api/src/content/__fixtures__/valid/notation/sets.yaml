@@ -1,0 +1,11 @@
+- slug: element-of
+  symbol_latex: '\in'
+  reading: "is an element of"
+  meaning: 'Written $x \in A$: the object $x$ belongs to the set $A$.'
+  example_latex: '2 \in \{1, 2, 3\}'
+  position: 1
+- slug: union
+  symbol_latex: '\cup'
+  reading: "union"
+  meaning: "Everything that is in either set."
+  position: 2

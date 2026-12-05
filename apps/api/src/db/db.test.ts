@@ -66,9 +66,22 @@ describe("migrations", () => {
     );
     expect(tables.map((r) => r.table_name)).toEqual([
       "account",
+      "course",
+      "course_module",
+      "lab",
+      "lesson",
+      "lesson_lab",
+      "lesson_notation",
+      "lesson_prerequisite",
+      "lesson_problem",
+      "lesson_progress",
+      "notation",
       "note",
       "problem",
       "problem_tag",
+      "roadmap",
+      "roadmap_step",
+      "roadmap_step_lesson",
       "session",
       "solved",
       "star",
@@ -94,16 +107,17 @@ describe("migrations", () => {
       const before = await read();
       await handle.migrate();
       expect(await read()).toEqual(before);
-      // Every committed migration ran once, so 0001 applied cleanly on top of 0000.
+      // Every committed migration ran once, so each applied cleanly on top of the previous.
       const journal = JSON.parse(
         await readFile(path.join(MIGRATIONS_DIR, "meta", "_journal.json"), "utf8"),
       ) as { entries: unknown[] };
       expect(before).toHaveLength(journal.entries.length);
-      expect(before.length).toBeGreaterThanOrEqual(2);
+      expect(before.length).toBeGreaterThanOrEqual(3);
     } finally {
       await handle.close();
     }
-  });
+    // Builds and migrates its own PGlite database, which can take over 5 s under load.
+  }, 60_000);
 });
 
 describe("createDb with a postgres:// URL", () => {

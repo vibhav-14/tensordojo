@@ -1,0 +1,5 @@
+- key: demo-lab
+  title: "Demo Lab"
+  summary: "A fixture lab."
+  category: functions
+  position: 1

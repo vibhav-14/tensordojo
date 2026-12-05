@@ -1,0 +1,6 @@
+slug: other-course
+title: "Other Course"
+summary: "A build course."
+section: build
+position: 2
+modules: [only]

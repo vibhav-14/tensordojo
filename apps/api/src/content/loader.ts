@@ -5,9 +5,13 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Document, LineCounter, parseDocument, parse as parseYaml, visit } from "yaml";
+import { LineCounter, parseDocument, parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type { FunctionMetadata, JsonValue } from "../db/schema/index.js";
+import { ContentError, type ContentIssue, subsetErrors, SYNC_FORMAT_VERSION } from "./format.js";
+import { loadStudyContentFromDisk, type LoadedStudyContent } from "./study-loader.js";
+
+export { ContentError, type ContentIssue, SYNC_FORMAT_VERSION } from "./format.js";
 
 /** The repo's `content/` directory; the same relative path from `src/content` and `dist/content`. */
 export const DEFAULT_CONTENT_DIR = fileURLToPath(new URL("../../../../content", import.meta.url));
@@ -16,13 +20,6 @@ export const DEFAULT_CONTENT_DIR = fileURLToPath(new URL("../../../../content", 
 export function defaultContentDir(): string {
   return process.env.CONTENT_DIR || DEFAULT_CONTENT_DIR;
 }
-
-/**
- * Hashed into every content_hash. Bump it whenever the mapping from content files to
- * database rows changes, so the next sync rewrites every problem instead of skipping
- * the ones whose files did not change.
- */
-export const SYNC_FORMAT_VERSION = 1;
 
 const PROBLEM_FILES = {
   meta: "problem.yaml",
@@ -113,20 +110,6 @@ export interface LoadedProblem {
   /** sha256 of the problem's five source files, used to skip unchanged problems on sync. */
   contentHash: string;
   testCases: LoadedTestCase[];
-}
-
-export interface ContentIssue {
-  /** The problem folder, or `study-plans/<file>` for a study plan, the issue is about. */
-  problem: string;
-  message: string;
-}
-
-/** Thrown when any problem or study plan is malformed; lists every issue by item and field. */
-export class ContentError extends Error {
-  override name = "ContentError";
-  constructor(readonly issues: ContentIssue[]) {
-    super(`Invalid content:\n${issues.map((i) => `  ${i.problem}: ${i.message}`).join("\n")}`);
-  }
 }
 
 /** "field.path: message" for each issue, the format validate.py uses for study plans. */
@@ -380,7 +363,7 @@ export interface LoadedStudyPlan {
   sections: LoadedStudyPlanSection[];
 }
 
-export interface LoadedContent {
+export interface LoadedContent extends LoadedStudyContent {
   problems: LoadedProblem[];
   studyPlans: LoadedStudyPlan[];
 }
@@ -398,42 +381,6 @@ async function problemFolders(contentDir: string): Promise<string[]> {
     .filter((e) => e.isDirectory())
     .map((e) => e.name)
     .sort();
-}
-
-const BLOCK_SCALAR = "block scalars (| and >) are not supported; use a double-quoted string";
-const BAD_DOUBLE_QUOTED =
-  'invalid double-quoted string (only JSON escapes such as \\n, \\" and \\uXXXX are supported)';
-
-/** True when `raw`, a double-quoted scalar as written, is also a valid JSON string. */
-function isJsonString(raw: string): boolean {
-  try {
-    return typeof JSON.parse(raw) === "string";
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Scalars validate.py's YAML subset rejects but this full parser would accept: block scalars
- * and double-quoted strings that are not valid JSON strings. Reported with the same wording.
- */
-function subsetErrors(file: string, source: string, doc: Document, lines: LineCounter): string[] {
-  const errors: string[] = [];
-  visit(doc, {
-    Scalar(_key, node) {
-      if (!node.range) return;
-      const at = `${file}: line ${lines.linePos(node.range[0]).line}`;
-      if (node.type === "BLOCK_LITERAL" || node.type === "BLOCK_FOLDED") {
-        errors.push(`${at}: ${BLOCK_SCALAR}`);
-      } else if (
-        node.type === "QUOTE_DOUBLE" &&
-        !isJsonString(source.slice(node.range[0], node.range[1]))
-      ) {
-        errors.push(`${at}: ${BAD_DOUBLE_QUOTED}`);
-      }
-    },
-  });
-  return errors;
 }
 
 function parseStudyPlan(
@@ -525,18 +472,21 @@ export async function loadStudyPlansFromDisk(
 }
 
 /**
- * Loads problems and study plans together, so a seed reports every issue in both before
- * writing anything. Throws one ContentError holding all of them.
+ * Loads problems, study plans and the study section together, so a seed reports every issue
+ * in all of them before writing anything. Throws one ContentError holding all of them.
  */
 export async function loadContentFromDisk(
   contentDir: string = defaultContentDir(),
 ): Promise<LoadedContent> {
-  const [problems, studyPlans] = await Promise.allSettled([
+  const [problems, studyPlans, study] = await Promise.allSettled([
     loadProblemsFromDisk(contentDir),
     loadStudyPlansFromDisk(contentDir),
+    problemFolders(contentDir).then((slugs) =>
+      loadStudyContentFromDisk(contentDir, new Set(slugs)),
+    ),
   ]);
   const issues: ContentIssue[] = [];
-  for (const result of [problems, studyPlans]) {
+  for (const result of [problems, studyPlans, study]) {
     if (result.status === "rejected") {
       if (!(result.reason instanceof ContentError)) throw result.reason;
       issues.push(...result.reason.issues);
@@ -546,5 +496,6 @@ export async function loadContentFromDisk(
   return {
     problems: (problems as PromiseFulfilledResult<LoadedProblem[]>).value,
     studyPlans: (studyPlans as PromiseFulfilledResult<LoadedStudyPlan[]>).value,
+    ...(study as PromiseFulfilledResult<LoadedStudyContent>).value,
   };
 }

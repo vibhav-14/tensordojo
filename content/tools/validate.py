@@ -1,4 +1,4 @@
-"""Check every problem and study plan against the TensorDojo content contract.
+"""Check every problem, study plan and study section file against the TensorDojo content contract.
 
 Usage:
   python content/tools/validate.py [--root DIR] [--only SLUG]
@@ -6,8 +6,9 @@ Usage:
 For each problem folder this checks the files, problem.yaml, statement.md,
 the starter and solution signatures and tests.json, then runs solution.py on
 every case (it must match `expected`) and starter.py on the first case (it
-must not pass). Then it checks every study-plans/<slug>.yaml, unless --only
-picks a single problem. Exits non-zero if anything fails.
+must not pass). Then, unless --only picks a single problem, it checks every
+study-plans/<slug>.yaml and the study section (labs/, notation/, courses/ and
+roadmaps/; see study_content.py). Exits non-zero if anything fails.
 """
 
 from __future__ import annotations
@@ -15,7 +16,6 @@ from __future__ import annotations
 import argparse
 import inspect
 import math
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -26,19 +26,24 @@ from content_lib import (  # noqa: E402
     CONTENT_ROOT,
     DEFAULT_ATOL,
     DEFAULT_RTOL,
+    KEBAB_RE,
     PROBLEM_FILES,
+    Checker,
     ContentError,
     call_strict,
+    check_keys,
+    check_text_format,
     compare,
     find_non_finite,
     load_json_strict,
     load_module,
+    non_empty_string,
     parse_yaml,
     problem_dirs,
     to_json,
 )
+from study_content import STUDY_KINDS, validate_study  # noqa: E402
 
-KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DIFFICULTIES = ("easy", "medium", "hard")
 TOP_LEVEL_KEYS = {
     "slug": True,
@@ -67,18 +72,6 @@ PLAN_KEYS = {
 SECTION_KEYS = {"title": True, "description": False, "problems": True}
 MIN_PUBLIC_CASES = 3
 MIN_HIDDEN_CASES = 5
-
-
-class Checker:
-    """Collects every error for one problem instead of stopping at the first."""
-
-    def __init__(self) -> None:
-        self.errors: list[str] = []
-
-    def check(self, ok: bool, message: str) -> bool:
-        if not ok:
-            self.errors.append(message)
-        return ok
 
 
 def validate_problem(problem: Path, all_slugs: set[str]) -> list[str]:
@@ -125,20 +118,6 @@ def validate_problem(problem: Path, all_slugs: set[str]) -> list[str]:
         except Exception as exc:  # a starter that raises also does not pass
             c.check(False, f"starter.py raised {type(exc).__name__} on {cases[0]['id']}; it must return None")
     return c.errors
-
-
-def check_text_format(c: Checker, path: Path) -> None:
-    raw = path.read_bytes()
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        c.check(False, f"{path.name}: not valid UTF-8")
-        return
-    c.check(not text.startswith("﻿"), f"{path.name}: remove the byte order mark")
-    c.check("\r" not in text, f"{path.name}: use LF line endings")
-    c.check(text.endswith("\n") and not text.endswith("\n\n"), f"{path.name}: must end with exactly one newline")
-    bad = [i for i, line in enumerate(text.split("\n"), 1) if line != line.rstrip()]
-    c.check(not bad, f"{path.name}: trailing whitespace on line(s) {bad[:5]}")
 
 
 def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str]) -> list[str] | None:
@@ -295,20 +274,6 @@ def study_plan_files(root: Path) -> list[Path]:
     return sorted(p for p in plans.iterdir() if not p.name.startswith("."))
 
 
-def non_empty_string(value: Any) -> bool:
-    return isinstance(value, str) and bool(value)
-
-
-def check_keys(c: Checker, mapping: dict, spec: dict[str, bool], at: str) -> None:
-    """Required and unknown keys; `at` is the field path prefix such as "sections.0."."""
-    for key, required in spec.items():
-        if required:
-            c.check(key in mapping, f"{at}{key}: is required")
-    where = f"{at.rstrip('.')}: " if at else ""
-    for key in mapping:
-        c.check(key in spec, f'{where}unknown key "{key}"')
-
-
 def validate_study_plan(path: Path, all_slugs: set[str]) -> list[str]:
     """Check one study-plans/<slug>.yaml. Field paths match the API loader's messages."""
     c = Checker()
@@ -372,8 +337,8 @@ def report(name: str, errors: list[str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/ and study-plans/)")
-    parser.add_argument("--only", help="validate a single problem by slug (skips study plans)")
+    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/, study-plans/ and the study section)")
+    parser.add_argument("--only", help="validate a single problem by slug (skips study plans and the study section)")
     args = parser.parse_args()
 
     try:
@@ -402,10 +367,25 @@ def main() -> int:
         failed_plans += bool(errors)
         report(f"{STUDY_PLANS_DIR}/{plan.name}", errors)
 
+    study = {} if args.only else study_results(args.root, all_slugs)
+    for label, errors in study.items():
+        report(label, errors)
+    failed_study = sum(1 for errors in study.values() if errors)
+
     print(f"\n{len(problems) - failed}/{len(problems)} problems OK")
     if not args.only:
         print(f"{len(plans) - failed_plans}/{len(plans)} study plans OK")
-    return 1 if failed or failed_plans else 0
+        for prefix, what in STUDY_KINDS:
+            files = [errors for label, errors in study.items() if label.split("/")[0] == prefix]
+            print(f"{sum(1 for errors in files if not errors)}/{len(files)} {what} OK")
+    return 1 if failed or failed_plans or failed_study else 0
+
+
+def study_results(root: Path, problem_slugs: set[str]) -> dict[str, list[str]]:
+    try:
+        return validate_study(root, problem_slugs)
+    except Exception as exc:  # report a crash as a failure instead of a traceback
+        return {"study content": [f"validator crashed: {type(exc).__name__}: {exc}"]}
 
 
 if __name__ == "__main__":

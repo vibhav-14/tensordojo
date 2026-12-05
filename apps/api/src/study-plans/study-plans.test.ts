@@ -289,7 +289,7 @@ describe("study plans after content changes", () => {
     "hides an archived plan from the list and answers 404 for it",
     async () => {
       await syncContent(t.db, {
-        problems: content.problems,
+        ...content,
         studyPlans: content.studyPlans.filter((p) => p.slug !== NUMPY),
       });
 

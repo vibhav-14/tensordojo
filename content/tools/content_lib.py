@@ -27,6 +27,49 @@ class ContentError(Exception):
     """A problem file is malformed or breaks the content contract."""
 
 
+KEBAB_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+class Checker:
+    """Collects every error for one content item instead of stopping at the first."""
+
+    def __init__(self) -> None:
+        self.errors: list[str] = []
+
+    def check(self, ok: bool, message: str) -> bool:
+        if not ok:
+            self.errors.append(message)
+        return ok
+
+
+def check_text_format(c: Checker, path: Path) -> None:
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        c.check(False, f"{path.name}: not valid UTF-8")
+        return
+    c.check(not text.startswith("﻿"), f"{path.name}: remove the byte order mark")
+    c.check("\r" not in text, f"{path.name}: use LF line endings")
+    c.check(text.endswith("\n") and not text.endswith("\n\n"), f"{path.name}: must end with exactly one newline")
+    bad = [i for i, line in enumerate(text.split("\n"), 1) if line != line.rstrip()]
+    c.check(not bad, f"{path.name}: trailing whitespace on line(s) {bad[:5]}")
+
+
+def non_empty_string(value: Any) -> bool:
+    return isinstance(value, str) and bool(value)
+
+
+def check_keys(c: Checker, mapping: dict, spec: dict[str, bool], at: str) -> None:
+    """Required and unknown keys; `at` is the field path prefix such as "sections.0."."""
+    for key, required in spec.items():
+        if required:
+            c.check(key in mapping, f"{at}{key}: is required")
+    where = f"{at.rstrip('.')}: " if at else ""
+    for key in mapping:
+        c.check(key in spec, f'{where}unknown key "{key}"')
+
+
 # ---------------------------------------------------------------------------
 # YAML subset
 # ---------------------------------------------------------------------------
