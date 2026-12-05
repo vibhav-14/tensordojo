@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { Wordmark } from "./logo";
+import { NavLink } from "./nav-link";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu } from "./user-menu";
 
@@ -14,7 +15,7 @@ const NAV_LINKS = [
   { href: "/study-plans", label: "Study plans", shownFrom: "hidden md:inline-flex" },
   { href: "/notation", label: "Notation", shownFrom: "hidden lg:inline-flex" },
   { href: "/leaderboard", label: "Leaderboard", shownFrom: "hidden lg:inline-flex" },
-  { href: "/topics/map", label: "Topic map", shownFrom: "hidden xl:inline-flex" },
+  { href: "/topics/map", label: "Topic map", shownFrom: "hidden lg:inline-flex" },
 ] as const;
 
 export function SiteHeader() {
@@ -32,16 +33,16 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Main" className="flex min-w-0 items-center gap-1">
           {NAV_LINKS.map(({ href, label, shownFrom }) => (
-            <Link
+            <NavLink
               key={href}
               href={href}
               className={cn(
-                "rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg",
+                "rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg aria-[current=page]:text-fg",
                 shownFrom,
               )}
             >
               {label}
-            </Link>
+            </NavLink>
           ))}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">

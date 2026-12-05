@@ -5,6 +5,8 @@ import { SiteHeader } from "./site-header";
 
 vi.mock("./user-menu", () => ({ UserMenu: () => null }));
 vi.mock("./theme-toggle", () => ({ ThemeToggle: () => null }));
+const pathname = vi.hoisted(() => ({ current: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 
 const hrefs = (nav: HTMLElement) =>
   within(nav)
@@ -35,4 +37,20 @@ describe("site navigation", () => {
       expect(hrefs(screen.getByRole("navigation", { name: "Footer" }))).toContain(href);
     },
   );
+
+  // Catches: the header not telling screen reader users which section they are in, or
+  // marking a section current on a page that only shares its prefix (/learning vs /learn).
+  it.each([
+    ["/learn/maths/sets", "Learn"],
+    ["/topics/map", "Topic map"],
+    ["/learning", null],
+  ])("on %s marks %s as the current section", (path, current) => {
+    pathname.current = path;
+    render(<SiteHeader />);
+    const marked = within(screen.getByRole("navigation", { name: "Main" }))
+      .getAllByRole("link")
+      .filter((link) => link.getAttribute("aria-current") === "page")
+      .map((link) => link.textContent);
+    expect(marked).toEqual(current ? [current] : []);
+  });
 });
