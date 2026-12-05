@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { NotationEntryDto } from "@tensordojo/shared";
@@ -24,10 +24,22 @@ import {
 const SEARCH_DEBOUNCE_MS = 300;
 const ALL = "all";
 
-/** The slug the URL's hash points at, or null. */
+/** The slug the URL's hash points at, or null, also for a malformed escape such as "#%". */
 function readHash(): string | null {
-  const hash = decodeURIComponent(window.location.hash.slice(1));
-  return hash || null;
+  try {
+    return decodeURIComponent(window.location.hash.slice(1)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Scrolls to and focuses the card for this slug; false while it is not on the page. */
+function focusCard(slug: string): boolean {
+  const card = document.getElementById(slug);
+  if (card?.tagName !== "ARTICLE") return false;
+  card.scrollIntoView({ block: "start" });
+  card.focus({ preventScroll: true });
+  return true;
 }
 
 /** Entries grouped by category, keeping the API's order. */
@@ -89,23 +101,32 @@ export function NotationLibrary() {
   };
 
   const [highlighted, setHighlighted] = useState<string | null>(null);
+  // A hash whose card was not on the page yet (the server prefetch failed and the list is
+  // still loading) gets one more try when the list first arrives, never later, so it cannot
+  // pull focus out of the search box.
+  const pendingFocus = useRef<string | null>(null);
   useEffect(() => {
     const follow = () => {
       const slug = readHash();
       setHighlighted(slug);
-      const card = slug ? document.getElementById(slug) : null;
-      if (card?.tagName !== "ARTICLE") return;
-      card.scrollIntoView({ block: "start" });
-      card.focus({ preventScroll: true });
+      pendingFocus.current = slug && !focusCard(slug) ? slug : null;
     };
     follow();
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, []);
+  const listLoaded = list.data !== undefined;
+  useEffect(() => {
+    if (!listLoaded) return;
+    const slug = pendingFocus.current;
+    pendingFocus.current = null;
+    if (slug) focusCard(slug);
+  }, [listLoaded]);
 
+  // Clears the search only; the category chosen stays.
   const clear = () => {
     setText("");
-    navigate({}, false);
+    navigate({ category: filters.category }, false);
   };
 
   let body;
@@ -117,9 +138,16 @@ export function NotationLibrary() {
           title={filters.q ? `No notation matches “${filters.q}”` : "No notation here yet"}
           description="Search by name, by how a symbol is read, or by its LaTeX, such as \sum."
           action={
-            <Button variant="secondary" onClick={clear}>
-              Clear search
-            </Button>
+            filters.q ? (
+              <Button variant="secondary" onClick={clear}>
+                Clear search
+              </Button>
+            ) : (
+              // No search to clear: an unknown category in the URL is all that can be empty.
+              <Button variant="secondary" onClick={() => navigate({}, false)}>
+                Show all notation
+              </Button>
+            )
           }
         />
       ) : (

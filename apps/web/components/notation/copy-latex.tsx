@@ -42,7 +42,8 @@ export function CopyLatex({ latex, label }: { latex: string; label: string }) {
         size="sm"
         variant="ghost"
         onClick={() => void copy()}
-        aria-label={`Copy LaTeX for ${label}`}
+        // Starts with the visible text, so a voice-control user can say what they see.
+        aria-label={`${status === "copied" ? "Copied" : "Copy"} LaTeX for ${label}`}
       >
         {status === "copied" ? <CheckIcon width={14} height={14} /> : null}
         {status === "copied" ? "Copied" : "Copy LaTeX"}

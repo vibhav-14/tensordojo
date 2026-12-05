@@ -83,7 +83,9 @@ test("notation: search by LaTeX and by word, filter by category, and an empty se
   await searchBox(page).fill("no such symbol");
   await expect(page.getByText("No notation matches “no such symbol”")).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
-  await expect(cardNames(page)).toHaveCount(22);
+  // Clearing the search keeps the category the reader picked.
+  await expect(page).toHaveURL(/\?category=sums$/);
+  await expect(cardNames(page)).toHaveCount(10);
 });
 
 test("notation: a link to a card scrolls to it, focuses it and highlights it", async ({ page }) => {

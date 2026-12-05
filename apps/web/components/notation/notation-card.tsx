@@ -1,3 +1,4 @@
+import { memo } from "react";
 import Link from "next/link";
 import type { NotationEntryDto } from "@tensordojo/shared";
 import { Markdown } from "@/components/markdown/markdown";
@@ -9,9 +10,10 @@ import { Tex } from "./tex";
 /**
  * One notation entry. Its id is the slug, so /notation#<slug> lands on it; tabIndex -1 lets
  * the library move focus here when it does. A symbol alone has no words, so the card is
- * named after its slug.
+ * named after its slug. Memoized so typing in the library's search box does not re-render
+ * every card; an entry keeps its identity across refetches through structural sharing.
  */
-export function NotationCard({
+export const NotationCard = memo(function NotationCard({
   entry,
   highlighted,
 }: {
@@ -81,4 +83,4 @@ export function NotationCard({
       ) : null}
     </article>
   );
-}
+});
