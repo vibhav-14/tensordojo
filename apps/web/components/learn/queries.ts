@@ -10,8 +10,8 @@ import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
 import { apiFetch } from "@/lib/api";
 
 // Courses and lessons carry the viewer's progress, so the viewer id (null for a visitor) is
-// the last element of every key. `cookie` forwards the session when a server component renders the page;
-// in the browser the cookie travels with the request on its own.
+// the last element of every key. `cookie` forwards the session when a server component
+// renders the page; in the browser the cookie travels with the request on its own.
 
 interface FetchOptions {
   cookie?: string;

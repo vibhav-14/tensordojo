@@ -42,8 +42,9 @@ export default async function CoursePage({ params }: PageProps<"/learn/[course]"
     loadCourse(slug),
     prefetchViewerId(queryClient, cookie),
   ]);
-  if (viewerId !== undefined)
+  if (viewerId !== undefined) {
     queryClient.setQueryData(courseQuery(slug, viewerId).queryKey, course);
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
