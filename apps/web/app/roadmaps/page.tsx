@@ -19,8 +19,12 @@ export default async function RoadmapsPage() {
   const cookie = (await headers()).get("cookie") ?? undefined;
   const queryClient = new QueryClient();
   // The list's cache key holds the viewer id, so the session has to be known first.
-  const viewer = await queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => null);
-  await queryClient.prefetchQuery(roadmapsQuery(viewer?.id ?? null, cookie));
+  // undefined: the session lookup failed, so who this is is unknown.
+  const viewer = await queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => undefined);
+  // An unknown viewer's copy is cached under the visitor key, so it is fetched as a visitor.
+  await queryClient.prefetchQuery(
+    roadmapsQuery(viewer?.id ?? null, viewer === undefined ? undefined : cookie),
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">

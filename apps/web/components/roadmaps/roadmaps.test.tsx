@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import type { RoadmapDto, RoadmapSummaryDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
@@ -65,12 +65,15 @@ function renderWith(ui: React.ReactNode, viewer: Viewer, fill: (c: QueryClient) 
   else client.setQueryData(SESSION_QUERY_KEY, viewer);
   fill(client);
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return client;
 }
 
 function renderDetail(viewer: Viewer, roadmap: RoadmapDto, serverViewer = viewer) {
   const serverViewerId = typeof serverViewer === "object" ? (serverViewer?.id ?? null) : null;
-  renderWith(<RoadmapDetail slug={roadmap.slug} serverViewerId={serverViewerId} />, viewer, (c) =>
-    c.setQueryData(roadmapQuery(roadmap.slug, serverViewerId).queryKey, roadmap),
+  return renderWith(
+    <RoadmapDetail slug={roadmap.slug} serverViewerId={serverViewerId} />,
+    viewer,
+    (c) => c.setQueryData(roadmapQuery(roadmap.slug, serverViewerId).queryKey, roadmap),
   );
 }
 
@@ -128,6 +131,34 @@ describe("RoadmapDetail", () => {
     );
   });
 
+  // Catches: the server viewer's progress left on screen after the browser's session says this
+  // is someone else (a sign-out in another tab, say) while their copy loads.
+  it("shows a skeleton, not the previous viewer's progress, while a new viewer's copy loads", async () => {
+    const client = renderDetail("pending", roadmapWith(["reading-sets"]), alice);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    act(() => client.setQueryData(SESSION_QUERY_KEY, null));
+    expect(await screen.findByText("Loading roadmap")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
+
+  // Catches: a roadmap retired after the page rendered shown as a load failure with a retry
+  // that can never succeed, instead of as not found.
+  it("says the roadmap is not found when the client's fetch answers 404", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(
+        Response.json(
+          { status: "error", code: "NOT_FOUND", message: "Roadmap not found" },
+          { status: 404 },
+        ),
+      ),
+    );
+    renderWith(<RoadmapDetail slug="retired" serverViewerId={null} />, null, () => {});
+    expect(
+      await screen.findByRole("heading", { name: "We could not find that roadmap" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  });
+
   // Catches: a 0-of-n progress bar shown to visitors instead of a way to sign in.
   it("offers visitors a start button and sign-in instead of progress", () => {
     renderDetail(null, roadmapWith([]));
@@ -155,9 +186,9 @@ describe("RoadmapList", () => {
     },
   ];
 
-  function renderList(viewer: Viewer) {
-    const serverViewerId = typeof viewer === "object" ? (viewer?.id ?? null) : null;
-    renderWith(<RoadmapList serverViewerId={serverViewerId} />, viewer, (c) =>
+  function renderList(viewer: Viewer, serverViewer = viewer) {
+    const serverViewerId = typeof serverViewer === "object" ? (serverViewer?.id ?? null) : null;
+    return renderWith(<RoadmapList serverViewerId={serverViewerId} />, viewer, (c) =>
       c.setQueryData(roadmapsQuery(serverViewerId).queryKey, roadmaps),
     );
   }
@@ -177,6 +208,15 @@ describe("RoadmapList", () => {
       "aria-valuetext",
       "1 of 3 lessons completed",
     );
+  });
+
+  // Catches: the previous viewer's progress left on screen while the new viewer's list loads.
+  it("shows a skeleton, not the previous viewer's progress, while a new viewer's list loads", async () => {
+    const client = renderList("pending", alice);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    act(() => client.setQueryData(SESSION_QUERY_KEY, null));
+    await vi.waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
   // Catches: a meaningless progress bar for visitors.

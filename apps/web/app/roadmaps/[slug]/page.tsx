@@ -47,9 +47,14 @@ export default async function RoadmapPage({ params }: PageProps<"/roadmaps/[slug
   const queryClient = new QueryClient();
   const [roadmap, viewer] = await Promise.all([
     loadRoadmap(slug),
-    queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => null),
+    // undefined: the session lookup failed, so who this is is unknown.
+    queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => undefined),
   ]);
-  queryClient.setQueryData(roadmapQuery(slug, viewer?.id ?? null).queryKey, roadmap);
+  // The roadmap was fetched with the cookie, so it may carry a signed-in viewer's progress.
+  // With the viewer unknown there is no right key for it: the client fetches its own copy.
+  if (viewer !== undefined) {
+    queryClient.setQueryData(roadmapQuery(slug, viewer?.id ?? null).queryKey, roadmap);
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

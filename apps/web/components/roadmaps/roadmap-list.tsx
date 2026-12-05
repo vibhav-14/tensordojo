@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { RoadmapSummaryDto } from "@tensordojo/shared";
 import { AlertIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
@@ -75,8 +75,8 @@ function RoadmapListSkeleton() {
 /** Every roadmap as a card; signed-in viewers also see how far along each one they are. */
 export function RoadmapList({ serverViewerId }: { serverViewerId: string | null }) {
   const viewerId = useViewerId(serverViewerId);
-  // Keeps the last copy on screen while another viewer's loads (after sign-in, say).
-  const roadmaps = useQuery({ ...roadmapsQuery(viewerId), placeholderData: keepPreviousData });
+  // No placeholder from the previous key: that would show another viewer's progress.
+  const roadmaps = useQuery(roadmapsQuery(viewerId));
 
   if (roadmaps.data) {
     if (roadmaps.data.length === 0) {

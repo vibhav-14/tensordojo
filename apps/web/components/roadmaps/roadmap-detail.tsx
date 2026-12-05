@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { RoadmapDto, RoadmapStepDto } from "@tensordojo/shared";
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
@@ -10,9 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { LESSON_PREFETCH, lessonHref, nextLesson, roadmapQuery, sectionLabel } from "./queries";
+import { RoadmapNotFound } from "./roadmap-not-found";
 import { RoadmapProgress } from "./roadmap-progress";
 
 type StepLesson = RoadmapStepDto["lessons"][number];
@@ -123,10 +125,13 @@ export function RoadmapDetail({
   const viewerId = useViewerId(serverViewerId);
   const signedIn = viewerId !== null;
   // The page hands over the server's copy; this keeps it current after sign-in or sign-out.
-  const query = useQuery({ ...roadmapQuery(slug, viewerId), placeholderData: keepPreviousData });
+  // No placeholder from the previous key: that would show another viewer's progress.
+  const query = useQuery(roadmapQuery(slug, viewerId));
   const roadmap = query.data;
   if (!roadmap) {
     if (!query.isError) return <RoadmapDetailSkeleton />;
+    // Retired since the page was rendered: say so, rather than offer a retry that cannot work.
+    if (query.error instanceof ApiError && query.error.status === 404) return <RoadmapNotFound />;
     return (
       <div className={PAGE_CLASSES}>
         <div role="alert">
