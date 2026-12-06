@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
+import type { LabDetailDto, LabSummaryDto, NotationEntryDto } from "@tensordojo/shared";
+import { E2E_API_URL } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // Runs against the suite's real API seeded from content/notation and content/labs.
@@ -8,15 +10,21 @@ import { expect, test } from "./fixtures";
 // Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
 const outDir = fileURLToPath(new URL("./__screenshots__/", import.meta.url));
 
-/** content/labs/labs.yaml titles, by category then position. */
-const LAB_TITLES = [
-  "Activation Explorer",
-  "2D Matrix Transform",
-  "Gradient Descent Path",
-  "Softmax Temperature",
-  "Set Operations",
-  "Summation Explorer",
-];
+// The expected entries and labs are read from the seeded API, so the spec holds as content
+// grows; the API tests pin the exact content.
+async function apiData<T>(request: APIRequestContext, path: string): Promise<T> {
+  const res = await request.get(`${E2E_API_URL}${path}`);
+  expect(res.status(), path).toBe(200);
+  return ((await res.json()) as { data: T }).data;
+}
+const notationEntries = (request: APIRequestContext, query = "") =>
+  apiData<NotationEntryDto[]>(request, `/api/notation${query}`);
+
+/** The card heading the page shows for a slug (notation-card.tsx humanizes it). */
+const cardName = (slug: string) => {
+  const words = slug.replaceAll("-", " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 const main = (page: Page) => page.getByRole("main");
 const cardNames = (page: Page) => main(page).locator("article h3");
@@ -53,44 +61,58 @@ async function expectNoHorizontalScroll(page: Page) {
 
 test("notation: search by LaTeX and by word, filter by category, and an empty search", async ({
   page,
+  request,
 }) => {
-  await openNotation(page);
-  await expect(cardNames(page)).toHaveCount(22);
+  const all = await notationEntries(request);
+  const categories = [...new Set(all.map((e) => e.category))];
+  expect(categories.length, "the seeded content has several categories").toBeGreaterThan(1);
+  const category = categories[0]!;
+  const inCategory = await notationEntries(request, `?category=${category}`);
+  expect(inCategory.length).toBeLessThan(all.length);
 
+  await openNotation(page);
+  await expect(cardNames(page)).toHaveCount(all.length);
+
+  const sum = await notationEntries(request, "?q=%5Csum");
+  expect(sum.length).toBeGreaterThan(0);
   await searchBox(page).fill("\\sum");
   await expect(page).toHaveURL(/\?q=%5Csum$/);
-  await expect(cardNames(page)).toHaveText([
-    "Summation",
-    "Sum over set",
-    "Conditional sum",
-    "Double summation",
-    "Sample mean",
-  ]);
+  await expect(cardNames(page)).toHaveText(sum.map((e) => cardName(e.slug)));
 
+  const subset = await notationEntries(request, "?q=subset");
+  expect(subset.length).toBeGreaterThan(0);
   await searchBox(page).fill("subset");
   await expect(page).toHaveURL(/\?q=subset$/);
-  await expect(cardNames(page)).toHaveText(["Empty set", "Subset", "Proper subset"]);
+  await expect(cardNames(page)).toHaveText(subset.map((e) => cardName(e.slug)));
 
   await searchBox(page).fill("");
   await expect(page).toHaveURL(/\/notation$/);
+  // The page follows the URL once the full list is back; a click before that reads old filters.
+  await expect(cardNames(page)).toHaveCount(all.length);
   // The radio itself is visually hidden; people click its label.
-  await page.locator("label", { hasText: /^Sums$/ }).click();
-  await expect(page.getByRole("radio", { name: "Sums" })).toBeChecked();
-  await expect(page).toHaveURL(/\?category=sums$/);
-  await expect(cardNames(page)).toHaveCount(10);
-  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Sums"]);
+  const label = cardName(category);
+  await page.locator("label", { hasText: new RegExp(`^${label}$`) }).click();
+  await expect(page.getByRole("radio", { name: label, exact: true })).toBeChecked();
+  await expect(page).toHaveURL(new RegExp(`\\?category=${category}$`));
+  await expect(cardNames(page)).toHaveCount(inCategory.length);
+  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText([label]);
 
   await searchBox(page).fill("no such symbol");
   await expect(page.getByText("No notation matches “no such symbol”")).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
   // Clearing the search keeps the category the reader picked.
-  await expect(page).toHaveURL(/\?category=sums$/);
-  await expect(cardNames(page)).toHaveCount(10);
+  await expect(page).toHaveURL(new RegExp(`\\?category=${category}$`));
+  await expect(cardNames(page)).toHaveCount(inCategory.length);
 });
 
-test("notation: a link to a card scrolls to it, focuses it and highlights it", async ({ page }) => {
-  await openNotation(page, "/notation#binomial-coefficient");
-  const card = page.locator("#binomial-coefficient");
+test("notation: a link to a card scrolls to it, focuses it and highlights it", async ({
+  page,
+  request,
+}) => {
+  // The last card is the one furthest down the page, so the scroll is real.
+  const last = (await notationEntries(request)).at(-1)!;
+  await openNotation(page, `/notation#${last.slug}`);
+  const card = page.locator(`[id="${last.slug}"]`);
   await expect(card).toBeFocused();
   await expect(card).toHaveAttribute("data-highlighted", "true");
   await expect(card).toBeInViewport();
@@ -100,30 +122,43 @@ test("notation: a link to a card scrolls to it, focuses it and highlights it", a
 test("notation: copying LaTeX puts the source on the clipboard and announces it", async ({
   page,
   context,
+  request,
 }) => {
+  const entry = (await notationEntries(request)).find((e) => e.lessons.length > 0)!;
+  expect(entry, "the seeded content has an entry a lesson introduces").toBeDefined();
+  const lesson = entry.lessons[0]!;
+  const name = cardName(entry.slug);
+
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openNotation(page);
-  const card = page.getByRole("article", { name: "Union" });
-  await card.getByRole("button", { name: "Copy LaTeX for Union" }).click();
+  const card = page.getByRole("article", { name, exact: true });
+  await card.getByRole("button", { name: `Copy LaTeX for ${name}` }).click();
   await expect(card.getByRole("status")).toHaveText("Copied");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("\\cup");
-  await expect(card.getByRole("link", { name: "Reading set notation" })).toHaveAttribute(
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(entry.symbolLatex);
+  await expect(card.getByRole("link", { name: lesson.title, exact: true })).toHaveAttribute(
     "href",
-    "/learn/mathematics-for-machine-learning/reading-set-notation",
+    `/learn/${lesson.courseSlug}/${lesson.slug}`,
   );
 });
 
-test("labs: the index lists all six labs and links to each", async ({ page }) => {
+test("labs: the index lists every lab and links to each", async ({ page, request }) => {
+  const labs = await apiData<LabSummaryDto[]>(request, "/api/labs");
+  expect(labs.length).toBeGreaterThan(0);
   await page.goto("/labs");
   await expect(page.getByRole("heading", { level: 1, name: "Labs" })).toBeVisible();
-  await expect(main(page).locator("article h3")).toHaveText(LAB_TITLES);
-  await main(page).getByRole("link", { name: "Set Operations" }).click();
-  await expect(page).toHaveURL("/labs/set-operations");
-  await expect(page.getByRole("heading", { level: 1, name: "Set Operations" })).toBeVisible();
-  await expect(page).toHaveTitle("Set Operations lab · TensorDojo");
+  await expect(main(page).locator("article h3")).toHaveText(labs.map((l) => l.title));
+  const first = labs[0]!;
+  await main(page).getByRole("link", { name: first.title, exact: true }).click();
+  await expect(page).toHaveURL(`/labs/${first.key}`);
+  await expect(page.getByRole("heading", { level: 1, name: first.title })).toBeVisible();
+  await expect(page).toHaveTitle(`${first.title} lab · TensorDojo`);
 });
 
-test("set-operations lab page: keyboard operable, description follows", async ({ page }) => {
+test("set-operations lab page: keyboard operable, description follows", async ({
+  page,
+  request,
+}) => {
+  const lab = await apiData<LabDetailDto>(request, "/api/labs/set-operations");
   await page.goto("/labs/set-operations");
   const diagram = page.getByRole("img", { name: /venn diagram/i });
   await expect(diagram).toHaveAccessibleDescription(/A ∪ B is everything inside/);
@@ -132,7 +167,13 @@ test("set-operations lab page: keyboard operable, description follows", async ({
   await expect(page.getByRole("radio", { name: "Intersection ∩" })).toBeChecked();
   await expect(diagram).toHaveAccessibleDescription(/A ∩ B .*2 elements, \{6, 12\}/);
   await expect(page.locator('[role="status"][aria-live="polite"]')).toContainText("A ∩ B");
-  await expect(page.getByText("No lesson embeds this lab yet.")).toBeVisible();
+  // "Used in" lists exactly the lessons the API says embed the lab, or says none does.
+  const usedIn = page.getByRole("region", { name: "Used in" });
+  if (lab.lessons.length === 0) {
+    await expect(usedIn.getByText("No lesson embeds this lab yet.")).toBeVisible();
+  } else {
+    await expect(usedIn.getByRole("link")).toHaveText(lab.lessons.map((l) => l.title));
+  }
 });
 
 test("summation-explorer lab page: keyboard operable, description follows", async ({ page }) => {

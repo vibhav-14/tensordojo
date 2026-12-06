@@ -2,44 +2,14 @@ import type { NotationEntryDto } from "@tensordojo/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { authClient, createAuthApp } from "../auth/testing.js";
-import { loadContentFromDisk } from "../content/loader.js";
+import { loadContentFromDisk, type LoadedContent } from "../content/loader.js";
+import type { LoadedNotation } from "../content/study-loader.js";
 import { syncContent } from "../content/sync.js";
 import { lesson, notation } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 
 // Seeding PGlite from the real content tree can be slow while the whole suite runs in parallel.
 const SETUP_TIMEOUT_MS = 60_000;
-
-const MATHS = "mathematics-for-machine-learning";
-
-/** content/notation/sets.yaml by position. */
-const SETS = [
-  "element-of",
-  "not-element-of",
-  "empty-set",
-  "set-builder",
-  "subset",
-  "proper-subset",
-  "union",
-  "intersection",
-  "set-difference",
-  "cardinality",
-  "cartesian-product",
-  "real-numbers",
-];
-/** content/notation/sums.yaml by position. */
-const SUMS = [
-  "summation",
-  "product",
-  "sum-over-set",
-  "conditional-sum",
-  "double-summation",
-  "ellipsis",
-  "sample-mean",
-  "indicator-function",
-  "factorial",
-  "binomial-coefficient",
-];
 
 const ENTRY_KEYS = [
   "category",
@@ -56,13 +26,50 @@ type App = ReturnType<typeof createAuthApp>;
 
 const slugsOf = (entries: NotationEntryDto[]) => entries.map((e) => e.slug);
 
+// Expectations come from the content files, so a new batch of notation needs no test edit.
+const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const NOTATION_ORDER = (a: LoadedNotation, b: LoadedNotation) =>
+  byCode(a.category, b.category) || a.position - b.position || byCode(a.slug, b.slug);
+
+/** The lessons that introduce an entry, in reading order: course, module, then lesson. */
+function introducedBy(content: LoadedContent, notationSlug: string) {
+  return [...content.courses]
+    .sort((a, b) => a.position - b.position || byCode(a.slug, b.slug))
+    .flatMap((c) =>
+      [...c.modules]
+        .sort((a, b) => a.position - b.position)
+        .flatMap((m) =>
+          [...m.lessons]
+            .sort((a, b) => a.position - b.position)
+            .filter((l) => l.notationSlugs.includes(notationSlug))
+            .map((l) => ({ courseSlug: c.slug, slug: l.slug, title: l.title })),
+        ),
+    );
+}
+
+/** The words and LaTeX the search looks in. */
+const searchable = (n: LoadedNotation) =>
+  [n.slug, n.reading, n.meaningMd, n.symbolLatex].join("\n").toLowerCase();
+
+/** Slugs of the live content entries a request with these filters should return, in order. */
+function expectedSlugs(content: LoadedContent, filters: { q?: string; category?: string } = {}) {
+  const q = filters.q?.trim().toLowerCase();
+  return content.notation
+    .filter((n) => !filters.category || n.category === filters.category)
+    .filter((n) => !q || searchable(n).includes(q))
+    .sort(NOTATION_ORDER)
+    .map((n) => n.slug);
+}
+
 describe("notation read API", () => {
   let t: TestDb;
   let app: App;
+  let content: LoadedContent;
 
   beforeAll(async () => {
     t = await createTestDb();
-    await syncContent(t.db, await loadContentFromDisk());
+    content = await loadContentFromDisk();
+    await syncContent(t.db, content);
     app = createAuthApp(t.db);
   }, SETUP_TIMEOUT_MS);
   afterAll(async () => {
@@ -82,7 +89,9 @@ describe("notation read API", () => {
   // Catches: entries in content-file order or alphabetical slug order instead of category,
   // then position; an archived or missing category; a dropped entry.
   it("lists every live entry by category, then position", async () => {
-    expect(slugsOf(await list())).toEqual([...SETS, ...SUMS]);
+    const slugs = slugsOf(await list());
+    expect(slugs.length).toBeGreaterThan(0);
+    expect(slugs).toEqual(expectedSlugs(content));
   });
 
   // Catches: a row mapped wholesale, leaking id, content hash or archive flag, or a field
@@ -100,7 +109,7 @@ describe("notation read API", () => {
       meaning: "$A \\cup B$ is the set of objects that are in $A$, in $B$, or in both.",
       exampleLatex: "\\{1, 2\\} \\cup \\{2, 3\\} = \\{1, 2, 3\\}",
       category: "sets",
-      lessons: [{ courseSlug: MATHS, slug: "reading-set-notation", title: "Reading set notation" }],
+      lessons: introducedBy(content, "union"),
     });
   });
 
@@ -108,34 +117,51 @@ describe("notation read API", () => {
   // lesson listed twice, or an entry no lesson introduces getting someone else's lessons.
   it("lists the lessons that introduce each entry in reading order", async () => {
     const entries = await list();
-    const lessonsOf = (slug: string) =>
-      entries.find((e) => e.slug === slug)!.lessons.map((l) => l.slug);
-    expect(lessonsOf("element-of")).toEqual(["reading-set-notation", "functions-and-mappings"]);
-    expect(lessonsOf("summation")).toEqual(["summation-and-product-notation"]);
-    expect(lessonsOf("binomial-coefficient")).toEqual([]);
+    for (const entry of entries) {
+      expect(entry.lessons, entry.slug).toEqual(introducedBy(content, entry.slug));
+    }
+    expect(entries.some((e) => e.lessons.length > 1)).toBe(true);
+    expect(entries.some((e) => e.lessons.length === 0)).toBe(true);
   });
 
   // Catches: the category filter ignored, or matched as a prefix ("sum" catching "sums").
-  it.each([
-    ["sums", SUMS],
-    ["sets", SETS],
-    ["sum", []],
-    ["", [...SETS, ...SUMS]],
-  ])("filters category=%s", async (category, expected) => {
-    expect(slugsOf(await list(`?category=${category}`))).toEqual(expected);
+  it("filters by each category, exactly", async () => {
+    const categories = [...new Set(content.notation.map((n) => n.category))];
+    expect(categories.length).toBeGreaterThan(1);
+    for (const category of categories) {
+      const entries = await list(`?category=${category}`);
+      expect(entries.length, category).toBeGreaterThan(0);
+      expect(
+        entries.every((e) => e.category === category),
+        category,
+      ).toBe(true);
+      expect(slugsOf(entries), category).toEqual(expectedSlugs(content, { category }));
+    }
+  });
+
+  it("matches a category exactly, not as a prefix", async () => {
+    const categories = new Set(content.notation.map((n) => n.category));
+    const prefix = [...categories].map((c) => c.slice(0, -1)).find((p) => !categories.has(p));
+    expect(await list(`?category=${prefix}`)).toEqual([]);
+  });
+
+  it("treats an empty category as no filter", async () => {
+    expect(slugsOf(await list("?category="))).toEqual(expectedSlugs(content));
   });
 
   // Catches: search limited to one field, case-sensitive, or a LaTeX query never reaching
-  // symbol_latex (sample-mean matches through the \sum in its meaning).
+  // symbol_latex; every hit must contain the query and no entry containing it may be missing.
   it.each([
-    ["subset", ["empty-set", "subset", "proper-subset"]],
-    ["SUBSET", ["empty-set", "subset", "proper-subset"]],
-    ["%5Csum", ["summation", "sum-over-set", "conditional-sum", "double-summation", "sample-mean"]],
-    ["%5Cmathbb", ["real-numbers", "indicator-function"]],
-    ["n%20choose", ["binomial-coefficient"]],
-    ["%20%20cardinality%20", ["cardinality"]],
-  ])("searches q=%s", async (q, expected) => {
-    expect(slugsOf(await list(`?q=${q}`))).toEqual(expected);
+    ["subset", "subset"],
+    ["SUBSET", "subset"],
+    ["%5Csum", "\\sum"],
+    ["%5Cmathbb", "\\mathbb"],
+    ["n%20choose", "n choose"],
+    ["%20%20cardinality%20", "cardinality"],
+  ])("searches q=%s", async (q, text) => {
+    const hits = slugsOf(await list(`?q=${q}`));
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits).toEqual(expectedSlugs(content, { q: text }));
   });
 
   // Catches: unescaped LIKE wildcards, where "%" or "_" would match nearly every entry.
@@ -144,7 +170,10 @@ describe("notation read API", () => {
   });
 
   it("combines search with the category filter", async () => {
-    expect(slugsOf(await list("?q=set&category=sums"))).toEqual(["sum-over-set"]);
+    const filters = { q: "set", category: content.notation[0]!.category };
+    const hits = slugsOf(await list(`?q=${filters.q}&category=${filters.category}`));
+    expect(hits).toEqual(expectedSlugs(content, filters));
+    expect(hits.length).toBeLessThan(expectedSlugs(content, { q: filters.q }).length);
   });
 
   // Catches: a bad parameter reaching the database (NUL fails there as a 500) or being
@@ -180,23 +209,22 @@ describe("notation read API", () => {
 
   // Catches: archived entries listed, or archived lessons still offered as "introduced in".
   it("leaves out archived entries and archived lessons", async () => {
-    await t.db.update(notation).set({ isArchived: true }).where(eq(notation.slug, "union"));
-    await t.db
-      .update(lesson)
-      .set({ isArchived: true })
-      .where(eq(lesson.slug, "functions-and-mappings"));
+    const shared = (await list()).find((e) => e.lessons.length > 1)!;
+    const hidden = content.notation.find((n) => n.slug !== shared.slug)!.slug;
+    const dropped = shared.lessons[1]!;
+    const archive = (isArchived: boolean) =>
+      Promise.all([
+        t.db.update(notation).set({ isArchived }).where(eq(notation.slug, hidden)),
+        t.db.update(lesson).set({ isArchived }).where(eq(lesson.slug, dropped.slug)),
+      ]);
+    await archive(true);
     try {
       const entries = await list();
-      expect(slugsOf(entries)).not.toContain("union");
-      expect(entries.find((e) => e.slug === "element-of")!.lessons.map((l) => l.slug)).toEqual([
-        "reading-set-notation",
-      ]);
+      expect(slugsOf(entries)).not.toContain(hidden);
+      const after = entries.find((e) => e.slug === shared.slug)!;
+      expect(after.lessons.map((l) => l.slug)).not.toContain(dropped.slug);
     } finally {
-      await t.db.update(notation).set({ isArchived: false }).where(eq(notation.slug, "union"));
-      await t.db
-        .update(lesson)
-        .set({ isArchived: false })
-        .where(eq(lesson.slug, "functions-and-mappings"));
+      await archive(false);
     }
   });
 });

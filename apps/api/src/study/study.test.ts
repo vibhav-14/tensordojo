@@ -14,7 +14,8 @@ import { Hono } from "hono";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createAuth } from "../auth/auth.js";
 import { authClient, createAuthApp, TEST_ENV } from "../auth/testing.js";
-import { loadContentFromDisk } from "../content/loader.js";
+import { loadContentFromDisk, type LoadedContent } from "../content/loader.js";
+import type { LoadedCourse } from "../content/study-loader.js";
 import { syncContent } from "../content/sync.js";
 import { course, lesson, lessonProgress, problem, solved, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
@@ -112,13 +113,40 @@ const lessonSlugs = (c: CourseDto) =>
 const refSlug = (ref: { courseSlug: string; slug: string } | null) =>
   ref ? `${ref.courseSlug}/${ref.slug}` : null;
 
+// Expectations for the real content come from the loaded content files, so a new batch of
+// lessons or a renamed module needs no edit here.
+const SECTION_ORDER = ["learn", "build"];
+const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+const orderedModules = (c: LoadedCourse) => [...c.modules].sort((a, b) => a.position - b.position);
+const orderedLessons = (c: LoadedCourse) =>
+  orderedModules(c).flatMap((m) =>
+    [...m.lessons].sort((a, b) => a.position - b.position).map((l) => ({ module: m, lesson: l })),
+  );
+const liveCourses = (content: LoadedContent) =>
+  [...content.courses].sort(
+    (a, b) =>
+      SECTION_ORDER.indexOf(a.section) - SECTION_ORDER.indexOf(b.section) ||
+      a.position - b.position ||
+      byCode(a.slug, b.slug),
+  );
+const lessonRef = (c: LoadedCourse, l: { slug: string; title: string }) => ({
+  courseSlug: c.slug,
+  slug: l.slug,
+  title: l.title,
+});
+const minutes = (c: LoadedCourse) =>
+  orderedLessons(c).reduce((sum, { lesson: l }) => sum + l.estimatedMinutes, 0);
+
 describe("course API over the real content", () => {
   let t: TestDb;
   let app: ReturnType<typeof createAuthApp>;
+  let content: LoadedContent;
 
   beforeAll(async () => {
     t = await createTestDb();
-    await syncContent(t.db, await loadContentFromDisk());
+    content = await loadContentFromDisk();
+    await syncContent(t.db, content);
     app = createAuthApp(t.db);
   }, SETUP_TIMEOUT_MS);
   afterAll(async () => {
@@ -129,38 +157,23 @@ describe("course API over the real content", () => {
   // miss a module or count lessons twice, or a next lesson that is not the first one.
   it("lists live courses by section then position with their totals", async () => {
     const courses = await get<CourseSummaryDto[]>(app, "/api/courses");
-    expect(courses).toEqual<CourseSummaryDto[]>([
-      {
-        slug: MATHS,
-        title: "Mathematics for Machine Learning",
-        summary: expect.stringMatching(/^The mathematics behind the practice problems/),
-        section: "learn",
-        moduleCount: 1,
-        lessonCount: 3,
-        estimatedMinutes: 70,
+    const expected = liveCourses(content);
+    expect(courses.map((c) => c.slug)).toEqual(expected.map((c) => c.slug));
+    expect(courses.length).toBeGreaterThan(1);
+    courses.forEach((summary, i) => {
+      const c = expected[i]!;
+      expect(summary).toEqual<CourseSummaryDto>({
+        slug: c.slug,
+        title: c.title,
+        summary: c.summary,
+        section: c.section,
+        moduleCount: c.modules.length,
+        lessonCount: orderedLessons(c).length,
+        estimatedMinutes: minutes(c),
         completedCount: 0,
-        nextLesson: {
-          courseSlug: MATHS,
-          slug: "reading-set-notation",
-          title: "Reading set notation",
-        },
-      },
-      {
-        slug: PRODUCTION,
-        title: "Production AI Systems",
-        summary: expect.stringMatching(/^What it takes to run machine learning/),
-        section: "build",
-        moduleCount: 1,
-        lessonCount: 1,
-        estimatedMinutes: 20,
-        completedCount: 0,
-        nextLesson: {
-          courseSlug: PRODUCTION,
-          slug: "what-changes-in-production",
-          title: "What changes when a model goes to production",
-        },
-      },
-    ]);
+        nextLesson: lessonRef(c, orderedLessons(c)[0]!.lesson),
+      });
+    });
   });
 
   // Catches: a column added to a study table reaching clients through a spread instead of
@@ -186,25 +199,38 @@ describe("course API over the real content", () => {
   // Catches: modules or lessons out of content order, or one course's lessons in another.
   it("returns a course with its modules and lessons in content order", async () => {
     const detail = await get<CourseDto>(app, `/api/courses/${MATHS}`);
-    expect(lessonSlugs(detail)).toEqual([
-      {
-        module: "sets-and-notation",
-        lessons: ["reading-set-notation", FUNCTIONS, "summation-and-product-notation"],
-      },
-    ]);
-    expect(detail.modules[0]!.title).toBe("Sets and notation");
-    expect(detail).toMatchObject({ lessonCount: 3, estimatedMinutes: 70, completedCount: 0 });
-    expect(detail.modules[0]!.lessons[1]).toMatchObject({ estimatedMinutes: 25, completed: false });
+    const c = content.courses.find((x) => x.slug === MATHS)!;
+    expect(lessonSlugs(detail)).toEqual(
+      orderedModules(c).map((m) => ({
+        module: m.slug,
+        lessons: [...m.lessons].sort((a, b) => a.position - b.position).map((l) => l.slug),
+      })),
+    );
+    expect(detail.modules.map((m) => m.title)).toEqual(orderedModules(c).map((m) => m.title));
+    expect(detail).toMatchObject({
+      moduleCount: c.modules.length,
+      lessonCount: orderedLessons(c).length,
+      estimatedMinutes: minutes(c),
+      completedCount: 0,
+    });
+    const lessons = detail.modules.flatMap((m) => m.lessons);
+    expect(lessons.every((l) => !l.completed)).toBe(true);
+    expect(lessons.map((l) => l.estimatedMinutes)).toEqual(
+      orderedLessons(c).map(({ lesson: l }) => l.estimatedMinutes),
+    );
   });
 
   // Catches: links read from the wrong lesson, out of front-matter order, or missing.
   it("returns a lesson with its body, links and neighbours", async () => {
     const one = await get<LessonDto>(app, lessonUrl(MATHS, FUNCTIONS));
+    const functionsModule = content.courses
+      .find((c) => c.slug === MATHS)!
+      .modules.find((m) => m.lessons.some((l) => l.slug === FUNCTIONS))!;
     expect(one).toMatchObject({
       courseSlug: MATHS,
       courseTitle: "Mathematics for Machine Learning",
-      moduleSlug: "sets-and-notation",
-      moduleTitle: "Sets and notation",
+      moduleSlug: functionsModule.slug,
+      moduleTitle: functionsModule.title,
       slug: FUNCTIONS,
       title: "Functions and mappings",
       estimatedMinutes: 25,
@@ -238,19 +264,25 @@ describe("course API over the real content", () => {
       symbolLatex: "\\in",
       reading: expect.any(String),
     });
-    expect(refSlug(one.prev)).toBe(`${MATHS}/reading-set-notation`);
-    expect(refSlug(one.next)).toBe(`${MATHS}/summation-and-product-notation`);
+    const ordered = orderedLessons(content.courses.find((c) => c.slug === MATHS)!);
+    const at = ordered.findIndex((x) => x.lesson.slug === FUNCTIONS);
+    expect(refSlug(one.prev)).toBe(`${MATHS}/${ordered[at - 1]!.lesson.slug}`);
+    expect(refSlug(one.next)).toBe(`${MATHS}/${ordered[at + 1]!.lesson.slug}`);
   });
 
   // Catches: prev/next running past the course's ends into another course.
-  it("has no prev on the first lesson and no next on the last", async () => {
-    const first = await get<LessonDto>(app, lessonUrl(MATHS, "reading-set-notation"));
-    expect(first.prev).toBeNull();
-    expect(first.prerequisites).toEqual([]);
-    const last = await get<LessonDto>(app, lessonUrl(MATHS, "summation-and-product-notation"));
-    expect(last.next).toBeNull();
-    const only = await get<LessonDto>(app, lessonUrl(PRODUCTION, "what-changes-in-production"));
-    expect([only.prev, only.next]).toEqual([null, null]);
+  it("has no prev on the first lesson and no next on the last, and links the rest in order", async () => {
+    for (const c of content.courses) {
+      const ordered = orderedLessons(c).map((x) => x.lesson);
+      const first = await get<LessonDto>(app, lessonUrl(c.slug, ordered[0]!.slug));
+      expect(first.prev, c.slug).toBeNull();
+      const last = await get<LessonDto>(app, lessonUrl(c.slug, ordered.at(-1)!.slug));
+      expect(last.next, c.slug).toBeNull();
+      if (ordered.length > 1) {
+        expect(refSlug(first.next), c.slug).toBe(`${c.slug}/${ordered[1]!.slug}`);
+        expect(refSlug(last.prev), c.slug).toBe(`${c.slug}/${ordered.at(-2)!.slug}`);
+      }
+    }
   });
 
   // Catches: an unknown or mismatched slug answered as 500 or an empty object instead of 404.
@@ -316,10 +348,13 @@ describe("course API over the real content", () => {
     const [summary] = await get<CourseSummaryDto[]>(app, "/api/courses", viewer.cookie);
     expect(summary!.completedCount).toBe(1);
     // The first lesson is still unfinished, so it stays the next one, not the one after.
-    expect(summary!.nextLesson?.slug).toBe("reading-set-notation");
+    const first = orderedLessons(content.courses.find((c) => c.slug === MATHS)!)[0]!.lesson;
+    expect(summary!.nextLesson?.slug).toBe(first.slug);
     const detail = await get<CourseDto>(app, `/api/courses/${MATHS}`, viewer.cookie);
     expect(detail.completedCount).toBe(1);
-    expect(detail.modules[0]!.lessons.map((l) => l.completed)).toEqual([false, true, false]);
+    expect(
+      detail.modules.flatMap((m) => m.lessons.filter((l) => l.completed).map((l) => l.slug)),
+    ).toEqual([FUNCTIONS]);
     expect((await get<LessonDto>(app, lessonUrl(MATHS, FUNCTIONS), viewer.cookie)).completed).toBe(
       true,
     );

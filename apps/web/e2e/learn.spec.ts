@@ -1,24 +1,46 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
-import { E2E_CLIENT_IP_HEADER } from "../playwright.config";
+import type { APIRequestContext, Page } from "@playwright/test";
+import type { CourseDto, CourseSummaryDto, LessonDto } from "@tensordojo/shared";
+import { E2E_API_URL, E2E_CLIENT_IP_HEADER } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // Runs against the suite's real API and seeded database (playwright.config.ts), over the real
 // study content. Other specs add users to the same database, so signed-in tests make their own.
+// Course shape (titles, lesson and module lists, counts, order) is read from the seeded API so
+// the spec holds as content grows; the API tests pin the exact content. Only the checks of one
+// lesson's own body (its quiz, lab and practice links) name that lesson by slug.
 
-const MATHS = {
-  slug: "mathematics-for-machine-learning",
-  title: "Mathematics for Machine Learning",
-};
-const PRODUCTION = { slug: "production-ai-systems", title: "Production AI Systems" };
-const READING = { slug: "reading-set-notation", title: "Reading set notation" };
-const FUNCTIONS = { slug: "functions-and-mappings", title: "Functions and mappings" };
-const SUMMATION = {
-  slug: "summation-and-product-notation",
-  title: "Summation and product notation",
-};
-const lessonPath = (lesson: { slug: string }) => `/learn/${MATHS.slug}/${lesson.slug}`;
+const MATHS_SLUG = "mathematics-for-machine-learning";
+const PRODUCTION_SLUG = "production-ai-systems";
+// The lesson whose quiz is checked, and the lesson that embeds the activation lab.
+const QUIZ_LESSON = "reading-set-notation";
+const LAB_LESSON = "functions-and-mappings";
+
+async function apiData<T>(request: APIRequestContext, path: string): Promise<T> {
+  const res = await request.get(`${E2E_API_URL}${path}`);
+  expect(res.status(), path).toBe(200);
+  return ((await res.json()) as { data: T }).data;
+}
+
+/** The maths course with its lessons flattened in reading order. */
+async function loadMaths(request: APIRequestContext) {
+  const course = await apiData<CourseDto>(request, `/api/courses/${MATHS_SLUG}`);
+  const lessons = course.modules.flatMap((m) => m.lessons.map((l) => ({ ...l, module: m })));
+  expect(lessons.length, "the maths course has at least two lessons").toBeGreaterThan(1);
+  return { course, lessons };
+}
+const loadCourses = (request: APIRequestContext) =>
+  apiData<CourseSummaryDto[]>(request, "/api/courses");
+const loadLesson = (request: APIRequestContext, slug: string) =>
+  apiData<LessonDto>(request, `/api/courses/${MATHS_SLUG}/lessons/${slug}`);
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const formatMinutes = (m: number) =>
+  m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`;
+const doneText = (done: number, total: number) =>
+  `${done} of ${plural(total, "lesson", "lessons")} done`;
+const lessonPath = (lesson: { slug: string }) => `/learn/${MATHS_SLUG}/${lesson.slug}`;
 
 const randomOctet = () => 1 + Math.floor(Math.random() * 254);
 
@@ -61,56 +83,61 @@ async function signUp(page: Page, redirect: string) {
   await expect(page).toHaveURL(redirect);
 }
 
-test("a visitor sees both sections and opens a course and a lesson", async ({ page }) => {
+test("a visitor sees both sections and opens a course and a lesson", async ({ page, request }) => {
+  const courses = await loadCourses(request);
+  const maths = courses.find((c) => c.slug === MATHS_SLUG)!;
+  const titlesIn = (section: string) =>
+    courses.filter((c) => c.section === section).map((c) => c.title);
+  const { course, lessons } = await loadMaths(request);
+  const first = lessons[0]!;
+
   await page.goto("/learn");
   await expect(page).toHaveTitle("Learn · TensorDojo");
   const learn = main(page).getByRole("region", { name: "Learn", exact: true });
   const build = main(page).getByRole("region", { name: "Build in production" });
-  await expect(learn.getByRole("article").getByRole("heading")).toHaveText([MATHS.title]);
-  await expect(build.getByRole("article").getByRole("heading")).toHaveText([PRODUCTION.title]);
-  await expect(courseCard(page, MATHS.title)).toContainText("3 lessons");
-  await expect(courseCard(page, MATHS.title)).toContainText("1 h 10 min");
+  await expect(learn.getByRole("article").getByRole("heading")).toHaveText(titlesIn("learn"));
+  await expect(build.getByRole("article").getByRole("heading")).toHaveText(titlesIn("build"));
+  await expect(courseCard(page, maths.title)).toContainText(
+    plural(maths.lessonCount, "lesson", "lessons"),
+  );
+  await expect(courseCard(page, maths.title)).toContainText(formatMinutes(maths.estimatedMinutes));
   // Visitors have no progress to show; Start goes to the first lesson.
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await expect(
-    courseCard(page, MATHS.title).getByRole("link", { name: `Start ${MATHS.title}` }),
-  ).toHaveAttribute("href", lessonPath(READING));
+    courseCard(page, maths.title).getByRole("link", { name: `Start ${maths.title}` }),
+  ).toHaveAttribute("href", lessonPath(first));
 
-  await courseCard(page, MATHS.title).getByRole("link", { name: MATHS.title, exact: true }).click();
-  await expect(page).toHaveURL(`/learn/${MATHS.slug}`);
-  await expect(page).toHaveTitle(`${MATHS.title} · TensorDojo`);
-  await expect(page.getByRole("heading", { level: 1, name: MATHS.title })).toBeVisible();
-  const setsModule = main(page).getByRole("region", { name: "Sets and notation" });
-  await expect(setsModule.getByRole("link")).toHaveText([
-    READING.title,
-    FUNCTIONS.title,
-    SUMMATION.title,
-  ]);
+  await courseCard(page, maths.title).getByRole("link", { name: maths.title, exact: true }).click();
+  await expect(page).toHaveURL(`/learn/${MATHS_SLUG}`);
+  await expect(page).toHaveTitle(`${maths.title} · TensorDojo`);
+  await expect(page.getByRole("heading", { level: 1, name: maths.title })).toBeVisible();
+  for (const m of course.modules) {
+    const region = main(page).getByRole("region", { name: m.title, exact: true });
+    await expect(region.getByRole("link")).toHaveText(m.lessons.map((l) => l.title));
+  }
 
-  await setsModule.getByRole("link", { name: READING.title }).click();
-  await expect(page).toHaveURL(lessonPath(READING));
-  await expect(page).toHaveTitle(`${READING.title} · ${MATHS.title} · TensorDojo`);
-  await expect(page.getByRole("heading", { level: 1, name: READING.title })).toBeVisible();
+  const firstModule = main(page).getByRole("region", { name: first.module.title, exact: true });
+  await firstModule.getByRole("link", { name: first.title, exact: true }).click();
+  await expect(page).toHaveURL(lessonPath(first));
+  await expect(page).toHaveTitle(`${first.title} · ${maths.title} · TensorDojo`);
+  await expect(page.getByRole("heading", { level: 1, name: first.title })).toBeVisible();
   const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(breadcrumb.getByRole("link")).toHaveText([
-    "Learn",
-    MATHS.title,
-    "Sets and notation",
-  ]);
+  await expect(breadcrumb.getByRole("link")).toHaveText(["Learn", maths.title, first.module.title]);
   // The maths is typeset by KaTeX.
   await expect(main(page).locator(".katex").first()).toBeVisible();
   // Notation chips link into the notation library.
-  await expect(
-    main(page).getByRole("region", { name: "Notation in this lesson" }).getByRole("link").first(),
-  ).toHaveAttribute("href", "/notation#element-of");
+  const chips = main(page)
+    .getByRole("region", { name: "Notation in this lesson" })
+    .getByRole("link");
+  await expect(chips.first()).toHaveAttribute("href", /^\/notation#[a-z0-9-]+$/);
   await expect(main(page).getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
-    `/auth?redirect=${encodeURIComponent(lessonPath(READING))}`,
+    `/auth?redirect=${encodeURIComponent(lessonPath(first))}`,
   );
 });
 
 test("a multiple-choice check says wrong, then right, with the explanation", async ({ page }) => {
-  await page.goto(lessonPath(READING));
+  await page.goto(lessonPath({ slug: QUIZ_LESSON }));
   const check = main(page).getByRole("region").filter({ hasText: "Check yourself" }).first();
   await waitForHydration(page, "article input[type=radio]");
   const choices = check.getByRole("radio");
@@ -129,13 +156,18 @@ test("a multiple-choice check says wrong, then right, with the explanation", asy
   await expect(status.locator(".katex").first()).toBeVisible();
 });
 
-test("a lesson embeds its lab, links practice and walks prev and next", async ({ page }) => {
-  await page.goto(lessonPath(FUNCTIONS));
-  await expect(page.getByRole("heading", { level: 1, name: FUNCTIONS.title })).toBeVisible();
+test("a lesson embeds its lab, links practice and walks prev and next", async ({
+  page,
+  request,
+}) => {
+  const lesson = await loadLesson(request, LAB_LESSON);
+  const prereq = lesson.prerequisites[0]!;
+  await page.goto(lessonPath(lesson));
+  await expect(page.getByRole("heading", { level: 1, name: lesson.title })).toBeVisible();
   await expect(main(page).getByText("Before this:")).toBeVisible();
-  await expect(main(page).getByRole("link", { name: READING.title }).first()).toHaveAttribute(
+  await expect(main(page).getByRole("link", { name: prereq.title }).first()).toHaveAttribute(
     "href",
-    lessonPath(READING),
+    lessonPath(prereq),
   );
 
   // The embedded lab renders its widget, with a link to the lab's own page.
@@ -146,28 +178,39 @@ test("a lesson embeds its lab, links practice and walks prev and next", async ({
     main(page).getByRole("link", { name: /Activation Explorer lab full page/ }),
   ).toHaveAttribute("href", "/labs/activation-explorer");
 
+  // Next, then back: each page's Lessons nav links to exactly its neighbours.
+  const next = lesson.next!;
   const lessons = page.getByRole("navigation", { name: "Lessons" });
-  await lessons.getByRole("link", { name: new RegExp(SUMMATION.title) }).click();
-  await expect(page).toHaveURL(lessonPath(SUMMATION));
-  await expect(page.getByRole("navigation", { name: "Lessons" }).getByRole("link")).toHaveCount(1);
+  await lessons.getByRole("link", { name: new RegExp(next.title) }).click();
+  await expect(page).toHaveURL(lessonPath(next));
+  const nextLesson = await loadLesson(request, next.slug);
+  const neighbours = [nextLesson.prev, nextLesson.next].filter((n) => n !== null);
+  await expect(page.getByRole("navigation", { name: "Lessons" }).getByRole("link")).toHaveCount(
+    neighbours.length,
+  );
   await page
     .getByRole("navigation", { name: "Lessons" })
-    .getByRole("link", { name: new RegExp(FUNCTIONS.title) })
+    .getByRole("link", { name: new RegExp(lesson.title) })
     .click();
-  await expect(page).toHaveURL(lessonPath(FUNCTIONS));
+  await expect(page).toHaveURL(lessonPath(lesson));
 
   const practice = main(page).getByRole("region", { name: "Practice this" });
-  await expect(practice.getByRole("link")).toHaveText([
-    "Sigmoid Activation",
-    "ReLU and Leaky ReLU",
-  ]);
-  await practice.getByRole("link", { name: "Sigmoid Activation" }).click();
-  await expect(page).toHaveURL("/problems/sigmoid");
+  await expect(practice.getByRole("link")).toHaveText(lesson.problems.map((p) => p.title));
+  const problem = lesson.problems[0]!;
+  await practice.getByRole("link", { name: problem.title }).click();
+  await expect(page).toHaveURL(`/problems/${problem.slug}`);
   await expect(page.getByRole("textbox", { name: "Solution code" })).toBeVisible();
 });
 
-test("a reader marks a lesson complete and the course pages show it", async ({ page }) => {
-  await signUp(page, lessonPath(READING));
+test("a reader marks a lesson complete and the course pages show it", async ({ page, request }) => {
+  const { course, lessons } = await loadMaths(request);
+  const [first, second] = lessons as [(typeof lessons)[number], (typeof lessons)[number]];
+  const production = (await loadCourses(request)).find((c) => c.slug === PRODUCTION_SLUG)!;
+  const total = course.lessonCount;
+  const firstModule = () =>
+    main(page).getByRole("region", { name: first.module.title, exact: true });
+
+  await signUp(page, lessonPath(first));
   const toggle = page.getByRole("checkbox", { name: "Mark as complete" });
   await expect(toggle).not.toBeChecked();
   const saved = page.waitForResponse(
@@ -180,48 +223,50 @@ test("a reader marks a lesson complete and the course pages show it", async ({ p
   await page.reload();
   await expect(page.getByRole("checkbox", { name: "Mark as complete" })).toBeChecked();
 
-  await page.goto(`/learn/${MATHS.slug}`);
-  await expect(progressBar(page, MATHS.title)).toHaveAttribute(
+  await page.goto(`/learn/${MATHS_SLUG}`);
+  await expect(progressBar(page, course.title)).toHaveAttribute(
     "aria-valuetext",
-    "1 of 3 lessons done",
+    doneText(1, total),
   );
-  const setsModule = main(page).getByRole("region", { name: "Sets and notation" });
-  await expect(setsModule.getByRole("listitem").first()).toContainText("Done");
-  await expect(setsModule.getByRole("listitem").nth(1)).toContainText("Not done");
+  // The second lesson is in the first module when that module has more than one.
+  await expect(firstModule().getByRole("listitem").first()).toContainText("Done");
+  if (first.module.lessons.length > 1) {
+    await expect(firstModule().getByRole("listitem").nth(1)).toContainText("Not done");
+  }
   await expect(main(page).getByRole("link", { name: "Continue" })).toHaveAttribute(
     "href",
-    lessonPath(FUNCTIONS),
+    lessonPath(second),
   );
 
   await page.goto("/learn");
-  await expect(progressBar(page, MATHS.title)).toHaveAttribute(
+  await expect(progressBar(page, course.title)).toHaveAttribute(
     "aria-valuetext",
-    "1 of 3 lessons done",
+    doneText(1, total),
   );
-  await expect(progressBar(page, PRODUCTION.title)).toHaveAttribute(
+  await expect(progressBar(page, production.title)).toHaveAttribute(
     "aria-valuetext",
-    "0 of 1 lesson done",
+    doneText(0, production.lessonCount),
   );
   await expect(
-    courseCard(page, MATHS.title).getByRole("link", { name: `Continue ${MATHS.title}` }),
-  ).toHaveAttribute("href", lessonPath(FUNCTIONS));
+    courseCard(page, course.title).getByRole("link", { name: `Continue ${course.title}` }),
+  ).toHaveAttribute("href", lessonPath(second));
   await expectNoAxeViolations(page);
 
   // Unmark, and the progress goes away again.
-  await page.goto(lessonPath(READING));
+  await page.goto(lessonPath(first));
   const cleared = page.waitForResponse(
     (r) => r.url().endsWith("/progress") && r.request().method() === "DELETE" && r.ok(),
   );
   await page.getByRole("checkbox", { name: "Mark as complete" }).click();
   await cleared;
-  await page.goto(`/learn/${MATHS.slug}`);
-  await expect(progressBar(page, MATHS.title)).toHaveAttribute(
+  await page.goto(`/learn/${MATHS_SLUG}`);
+  await expect(progressBar(page, course.title)).toHaveAttribute(
     "aria-valuetext",
-    "0 of 3 lessons done",
+    doneText(0, total),
   );
   await expect(main(page).getByRole("link", { name: "Start the course" })).toHaveAttribute(
     "href",
-    lessonPath(READING),
+    lessonPath(first),
   );
 });
 
@@ -231,7 +276,7 @@ test("an unknown course or lesson shows a not-found page", async ({ page }) => {
   await page.goto("/learn/no-such-course");
   await expect(page.getByRole("heading", { name: "We could not find that course" })).toBeVisible();
 
-  await page.goto(`/learn/${MATHS.slug}/no-such-lesson`);
+  await page.goto(`/learn/${MATHS_SLUG}/no-such-lesson`);
   await expect(page.getByRole("heading", { name: "We could not find that lesson" })).toBeVisible();
   await expect(page.getByRole("link", { name: "See all courses" })).toHaveAttribute(
     "href",
@@ -241,8 +286,8 @@ test("an unknown course or lesson shows a not-found page", async ({ page }) => {
 
 const PAGES = [
   { path: "/learn", ready: "article" },
-  { path: `/learn/${MATHS.slug}`, ready: "section ol a" },
-  { path: lessonPath(FUNCTIONS), ready: "article input[type=radio]" },
+  { path: `/learn/${MATHS_SLUG}`, ready: "section ol a" },
+  { path: lessonPath({ slug: LAB_LESSON }), ready: "article input[type=radio]" },
 ];
 
 for (const theme of ["dark", "light"] as const) {
@@ -286,7 +331,7 @@ test("screenshot learn-dark-1280", async ({ page }) => {
 test("screenshot lesson-check-light-1280", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("tensordojo-theme", "light"));
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(lessonPath(READING));
+  await page.goto(lessonPath({ slug: QUIZ_LESSON }));
   await waitForHydration(page, "article input[type=radio]");
   const check = main(page).getByRole("region").filter({ hasText: "Check yourself" }).first();
   await check.getByRole("radio").nth(1).check();
@@ -299,8 +344,8 @@ test("screenshot lesson-check-light-1280", async ({ page }) => {
 
 test("screenshot lesson-360", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto(lessonPath(FUNCTIONS));
-  await expect(page.getByRole("heading", { level: 1, name: FUNCTIONS.title })).toBeVisible();
+  await page.goto(lessonPath({ slug: LAB_LESSON }));
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: `${outDir}lesson-360.png`, fullPage: true });
 });

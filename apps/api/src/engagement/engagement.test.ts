@@ -510,7 +510,8 @@ describe("GET /api/potd", () => {
     expect(signedIn.headers.get("cache-control")).toBe("private, no-store");
     expect(signedIn.headers.get("vary")).toMatch(/cookie/i);
 
-    const other = await send<ProblemOfTheDayDto>(app, "GET", "/api/potd", bob);
+    // A fresh viewer: bob solved alpha in the stars test, which is today's pick one day in three.
+    const other = await send<ProblemOfTheDayDto>(app, "GET", "/api/potd", await signUp(app));
     expect(other.body.data!.problem.solved).toBe(false);
   });
 });
