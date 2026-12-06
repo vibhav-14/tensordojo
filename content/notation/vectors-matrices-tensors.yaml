@@ -1,0 +1,228 @@
+- slug: vector-in-rn
+  symbol_latex: '\mathbf{v} \in \mathbb{R}^n'
+  reading: "v is a vector in R n"
+  meaning: 'The bold letter $\mathbf{v}$ is a list of $n$ real numbers, its components. The number $n$ is the dimension.'
+  example_latex: '\mathbf{v} = (2, 1) \in \mathbb{R}^2'
+  position: 1
+- slug: vector-component
+  symbol_latex: 'v_i'
+  reading: "v sub i"
+  meaning: 'The $i$-th component of the vector $\mathbf{v}$, a single number. Mathematics counts from $1$; NumPy counts from $0$.'
+  example_latex: '\mathbf{v} = (2, 1) \implies v_1 = 2'
+  position: 2
+- slug: zero-vector
+  symbol_latex: '\mathbf{0}'
+  reading: "the zero vector"
+  meaning: 'The vector whose components are all $0$. Adding it to any vector changes nothing. Its dimension comes from context.'
+  example_latex: '\mathbf{0} \in \mathbb{R}^3 = (0, 0, 0)'
+  position: 3
+- slug: scalar-multiple
+  symbol_latex: '\alpha\mathbf{v}'
+  reading: "alpha times v"
+  meaning: 'The vector $\mathbf{v}$ with every component multiplied by the number $\alpha$. Its length is multiplied by $|\alpha|$, and a negative $\alpha$ reverses its direction.'
+  example_latex: '3\,(2, 1) = (6, 3)'
+  position: 4
+- slug: vector-sum
+  symbol_latex: '\mathbf{u} + \mathbf{v}'
+  reading: "u plus v"
+  meaning: 'The component-by-component sum of two vectors of the same dimension.'
+  example_latex: '(2, 1) + (-1, 3) = (1, 4)'
+  position: 5
+- slug: norm-l1
+  symbol_latex: '\|\mathbf{x}\|_1'
+  reading: "the L1 norm of x"
+  meaning: 'The sum of the absolute values of the components, $\sum_i |x_i|$, also called the Manhattan norm.'
+  example_latex: '\|(3, -4)\|_1 = 7'
+  position: 6
+- slug: norm-l2
+  symbol_latex: '\|\mathbf{x}\|_2'
+  reading: "the L2 norm of x"
+  meaning: 'The Euclidean length, $\sqrt{\sum_i x_i^2}$. Without a subscript, $\|\mathbf{x}\|$ usually means this norm.'
+  example_latex: '\|(3, -4)\|_2 = 5'
+  position: 7
+- slug: norm-linf
+  symbol_latex: '\|\mathbf{x}\|_\infty'
+  reading: "the L infinity norm of x"
+  meaning: 'The largest absolute component, $\max_i |x_i|$, also called the max norm.'
+  example_latex: '\|(3, -4)\|_\infty = 4'
+  position: 8
+- slug: norm-lp
+  symbol_latex: '\|\mathbf{x}\|_p'
+  reading: "the Lp norm of x"
+  meaning: 'The norm $\left(\sum_i |x_i|^p\right)^{1/p}$ for $p \ge 1$. It gives $L_1$ at $p = 1$ and $L_2$ at $p = 2$, and tends to the max norm as $p$ grows.'
+  example_latex: '\|(3, -4)\|_p = (3^p + 4^p)^{1/p}'
+  position: 9
+- slug: distance
+  symbol_latex: 'd(\mathbf{x}, \mathbf{y})'
+  reading: "the distance between x and y"
+  meaning: 'The length of the difference, $\|\mathbf{x} - \mathbf{y}\|$, in whichever norm is in use. It is symmetric and zero only for equal points.'
+  example_latex: 'd_2((1, 2), (4, 6)) = 5'
+  position: 10
+- slug: unit-vector
+  symbol_latex: '\hat{\mathbf{x}}'
+  reading: "x hat"
+  meaning: 'The unit vector in the direction of $\mathbf{x}$, that is $\mathbf{x} / \|\mathbf{x}\|_2$. It is undefined for the zero vector.'
+  example_latex: '\hat{\mathbf{x}} = (6, 8)/10 = (0.6, 0.8)'
+  position: 11
+- slug: dot-product
+  symbol_latex: '\mathbf{u} \cdot \mathbf{v}'
+  reading: "u dot v"
+  meaning: 'The number $\sum_i u_i v_i$ obtained by multiplying matching components and adding. Equals $\|\mathbf{u}\|\,\|\mathbf{v}\|\cos\theta$.'
+  example_latex: '(1, 2, 3) \cdot (4, -5, 6) = 12'
+  position: 12
+- slug: inner-product
+  symbol_latex: '\langle \mathbf{u}, \mathbf{v} \rangle'
+  reading: "the inner product of u and v"
+  meaning: 'Another spelling of the dot product for vectors in $\mathbb{R}^n$. In more general settings it names any operation with the same key properties.'
+  example_latex: '\langle (1, 2), (3, 4) \rangle = 11'
+  position: 13
+- slug: orthogonal
+  symbol_latex: '\mathbf{u} \perp \mathbf{v}'
+  reading: "u is orthogonal to v"
+  meaning: 'The vectors have dot product $0$, which for non-zero vectors means they meet at a right angle.'
+  example_latex: '(2, 1) \perp (-1, 2)'
+  position: 14
+- slug: cosine-angle
+  symbol_latex: '\cos\theta'
+  reading: "cosine of theta"
+  meaning: 'For non-zero vectors, $\cos\theta = \frac{\mathbf{u} \cdot \mathbf{v}}{\|\mathbf{u}\|\,\|\mathbf{v}\|}$, where $\theta$ is the angle between them. It lies in $[-1, 1]$ and is the cosine similarity.'
+  example_latex: '\cos\theta = \tfrac{8}{9} \text{ for } (1, 2, 2), (2, 1, 2)'
+  position: 15
+- slug: matrix-in-rmn
+  symbol_latex: '\mathbf{A} \in \mathbb{R}^{m \times n}'
+  reading: "A is an m by n real matrix"
+  meaning: 'The bold capital $\mathbf{A}$ is a table of real numbers with $m$ rows and $n$ columns. Rows come first.'
+  example_latex: '\begin{bmatrix} 1 & 2 & 0 \\ 3 & -1 & 4 \end{bmatrix} \in \mathbb{R}^{2 \times 3}'
+  position: 16
+- slug: matrix-entry
+  symbol_latex: 'A_{ij}'
+  reading: "A sub i j"
+  meaning: 'The entry in row $i$ and column $j$ of $\mathbf{A}$. Also written $a_{ij}$ or $A_{i,j}$.'
+  example_latex: '\text{for the matrix above, } A_{21} = 3'
+  position: 17
+- slug: matrix-column
+  symbol_latex: '\mathbf{a}_j'
+  reading: "a sub j"
+  meaning: 'The $j$-th column of $\mathbf{A}$, as a vector in $\mathbb{R}^m$.'
+  example_latex: '\mathbf{a}_2 = (2, -1)'
+  position: 18
+- slug: matrix-vector-product
+  symbol_latex: '\mathbf{A}\mathbf{x}'
+  reading: "A times x"
+  meaning: 'The vector whose $i$-th entry is the dot product of row $i$ of $\mathbf{A}$ with $\mathbf{x}$. Equivalently, the combination $x_1\mathbf{a}_1 + \cdots + x_n\mathbf{a}_n$ of the columns.'
+  example_latex: '\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}\begin{bmatrix} 1 \\ 1 \end{bmatrix} = \begin{bmatrix} 3 \\ 7 \end{bmatrix}'
+  position: 19
+- slug: matrix-product
+  symbol_latex: '\mathbf{A}\mathbf{B}'
+  reading: "A times B"
+  meaning: 'For $\mathbf{A} \in \mathbb{R}^{m \times n}$ and $\mathbf{B} \in \mathbb{R}^{n \times p}$, the $m \times p$ matrix with entries $(\mathbf{A}\mathbf{B})_{ij} = \sum_k A_{ik} B_{kj}$. It is associative but not commutative.'
+  example_latex: '(\mathbf{A}\mathbf{B})_{ij} = \sum_{k} A_{ik} B_{kj}'
+  position: 20
+- slug: transpose
+  symbol_latex: '\mathbf{A}^\top'
+  reading: "A transpose"
+  meaning: 'The matrix with rows and columns exchanged: $(\mathbf{A}^\top)_{ji} = A_{ij}$. It satisfies $(\mathbf{A}\mathbf{B})^\top = \mathbf{B}^\top \mathbf{A}^\top$.'
+  example_latex: '\begin{bmatrix} 1 & 2 & 3 \end{bmatrix}^\top = \begin{bmatrix} 1 \\ 2 \\ 3 \end{bmatrix}'
+  position: 21
+- slug: inner-product-transpose
+  symbol_latex: '\mathbf{x}^\top \mathbf{y}'
+  reading: "x transpose y"
+  meaning: 'The dot product written as a matrix product of a row and a column, a $1 \times 1$ result. The reverse order, $\mathbf{x}\mathbf{y}^\top$, is an outer product.'
+  example_latex: '(1, 2)^\top (3, 4) = 11'
+  position: 22
+- slug: identity-matrix
+  symbol_latex: '\mathbf{I}_n'
+  reading: "the n by n identity matrix"
+  meaning: 'The square matrix with ones on the diagonal and zeros elsewhere. It satisfies $\mathbf{I}\mathbf{x} = \mathbf{x}$ and $\mathbf{A}\mathbf{I} = \mathbf{I}\mathbf{A} = \mathbf{A}$.'
+  example_latex: '\mathbf{I}_2 = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}'
+  position: 23
+- slug: all-ones-vector
+  symbol_latex: '\mathbf{1}'
+  reading: "the all-ones vector"
+  meaning: 'The vector whose components are all $1$. Then $\mathbf{1}^\top\mathbf{x}$ is the sum of the components of $\mathbf{x}$.'
+  example_latex: '\mathbf{1}^\top (2, 5, 3) = 10'
+  position: 24
+- slug: diagonal-matrix
+  symbol_latex: '\operatorname{diag}(\mathbf{d})'
+  reading: "diag of d"
+  meaning: 'The square matrix with the entries of $\mathbf{d}$ on its diagonal and zeros elsewhere. It scales each coordinate by its own factor.'
+  example_latex: '\operatorname{diag}(2, 3) = \begin{bmatrix} 2 & 0 \\ 0 & 3 \end{bmatrix}'
+  position: 25
+- slug: trace
+  symbol_latex: '\operatorname{tr}(\mathbf{A})'
+  reading: "the trace of A"
+  meaning: 'The sum of the diagonal entries of a square matrix. It satisfies $\operatorname{tr}(\mathbf{A}\mathbf{B}) = \operatorname{tr}(\mathbf{B}\mathbf{A})$.'
+  example_latex: '\operatorname{tr}\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix} = 5'
+  position: 26
+- slug: frobenius-norm
+  symbol_latex: '\|\mathbf{A}\|_F'
+  reading: "the Frobenius norm of A"
+  meaning: 'The square root of the sum of the squares of all entries, $\sqrt{\operatorname{tr}(\mathbf{A}^\top\mathbf{A})}$. It is the $L_2$ norm of the matrix read as one long vector.'
+  example_latex: '\left\|\begin{bmatrix} 3 & 0 \\ 0 & 4 \end{bmatrix}\right\|_F = 5'
+  position: 27
+- slug: hadamard-product
+  symbol_latex: '\mathbf{A} \odot \mathbf{B}'
+  reading: "A Hadamard B"
+  meaning: 'The element-wise product of two matrices of the same shape: $(\mathbf{A} \odot \mathbf{B})_{ij} = A_{ij} B_{ij}$. In NumPy it is written with the star.'
+  example_latex: '(1, 2) \odot (3, 4) = (3, 8)'
+  position: 28
+- slug: outer-product
+  symbol_latex: '\mathbf{u}\mathbf{v}^\top'
+  reading: "u v transpose"
+  meaning: 'The $m \times n$ matrix with entries $u_i v_j$ built from $\mathbf{u} \in \mathbb{R}^m$ and $\mathbf{v} \in \mathbb{R}^n$. It has rank one. Often also written $\mathbf{u} \otimes \mathbf{v}$.'
+  example_latex: '(1, 2)(3, 4)^\top = \begin{bmatrix} 3 & 4 \\ 6 & 8 \end{bmatrix}'
+  position: 29
+- slug: kronecker-product
+  symbol_latex: '\mathbf{A} \otimes \mathbf{B}'
+  reading: "A Kronecker B"
+  meaning: 'The block matrix whose $(i, j)$ block is $A_{ij}\mathbf{B}$. For $m \times n$ and $p \times q$ factors the result is $mp \times nq$.'
+  example_latex: '\begin{bmatrix} 1 & 2 \end{bmatrix} \otimes \mathbf{B} = \begin{bmatrix} \mathbf{B} & 2\mathbf{B} \end{bmatrix}'
+  position: 30
+- slug: tensor-in-rbtd
+  symbol_latex: '\mathcal{T} \in \mathbb{R}^{B \times T \times D}'
+  reading: "T is a real tensor of shape B by T by D"
+  meaning: 'A calligraphic letter names an array with more than two axes. Here there are three axes, for example batch, position and feature.'
+  example_latex: '32 \times 128 \times 768'
+  position: 31
+- slug: tensor-entry
+  symbol_latex: 'T_{btd}'
+  reading: "T sub b t d"
+  meaning: 'The entry of a tensor with one index per axis.'
+  example_latex: 'T_{2,5,7} \text{ is feature 7 of position 5 of example 2}'
+  position: 32
+- slug: einsum
+  symbol_latex: '\texttt{bij,bjk->bik}'
+  reading: "an einsum string"
+  meaning: 'A summation spec. Letters before the arrow name each input''s axes, letters after it name the output''s axes, and a letter missing from the output is summed over.'
+  example_latex: '\texttt{ij,jk->ik} \text{ is the matrix product}'
+  position: 33
+- slug: shape-tuple
+  symbol_latex: '(n, 1) \text{ and } (1, d)'
+  reading: "shape tuples"
+  meaning: 'A tuple of axis lengths. Broadcasting compares two shape tuples from the right and stretches axes of length $1$.'
+  example_latex: '(n, 1) + (1, d) \to (n, d)'
+  position: 34
+- slug: design-matrix
+  symbol_latex: '\mathbf{X} \in \mathbb{R}^{n \times d}'
+  reading: "X is an n by d real matrix"
+  meaning: 'The data matrix with one sample per row and one feature per column.'
+  example_latex: 'X_{ij} \text{ is feature } j \text{ of sample } i'
+  position: 35
+- slug: label-vector
+  symbol_latex: '\mathbf{y} \in \mathbb{R}^n'
+  reading: "y is a vector of n labels"
+  meaning: 'The vector of targets, one per sample, aligned with the rows of $\mathbf{X}$.'
+  example_latex: '\mathbf{y} = (y_1, \dots, y_n)'
+  position: 36
+- slug: sample-superscript
+  symbol_latex: '\mathbf{x}^{(i)}'
+  reading: "x superscript i"
+  meaning: 'The $i$-th sample as a vector in $\mathbb{R}^d$. The parentheses show that $i$ is an index, not a power.'
+  example_latex: '\mathbf{x}^{(2)} = (80, 3, 10)'
+  position: 37
+- slug: sample-feature-entry
+  symbol_latex: 'x_j^{(i)}'
+  reading: "x sub j superscript i"
+  meaning: 'Feature $j$ of sample $i$, which is the entry $X_{ij}$ of the design matrix.'
+  example_latex: 'x_3^{(4)} = X_{43}'
+  position: 38

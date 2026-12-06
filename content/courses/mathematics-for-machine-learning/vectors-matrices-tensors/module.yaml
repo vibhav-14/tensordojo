@@ -1,0 +1,4 @@
+slug: vectors-matrices-tensors
+title: "Arrays of numbers: vectors, matrices and tensors"
+summary: "Compute fluently with the objects every model is made of: vectors and their lengths and angles, matrices and their products, tensors with named axes, broadcasting, and the layout of real datasets. Each idea is worked by hand and then in NumPy."
+lessons: [vectors, norms-and-distances, dot-product, matrices, matrix-multiplication, transpose-and-symmetry, special-matrices-and-trace, elementwise-and-outer-products, tensors-and-shapes, broadcasting, data-as-matrices]
