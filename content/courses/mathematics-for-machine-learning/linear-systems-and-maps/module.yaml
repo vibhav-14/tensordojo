@@ -1,0 +1,4 @@
+slug: linear-systems-and-maps
+title: "Linear systems and transformations"
+summary: "Solve linear systems by elimination, see what a matrix does to the plane, measure that action with the determinant, and learn when it can be undone, factored and shifted by a bias."
+lessons: [linear-systems-geometry, gaussian-elimination, solution-sets, linear-transformations, determinants, matrix-inverse, lu-factorisation, affine-maps]
