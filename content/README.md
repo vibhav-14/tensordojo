@@ -327,7 +327,7 @@ title: "Mathematics for Machine Learning"
 summary: "The mathematics behind the practice problems, built up from the notation itself."
 section: learn
 position: 1
-modules: [sets-and-notation]
+modules: [language-of-mathematics]
 ```
 
 | Key | Required | Value |
@@ -342,10 +342,10 @@ modules: [sets-and-notation]
 Each module is a folder `courses/<course>/<module>/` with a `module.yaml` and one Markdown file per lesson:
 
 ```yaml
-slug: sets-and-notation
-title: "Sets and notation"
-summary: "Learn to read the symbols that open almost every definition in machine learning."
-lessons: [reading-set-notation, functions-and-mappings, summation-and-product-notation]
+slug: language-of-mathematics
+title: "The language of mathematics"
+summary: "Read and write the notation the rest of the course uses."
+lessons: [how-to-read-maths, number-systems, reading-set-notation]
 ```
 
 | Key | Required | Value |

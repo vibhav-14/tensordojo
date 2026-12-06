@@ -36,6 +36,8 @@ The mathematics a machine-learning practitioner actually uses, taught from the g
 
 Module slug: `language-of-mathematics`. Goal: read and write the notation the rest of the curriculum uses, and reason precisely about definitions.
 
+**As written:** the module has 15 lessons, not 16. The existing lesson `reading-set-notation` covers both 1.3 `sets-and-membership` and 1.4 `sets-by-rule` (including regions of the plane), so those two slugs are not separate lessons. Lessons keep the slugs `reading-set-notation`, `functions-and-mappings` (1.7) and `summation-and-product-notation` (1.9, planned as `sums-and-products`). Labs marked idea below, and the new practice problems proposed here, are not built yet.
+
 #### 1.1 `how-to-read-maths` — Reading mathematics like a practitioner
 - **Objective:** Learn how mathematical writing is organised into definitions, statements and arguments, and how to read an equation aloud term by term. Adopt the typographic conventions used throughout TensorDojo (scalars, vectors, matrices, sets).
 - **Concepts:** definitions versus theorems versus examples; variables, constants and parameters; equality, definition and approximation; typographic conventions (italic scalars, bold vectors, capital matrices, calligraphic sets); reading strategy for dense formulas.

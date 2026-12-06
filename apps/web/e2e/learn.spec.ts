@@ -12,12 +12,32 @@ const MATHS = {
   title: "Mathematics for Machine Learning",
 };
 const PRODUCTION = { slug: "production-ai-systems", title: "Production AI Systems" };
+const MODULE_TITLE = "The language of mathematics";
+const FIRST = { slug: "how-to-read-maths", title: "Reading mathematics like a practitioner" };
+const SECOND = { slug: "number-systems", title: "From counting numbers to the real line" };
 const READING = { slug: "reading-set-notation", title: "Reading set notation" };
 const FUNCTIONS = { slug: "functions-and-mappings", title: "Functions and mappings" };
-const SUMMATION = {
-  slug: "summation-and-product-notation",
-  title: "Summation and product notation",
+const INDICATOR = {
+  slug: "indicator-functions",
+  title: "Indicator functions and counting with them",
 };
+const MODULE_LESSON_TITLES = [
+  FIRST.title,
+  SECOND.title,
+  "Reading set notation",
+  "Combining sets",
+  "Pairs, tuples and product spaces",
+  "Functions and mappings",
+  INDICATOR.title,
+  "Summation and product notation",
+  "Bounds, suprema and boundary points",
+  "Arguments of the best value",
+  "Statements, connectives and boolean algebra",
+  "If, only if and if and only if",
+  "For all and there exists",
+  "How mathematical arguments work",
+  "Growth rates and big O",
+];
 const lessonPath = (lesson: { slug: string }) => `/learn/${MATHS.slug}/${lesson.slug}`;
 
 const randomOctet = () => 1 + Math.floor(Math.random() * 254);
@@ -68,24 +88,20 @@ test("a visitor sees both sections and opens a course and a lesson", async ({ pa
   const build = main(page).getByRole("region", { name: "Build in production" });
   await expect(learn.getByRole("article").getByRole("heading")).toHaveText([MATHS.title]);
   await expect(build.getByRole("article").getByRole("heading")).toHaveText([PRODUCTION.title]);
-  await expect(courseCard(page, MATHS.title)).toContainText("3 lessons");
-  await expect(courseCard(page, MATHS.title)).toContainText("1 h 10 min");
+  await expect(courseCard(page, MATHS.title)).toContainText("15 lessons");
+  await expect(courseCard(page, MATHS.title)).toContainText("4 h 40 min");
   // Visitors have no progress to show; Start goes to the first lesson.
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await expect(
     courseCard(page, MATHS.title).getByRole("link", { name: `Start ${MATHS.title}` }),
-  ).toHaveAttribute("href", lessonPath(READING));
+  ).toHaveAttribute("href", lessonPath(FIRST));
 
   await courseCard(page, MATHS.title).getByRole("link", { name: MATHS.title, exact: true }).click();
   await expect(page).toHaveURL(`/learn/${MATHS.slug}`);
   await expect(page).toHaveTitle(`${MATHS.title} · TensorDojo`);
   await expect(page.getByRole("heading", { level: 1, name: MATHS.title })).toBeVisible();
-  const setsModule = main(page).getByRole("region", { name: "Sets and notation" });
-  await expect(setsModule.getByRole("link")).toHaveText([
-    READING.title,
-    FUNCTIONS.title,
-    SUMMATION.title,
-  ]);
+  const setsModule = main(page).getByRole("region", { name: MODULE_TITLE });
+  await expect(setsModule.getByRole("link")).toHaveText(MODULE_LESSON_TITLES);
 
   await setsModule.getByRole("link", { name: READING.title }).click();
   await expect(page).toHaveURL(lessonPath(READING));
@@ -95,7 +111,7 @@ test("a visitor sees both sections and opens a course and a lesson", async ({ pa
   await expect(breadcrumb.getByRole("link")).toHaveText([
     "Learn",
     MATHS.title,
-    "Sets and notation",
+    MODULE_TITLE,
   ]);
   // The maths is typeset by KaTeX.
   await expect(main(page).locator(".katex").first()).toBeVisible();
@@ -147,9 +163,9 @@ test("a lesson embeds its lab, links practice and walks prev and next", async ({
   ).toHaveAttribute("href", "/labs/activation-explorer");
 
   const lessons = page.getByRole("navigation", { name: "Lessons" });
-  await lessons.getByRole("link", { name: new RegExp(SUMMATION.title) }).click();
-  await expect(page).toHaveURL(lessonPath(SUMMATION));
-  await expect(page.getByRole("navigation", { name: "Lessons" }).getByRole("link")).toHaveCount(1);
+  await lessons.getByRole("link", { name: new RegExp(INDICATOR.title) }).click();
+  await expect(page).toHaveURL(lessonPath(INDICATOR));
+  await expect(page.getByRole("navigation", { name: "Lessons" }).getByRole("link")).toHaveCount(2);
   await page
     .getByRole("navigation", { name: "Lessons" })
     .getByRole("link", { name: new RegExp(FUNCTIONS.title) })
@@ -167,7 +183,7 @@ test("a lesson embeds its lab, links practice and walks prev and next", async ({
 });
 
 test("a reader marks a lesson complete and the course pages show it", async ({ page }) => {
-  await signUp(page, lessonPath(READING));
+  await signUp(page, lessonPath(FIRST));
   const toggle = page.getByRole("checkbox", { name: "Mark as complete" });
   await expect(toggle).not.toBeChecked();
   const saved = page.waitForResponse(
@@ -183,20 +199,20 @@ test("a reader marks a lesson complete and the course pages show it", async ({ p
   await page.goto(`/learn/${MATHS.slug}`);
   await expect(progressBar(page, MATHS.title)).toHaveAttribute(
     "aria-valuetext",
-    "1 of 3 lessons done",
+    "1 of 15 lessons done",
   );
-  const setsModule = main(page).getByRole("region", { name: "Sets and notation" });
+  const setsModule = main(page).getByRole("region", { name: MODULE_TITLE });
   await expect(setsModule.getByRole("listitem").first()).toContainText("Done");
   await expect(setsModule.getByRole("listitem").nth(1)).toContainText("Not done");
   await expect(main(page).getByRole("link", { name: "Continue" })).toHaveAttribute(
     "href",
-    lessonPath(FUNCTIONS),
+    lessonPath(SECOND),
   );
 
   await page.goto("/learn");
   await expect(progressBar(page, MATHS.title)).toHaveAttribute(
     "aria-valuetext",
-    "1 of 3 lessons done",
+    "1 of 15 lessons done",
   );
   await expect(progressBar(page, PRODUCTION.title)).toHaveAttribute(
     "aria-valuetext",
@@ -204,11 +220,11 @@ test("a reader marks a lesson complete and the course pages show it", async ({ p
   );
   await expect(
     courseCard(page, MATHS.title).getByRole("link", { name: `Continue ${MATHS.title}` }),
-  ).toHaveAttribute("href", lessonPath(FUNCTIONS));
+  ).toHaveAttribute("href", lessonPath(SECOND));
   await expectNoAxeViolations(page);
 
   // Unmark, and the progress goes away again.
-  await page.goto(lessonPath(READING));
+  await page.goto(lessonPath(FIRST));
   const cleared = page.waitForResponse(
     (r) => r.url().endsWith("/progress") && r.request().method() === "DELETE" && r.ok(),
   );
@@ -217,11 +233,11 @@ test("a reader marks a lesson complete and the course pages show it", async ({ p
   await page.goto(`/learn/${MATHS.slug}`);
   await expect(progressBar(page, MATHS.title)).toHaveAttribute(
     "aria-valuetext",
-    "0 of 3 lessons done",
+    "0 of 15 lessons done",
   );
   await expect(main(page).getByRole("link", { name: "Start the course" })).toHaveAttribute(
     "href",
-    lessonPath(READING),
+    lessonPath(FIRST),
   );
 });
 

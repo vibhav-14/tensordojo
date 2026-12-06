@@ -136,13 +136,13 @@ describe("course API over the real content", () => {
         summary: expect.stringMatching(/^The mathematics behind the practice problems/),
         section: "learn",
         moduleCount: 1,
-        lessonCount: 3,
-        estimatedMinutes: 70,
+        lessonCount: 15,
+        estimatedMinutes: 280,
         completedCount: 0,
         nextLesson: {
           courseSlug: MATHS,
-          slug: "reading-set-notation",
-          title: "Reading set notation",
+          slug: "how-to-read-maths",
+          title: "Reading mathematics like a practitioner",
         },
       },
       {
@@ -188,13 +188,29 @@ describe("course API over the real content", () => {
     const detail = await get<CourseDto>(app, `/api/courses/${MATHS}`);
     expect(lessonSlugs(detail)).toEqual([
       {
-        module: "sets-and-notation",
-        lessons: ["reading-set-notation", FUNCTIONS, "summation-and-product-notation"],
+        module: "language-of-mathematics",
+        lessons: [
+          "how-to-read-maths",
+          "number-systems",
+          "reading-set-notation",
+          "set-operations",
+          "cartesian-products",
+          FUNCTIONS,
+          "indicator-functions",
+          "summation-and-product-notation",
+          "bounds-and-boundaries",
+          "argmax-and-argmin",
+          "logic-and-boolean-algebra",
+          "implication-and-equivalence",
+          "quantifiers",
+          "proof-techniques",
+          "asymptotic-notation",
+        ],
       },
     ]);
-    expect(detail.modules[0]!.title).toBe("Sets and notation");
-    expect(detail).toMatchObject({ lessonCount: 3, estimatedMinutes: 70, completedCount: 0 });
-    expect(detail.modules[0]!.lessons[1]).toMatchObject({ estimatedMinutes: 25, completed: false });
+    expect(detail.modules[0]!.title).toBe("The language of mathematics");
+    expect(detail).toMatchObject({ lessonCount: 15, estimatedMinutes: 280, completedCount: 0 });
+    expect(detail.modules[0]!.lessons[5]).toMatchObject({ estimatedMinutes: 25, completed: false });
   });
 
   // Catches: links read from the wrong lesson, out of front-matter order, or missing.
@@ -203,8 +219,8 @@ describe("course API over the real content", () => {
     expect(one).toMatchObject({
       courseSlug: MATHS,
       courseTitle: "Mathematics for Machine Learning",
-      moduleSlug: "sets-and-notation",
-      moduleTitle: "Sets and notation",
+      moduleSlug: "language-of-mathematics",
+      moduleTitle: "The language of mathematics",
       slug: FUNCTIONS,
       title: "Functions and mappings",
       estimatedMinutes: 25,
@@ -238,16 +254,16 @@ describe("course API over the real content", () => {
       symbolLatex: "\\in",
       reading: expect.any(String),
     });
-    expect(refSlug(one.prev)).toBe(`${MATHS}/reading-set-notation`);
-    expect(refSlug(one.next)).toBe(`${MATHS}/summation-and-product-notation`);
+    expect(refSlug(one.prev)).toBe(`${MATHS}/cartesian-products`);
+    expect(refSlug(one.next)).toBe(`${MATHS}/indicator-functions`);
   });
 
   // Catches: prev/next running past the course's ends into another course.
   it("has no prev on the first lesson and no next on the last", async () => {
-    const first = await get<LessonDto>(app, lessonUrl(MATHS, "reading-set-notation"));
+    const first = await get<LessonDto>(app, lessonUrl(MATHS, "how-to-read-maths"));
     expect(first.prev).toBeNull();
     expect(first.prerequisites).toEqual([]);
-    const last = await get<LessonDto>(app, lessonUrl(MATHS, "summation-and-product-notation"));
+    const last = await get<LessonDto>(app, lessonUrl(MATHS, "asymptotic-notation"));
     expect(last.next).toBeNull();
     const only = await get<LessonDto>(app, lessonUrl(PRODUCTION, "what-changes-in-production"));
     expect([only.prev, only.next]).toEqual([null, null]);
@@ -316,10 +332,14 @@ describe("course API over the real content", () => {
     const [summary] = await get<CourseSummaryDto[]>(app, "/api/courses", viewer.cookie);
     expect(summary!.completedCount).toBe(1);
     // The first lesson is still unfinished, so it stays the next one, not the one after.
-    expect(summary!.nextLesson?.slug).toBe("reading-set-notation");
+    expect(summary!.nextLesson?.slug).toBe("how-to-read-maths");
     const detail = await get<CourseDto>(app, `/api/courses/${MATHS}`, viewer.cookie);
     expect(detail.completedCount).toBe(1);
-    expect(detail.modules[0]!.lessons.map((l) => l.completed)).toEqual([false, true, false]);
+    expect(detail.modules[0]!.lessons.map((l) => l.completed)).toEqual([
+      ...Array(5).fill(false),
+      true,
+      ...Array(9).fill(false),
+    ]);
     expect((await get<LessonDto>(app, lessonUrl(MATHS, FUNCTIONS), viewer.cookie)).completed).toBe(
       true,
     );
