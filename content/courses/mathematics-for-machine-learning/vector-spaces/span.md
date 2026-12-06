@@ -3,6 +3,7 @@ slug: span
 title: "Everything reachable by combination"
 summary: "Describe the span of a set of vectors as a point, line, plane or whole space, and decide whether a given vector lies in it by solving a linear system."
 estimated_minutes: 20
+prerequisites: [vectors, solution-sets]
 notation: [span-of-vectors]
 ---
 

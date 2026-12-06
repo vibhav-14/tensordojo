@@ -3,7 +3,7 @@ slug: linear-systems-geometry
 title: "Linear equations as lines, planes and hyperplanes"
 summary: "See each linear equation as a flat surface, a system as the place where those surfaces meet, and the same system as a recipe for combining columns."
 estimated_minutes: 20
-prerequisites: [reading-set-notation]
+prerequisites: [reading-set-notation, matrices]
 notation: [linear-system-matrix-form, augmented-matrix, hyperplane]
 ---
 

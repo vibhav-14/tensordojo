@@ -3,7 +3,7 @@ slug: change-of-basis
 title: "Same map, different coordinates"
 summary: "Convert coordinates between bases with a change-of-basis matrix, express a linear map in a new basis, and see similar matrices as one transformation seen in different coordinates."
 estimated_minutes: 25
-prerequisites: [dimension-and-rank]
+prerequisites: [dimension-and-rank, matrix-inverse]
 labs: [matrix-transform-2d]
 notation: [change-of-basis-matrix, similarity-transform, coordinate-vector, basis-set]
 ---

@@ -3,7 +3,7 @@ slug: lu-factorisation
 title: "Elimination as a factorisation"
 summary: "Record the multipliers of Gaussian elimination as a lower triangular matrix, so that one elimination serves every right-hand side, with a permutation matrix for row swaps."
 estimated_minutes: 20
-prerequisites: [matrix-inverse]
+prerequisites: [matrix-inverse, special-matrices-and-trace]
 notation: [lu-factorisation]
 ---
 

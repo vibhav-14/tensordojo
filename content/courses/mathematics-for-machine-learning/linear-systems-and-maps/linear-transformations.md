@@ -3,7 +3,7 @@ slug: linear-transformations
 title: "What a matrix does to space"
 summary: "Treat a matrix as a machine that moves every point of the plane, read its columns as the images of the basis vectors, and recognise rotations, scalings, shears, reflections and projections."
 estimated_minutes: 20
-prerequisites: [functions-and-mappings]
+prerequisites: [functions-and-mappings, matrix-multiplication]
 labs: [matrix-transform-2d]
 notation: [linear-map, rotation-matrix, composition]
 ---
