@@ -1,0 +1,4 @@
+slug: vector-spaces
+title: "Vector spaces and rank"
+summary: "Span, independence, subspaces, bases, dimension and rank: the vocabulary for saying exactly what a linear model can represent, which directions it loses and how to describe the same map in different coordinates."
+lessons: [span, linear-independence, subspaces, column-and-null-space, basis-and-coordinates, dimension-and-rank, change-of-basis]
