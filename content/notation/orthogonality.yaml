@@ -1,0 +1,78 @@
+- slug: weighted-inner-product
+  symbol_latex: '\langle \mathbf{x}, \mathbf{y} \rangle_\mathbf{M}'
+  reading: "the M-weighted inner product of x and y"
+  meaning: 'The inner product $\mathbf{x}^\top\mathbf{M}\mathbf{y}$ defined by a symmetric positive definite matrix $\mathbf{M}$. With $\mathbf{M} = \mathbf{I}$ it is the ordinary dot product.'
+  example_latex: '\left\langle (1, 2), (3, 1) \right\rangle_{\operatorname{diag}(4, 1)} = 4 \cdot 1 \cdot 3 + 1 \cdot 2 \cdot 1 = 14'
+  position: 1
+- slug: induced-norm
+  symbol_latex: '\|\mathbf{x}\| = \sqrt{\langle \mathbf{x}, \mathbf{x} \rangle}'
+  reading: "the norm of x, the square root of x with itself"
+  meaning: 'The length that an inner product defines. Every inner product gives one; the dot product gives the Euclidean norm.'
+  example_latex: '\|(1, 2)\|_{\operatorname{diag}(4, 1)} = \sqrt{4 + 4} = 2\sqrt{2}'
+  position: 2
+- slug: orthogonal-complement
+  symbol_latex: 'W^\perp'
+  reading: "W perp, the orthogonal complement of W"
+  meaning: 'The set of all vectors that are orthogonal to every vector of the subspace $W$. It is itself a subspace, and $\dim W + \dim W^\perp = n$ inside $\mathbb{R}^n$.'
+  example_latex: '\operatorname{span}\{(1, 1, 0)\}^\perp = \{\mathbf{x} : x_1 + x_2 = 0\}'
+  position: 3
+- slug: row-space
+  symbol_latex: '\operatorname{row}(\mathbf{A})'
+  reading: "the row space of A"
+  meaning: 'The span of the rows of $\mathbf{A}$, which equals $\operatorname{col}(\mathbf{A}^\top)$. It has the same dimension as the column space, the rank.'
+  example_latex: '\operatorname{row}\begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix} = \operatorname{span}\{(1, 2)\}'
+  position: 4
+- slug: left-null-space
+  symbol_latex: '\mathcal{N}(\mathbf{A}^\top)'
+  reading: "the left null space of A, the null space of A transpose"
+  meaning: 'All $\mathbf{y}$ with $\mathbf{A}^\top\mathbf{y} = \mathbf{0}$, equivalently $\mathbf{y}^\top\mathbf{A} = \mathbf{0}^\top$. It is the orthogonal complement of the column space.'
+  example_latex: '\mathcal{N}(\mathbf{A}^\top) = \operatorname{span}\{(1, -1)\} \text{ for } \mathbf{A} = (1, 1)^\top'
+  position: 5
+- slug: orthogonal-matrix
+  symbol_latex: '\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}'
+  reading: "Q transpose Q equals the identity"
+  meaning: 'The defining property of a matrix whose columns are orthonormal. A square matrix with this property is called orthogonal, and then $\mathbf{Q}^\top = \mathbf{Q}^{-1}$.'
+  example_latex: '\mathbf{Q} = \begin{pmatrix} 0.6 & -0.8 \\ 0.8 & 0.6 \end{pmatrix}'
+  position: 6
+- slug: projection-onto-subspace
+  symbol_latex: '\operatorname{proj}_W(\mathbf{x})'
+  reading: "the projection of x onto W"
+  meaning: 'The vector of the subspace $W$ closest to $\mathbf{x}$. The leftover $\mathbf{x} - \operatorname{proj}_W(\mathbf{x})$ is orthogonal to $W$.'
+  example_latex: '\operatorname{proj}_{\operatorname{span}\{(3, 4)\}}(5, 5) = (4.2, 5.6)'
+  position: 7
+- slug: projection-matrix
+  symbol_latex: '\mathbf{P}^2 = \mathbf{P}'
+  reading: "P squared equals P"
+  meaning: 'A matrix that projects is idempotent: projecting twice changes nothing. An orthogonal projection matrix is also symmetric, $\mathbf{P}^\top = \mathbf{P}$.'
+  example_latex: '\mathbf{P} = \mathbf{A}(\mathbf{A}^\top\mathbf{A})^{-1}\mathbf{A}^\top'
+  position: 8
+- slug: qr-factorisation
+  symbol_latex: '\mathbf{A} = \mathbf{Q}\mathbf{R}'
+  reading: "A equals Q times R"
+  meaning: 'Writes a matrix with independent columns as $\mathbf{Q}$, with orthonormal columns, times an upper triangular $\mathbf{R}$. The columns of $\mathbf{Q}$ come from Gram-Schmidt, and $\mathbf{R}$ records the coefficients.'
+  example_latex: '\begin{pmatrix} 3 \\ 4 \end{pmatrix} = \begin{pmatrix} 0.6 \\ 0.8 \end{pmatrix}\begin{pmatrix} 5 \end{pmatrix}'
+  position: 9
+- slug: least-squares-solution
+  symbol_latex: '\hat{\mathbf{x}} = \arg\min_\mathbf{x}\|\mathbf{A}\mathbf{x} - \mathbf{b}\|_2^2'
+  reading: "x hat, the x that minimises the squared length of A x minus b"
+  meaning: 'The input whose output $\mathbf{A}\hat{\mathbf{x}}$ lies closest to $\mathbf{b}$ in Euclidean distance. It exists even when $\mathbf{A}\mathbf{x} = \mathbf{b}$ has no solution.'
+  example_latex: '\hat{\mathbf{x}} = (1.5, 0.5)'
+  position: 10
+- slug: normal-equations
+  symbol_latex: '\mathbf{A}^\top\mathbf{A}\hat{\mathbf{x}} = \mathbf{A}^\top\mathbf{b}'
+  reading: "A transpose A x hat equals A transpose b"
+  meaning: 'The square system whose solutions are exactly the least-squares solutions. It says the residual $\mathbf{b} - \mathbf{A}\hat{\mathbf{x}}$ is orthogonal to every column of $\mathbf{A}$.'
+  example_latex: '\begin{pmatrix} 4 & 6 \\ 6 & 14 \end{pmatrix}\hat{\mathbf{x}} = \begin{pmatrix} 9 \\ 16 \end{pmatrix}'
+  position: 11
+- slug: weight-vector
+  symbol_latex: '\mathbf{w} \in \mathbb{R}^d'
+  reading: "w, the weight vector"
+  meaning: 'The parameters of a linear model, one number per feature (and per bias column, if one is added). Predictions are $\hat{\mathbf{y}} = \mathbf{X}\mathbf{w}$.'
+  example_latex: '\mathbf{w} = (0.65, 1.7)'
+  position: 12
+- slug: hat-matrix
+  symbol_latex: '\mathbf{H} = \mathbf{X}(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top'
+  reading: "the hat matrix, H equals X times X transpose X inverse times X transpose"
+  meaning: 'The projection matrix onto the column space of $\mathbf{X}$. It turns the targets into the fitted values, $\hat{\mathbf{y}} = \mathbf{H}\mathbf{y}$, which is why it puts a hat on $\mathbf{y}$.'
+  example_latex: '\operatorname{trace}(\mathbf{H}) = \operatorname{rank}(\mathbf{X})'
+  position: 13
