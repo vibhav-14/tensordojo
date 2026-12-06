@@ -45,7 +45,7 @@ choices:
   - 'All of $\mathbb{R}^3$'
   - 'The single point $\mathbf{0}$'
 answer: 1
-explanation: 'A combination $c_1(1, 0, 0) + c_2(0, 1, 0)$ equals $(c_1, c_2, 0)$. The first two entries are free and the third is always $0$, which describes the $xy$-plane. Two independent vectors give a plane, never all of three-dimensional space.'
+explanation: 'A combination $c_1(1, 0, 0) + c_2(0, 1, 0)$ equals $(c_1, c_2, 0)$. The first two entries are free and the third is always $0$, which describes the $xy$-plane. Two vectors not on a common line give a plane, never all of three-dimensional space.'
 ```
 
 ## Is this vector in the span?
@@ -91,11 +91,11 @@ explanation: '$3(1, 2) = (3, 6)$, so the weight is $3$. A single vector spans a 
 
 If $\operatorname{span}\{\mathbf{v}_1, \dots, \mathbf{v}_k\} = V$ for some space $V$, we say the vectors **span** $V$, or that they form a **spanning set** for $V$. Every vector of $V$ is then reachable. The standard example is $\mathbb{R}^n$, spanned by the unit vectors that have a single $1$. The span is also unchanged if you add a vector that is already in it, so spanning sets are rarely unique, and later lessons ask for the smallest one.
 
-A quick counting rule helps: $k$ vectors can span at most a $k$-dimensional space. Two vectors can never span $\mathbb{R}^3$, however you pick them, because every combination of them is confined to a plane.
+A quick counting rule helps: $k$ vectors can span at most a $k$-dimensional space (a line is one-dimensional and a plane two-dimensional; later lessons make this precise). Two vectors can never span $\mathbb{R}^3$, however you pick them, because every combination of them is confined to a plane or something smaller.
 
 ## Where this shows up in ML
 
-Take a linear layer, $\mathbf{y} = \mathbf{W}\mathbf{x}$ with $\mathbf{W}$ an $m \times n$ matrix. Writing $\mathbf{W}$ in terms of its columns $\mathbf{w}_1, \dots, \mathbf{w}_n$, the output is $x_1\mathbf{w}_1 + \cdots + x_n\mathbf{w}_n$: a linear combination of the columns, with the input entries as weights. So the set of outputs the layer can ever produce is exactly the span of its columns. If that span is a plane inside $\mathbb{R}^{100}$, no choice of input will ever produce a vector off the plane, and no amount of training changes it.
+Take a linear layer, $\mathbf{y} = \mathbf{W}\mathbf{x}$ with $\mathbf{W}$ an $m \times n$ matrix. Writing $\mathbf{W}$ in terms of its columns $\mathbf{w}_1, \dots, \mathbf{w}_n$, the output is $x_1\mathbf{w}_1 + \cdots + x_n\mathbf{w}_n$: a linear combination of the columns, with the input entries as weights. So the set of outputs the layer can ever produce is exactly the span of its columns. If that span is a plane inside $\mathbb{R}^{100}$, for a fixed $\mathbf{W}$ no choice of input produces a vector off the plane. Only changing $\mathbf{W}$ can move it.
 
 Linear regression says the same thing about data. Fitting $\mathbf{y} \approx \mathbf{X}\mathbf{w}$ asks for the combination of feature columns closest to the target $\mathbf{y}$. If $\mathbf{y}$ lies in the span of the columns, the fit is perfect; if not, the best you can do is get as near as the span allows. Adding a feature column enlarges the span only when the new column is not already a combination of the old ones, which is the subject of the next lesson.
 

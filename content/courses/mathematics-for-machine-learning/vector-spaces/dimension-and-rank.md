@@ -11,7 +11,7 @@ notation: [dimension, rank, nullity]
 
 ## Dimension
 
-All bases of a given space have the same number of vectors. The reason, in outline: if $\mathbf{b}_1, \dots, \mathbf{b}_n$ span a space, no independent set in it can have more than $n$ vectors, as the elimination argument from the independence lesson shows. Apply that in both directions to two bases and the sizes must agree.
+All bases of a given space have the same number of vectors. The reason, in outline: if $\mathbf{b}_1, \dots, \mathbf{b}_n$ span a space, no independent set in it can have more than $n$ vectors, which extends the pivot-counting idea from the independence lesson: write each vector of the larger set in terms of the $n$ spanning vectors, and the resulting matrix has more columns than rows, so it has a free column. Apply that in both directions to two bases and the sizes must agree.
 
 That common size is the **dimension**, written $\dim V$. Examples:
 
@@ -86,7 +86,7 @@ choices:
   - '$\operatorname{rank}(\mathbf{A}\mathbf{B}) \ge \operatorname{rank}(\mathbf{B})$'
   - '$\operatorname{rank}(\mathbf{A}\mathbf{B}) = \min(m, n)$'
 answer: 1
-explanation: 'Every output of $\mathbf{A}\mathbf{B}$ is an output of $\mathbf{A}$, so the column space of the product sits inside that of $\mathbf{A}$ and the rank cannot exceed it. The product can lose rank, for example $\mathbf{A}$ times a zero matrix has rank $0$, so the other statements fail.'
+explanation: 'Every output of $\mathbf{A}\mathbf{B}$ is an output of $\mathbf{A}$, so the column space of the product sits inside that of $\mathbf{A}$ and the rank cannot exceed it. The others fail. For the sum, take $\mathbf{A} = \mathbf{B} = \mathbf{I}_n$: the product has rank $n$, not $2n$. For "at least $\operatorname{rank}(\mathbf{B})$" and for $\min(m, n)$, take $\mathbf{A} = \mathbf{0}$ and $\mathbf{B} = \mathbf{I}$: the product is the zero matrix, with rank $0$.'
 ```
 
 ## Low rank and ML
@@ -96,7 +96,7 @@ Rank deficiency is not only a defect; it is also a tool.
 - **Low-rank factorisation.** A rank-$r$ matrix of size $m \times n$ can be written as $\mathbf{U}\mathbf{V}^\top$ with $\mathbf{U}$ of size $m \times r$ and $\mathbf{V}$ of size $n \times r$. That needs $r(m + n)$ numbers instead of $mn$. For $m = n = 1000$ and $r = 8$ it is $16{,}000$ instead of $1{,}000{,}000$. Fine-tuning methods that train only such a low-rank update to a weight matrix rely on this saving, as do recommender systems that factor a ratings matrix.
 - **Bottlenecks.** A layer from $\mathbb{R}^{512}$ to $\mathbb{R}^{64}$ has rank at most $64$, whatever its weights.
 - **Collinear features.** A design matrix $\mathbf{X}$ with fewer independent columns than features has rank below its width, so weights are not unique.
-- **Numerical rank.** In floating point, a tiny but nonzero pivot is usually noise. Software such as `numpy.linalg.matrix_rank` counts only singular values above a tolerance, so "rank" in code means "number of directions the matrix uses beyond rounding error".
+- **Numerical rank.** In floating point, a tiny but nonzero pivot is usually noise. Software such as `numpy.linalg.matrix_rank` counts only the quantities called singular values (module 7) that exceed a tolerance, so "rank" in code means "number of directions the matrix uses beyond rounding error".
 
 ```python
 import numpy as np

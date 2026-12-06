@@ -51,13 +51,13 @@ $$\mathbf{x} = s\begin{pmatrix} -2 \\ 1 \\ 0 \\ 0 \end{pmatrix} + t\begin{pmatri
 
 so the null space is the span of those two vectors, one per free variable. Verify on the original matrix: $\mathbf{A}(-2, 1, 0, 0)$ has entries $-2 + 2 = 0$, $0$, and $-2 + 2 = 0$. And $\mathbf{A}(-1, 0, -2, 1)$ has entries $-1 + 0 + 0 + 1 = 0$, $-2 + 2 = 0$, and $-1 - 2 + 3 = 0$.
 
-**Column space.** The pivot columns of the *original* matrix $\mathbf{A}$ (not of $\mathbf{R}$) form a spanning set that is not redundant: columns 1 and 3, namely $(1, 0, 1)$ and $(0, 1, 1)$. The free columns are combinations of these: column 2 is twice column 1, and column 4 is column 1 plus twice column 3. So $\operatorname{col}(\mathbf{A})$ is the plane spanned by $(1, 0, 1)$ and $(0, 1, 1)$. Row operations change the column space, which is why we go back to $\mathbf{A}$ for the pivot columns.
+**Column space.** The pivot columns of the *original* matrix $\mathbf{A}$ (not of $\mathbf{R}$) form a spanning set that is not redundant: columns 1 and 3, namely $(1, 0, 1)$ and $(0, 1, 1)$. The free columns are combinations of these: column 2 is twice column 1, and column 4 is column 1 plus twice column 3. So $\operatorname{col}(\mathbf{A})$ is the plane spanned by $(1, 0, 1)$ and $(0, 1, 1)$. Row operations can change the column space, which is why we go back to $\mathbf{A}$ for the pivot columns.
 
 ```check
 question: 'The matrix $\mathbf{M} = \begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix}$ has RREF $\begin{pmatrix} 1 & 2 \\ 0 & 0 \end{pmatrix}$. Which vector spans its null space?'
 choices:
   - '$(1, 2)$'
-  - '$(2, -1)$'
+  - '$(2, 1)$'
   - '$(-2, 1)$'
   - '$(1, -2)$'
 answer: 2
@@ -91,7 +91,7 @@ explanation: 'Every output satisfies $b_3 = b_1 + b_2$, and $4 + 1 = 5$ holds, s
 
 - **Reachable predictions.** In a linear model $\hat{\mathbf{y}} = \mathbf{X}\mathbf{w}$, the predictions lie in the column space of $\mathbf{X}$. Least squares finds the point of that subspace nearest to the targets.
 - **Invisible directions.** If $\mathbf{X}$ has a nonzero null vector $\mathbf{z}$, then $\mathbf{w}$ and $\mathbf{w} + \mathbf{z}$ give identical predictions. That is the non-uniqueness behind multicollinearity, and it is why regularisation, which prefers small $\mathbf{w}$, picks one among the many.
-- **Information loss.** A layer that maps $\mathbb{R}^{512}$ to $\mathbb{R}^{64}$ has a null space of dimension at least $448$. Whatever varies only along those directions cannot affect its output, so a bottleneck decides what the network is allowed to ignore.
+- **Information loss.** A layer that maps $\mathbb{R}^{512}$ to $\mathbb{R}^{64}$ has a null space with at least $448$ independent directions (its dimension, made precise in the lessons ahead). Whatever varies only along those directions cannot affect its output, so a bottleneck decides what the network is allowed to ignore.
 - **Projections.** Projecting $\mathbb{R}^3$ onto the $xy$-plane by dropping the height loses the whole $z$-axis. That axis is the null space.
 
 ## Summary

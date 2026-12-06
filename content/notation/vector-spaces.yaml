@@ -32,13 +32,13 @@
   symbol_latex: '\operatorname{col}(\mathbf{A})'
   reading: "the column space of A"
   meaning: 'The span of the columns of $\mathbf{A}$: every vector of the form $\mathbf{A}\mathbf{x}$. Also written $\mathcal{C}(\mathbf{A})$. The equation $\mathbf{A}\mathbf{x} = \mathbf{b}$ is solvable exactly when $\mathbf{b} \in \operatorname{col}(\mathbf{A})$.'
-  example_latex: '\operatorname{col}\begin{pmatrix} 1 & 2 \ 2 & 4 \end{pmatrix} = \operatorname{span}\{(1, 2)\}'
+  example_latex: '\operatorname{col}\begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix} = \operatorname{span}\{(1, 2)\}'
   position: 6
 - slug: null-space
   symbol_latex: '\operatorname{null}(\mathbf{A})'
   reading: "the null space of A"
   meaning: 'The set of all $\mathbf{x}$ with $\mathbf{A}\mathbf{x} = \mathbf{0}$, the inputs that $\mathbf{A}$ sends to zero. Also called the kernel and written $\ker(\mathbf{A})$ or $\mathcal{N}(\mathbf{A})$.'
-  example_latex: '\ker\begin{pmatrix} 1 & 2 \ 2 & 4 \end{pmatrix} = \operatorname{span}\{(-2, 1)\}'
+  example_latex: '\ker\begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix} = \operatorname{span}\{(-2, 1)\}'
   position: 7
 - slug: basis-set
   symbol_latex: '\mathcal{B} = \{\mathbf{b}_1, \dots, \mathbf{b}_n\}'
@@ -68,23 +68,23 @@
   symbol_latex: '\operatorname{rank}(\mathbf{A})'
   reading: "the rank of A"
   meaning: 'The dimension of the column space of $\mathbf{A}$: the number of independent directions it can output. It equals the number of pivots after elimination, and also the dimension of the row space.'
-  example_latex: '\operatorname{rank}\begin{pmatrix} 1 & 2 \ 2 & 4 \end{pmatrix} = 1'
+  example_latex: '\operatorname{rank}\begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix} = 1'
   position: 12
 - slug: nullity
   symbol_latex: '\operatorname{nullity}(\mathbf{A})'
   reading: "the nullity of A"
   meaning: 'The dimension of the null space of $\mathbf{A}$, the number of free variables after elimination. For an $m \times n$ matrix, $\operatorname{rank}(\mathbf{A}) + \operatorname{nullity}(\mathbf{A}) = n$.'
-  example_latex: '\operatorname{nullity}\begin{pmatrix} 1 & 2 \ 2 & 4 \end{pmatrix} = 1'
+  example_latex: '\operatorname{nullity}\begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix} = 1'
   position: 13
 - slug: change-of-basis-matrix
-  symbol_latex: '\mathbf{P}_{\mathcal{B} \leftarrow \mathcal{C}}'
-  reading: "the change-of-basis matrix from C to B"
-  meaning: 'The matrix that converts coordinates relative to $\mathcal{C}$ into coordinates relative to $\mathcal{B}$: $[\mathbf{x}]_\mathcal{B} = \mathbf{P}_{\mathcal{B} \leftarrow \mathcal{C}}[\mathbf{x}]_\mathcal{C}$.'
-  example_latex: '[\mathbf{x}]_\mathcal{B} = \mathbf{P}^{-1}\mathbf{x}'
+  symbol_latex: '\mathbf{S}_{\mathcal{B} \leftarrow \mathcal{D}}'
+  reading: "the change-of-basis matrix from D to B"
+  meaning: 'The matrix that converts coordinates relative to $\mathcal{D}$ into coordinates relative to $\mathcal{B}$: $[\mathbf{x}]_\mathcal{B} = \mathbf{S}_{\mathcal{B} \leftarrow \mathcal{D}}[\mathbf{x}]_\mathcal{D}$.'
+  example_latex: '\mathbf{S}_{\mathcal{D} \leftarrow \mathcal{B}}[\mathbf{x}]_\mathcal{B} = [\mathbf{x}]_\mathcal{D}'
   position: 14
 - slug: similarity-transform
-  symbol_latex: '\mathbf{P}^{-1}\mathbf{A}\mathbf{P}'
-  reading: "P inverse A P"
-  meaning: 'The matrix of the map $\mathbf{x} \mapsto \mathbf{A}\mathbf{x}$ written in the basis formed by the columns of $\mathbf{P}$. Matrices related this way are called similar; they describe one transformation in different coordinates.'
-  example_latex: '\mathbf{P}^{-1}\mathbf{A}\mathbf{P} = \operatorname{diag}(3, 1)'
+  symbol_latex: '\mathbf{S}^{-1}\mathbf{A}\mathbf{S}'
+  reading: "S inverse A S"
+  meaning: 'The matrix of the map $\mathbf{x} \mapsto \mathbf{A}\mathbf{x}$ written in the basis formed by the columns of $\mathbf{S}$. Matrices related this way are called similar; they describe one transformation in different coordinates.'
+  example_latex: '\mathbf{S}^{-1}\begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}\mathbf{S} = \operatorname{diag}(3, 1) \text{ for } \mathbf{S} = \begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}'
   position: 15

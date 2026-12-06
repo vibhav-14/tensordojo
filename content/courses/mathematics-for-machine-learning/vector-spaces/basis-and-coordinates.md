@@ -47,9 +47,9 @@ $$[\mathbf{x}]_\mathcal{B} = (c_1, \dots, c_n)$$
 
 is the **coordinate vector** of $\mathbf{x}$ relative to $\mathcal{B}$. The order of the basis matters; swapping $\mathbf{b}_1$ and $\mathbf{b}_2$ swaps the coordinates.
 
-To find coordinates, stack the basis vectors as the columns of a matrix $\mathbf{P}$. Then $\mathbf{x} = \mathbf{P}[\mathbf{x}]_\mathcal{B}$, so you solve a linear system for the coordinates.
+To find coordinates, stack the basis vectors as the columns of a matrix $\mathbf{S}$. Then $\mathbf{x} = \mathbf{S}[\mathbf{x}]_\mathcal{B}$, so you solve a linear system for the coordinates.
 
-### Worked example: a rotated basis
+### Worked example: an orthogonal basis
 
 Let $\mathcal{B} = \{(1, 1), (1, -1)\}$ and $\mathbf{x} = (5, 1)$. We need $c_1(1, 1) + c_2(1, -1) = (5, 1)$:
 
@@ -99,6 +99,9 @@ accept:
   - "5, 0, -2"
   - "(5,0,-2)"
   - "5 0 -2"
+  - "5,0,-2"
+  - "[5, 0, -2]"
+  - "[5,0,-2]"
 explanation: 'Write the polynomial as $5 \cdot 1 + 0 \cdot x + (-2) \cdot x^2$. The missing $x$ term has weight $0$, and the order of the coordinates follows the order of the basis.'
 ```
 
@@ -107,7 +110,7 @@ explanation: 'Write the polynomial as $5 \cdot 1 + 0 \cdot x + (-2) \cdot x^2$. 
 - **Features are coordinates.** A feature vector is the list of coordinates of a data point in some basis. Choosing a different basis, as PCA does with the directions of greatest variance, gives the same data different, often more useful, numbers.
 - **Embeddings.** An embedding table assigns each token a coordinate vector. The meaning of axis $j$ depends on which basis the training happened to settle on, so the axes of a trained embedding are not special by themselves.
 - **Basis expansions.** Polynomial, spline and Fourier features write a function as a weighted sum of fixed basis functions. Fitting the weights is then linear regression, even though the function is not a straight line.
-- **Parameter counts.** The number of vectors in a basis is the number of numbers needed to describe a point, which is how a model's capacity is counted.
+- **Parameter counts.** A model built from $d$ fixed basis functions has $d$ weights, and the functions it can represent form a $d$-dimensional space.
 
 ## Summary
 

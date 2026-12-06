@@ -49,7 +49,7 @@ Now the plane $U = \{(x, y, z) \mid x + y + z = 0\}$ in $\mathbb{R}^3$. Zero wor
 
 A failed condition is a quick way to show a set is not a subspace. Three typical failures:
 
-- **A line that misses the origin.** $A = \{(x, y) \mid y = 2x + 1\}$ is an *affine* set. It is a shifted copy of a subspace. Zero fails: $0 \ne 2 \cdot 0 + 1$. Affine sets show up as solution sets of $\mathbf{A}\mathbf{x} = \mathbf{b}$ with $\mathbf{b} \ne \mathbf{0}$.
+- **A line that misses the origin.** $L = \{(x, y) \mid y = 2x + 1\}$ is an *affine* set. It is a shifted copy of a subspace. Zero fails: $0 \ne 2 \cdot 0 + 1$. Affine sets show up as solution sets of $\mathbf{A}\mathbf{x} = \mathbf{b}$ with $\mathbf{b} \ne \mathbf{0}$.
 - **The first quadrant.** $Q = \{(x, y) \mid x \ge 0,\ y \ge 0\}$ contains zero and is closed under addition, but not scaling: $(1, 1) \in Q$ while $-1 \cdot (1, 1) = (-1, -1) \notin Q$.
 - **Two axes together.** $T = \{(x, y) \mid xy = 0\}$ is the union of the two coordinate axes. Both $(1, 0)$ and $(0, 1)$ are members, but their sum $(1, 1)$ has $xy = 1 \ne 0$. Closure under addition fails. (A union of subspaces is almost never a subspace; the span of the union is what you want.)
 
@@ -88,7 +88,7 @@ explanation: 'The zero matrix has trace $0$. Trace is linear, so $\operatorname{
 - **Solution sets.** The inputs a linear map sends to zero form a subspace (the next lesson), and solutions of a consistent system are a shifted copy of it.
 - **Low-dimensional structure.** Data of dimension $784$ often cluster near a low-dimensional subspace. Principal component analysis estimates that subspace.
 - **Function spaces.** A model class such as "all polynomials of degree at most $d$" is a vector space of functions. Fitting inside it is linear regression on the monomial features $1, x, \dots, x^d$.
-- **Embeddings.** The set of all outputs of a linear layer is a subspace of the output space, a fact we make exact next.
+- **Linear layers.** The set of all outputs of a linear layer is a subspace of the output space, a fact we make exact next.
 
 ## Summary
 
