@@ -56,7 +56,7 @@ The vector $\mathbf{x}_p = (3, 0, 4)$ is a **particular solution** of the origin
 
 $$\mathbf{x} = \mathbf{x}_p + t\,\mathbf{v}$$
 
-Why does this work? If $\mathbf{A}\mathbf{x}_p = \mathbf{b}$ and $\mathbf{A}\mathbf{v} = \mathbf{0}$, then $\mathbf{A}(\mathbf{x}_p + t\mathbf{v}) = \mathbf{b} + t\mathbf{0} = \mathbf{b}$. And conversely, the difference of any two solutions solves the homogeneous system. So the solutions of $\mathbf{A}\mathbf{x} = \mathbf{b}$ are one solution shifted by every solution of $\mathbf{A}\mathbf{x} = \mathbf{0}$. The same pattern returns for differential equations and for the set of minimisers of a loss.
+Why does this work? If $\mathbf{A}\mathbf{x}_p = \mathbf{b}$ and $\mathbf{A}\mathbf{v} = \mathbf{0}$, then $\mathbf{A}(\mathbf{x}_p + t\mathbf{v}) = \mathbf{b} + t\mathbf{0} = \mathbf{b}$. And conversely, the difference of any two solutions solves the homogeneous system. So the solutions of $\mathbf{A}\mathbf{x} = \mathbf{b}$ are one solution shifted by every solution of $\mathbf{A}\mathbf{x} = \mathbf{0}$. The same pattern returns for differential equations and for the set of minimisers of a least-squares loss.
 
 ```check
 question: 'The equation $x + y = 2$ (one equation, two unknowns) has particular solution $\mathbf{x}_p = (2, 0)$ and homogeneous direction $\mathbf{v} = (-1, 1)$. Which point is a solution?'

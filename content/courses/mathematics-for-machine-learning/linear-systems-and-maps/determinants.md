@@ -2,17 +2,17 @@
 slug: determinants
 title: "Determinants as signed volume"
 summary: "Read the determinant as the factor by which a matrix scales area or volume, compute it for small matrices and through elimination, and know why a zero determinant means the matrix collapses space."
-estimated_minutes: 25
+estimated_minutes: 20
 prerequisites: [linear-transformations, gaussian-elimination]
 labs: [matrix-transform-2d]
 notation: [determinant, log-determinant]
 ---
 
-A matrix stretches, rotates and folds space. The **determinant** is a single number that tells you how much it changes size, and whether it flips the picture over. It decides whether a system has a unique solution, it appears in the formula for the Gaussian distribution, and it is the number that a change of variables in an integral multiplies by.
+A matrix stretches, rotates and folds space. The **determinant** is a single number that tells you how much it changes size, and whether it flips the picture over. It decides whether a system has a unique solution, it appears in the formula for the Gaussian distribution, and it is the factor (in absolute value, for the Jacobian) that a change of variables in an integral multiplies by.
 
 ## Area scaling
 
-Look at what a $2 \times 2$ matrix $\mathbf{A}$ does to the unit square, the square with corners $(0, 0)$, $(1, 0)$, $(0, 1)$ and $(1, 1)$. The sides along the axes are $\mathbf{e}_1$ and $\mathbf{e}_2$, which land on the two columns of $\mathbf{A}$. So the square becomes the parallelogram spanned by the columns. Because the map is linear, every region is scaled by the same factor as this square, and that factor is the area of the parallelogram. With a sign attached, it is the **determinant**, written $\det(\mathbf{A})$ or $|\mathbf{A}|$.
+Look at what a $2 \times 2$ matrix $\mathbf{A}$ does to the unit square, the square with corners $(0, 0)$, $(1, 0)$, $(0, 1)$ and $(1, 1)$. The sides along the axes are $\mathbf{e}_1$ and $\mathbf{e}_2$, which land on the two columns of $\mathbf{A}$. So the square becomes the parallelogram spanned by the columns. Because the map is linear, every region is scaled by the same factor as this square, and that factor is the area of the parallelogram. With a sign attached, it is the **determinant**, written $\det(\mathbf{A})$ or $|\mathbf{A}|$. The bars here are not an absolute value: a determinant can be negative.
 
 For $\mathbf{A} = \begin{bmatrix}a & b\\ c & d\end{bmatrix}$ the formula is
 
@@ -37,7 +37,7 @@ A negative determinant means the map **flips orientation**. The reflection above
 
 ## Zero means collapse
 
-Consider $\begin{bmatrix}1 & 2\\ 2 & 4\end{bmatrix}$. Its determinant is $1 \cdot 4 - 2 \cdot 2 = 0$. The columns $(1, 2)$ and $(2, 4)$ point in the same direction, so the "parallelogram" is just a line segment with zero area: the whole plane is squashed onto a line. Information has been lost, since many different inputs land on the same output, and it cannot be recovered. A matrix with determinant $0$ is called **singular**. The next lessons connect this to systems that have no unique solution and to matrices that have no inverse.
+Consider $\begin{bmatrix}1 & 2\\ 2 & 4\end{bmatrix}$. Its determinant is $1 \cdot 4 - 2 \cdot 2 = 0$. The columns $(1, 2)$ and $(2, 4)$ point in the same direction, so the "parallelogram" is just a line segment with zero area: the whole plane is squashed onto a line. Information has been lost, since many different inputs land on the same output, and it cannot be recovered. A matrix with determinant $0$ is called **singular**. The lesson on inverses returns to this: a singular matrix has no inverse, and a system whose matrix is singular never has a unique solution.
 
 ```check
 question: 'What is $\det\begin{bmatrix}2 & 5\\ 1 & 3\end{bmatrix}$?'
@@ -88,7 +88,7 @@ explanation: 'The product of the diagonal is $1 \cdot 2 \cdot 5 = 10$. One swap 
 - **Multiplicativity**: $\det(\mathbf{A}\mathbf{B}) = \det(\mathbf{A})\det(\mathbf{B})$. Doing a map that scales area by $2$ and then one that scales it by $3$ scales it by $6$.
 - **Transpose**: $\det(\mathbf{A}^\top) = \det(\mathbf{A})$.
 - **Scalar multiples**: for an $n \times n$ matrix, $\det(c\mathbf{A}) = c^n\det(\mathbf{A})$, because every one of the $n$ dimensions is scaled by $c$.
-- **Singular**: $\det(\mathbf{A}) = 0$ exactly when the columns are dependent, that is, when some column is a combination of the others.
+- **Singular**: $\det(\mathbf{A}) = 0$ exactly when some column is a combination of the others, so the columns add no new direction.
 
 ```check
 question: 'A $3 \times 3$ matrix $\mathbf{A}$ has $\det(\mathbf{A}) = 3$. What is $\det(2\mathbf{A})$?'
@@ -103,4 +103,4 @@ explanation: 'Scaling every entry by $2$ scales each of the three dimensions of 
 
 ## Where this shows up in ML
 
-The Gaussian density with covariance $\mathbf{\Sigma}$ contains $\det(\mathbf{\Sigma})$, because it measures the volume the distribution spreads over. Raw determinants of big matrices overflow or underflow, so practitioners use the **log-determinant** $\log\det(\mathbf{A})$ when $\det(\mathbf{A}) > 0$: the product of pivots turns into a sum of their logarithms, which is safe. Normalising flows build generative models from invertible maps and need the log-determinant of each one to track how density changes. A near-zero determinant is also a warning that a weight matrix or a feature set is almost collapsing.
+The Gaussian density with covariance $\mathbf{\Sigma}$ contains $\det(\mathbf{\Sigma})$, because it measures the volume the distribution spreads over. Raw determinants of big matrices overflow or underflow, so practitioners use the **log-determinant** $\log\det(\mathbf{A})$ when $\det(\mathbf{A}) > 0$: the determinant is the product of the pivots (up to sign), so $\log|\det(\mathbf{A})|$ is the sum of $\log|p_i|$ over the pivots $p_i$, which is safe, and the sign is tracked separately from the count of swaps and negative pivots. For a covariance matrix every pivot is positive, so no sign is needed. Normalising flows build generative models from invertible maps and need the log-determinant of each one to track how density changes. A determinant of exactly zero means a weight matrix or feature set has collapsed. How close a matrix is to collapse cannot be judged from the size of the determinant alone; the condition number, in a later module, measures that.

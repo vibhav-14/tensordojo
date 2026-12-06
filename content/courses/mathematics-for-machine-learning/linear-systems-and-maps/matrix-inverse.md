@@ -16,7 +16,7 @@ A square matrix $\mathbf{A}$ is **invertible** when there is a matrix $\mathbf{A
 
 $$\mathbf{A}^{-1}\mathbf{A} = \mathbf{A}\mathbf{A}^{-1} = \mathbf{I}$$
 
-where $\mathbf{I}$ is the identity, the map that changes nothing. Applying $\mathbf{A}$ and then $\mathbf{A}^{-1}$ brings every vector home. In the lab, apply a matrix, then enter its inverse, and the grid returns to the standard square.
+where $\mathbf{I}$ is the identity, the map that changes nothing. Applying $\mathbf{A}$ and then $\mathbf{A}^{-1}$ brings every vector home. In the lab, enter $\mathbf{A}$ and note where $\mathbf{e}_1$ and $\mathbf{e}_2$ land. Then enter $\mathbf{A}^{-1}$ and see that it sends those two images back to the axes.
 
 ```lab
 key: matrix-transform-2d
@@ -44,17 +44,17 @@ Swap the diagonal entries, negate the off-diagonal ones and divide by the determ
 
 $$\begin{bmatrix}2 & 1\\ 5 & 3\end{bmatrix}\begin{bmatrix}3 & -1\\ -5 & 2\end{bmatrix} = \begin{bmatrix}6 - 5 & -2 + 2\\ 15 - 15 & -5 + 6\end{bmatrix} = \begin{bmatrix}1 & 0\\ 0 & 1\end{bmatrix}$$
 
-The division by $\det(\mathbf{A})$ shows how the formula fails exactly when the matrix is singular, and how it becomes dangerous when the determinant is tiny.
+The division by $\det(\mathbf{A})$ shows why the formula fails exactly when the matrix is singular. How close a matrix is to singular cannot be read from the size of its determinant alone; the condition number, in a later module, measures that.
 
 ```check
-question: 'What is the inverse of $\begin{bmatrix}4 & 7\\ 2 & 6\end{bmatrix}$?'
+question: 'What is the inverse of $\begin{bmatrix}5 & 3\\ 2 & 4\end{bmatrix}$?'
 choices:
-  - '$\frac{1}{10}\begin{bmatrix}6 & -7\\ -2 & 4\end{bmatrix}$'
-  - '$\frac{1}{10}\begin{bmatrix}4 & -7\\ -2 & 6\end{bmatrix}$'
-  - '$\frac{1}{38}\begin{bmatrix}6 & -7\\ -2 & 4\end{bmatrix}$'
-  - '$\begin{bmatrix}6 & -7\\ -2 & 4\end{bmatrix}$'
+  - '$\frac{1}{14}\begin{bmatrix}4 & -3\\ -2 & 5\end{bmatrix}$'
+  - '$\frac{1}{14}\begin{bmatrix}5 & -3\\ -2 & 4\end{bmatrix}$'
+  - '$\frac{1}{26}\begin{bmatrix}4 & -3\\ -2 & 5\end{bmatrix}$'
+  - '$\begin{bmatrix}4 & -3\\ -2 & 5\end{bmatrix}$'
 answer: 0
-explanation: 'The determinant is $4 \cdot 6 - 7 \cdot 2 = 10$. Swapping the diagonal gives $\begin{bmatrix}6 & \cdot\\ \cdot & 4\end{bmatrix}$, negating the off-diagonal entries gives $-7$ and $-2$, and dividing by $10$ finishes the job. The second choice forgot to swap the diagonal, the third used the wrong determinant and the last forgot to divide.'
+explanation: 'The determinant is $5 \cdot 4 - 3 \cdot 2 = 14$. Swapping the diagonal gives $\begin{bmatrix}4 & \cdot\\ \cdot & 5\end{bmatrix}$, negating the off-diagonal entries gives $-3$ and $-2$, and dividing by $14$ finishes the job. The second choice forgot to swap the diagonal, the third used the wrong determinant ($5 \cdot 4 + 3 \cdot 2 = 26$) and the last forgot to divide.'
 ```
 
 ## Gauss-Jordan elimination
@@ -91,7 +91,7 @@ explanation: 'Check: $(\mathbf{A}\mathbf{B})(\mathbf{B}^{-1}\mathbf{A}^{-1}) = \
 Although $\mathbf{x} = \mathbf{A}^{-1}\mathbf{b}$ is correct on paper, numerical code calls a solver such as `numpy.linalg.solve(A, b)`, which eliminates directly. Reasons:
 
 - It is cheaper. Forming the inverse takes about three times the work of a single solve.
-- It is more accurate. Rounding error accumulates in an explicit inverse, especially for matrices that are nearly singular (a determinant close to zero, relative to the size of the entries), where tiny changes in $\mathbf{b}$ cause huge changes in $\mathbf{x}$.
+- It is more accurate. Rounding error accumulates in an explicit inverse, especially for matrices that are nearly singular, where tiny changes in $\mathbf{b}$ cause huge changes in $\mathbf{x}$. Nearness to singular is measured by the condition number (a later module), not by the determinant: a $100 \times 100$ matrix $0.1\,\mathbf{I}$ has determinant $10^{-100}$ and is perfectly well behaved.
 - The inverse of a sparse matrix is generally dense, so it wastes memory too.
 
 A familiar example is the normal equation of linear regression, $\mathbf{w} = (\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{y}$. It is the right formula to reason with. In code you instead solve $(\mathbf{X}^\top\mathbf{X})\mathbf{w} = \mathbf{X}^\top\mathbf{y}$ or call a least-squares routine. The inverse also appears as the precision matrix of a Gaussian and in whitening, and in each case the code works with a factorisation rather than the explicit inverse.

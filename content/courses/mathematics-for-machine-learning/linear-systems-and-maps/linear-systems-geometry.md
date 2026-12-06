@@ -3,7 +3,7 @@ slug: linear-systems-geometry
 title: "Linear equations as lines, planes and hyperplanes"
 summary: "See each linear equation as a flat surface, a system as the place where those surfaces meet, and the same system as a recipe for combining columns."
 estimated_minutes: 20
-prerequisites: []
+prerequisites: [reading-set-notation]
 notation: [linear-system-matrix-form, augmented-matrix, hyperplane]
 ---
 
@@ -60,7 +60,7 @@ Writing out every equation gets long, so we collect the coefficients into a matr
 
 $$\underbrace{\begin{bmatrix}1 & 1\\ 1 & -1\end{bmatrix}}_{\mathbf{A}} \underbrace{\begin{bmatrix}x\\ y\end{bmatrix}}_{\mathbf{x}} = \underbrace{\begin{bmatrix}3\\ 1\end{bmatrix}}_{\mathbf{b}}$$
 
-Written compactly, the system is $\mathbf{A}\mathbf{x} = \mathbf{b}$. Row $i$ of $\mathbf{A}$ holds the coefficients of equation $i$, so each row is the normal vector $\mathbf{w}$ of one hyperplane. When you solve by hand it is convenient to glue $\mathbf{b}$ onto the matrix as an extra column and write $[\mathbf{A} \mid \mathbf{b}]$, the **augmented matrix**:
+Written compactly, the system is $\mathbf{A}\mathbf{x} = \mathbf{b}$. Write row $i$ of $\mathbf{A}$ as $\mathbf{a}_i^\top$, so equation $i$ reads $\mathbf{a}_i^\top\mathbf{x} = b_i$, where $b_i$ is the $i$-th entry of the vector $\mathbf{b}$. In the hyperplane form this is $\mathbf{w} = \mathbf{a}_i$ with offset $-b_i$, so each row is the normal vector of one hyperplane. When you solve by hand it is convenient to glue $\mathbf{b}$ onto the matrix as an extra column and write $[\mathbf{A} \mid \mathbf{b}]$, the **augmented matrix**:
 
 $$\left[\begin{array}{cc|c}1 & 1 & 3\\ 1 & -1 & 1\end{array}\right]$$
 

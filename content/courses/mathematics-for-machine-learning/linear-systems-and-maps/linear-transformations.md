@@ -2,7 +2,7 @@
 slug: linear-transformations
 title: "What a matrix does to space"
 summary: "Treat a matrix as a machine that moves every point of the plane, read its columns as the images of the basis vectors, and recognise rotations, scalings, shears, reflections and projections."
-estimated_minutes: 25
+estimated_minutes: 20
 prerequisites: [functions-and-mappings]
 labs: [matrix-transform-2d]
 notation: [linear-map, rotation-matrix, composition]
@@ -56,7 +56,7 @@ key: matrix-transform-2d
 $$\mathbf{R}_\theta = \begin{bmatrix}\cos\theta & -\sin\theta\\ \sin\theta & \cos\theta\end{bmatrix}$$
 
   The column $(\cos\theta, \sin\theta)$ is where $\mathbf{e}_1$ ends up, a unit arrow turned by $\theta$. For $\theta = 90^\circ$ this is $\begin{bmatrix}0 & -1\\ 1 & 0\end{bmatrix}$, which sends $(2, 1)$ to $(-1, 2)$.
-- **Shear**: $\begin{bmatrix}1 & 1\\ 0 & 1\end{bmatrix}$ sends $(x, y)$ to $(x + y, y)$. Heights are kept and each row slides sideways in proportion to its height, so squares become parallelograms.
+- **Shear**: $\begin{bmatrix}1 & 1\\ 0 & 1\end{bmatrix}$ sends $(x, y)$ to $(x + y, y)$. Heights are kept and each horizontal line slides sideways in proportion to its height, so squares become parallelograms.
 - **Reflection**: $\begin{bmatrix}1 & 0\\ 0 & -1\end{bmatrix}$ flips across the $x$-axis, and $\begin{bmatrix}0 & 1\\ 1 & 0\end{bmatrix}$ swaps the coordinates, which flips across the line $y = x$.
 - **Projection**: $\begin{bmatrix}1 & 0\\ 0 & 0\end{bmatrix}$ flattens everything onto the $x$-axis, sending $(x, y)$ to $(x, 0)$. Unlike the others it destroys information: all points on a vertical line land on the same spot.
 
@@ -89,7 +89,7 @@ explanation: '$\mathbf{S}\mathbf{R}$ means rotate first and then stretch. The ro
 
 Shifting every point by $(1, 0)$ is **not** linear: it moves the origin, so $T(\mathbf{0}) \neq \mathbf{0}$. Squaring each coordinate fails homogeneity, since $(2x)^2 \neq 2x^2$. The ReLU activation $\max(0, x)$ fails it as well. For $\mathbf{u} = 1$ and $c = -1$ we get $\operatorname{ReLU}(-1) = 0$, while $c\operatorname{ReLU}(1) = -1$.
 
-This matters for machine learning because a stack of linear maps is just one linear map (a product of matrices). A deep network gets its power from putting non-linear activations between the linear layers. The next lesson on affine maps covers the shift that linear layers are missing.
+This matters for machine learning because a stack of linear maps is just one linear map (a product of matrices). A deep network gets its power from putting non-linear activations between the linear layers. A later lesson on affine maps covers the shift that linear layers are missing.
 
 ```check
 question: 'Which of these maps $\mathbb{R}^2 \to \mathbb{R}^2$ is linear?'

@@ -55,7 +55,7 @@
 - slug: composition
   symbol_latex: 'T_2 \circ T_1'
   reading: "T two after T one"
-  meaning: 'Apply $T_1$ first and then $T_2$. For matrix maps the matrices multiply in the opposite order to the reading order: $(T_2 \circ T_1)(\mathbf{x}) = \mathbf{A}_2\mathbf{A}_1\mathbf{x}$.'
+  meaning: 'Apply $T_1$ first and then $T_2$. The matrices appear in the same order as the maps, so the map applied first sits on the right: $(T_2 \circ T_1)(\mathbf{x}) = \mathbf{A}_2\mathbf{A}_1\mathbf{x}$.'
   example_latex: '(T_2 \circ T_1)(\mathbf{x}) = T_2(T_1(\mathbf{x}))'
   position: 10
 - slug: determinant
@@ -67,7 +67,7 @@
 - slug: log-determinant
   symbol_latex: '\log\det(\mathbf{A})'
   reading: "log det of A"
-  meaning: 'The natural logarithm of the determinant, defined when $\det(\mathbf{A}) > 0$. It turns the product of pivots into a sum and avoids overflow for large matrices.'
+  meaning: 'The natural logarithm of the determinant, defined when $\det(\mathbf{A}) > 0$. In general, $\log|\det(\mathbf{A})|$ is the sum of $\log|p_i|$ over the pivots, which avoids overflow for large matrices; the sign is tracked separately.'
   example_latex: '\log\det\begin{bmatrix}2 & 0\\ 0 & 3\end{bmatrix} = \log 6'
   position: 12
 - slug: matrix-inverse

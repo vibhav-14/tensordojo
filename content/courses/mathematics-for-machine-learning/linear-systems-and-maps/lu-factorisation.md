@@ -17,6 +17,12 @@ $$\mathbf{A} = \mathbf{L}\mathbf{U}$$
 
 Why does this hold? Each replacement $R_i \leftarrow R_i - \ell_{ij}R_j$ is undone by adding $\ell_{ij}R_j$ back. Rebuilding $\mathbf{A}$ from $\mathbf{U}$ means replaying all those additions in reverse order, and that product of undo-steps is exactly the matrix $\mathbf{L}$, with each multiplier $\ell_{ij}$ in row $i$, column $j$.
 
+In matrix terms, the step $R_2 \leftarrow R_2 - 2R_1$ on a $3 \times 3$ matrix is multiplication on the left by an elimination matrix, and the undo-step is its inverse:
+
+$$\mathbf{E}_{21} = \begin{bmatrix}1 & 0 & 0\\ -2 & 1 & 0\\ 0 & 0 & 1\end{bmatrix}, \qquad \mathbf{E}_{21}^{-1} = \begin{bmatrix}1 & 0 & 0\\ 2 & 1 & 0\\ 0 & 0 & 1\end{bmatrix}$$
+
+The inverse is the same matrix with the sign of the multiplier flipped. If the steps are $\mathbf{E}_{21}$, $\mathbf{E}_{31}$ and $\mathbf{E}_{32}$ in that order, then $\mathbf{E}_{32}\mathbf{E}_{31}\mathbf{E}_{21}\mathbf{A} = \mathbf{U}$, so $\mathbf{A} = \mathbf{E}_{21}^{-1}\mathbf{E}_{31}^{-1}\mathbf{E}_{32}^{-1}\mathbf{U}$. That product of inverses is $\mathbf{L}$, and in this order the multipliers drop into place without mixing.
+
 ### Worked example
 
 Use the matrix from the elimination lesson. The multipliers were $2$ (row 2 minus $2\times$ row 1), $-1$ (row 3 minus $-1\times$ row 1) and $3$ (row 3 minus $3\times$ the new row 2):
@@ -56,7 +62,7 @@ explanation: 'The first equation is $y_1 = 2$. The second is $3y_1 + y_2 = 7$, s
 
 ## Why bother: the cost
 
-Factoring costs about $\tfrac{2}{3}n^3$ operations, the same as one elimination. Each triangular solve costs only about $n^2$ operations (roughly $2n^2$ counting multiplications and additions). For $n = 1000$ the factorisation is about $7 \times 10^8$ operations and each new right-hand side about $2 \times 10^6$, hundreds of times cheaper. Solving for $100$ right-hand sides with a fresh elimination each time would cost about a hundred times as much. This is why `scipy.linalg.lu_factor` and `lu_solve` exist, and why libraries cache a factorisation when a matrix is reused. It also explains why you do not form $\mathbf{A}^{-1}$: the factorisation does everything the inverse would do, faster.
+Factoring costs about $\tfrac{2}{3}n^3$ operations, the same as one elimination. Each triangular solve costs about $n^2$ operations, so each new right-hand side (forward plus back) costs about $2n^2$. For $n = 1000$ the factorisation is about $7 \times 10^8$ operations and each new right-hand side about $2 \times 10^6$, hundreds of times cheaper. For $100$ right-hand sides, factoring once and solving $100$ times costs about $9 \times 10^8$ operations, while a fresh elimination for each costs about $7 \times 10^{10}$, roughly $80$ times as much. This is why `scipy.linalg.lu_factor` and `lu_solve` exist, and why libraries cache a factorisation when a matrix is reused. It also explains why you do not form $\mathbf{A}^{-1}$: the factorisation does everything the inverse would do, faster.
 
 ## Row swaps and $\mathbf{P}\mathbf{A} = \mathbf{L}\mathbf{U}$
 

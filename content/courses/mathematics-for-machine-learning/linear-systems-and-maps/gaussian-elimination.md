@@ -2,7 +2,7 @@
 slug: gaussian-elimination
 title: "Gaussian elimination step by step"
 summary: "Reduce a system to a staircase with three safe row operations, spot pivots and free variables, solve by back-substitution and see why solvers swap rows."
-estimated_minutes: 30
+estimated_minutes: 25
 prerequisites: [linear-systems-geometry]
 notation: [row-replacement, row-swap, rref]
 ---
@@ -21,7 +21,7 @@ Each move can be undone by another move of the same kind: add the multiple back,
 
 ## The goal: a staircase
 
-Elimination aims for **row echelon form**. Every row starts with more zeros than the row above it, and the first non-zero entry of each row, its **pivot**, sits to the right of the pivot above. Rows of all zeros go to the bottom.
+Elimination aims for **row echelon form**. Every non-zero row starts with more zeros than the row above it, and the first non-zero entry of each row, its **pivot**, sits to the right of the pivot above. Rows of all zeros go to the bottom.
 
 $$\begin{bmatrix}\boxed{2} & 1 & -1\\ 0 & \boxed{1} & 3\\ 0 & 0 & \boxed{-7}\end{bmatrix}$$
 
@@ -49,9 +49,9 @@ choices:
   - '$(0, -1 \mid 1)$'
   - '$(0, 1 \mid 1)$'
   - '$(1, 2 \mid 5)$'
-  - '$(0, -1 \mid 17)$'
+  - '$(4, 11 \mid 17)$'
 answer: 0
-explanation: 'Subtract $2R_1 = (2, 6 \mid 8)$ from $(2, 5 \mid 9)$ entry by entry: $(0, -1 \mid 1)$. The second choice gets the sign of $5 - 6$ wrong, and the last adds $2R_1$ instead of subtracting it.'
+explanation: 'Subtract $2R_1 = (2, 6 \mid 8)$ from $(2, 5 \mid 9)$ entry by entry: $(0, -1 \mid 1)$. The second choice gets the sign of $5 - 6$ wrong, and the last adds $2R_1 = (2, 6 \mid 8)$ instead of subtracting it, giving $(4, 11 \mid 17)$.'
 ```
 
 ## Reduced row echelon form
@@ -60,7 +60,19 @@ You can keep going after the staircase. Scale each pivot row so its pivot become
 
 $$\left[\begin{array}{ccc|c}1 & 0 & 0 & 1\\ 0 & 1 & 0 & 2\\ 0 & 0 & 1 & 1\end{array}\right]$$
 
-The answer is simply the last column. A useful fact: every matrix has exactly one reduced row echelon form, however you got there. Reduced form costs a few more operations, so solvers usually stop at the staircase and back-substitute, but reduced form is the right tool for reading structure (it is used again in the next lesson).
+The answer is simply the last column. A useful fact: every matrix has exactly one reduced row echelon form, however you got there. Reduced form costs roughly 50% more operations, so solvers usually stop at the staircase and back-substitute, but reduced form is the right tool for reading structure (it is used again in the next lesson).
+
+## A worked example with a row swap
+
+Solve
+
+$$\begin{aligned} 2y + z &= 5\\ x + y + z &= 6\\ 2x + y - z &= 2 \end{aligned} \qquad\text{that is}\qquad \left[\begin{array}{ccc|c}0 & 2 & 1 & 5\\ 1 & 1 & 1 & 6\\ 2 & 1 & -1 & 2\end{array}\right]$$
+
+The first equation has no $x$, so the top-left entry is $0$ and cannot be a pivot. Swap the first two rows, $R_1 \leftrightarrow R_2$. Then clear below the new pivot with $R_3 \leftarrow R_3 - 2R_1$:
+
+$$\left[\begin{array}{ccc|c}1 & 1 & 1 & 6\\ 0 & 2 & 1 & 5\\ 0 & -1 & -3 & -10\end{array}\right]$$
+
+The second pivot is $2$. Clear the $-1$ with $R_3 \leftarrow R_3 + \tfrac{1}{2}R_2$, which gives $(0, 0, -\tfrac{5}{2} \mid -\tfrac{15}{2})$. Back-substitute: $z = 3$, then $2y + 3 = 5$ gives $y = 1$, then $x = 6 - 1 - 3 = 2$. The solution is $(2, 1, 3)$, and the third original equation checks: $4 + 1 - 3 = 2$.
 
 ## Pivots and free variables
 
@@ -68,7 +80,7 @@ Not every column needs to contain a pivot. Consider the system whose reduced for
 
 $$\left[\begin{array}{ccc|c}1 & 2 & 0 & 3\\ 0 & 0 & 1 & 4\end{array}\right]$$
 
-Columns 1 and 3 are **pivot columns**. Column 2 has none, so its unknown $y$ is a **free variable**: it can be anything, and the other unknowns then follow from it ($x = 3 - 2y$, $z = 4$). Counting pivots is the quickest way to measure how much freedom a system has, and the next lesson turns that into a classification of all solution sets.
+Columns 1 and 3 are **pivot columns**. Column 2 has none, so its unknown $y$ is a **free variable**: it can be anything, and the other unknowns then follow from it ($x = 3 - 2y$, $z = 4$). To see it happen, solve $x + 2y + z = 4$ and $2x + 4y + 3z = 11$. Subtracting twice row 1 from row 2 gives $(0, 0, 1 \mid 3)$, so $z = 3$ and the first equation becomes $x + 2y = 1$. The second column has no pivot, so $y$ is free: set $y = t$ and then $x = 1 - 2t$. The solutions are $(1 - 2t, t, 3)$ for every $t$. Check with $t = 1$: $(-1, 1, 3)$ gives $-1 + 2 + 3 = 4$ and $-2 + 4 + 9 = 11$. Counting pivots is the quickest way to measure how much freedom a system has, and the next lesson turns that into a classification of all solution sets.
 
 ```check
 question: 'How many pivots does the echelon-form matrix $\begin{bmatrix}1 & 2 & 3\\ 0 & 0 & 1\\ 0 & 0 & 0\end{bmatrix}$ have?'
@@ -79,7 +91,7 @@ explanation: 'The pivots are the first non-zero entries of the non-zero rows: th
 
 ## Why solvers swap rows
 
-Suppose the pivot position holds a zero, as in $\begin{bmatrix}0 & 1\\ 1 & 1\end{bmatrix}$. You cannot clear anything with a zero pivot, so you swap the two rows. A zero is the obvious problem; a tiny number is a quieter one. Take $0.0001x + y = 1$ and $x + y = 2$. Using the tiny entry as the pivot needs a multiplier of $10{,}000$, and floating-point arithmetic then subtracts huge numbers that nearly cancel, losing digits. **Partial pivoting** avoids this: before clearing a column, swap up the row whose entry in that column has the largest absolute value. Practical elimination always does this.
+Suppose the pivot position holds a zero, as in $\begin{bmatrix}0 & 1\\ 1 & 1\end{bmatrix}$. You cannot clear anything with a zero pivot, so you swap the two rows. A zero is the obvious problem; a tiny number is a quieter one. Take $0.0003x + y = 2$ and $x + 3y = 7$. Using the tiny entry as the pivot needs a multiplier of about $3333$, and floating-point arithmetic then subtracts huge numbers that nearly cancel, losing digits. **Partial pivoting** avoids this: before clearing a column, swap up the row whose entry in that column has the largest absolute value. General-purpose dense solvers do this.
 
 ## How much work is it?
 
