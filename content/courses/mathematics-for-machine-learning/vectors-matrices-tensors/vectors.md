@@ -3,7 +3,7 @@ slug: vectors
 title: "Vectors as arrows and as lists"
 summary: "See a vector both as an arrow with a length and a direction and as an ordered list of numbers, then add vectors, scale them and combine them into linear combinations."
 estimated_minutes: 20
-prerequisites: [functions-and-mappings]
+prerequisites: [cartesian-products, functions-and-mappings]
 notation: [vector-in-rn, vector-component, zero-vector, scalar-multiple, vector-sum, real-numbers]
 ---
 

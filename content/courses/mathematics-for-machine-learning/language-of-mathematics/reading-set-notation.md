@@ -3,6 +3,7 @@ slug: reading-set-notation
 title: "Reading set notation"
 summary: "Sets are the vocabulary of machine learning definitions. Learn to read membership, set-builder notation, subsets, the operations that combine sets and the size of a set."
 estimated_minutes: 20
+prerequisites: [number-systems]
 notation: [element-of, not-element-of, empty-set, set-builder, subset, proper-subset, union, intersection, set-difference, cardinality]
 ---
 
@@ -57,6 +58,8 @@ $A \subseteq B$, read "$A$ is a subset of $B$", says that every member of $A$ is
 
 Be careful with the plain symbol $\subset$: some authors use it for any subset and others only for proper subsets. When the difference matters, check how the text defines it.
 
+To show that two sets are **equal**, show inclusion both ways: $A = B$ exactly when $A \subseteq B$ and $B \subseteq A$. This is called double inclusion. For example, let $A = \{x \in \mathbb{R} \mid x^2 - 3x + 2 = 0\}$ and $B = \{1, 2\}$. If $x \in A$ then $(x - 1)(x - 2) = 0$, so $x \in \{1, 2\}$, which gives $A \subseteq B$. Conversely $1 - 3 + 2 = 0$ and $4 - 6 + 2 = 0$, so both members of $B$ lie in $A$, which gives $B \subseteq A$. Hence $A = B$.
+
 Subsets are how machine learning text talks about splitting data. If $D$ is a data set, a training split $D_{\text{train}}$ and a test split $D_{\text{test}}$ are both subsets of $D$.
 
 ## Combining sets
@@ -95,6 +98,39 @@ answer: "3"
 explanation: '$A \setminus B = \{a, b\}$ has two members and $B \setminus A = \{e\}$ has one, so the total is $3$. These are exactly the members that belong to one set but not to the other.'
 ```
 
+## Same size, finite and infinite
+
+Two sets have the same size when their members can be paired off exactly, each member of one with exactly one member of the other, with nothing left over. Such a pairing is called a **bijection**. The sets $\{a, b, c\}$ and $\{1, 2, 3\}$ are paired by $a \leftrightarrow 1$, $b \leftrightarrow 2$, $c \leftrightarrow 3$, so they have the same size without anyone counting. A set is **finite** if it can be paired with $\{1, 2, \dots, n\}$ for some whole number $n$, and then $|A| = n$. Otherwise it is **infinite**.
+
+Pairing is also the right idea for infinite sets, and it has a surprise. The natural numbers $\{0, 1, 2, \dots\}$ pair with the even natural numbers $\{0, 2, 4, \dots\}$ through $n \leftrightarrow 2n$, so an infinite set can have the same size as a proper subset of itself, which no finite set can do. This is why $|A|$ is only used for finite sets in this course.
+
+## Sets in the plane
+
+The ambient set before the bar matters. The condition $x^2 < 4$ describes different sets depending on where $x$ may come from: $\{x \in \mathbb{Z} \mid x^2 < 4\} = \{-1, 0, 1\}$, while $\{x \in \mathbb{R} \mid x^2 < 4\}$ is the whole interval $(-2, 2)$. A condition with no stated source is not a complete definition.
+
+When the source is $\mathbb{R}^2$, the members are pairs and the set is a region of the plane. Two conditions joined by "and" cut out the overlap of their regions:
+
+$$D = \{(x, y) \in \mathbb{R}^2 \mid x^2 + y^2 \le 1\} \qquad H = \{(x, y) \in \mathbb{R}^2 \mid x + y > 1\}$$
+
+$D$ is the closed unit disc and $H$ is the half-plane above the line $x + y = 1$. Their overlap is the set of points that satisfy both conditions:
+
+$$D \cap H = \{(x, y) \in \mathbb{R}^2 \mid x^2 + y^2 \le 1 \text{ and } x + y > 1\}$$
+
+For example $(0.8, 0.5)$ is in it, since $0.64 + 0.25 = 0.89 \le 1$ and $0.8 + 0.5 = 1.3 > 1$. A single condition can also describe an unbounded region: $\{(x, y) \in \mathbb{R}^2 \mid 0 \le y \le 1\}$ is a horizontal band of height $1$ that extends forever to the left and right, and it contains $(100, 0.5)$. Test the point $(0.5, 0.5)$: $0.25 + 0.25 = 0.5 \le 1$, so it is in $D$, but $0.5 + 0.5 = 1$ is not greater than $1$, so it is not in $H$. The point $(1, 1)$ is the other way round: $1 + 1 = 2 > 1$ puts it in $H$, while $1^2 + 1^2 = 2$ is not at most $1$, so it lies outside $D$.
+
+Regions like these are everywhere in ML. A linear classifier's positive class is $\{\mathbf{x} \in \mathbb{R}^2 \mid w_1 x_1 + w_2 x_2 + b > 0\}$, and the feasible region of a constrained optimisation problem is the set of points that satisfy every constraint.
+
+```check
+question: 'Which point belongs to $R = \{(x, y) \in \mathbb{R}^2 \mid x \ge 0 \text{ and } x + 2y \le 0\}$?'
+choices:
+  - '$(1, 1)$'
+  - '$(-1, -2)$'
+  - '$(2, -1)$'
+  - '$(0, 1)$'
+answer: 2
+explanation: 'For $(2, -1)$: $x = 2 \ge 0$ and $x + 2y = 2 - 2 = 0 \le 0$, so both conditions hold. $(1, 1)$ gives $x + 2y = 3$, $(0, 1)$ gives $2$, and $(-1, -2)$ has $x < 0$, so each fails one condition.'
+```
+
 ## Reading notation in the wild
 
 When you meet a definition such as
@@ -105,4 +141,4 @@ translate it piece by piece. The data set $\mathcal{D}$ is the set of pairs $(x_
 
 Strictly speaking, a set cannot hold the same pair twice, so a data set with exact duplicates is not quite a set. Most papers gloss over this, and you can too, as long as you remember it whenever you count examples.
 
-The next lesson uses this vocabulary to say precisely what a function is.
+The next lesson combines sets with complements, De Morgan's laws and masks.

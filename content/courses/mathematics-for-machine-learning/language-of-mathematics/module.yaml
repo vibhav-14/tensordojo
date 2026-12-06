@@ -1,0 +1,4 @@
+slug: language-of-mathematics
+title: "The language of mathematics"
+summary: "Read and write the notation the rest of the course uses: number systems, sets, functions, sums, logic, proof and growth rates, and reason precisely about definitions."
+lessons: [how-to-read-maths, number-systems, reading-set-notation, set-operations, cartesian-products, functions-and-mappings, indicator-functions, summation-and-product-notation, bounds-and-boundaries, argmax-and-argmin, logic-and-boolean-algebra, implication-and-equivalence, quantifiers, proof-techniques, asymptotic-notation]

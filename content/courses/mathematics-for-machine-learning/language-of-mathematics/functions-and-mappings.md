@@ -37,7 +37,7 @@ The codomain is what the author promises; the **image**, also called the range, 
 
 $$f(A) = \{f(x) \mid x \in A\}$$
 
-This is set-builder notation from the previous lesson, with a transformation applied to each candidate. For $g: \mathbb{R} \to \mathbb{R}$ with $g(x) = x^2$, the codomain is $\mathbb{R}$ but the image is $[0, \infty)$, because a square is never negative. You can also take the image of a smaller set: $g(\{-2, 1, 2\}) = \{1, 4\}$, since $-2$ and $2$ land on the same output.
+This is set-builder notation from the earlier lesson on reading sets, with a transformation applied to each candidate. For $g: \mathbb{R} \to \mathbb{R}$ with $g(x) = x^2$, the codomain is $\mathbb{R}$ but the image is $[0, \infty)$, because a square is never negative. You can also take the image of a smaller set: $g(\{-2, 1, 2\}) = \{1, 4\}$, since $-2$ and $2$ land on the same output.
 
 ```check
 question: 'For $\operatorname{ReLU}: \mathbb{R} \to \mathbb{R}$, $x \mapsto \max(0, x)$, which set is the image?'
