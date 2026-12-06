@@ -1,0 +1,90 @@
+- slug: svd
+  symbol_latex: '\mathbf{A} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top'
+  reading: "A equals U sigma V transpose"
+  meaning: 'The singular value decomposition of an $m \times n$ matrix: $\mathbf{U}$ ($m \times m$) and $\mathbf{V}$ ($n \times n$) have orthonormal columns, and $\boldsymbol{\Sigma}$ ($m \times n$) is zero except for non-negative entries on its main diagonal. Every real matrix has one.'
+  example_latex: '\begin{bmatrix} 5 & 0 \\ 3 & 4 \end{bmatrix} = \mathbf{U}\,\operatorname{diag}(2\sqrt{10}, \sqrt{10})\,\mathbf{V}^\top'
+  position: 1
+- slug: singular-value
+  symbol_latex: '\sigma_1 \ge \sigma_2 \ge \dots \ge 0'
+  reading: "sigma 1 is at least sigma 2, and so on down to zero"
+  meaning: 'The singular values of a matrix: the diagonal entries of $\boldsymbol{\Sigma}$, listed from largest to smallest. They are the stretch factors of the matrix, and the square roots of the eigenvalues of $\mathbf{A}^\top\mathbf{A}$.'
+  example_latex: '\sigma_1 = 2\sqrt{10},\; \sigma_2 = \sqrt{10}'
+  position: 2
+- slug: svd-outer-product-sum
+  symbol_latex: '\mathbf{A} = \sum_{i=1}^{r}\sigma_i\mathbf{u}_i\mathbf{v}_i^\top'
+  reading: "A is the sum, from i equals 1 to r, of sigma i times u i times v i transpose"
+  meaning: 'The compact SVD written as a sum of $r$ rank-one matrices, where $r$ is the rank. Each term $\sigma_i\mathbf{u}_i\mathbf{v}_i^\top$ is one stretch direction; the terms with the largest $\sigma_i$ matter most.'
+  example_latex: '\mathbf{A} = \sigma_1\mathbf{u}_1\mathbf{v}_1^\top + \sigma_2\mathbf{u}_2\mathbf{v}_2^\top'
+  position: 3
+- slug: truncated-svd
+  symbol_latex: '\mathbf{A}_k'
+  reading: "A sub k"
+  meaning: 'The truncated SVD of $\mathbf{A}$: keep only the $k$ largest singular values, $\mathbf{A}_k = \sum_{i=1}^{k}\sigma_i\mathbf{u}_i\mathbf{v}_i^\top$. It is the best rank-$k$ approximation of $\mathbf{A}$.'
+  example_latex: '\mathbf{A}_1 = \sigma_1\mathbf{u}_1\mathbf{v}_1^\top'
+  position: 4
+- slug: eckart-young-error
+  symbol_latex: '\|\mathbf{A} - \mathbf{A}_k\|_F^2 = \sum_{i>k}\sigma_i^2'
+  reading: "the squared Frobenius error of rank k is the sum of the squares of the discarded singular values"
+  meaning: 'The error of the best rank-$k$ approximation, measured in the Frobenius norm, is the total squared size of the singular values that were thrown away. In the spectral norm the error is just $\sigma_{k+1}$.'
+  example_latex: '\sigma = (5, 3, 2, 1),\; k = 2 \;\Rightarrow\; \|\mathbf{A} - \mathbf{A}_2\|_F^2 = 2^2 + 1^2 = 5'
+  position: 5
+- slug: moore-penrose-pseudoinverse
+  symbol_latex: '\mathbf{A}^+ = \mathbf{V}\boldsymbol{\Sigma}^+\mathbf{U}^\top'
+  reading: "A plus equals V sigma plus U transpose"
+  meaning: 'The pseudoinverse, defined for every matrix: invert each non-zero singular value, leave the zeros as zeros, and transpose the shape. It gives $\mathbf{x} = \mathbf{A}^+\mathbf{b}$, the least-squares solution of smallest norm.'
+  example_latex: '\operatorname{diag}(4, 0, 2)^+ = \operatorname{diag}(\tfrac14, 0, \tfrac12)'
+  position: 6
+- slug: pca-sample-mean-vector
+  symbol_latex: '\bar{\mathbf{x}}'
+  reading: "x bar, the mean vector"
+  meaning: 'The mean of the data points, taken feature by feature: $\bar{\mathbf{x}} = \frac{1}{n}\sum_{i=1}^{n}\mathbf{x}^{(i)}$. Subtracting it from every row centres the data.'
+  example_latex: '\bar{\mathbf{x}} = \tfrac14\big[(7, 5) + (3, 1) + (6, 2) + (4, 4)\big] = (5, 3)'
+  position: 7
+- slug: pca-covariance-matrix
+  symbol_latex: '\mathbf{S} = \frac{1}{n-1}\mathbf{X}_c^\top\mathbf{X}_c'
+  reading: "S equals one over n minus one, X centred transpose X centred"
+  meaning: 'The sample covariance matrix of the centred data matrix $\mathbf{X}_c$. Its diagonal holds the variance of each feature, and entry $(j, k)$ measures how features $j$ and $k$ vary together. It is symmetric.'
+  example_latex: '\mathbf{S} = \tfrac13\begin{bmatrix} 10 & 6 \\ 6 & 10 \end{bmatrix}'
+  position: 8
+- slug: pca-scores
+  symbol_latex: '\mathbf{Z} = \mathbf{X}_c\mathbf{V}_k'
+  reading: "Z equals X centred times V k"
+  meaning: 'The coordinates of the centred data along the top $k$ principal directions, which are the first $k$ columns of $\mathbf{V}$. Row $i$ of $\mathbf{Z}$ is the $k$-number summary of data point $i$.'
+  example_latex: '\mathbf{Z} \in \mathbb{R}^{n \times k}'
+  position: 9
+- slug: cholesky-factorisation
+  symbol_latex: '\mathbf{A} = \mathbf{L}\mathbf{L}^\top'
+  reading: "A equals L L transpose"
+  meaning: 'The factorisation of a symmetric positive definite matrix into a lower triangular matrix $\mathbf{L}$ with positive diagonal and its transpose. It exists exactly when the matrix is positive definite, and it costs about half as much as LU.'
+  example_latex: '\begin{bmatrix} 4 & 2 \\ 2 & 5 \end{bmatrix} = \begin{bmatrix} 2 & 0 \\ 1 & 2 \end{bmatrix}\begin{bmatrix} 2 & 1 \\ 0 & 2 \end{bmatrix}'
+  position: 10
+- slug: spectral-norm
+  symbol_latex: '\|\mathbf{A}\|_2'
+  reading: "the spectral norm of A"
+  meaning: 'The largest factor by which $\mathbf{A}$ can stretch a vector: $\max_{\mathbf{x} \ne \mathbf{0}}\|\mathbf{A}\mathbf{x}\|_2/\|\mathbf{x}\|_2$. It equals the largest singular value $\sigma_1$.'
+  example_latex: '\left\|\operatorname{diag}(3, -7)\right\|_2 = 7'
+  position: 11
+- slug: nuclear-norm
+  symbol_latex: '\|\mathbf{A}\|_*'
+  reading: "the nuclear norm of A"
+  meaning: 'The sum of the singular values, $\sum_i \sigma_i$. It plays the role for matrix rank that the $L_1$ norm plays for the number of non-zero entries of a vector.'
+  example_latex: '\|\operatorname{diag}(3, -7)\|_* = 10'
+  position: 12
+- slug: condition-number
+  symbol_latex: '\kappa(\mathbf{A})'
+  reading: "kappa of A, the condition number"
+  meaning: 'The ratio of the largest to the smallest non-zero singular value, $\sigma_{\max}/\sigma_{\min}$. It bounds how much a relative error in the data can be amplified in the solution of $\mathbf{A}\mathbf{x} = \mathbf{b}$. A singular square matrix has $\kappa = \infty$.'
+  example_latex: '\kappa\big(\operatorname{diag}(10, 0.5)\big) = 20'
+  position: 13
+- slug: machine-epsilon
+  symbol_latex: '\varepsilon_{\text{mach}}'
+  reading: "machine epsilon"
+  meaning: 'The gap between $1$ and the next larger floating-point number: $2^{-23} \approx 1.19 \times 10^{-7}$ in FP32 and $2^{-52} \approx 2.22 \times 10^{-16}$ in FP64. A rounded result has relative error at most about $\varepsilon_{\text{mach}}/2$.'
+  example_latex: '\varepsilon_{\text{mach}} = 2^{-23} \text{ in FP32}'
+  position: 14
+- slug: floating-point-rounding
+  symbol_latex: '\operatorname{fl}(x)'
+  reading: "f l of x, the floating-point value of x"
+  meaning: 'The floating-point number nearest to the real number $x$. For $x$ in the normal range, $\operatorname{fl}(x) = x(1 + \delta)$ with $|\delta| \le \varepsilon_{\text{mach}}/2$.'
+  example_latex: '\operatorname{fl}(a + b) = (a + b)(1 + \delta)'
+  position: 15
