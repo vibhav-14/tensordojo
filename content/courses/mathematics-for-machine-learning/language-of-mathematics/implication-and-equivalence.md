@@ -51,7 +51,7 @@ choices:
   - 'If training accuracy does not exceed validation accuracy, then the model does not overfit.'
   - 'If a model overfits, then training accuracy does not exceed validation accuracy.'
 answer: 2
-explanation: 'The contrapositive negates both parts and swaps them: $\neg Q \Rightarrow \neg P$. The first choice is the converse, the second is the inverse, and the fourth contradicts the original.'
+explanation: 'The contrapositive negates both parts and swaps them: $\neg Q \Rightarrow \neg P$. The first choice is the converse, the second is the inverse, and the fourth keeps the hypothesis but denies the conclusion.'
 ```
 
 ```check
@@ -76,7 +76,7 @@ For the statement $P \Rightarrow Q$:
 
 "Being a square is sufficient for being a rectangle, and being a rectangle is necessary for being a square." The words "only if" mark the necessary side, so $P$ only if $Q$ means $P \Rightarrow Q$. A biconditional says each is necessary and sufficient for the other.
 
-In machine learning texts: differentiability is sufficient for continuity (differentiable $\Rightarrow$ continuous) but not necessary, since $|x|$ is continuous without being differentiable at $0$. For a differentiable convex function, a point with zero gradient is a global minimiser, and the statement goes both ways, so a zero gradient is necessary and sufficient. For a non-convex function a zero gradient is necessary at a minimiser but not sufficient: $f(x) = x^3$ has zero slope at $0$, which is not a minimum.
+In machine learning texts: differentiability is sufficient for continuity (differentiable $\Rightarrow$ continuous) but not necessary, since $|x|$ is continuous without being differentiable at $0$. For a differentiable convex function on all of $\mathbb{R}^n$, a point with zero gradient is a global minimiser and a global minimiser has zero gradient, so a zero gradient is necessary and sufficient. For a differentiable function on all of $\mathbb{R}^n$ that is not convex, a zero gradient is necessary at a minimiser but not sufficient: $f(x) = x^3$ has zero slope at $0$, which is not a minimum.
 
 ```check
 question: 'Which statement about $x$ is true for every real $x$?'
@@ -102,7 +102,13 @@ explanation: '"$P$ only if $Q$" means $P \Rightarrow Q$. Here $P$ is "divisible 
 
 ## Therefore
 
-The symbol $\therefore$ means "therefore" and introduces a conclusion drawn from the lines above. In a chain of reasoning, each step should follow from the earlier ones by an implication you could justify.
+The symbol $\therefore$ means "therefore" and introduces a conclusion drawn from the lines above. In a chain of reasoning, each step should follow from the earlier ones by an implication you could justify. Here is a chain proving $x > 2 \Rightarrow x^2 > 4$:
+
+- Assume $x > 2$.
+- $\therefore\ x - 2 > 0$.
+- Also $x > 2 > -2$, $\therefore\ x + 2 > 0$.
+- A product of two positive numbers is positive, $\therefore\ (x - 2)(x + 2) = x^2 - 4 > 0$.
+- $\therefore\ x^2 > 4$.
 
 ## Where this shows up
 

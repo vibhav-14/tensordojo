@@ -70,7 +70,7 @@ The first says that for every number there is a larger one, which is true: take 
 
 $$\forall x \in \mathbb{R}\ \exists y \in \mathbb{R},\ x + y = 0 \quad (\text{true: } y = -x) \qquad \exists y \in \mathbb{R}\ \forall x \in \mathbb{R},\ x + y = 0 \quad (\text{false})$$
 
-In the true versions, $y$ is allowed to depend on $x$. In the false versions a single $y$ has to serve all $x$ at once. Swapping $\forall$ with $\exists$ is only safe when they are of the same kind, so $\forall x\,\forall y$ equals $\forall y\,\forall x$.
+In the true versions, $y$ is allowed to depend on $x$. In the false versions a single $y$ has to serve all $x$ at once. Swapping two adjacent quantifiers is safe only when they are of the same kind, so $\forall x\,\forall y$ equals $\forall y\,\forall x$. When they differ, $\exists y\,\forall x$ implies $\forall x\,\exists y$, but not the other way round.
 
 ```check
 question: 'Over the real numbers, which statement is false?'
@@ -91,7 +91,13 @@ $$\forall \varepsilon > 0\ \exists N \in \mathbb{N}\ \forall n \ge N,\ |a_n - L|
 
 Read it as a game. An opponent picks any tolerance $\varepsilon > 0$, however small. You must answer with a cutoff $N$, which may depend on $\varepsilon$. Then from the cutoff onwards, every term must lie within $\varepsilon$ of $L$. For $a_n = \tfrac{1}{n}$ and $L = 0$, the opponent picks $\varepsilon = 0.01$. You answer $N = 101$: for every $n \ge 101$, $\left|\tfrac{1}{n} - 0\right| = \tfrac{1}{n} \le \tfrac{1}{101} < 0.01$. For any $\varepsilon$ you can choose an integer $N > 1/\varepsilon$, so you always win, and the sequence converges to $0$.
 
-Swapping the quantifiers to $\exists N\ \forall \varepsilon$ would demand one cutoff that works for all tolerances at once, a much stronger statement. The same shape appears in learning theory: "for every tolerance and every confidence level, there exist a number of samples after which the error is small with high probability" is a quantified claim, and its order tells you what the sample size is allowed to depend on.
+The same game defines **continuity** of a function $f$ at a point $c$:
+
+$$\forall \varepsilon > 0\ \exists \delta > 0\ \forall x,\ |x - c| < \delta \Rightarrow |f(x) - f(c)| < \varepsilon$$
+
+The opponent picks a tolerance $\varepsilon$ for the output, and you answer with a tolerance $\delta$ for the input, which may depend on $\varepsilon$ (and on $c$). For $f(x) = 2x$ at $c = 0$, the answer $\delta = \varepsilon / 2$ always wins: if $|x| < \varepsilon / 2$ then $|2x - 0| < \varepsilon$. The implication inside is the conditional from the previous lesson.
+
+Swapping the quantifiers in the limit definition to $\exists N\ \forall \varepsilon$ would demand one cutoff that works for all tolerances at once, a much stronger statement. The same shape appears in learning theory: "for every tolerance and every confidence level, there exists a number of samples after which the error is small with high probability" is a quantified claim, and its order tells you what the sample size is allowed to depend on.
 
 ```check
 question: 'For the sequence $a_n = \tfrac{1}{n}$ with limit $L = 0$ and tolerance $\varepsilon = 0.1$, what is the smallest integer cutoff $N$ such that $|a_n - L| < \varepsilon$ for all $n \ge N$?'

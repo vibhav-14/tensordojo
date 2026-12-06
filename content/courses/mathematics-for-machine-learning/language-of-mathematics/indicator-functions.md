@@ -51,9 +51,9 @@ explanation: 'A product of two numbers that are each $0$ or $1$ is $1$ exactly w
 
 ## Counting and averaging with indicators
 
-Adding indicators counts. If $x_1, \dots, x_n$ are data points and $P$ is a condition on a point, then
+Adding indicators counts. The sign $\sum_{i=1}^{n}$ means "add up the expression after it, once for each $i$ from $1$ to $n$"; the summation lesson that follows treats it fully. If $x_1, \dots, x_n$ are data points and $P$ is a condition on a point, then
 
-$$\#\{i \mid P(x_i)\} = \sum_{i=1}^{n} \mathbb{1}[P(x_i)]$$
+$$\big|\{i \mid P(x_i)\}\big| = \sum_{i=1}^{n} \mathbb{1}[P(x_i)]$$
 
 because each point that satisfies $P$ contributes $1$ and every other point contributes $0$. Dividing by $n$ gives the **frequency**, the fraction of points that satisfy the condition.
 

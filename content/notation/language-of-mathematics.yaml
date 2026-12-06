@@ -86,7 +86,7 @@
   symbol_latex: '\mathbb{R}_{\ge 0}'
   reading: "the non-negative reals"
   meaning: 'The real numbers that are at least $0$, the same set as $[0, \infty)$. A subscript $>0$ gives the strictly positive reals.'
-  example_latex: '\{x \in \mathbb{R} \mid x \ge 0\}'
+  example_latex: '\mathbb{R}_{\ge 0} = [0, \infty)'
   position: 15
 - slug: complement
   symbol_latex: 'A^c'
@@ -148,7 +148,7 @@
   meaning: 'Names the rule of a function without naming the function: $x \mapsto x^2$ is the squaring function.'
   example_latex: 'x \mapsto 2x + 1'
   position: 25
-- slug: composition
+- slug: function-composition
   symbol_latex: 'g \circ f'
   reading: "g after f, or g composed with f"
   meaning: 'The function that applies $f$ first and then $g$: $(g \circ f)(x) = g(f(x))$.'

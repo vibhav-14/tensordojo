@@ -61,7 +61,7 @@ Let $A$ be a set. Each point of the space falls into one of three kinds relative
 - A **boundary point** has the property that every ball around it, however small, contains both points of $A$ and points not in $A$. The set of these is $\partial A$. A boundary point may or may not belong to $A$.
 - Every other point is **exterior**: some ball around it lies completely outside $A$.
 
-The **closure** $\bar{A}$ is $A$ together with its boundary points. A set is **open** if it contains none of its boundary points, so that $A = \operatorname{int} A$, and **closed** if it contains all of them. Most sets are neither or, like the whole line, both.
+The **closure** $\bar{A}$ is $A$ together with its boundary points. A set is **open** if it contains none of its boundary points, so that $A = \operatorname{int} A$, and **closed** if it contains all of them. A set can be neither, like $[0, 1)$, or both, like $\mathbb{R}$ and $\varnothing$.
 
 Take $A = [0, 1)$. The point $0.5$ is interior, since $B_{0.1}(0.5) = (0.4, 0.6) \subseteq A$. The point $0$ is a boundary point that belongs to $A$: every interval around $0$ contains $-0.01$, which is outside, and $0.01$, which is inside. The point $1$ is a boundary point that does not belong to $A$. Therefore
 
@@ -69,7 +69,7 @@ $$\operatorname{int} A = (0, 1) \qquad \partial A = \{0, 1\} \qquad \bar{A} = [0
 
 and $A$ is neither open (it contains the boundary point $0$) nor closed (it misses the boundary point $1$).
 
-In the plane the same words describe familiar shapes. The disc $\{(x, y) \mid x^2 + y^2 \le 1\}$ has as interior the points with $x^2 + y^2 < 1$ and as boundary the unit circle $x^2 + y^2 = 1$. Since it contains its boundary it is closed.
+In the plane the same words describe familiar shapes. The disc $\{(x, y) \in \mathbb{R}^2 \mid x^2 + y^2 \le 1\}$ has as interior the points with $x^2 + y^2 < 1$ and as boundary the unit circle $x^2 + y^2 = 1$. Since it contains its boundary it is closed.
 
 ```check
 question: 'How many boundary points does the interval $(0, 1]$ have?'
@@ -98,4 +98,4 @@ explanation: 'On $(1, 2]$ the function increases, so its values are all above $1
 
 ## Where this shows up
 
-Existence theorems for optimisation need the set of candidates to be closed and bounded. Constraints such as $\lambda \ge 0$ produce closed feasible sets, while strict inequalities such as a step size above $0$ produce open ones, where the best step may not exist. The next lesson introduces the notation for where a best value is attained.
+Existence theorems for optimisation typically assume that the set of candidates is closed and bounded. Constraints such as $\lambda \ge 0$ produce closed feasible sets, while strict inequalities such as a step size above $0$ produce open ones, where the best step may not exist. The next lesson introduces the notation for where a best value is attained.

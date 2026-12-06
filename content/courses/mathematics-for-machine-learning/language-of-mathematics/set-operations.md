@@ -98,17 +98,17 @@ A boolean array marks which positions satisfy a condition, and that is exactly a
 | not $a$ (complement) | T | F | F | F | F |
 | $a$ and not $b$ (difference) | F | T | F | T | F |
 
-In NumPy these are `a & b`, `a | b`, `~a` and `a & ~b`, and the symmetric difference is `a ^ b`. Selecting rows with a mask, `X[a & b]`, keeps exactly the examples in the intersection. De Morgan's laws hold for masks too: `~(a | b)` equals `~a & ~b`, which is how you can rewrite a filter to be cheaper or easier to read.
+In NumPy these are `a & b`, `a | b`, `~a` and `a & ~b`, and the symmetric difference is `a ^ b`. Selecting rows with a mask, `X[a & b]`, keeps exactly the examples in the intersection. De Morgan's laws hold for masks too: `~(a | b)` equals `~a & ~b`, which is how you can rewrite a filter to be easier to read.
 
 ```check
-question: 'With masks $a = (T, T, F, F)$ and $b = (T, F, T, F)$, what is $a \land \neg b$, read position by position?'
+question: 'With masks $a = (T, T, F, F)$ and $b = (T, F, T, F)$, what is "$a$ and not $b$", read position by position?'
 choices:
   - '$(F, T, F, F)$'
   - '$(T, F, F, F)$'
   - '$(F, F, T, F)$'
   - '$(T, T, T, F)$'
 answer: 0
-explanation: 'Position by position: $\neg b = (F, T, F, T)$, and "and" with $a$ keeps $T$ only where both are true, which is the second position only. This is the set difference $A \setminus B$ as a mask.'
+explanation: 'Position by position: "not $b$" is $(F, T, F, T)$, and "and" with $a$ keeps $T$ only where both are true, which is the second position only. This is the set difference $A \setminus B$ as a mask.'
 ```
 
 ## Where this shows up

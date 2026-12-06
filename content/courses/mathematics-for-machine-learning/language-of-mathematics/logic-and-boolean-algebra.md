@@ -80,6 +80,7 @@ Like arithmetic, the connectives obey rules that let you rewrite an expression w
 | De Morgan | $\neg(P \lor Q) \equiv \neg P \land \neg Q$, $\ \neg(P \land Q) \equiv \neg P \lor \neg Q$ |
 | absorption | $P \lor (P \land Q) \equiv P$, $\ P \land (P \lor Q) \equiv P$ |
 | double negation | $\neg\neg P \equiv P$ |
+| identity | $P \land \top \equiv P$, $\ P \lor \bot \equiv P$ |
 
 Absorption is easy to see in words: "$P$, or both $P$ and $Q$" is just "$P$", because the second option is a special case of the first. De Morgan's laws are the logic version of the set laws $(A \cup B)^c = A^c \cap B^c$. Negating "it is cold or it rains" gives "it is not cold and it does not rain".
 

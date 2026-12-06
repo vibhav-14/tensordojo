@@ -43,7 +43,7 @@ Module slug: `language-of-mathematics`. Goal: read and write the notation the re
 - **Concepts:** definitions versus theorems versus examples; variables, constants and parameters; equality, definition and approximation; typographic conventions (italic scalars, bold vectors, capital matrices, calligraphic sets); reading strategy for dense formulas.
 - **Prerequisites:** none
 - **Practice:** none (orientation lesson)
-- **Labs:** `paper-equation-decoder` (simplified mode: decode a one-line formula)
+- **Labs:** idea: a decoder for one-line formulas (`paper-equation-decoder` is not a registered lab)
 - **Notation:** $=$, $:=$, $\approx$, $\equiv$, $\propto$, $x$, $\mathbf{x}$, $\mathbf{A}$, $\mathcal{S}$
 - **Length:** 15 min
 
@@ -70,7 +70,7 @@ Module slug: `language-of-mathematics`. Goal: read and write the notation the re
 - **Concepts:** set-builder form; the role of the ambient set; conditions with several clauses; half-planes, discs, bands and boxes as sets; feasible regions in optimisation; decision regions of a classifier as sets.
 - **Prerequisites:** `sets-and-membership`
 - **Practice:** new problem idea: `points-in-region` (count the points satisfying a linear inequality)
-- **Labs:** `set-builder-explorer`
+- **Labs:** idea: `set-builder-explorer` (not a registered lab)
 - **Notation:** $\{x \in A : P(x)\}$, $\{(x, y) \in \mathbb{R}^2 : x^2 + y^2 \le 1\}$
 - **Length:** 20 min
 
@@ -79,7 +79,7 @@ Module slug: `language-of-mathematics`. Goal: read and write the notation the re
 - **Concepts:** union, intersection, difference, symmetric difference, complement relative to a universe, De Morgan's laws, disjoint sets and partitions, power set, Venn diagrams, set operations as mask operations.
 - **Prerequisites:** `sets-by-rule`
 - **Practice:** new problem idea: `mask-combine` (combine boolean feature masks with and, or and not)
-- **Labs:** `set-builder-explorer` (two-region mode)
+- **Labs:** `set-operations` (registered lab; embedded in the lesson)
 - **Notation:** $\cup$, $\cap$, $\setminus$, $A^c$, $\triangle$, $2^A$ or $\mathcal{P}(A)$, $\bigcup_i$, $\bigcap_i$
 - **Length:** 20 min
 
@@ -88,7 +88,7 @@ Module slug: `language-of-mathematics`. Goal: read and write the notation the re
 - **Concepts:** ordered pairs versus sets; $n$-tuples; $A \times B$; products as rectangles and grids; $\mathbb{R}^n = \mathbb{R} \times \dots \times \mathbb{R}$; hyperparameter grids; relations as subsets of products.
 - **Prerequisites:** `set-operations`
 - **Practice:** new problem idea: `hyperparameter-grid` (enumerate every combination from lists of options)
-- **Labs:** `set-builder-explorer` (product-of-intervals mode)
+- **Labs:** idea: `set-builder-explorer` in product-of-intervals mode (not a registered lab)
 - **Notation:** $(a, b)$, $A \times B$, $A^n$, $\prod_i A_i$
 - **Length:** 15 min
 
@@ -152,7 +152,7 @@ Module slug: `language-of-mathematics`. Goal: read and write the notation the re
 - **Prerequisites:** `logic-and-boolean-algebra`
 - **Practice:** none
 - **Labs:** idea: a statement card the learner flips into its converse and contrapositive, with counterexamples generated for false ones
-- **Notation:** $\Rightarrow$, $\Leftarrow$, $\Leftrightarrow$, $\iff$, $\therefore$, $\models$
+- **Notation:** $\Rightarrow$, $\Leftarrow$, $\Leftrightarrow$, $\therefore$ ($\iff$ is the same symbol as $\Leftrightarrow$; $\models$ is not taught in module 1)
 - **Length:** 15 min
 
 #### 1.14 `quantifiers` — For all and there exists

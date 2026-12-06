@@ -13,7 +13,7 @@ Mathematical text is not read like a story. It is closer to a manual: short, exa
 Almost every passage in a maths text is one of three things.
 
 - A **definition** gives a name to something. "A set is *finite* if it has a whole number of members" is a definition. A definition cannot be true or false. It is an agreement about vocabulary, and from then on the word means exactly that.
-- A **statement** claims something that is true, such as "every finite set of numbers has a largest member". Statements are called theorems when they are important, lemmas when they are stepping stones, and corollaries when they follow quickly from another statement.
+- A **statement** claims something that is true, such as "every non-empty finite set of real numbers has a largest member". Statements are called theorems when they are important, lemmas when they are stepping stones, and corollaries when they follow quickly from another statement.
 - An **argument** (a proof) explains why a statement is true, using only definitions and earlier statements.
 
 Examples sit beside all three. They are not part of the logic, but they are where understanding happens, so work them with a pencil.
@@ -38,7 +38,9 @@ The sign $=$ is only the first of several relatives, and mixing them up causes r
 | $a \approx b$ | is approximately equal to | close, not exact |
 | $a \propto b$ | is proportional to | $a = c\,b$ for a constant $c$ |
 
-The sentence $f(x) := 3x + 1$ introduces a function, while $f(2) = 7$ is a fact about it. The relation $\approx$ should come with a stated accuracy: $\pi \approx 3.14$ is fine, but a model's loss being "$\approx 0.3$" tells you little without the rounding. The proportional sign is common in probability, where the unnormalised score $p(x) \propto e^{-x^2}$ is enough to describe a shape, and the constant that makes the probabilities add up to $1$ is left implicit.
+The sentence $f(x) := 3x + 1$ introduces a function, while $f(2) = 7$ is a fact about it. The relation $\approx$ should come with a stated accuracy: $\pi \approx 3.14$ is fine, but a model's loss being "$\approx 0.3$" tells you little without the rounding. The proportional sign is common in probability, where $p(x) \propto e^{-x^2}$ gives the unnormalised score $e^{-x^2}$, which is enough to describe the shape of $p$, and the constant that makes the probabilities add up to $1$ is left implicit.
+
+One more symbol appears in the next example: $\sum_{i=1}^{n}$ means "add up the expression that follows, once for each $i$ from $1$ to $n$". A later lesson in this module covers it properly.
 
 ```check
 question: 'A paper writes $\mathcal{L}(\theta) := \tfrac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2$. What does the sign $:=$ tell you?'
@@ -64,10 +66,10 @@ Authors are not perfectly consistent, and many papers drop the bold. So treat th
 
 ## A routine for reading a formula
 
-Take the mean squared error from the last section, and read it as you would read a sentence.
+Take the mean squared error from the check above, and read it as you would read a sentence.
 
 1. **Find the head.** What is the formula defining, or claiming? Here it defines $\mathcal{L}(\theta)$, a loss that depends on parameters $\theta$.
-2. **Name every symbol and its type.** $n$ is the number of examples, $y_i$ and $\hat{y}_i$ are the true and predicted values for example $i$, and $i$ is an index that runs from $1$ to $n$.
+2. **Name every symbol and its type.** $n$ is the number of examples, $y_i$ and $\hat{y}_i$ are the true and predicted values for example $i$, and $i$ is an index that runs from $1$ to $n$. The prediction is $\hat{y}_i = f_\theta(x_i)$, the output of the model on input $x_i$, which is where $\theta$ enters.
 3. **Read from the inside out.** $y_i - \hat{y}_i$ is the error on one example. Squaring makes it non-negative. The sum adds the squared errors over all examples. The factor $\tfrac{1}{n}$ turns the total into an average.
 4. **Say it in plain words.** "The loss is the average squared error over the training examples."
 5. **Test it on tiny numbers.** With $n = 2$, targets $(1, 3)$ and predictions $(2, 3)$, the squared errors are $1$ and $0$, so the loss is $\tfrac{1}{2}(1 + 0) = 0.5$.
@@ -77,7 +79,7 @@ Step 5 is the one people skip and the one that catches misreadings. If you canno
 ```check
 question: 'Using the routine above, evaluate $\tfrac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2$ for $n = 3$, $y = (2, 4, 6)$ and $\hat{y} = (2, 5, 4)$.'
 answer: "5/3"
-accept: ["1.67", "1.6667", "1.667", "1 2/3"]
+accept: ["1.67", "1.6667", "1.667", "1 2/3", "5 / 3"]
 explanation: 'The errors are $0$, $-1$ and $2$, so the squared errors are $0$, $1$ and $4$. Their sum is $5$, and dividing by $n = 3$ gives $\tfrac{5}{3}$, about $1.67$.'
 ```
 

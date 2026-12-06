@@ -11,17 +11,17 @@ A proof is an argument that leaves no room for doubt: each line follows from def
 
 ## Words for statements
 
-Statements that have been proved get names by importance. A **theorem** is a main result, a **lemma** is a stepping stone toward one, a **proposition** is a result of lesser rank, and a **corollary** follows quickly from another result. A **conjecture** is a claim not yet proved. The end of a proof is marked by $\blacksquare$ (older texts write Q.E.D.). The abbreviation "w.l.o.g." means "without loss of generality": a simplifying choice that does not affect the argument, such as assuming $a \le b$ when the roles of $a$ and $b$ are symmetric.
+Statements that have been proved get names by importance. A **theorem** is a main result, a **lemma** is a stepping stone toward one, a **proposition** is a result of lesser rank, and a **corollary** follows quickly from another result. A **conjecture** is a claim not yet proved. The end of a proof is marked by $\blacksquare$ or an empty square $\square$ (older texts write Q.E.D.). The abbreviation "w.l.o.g." means "without loss of generality": a simplifying choice that does not affect the argument, such as assuming $a \le b$ when the roles of $a$ and $b$ are symmetric.
 
 ## Direct proof
 
 To prove "if $P$ then $Q$", assume $P$ and reason forward until you reach $Q$.
 
-**Claim.** The sum of two even integers is even.
+**Claim.** The mean squared error $\tfrac{1}{n} \sum_{i=1}^{n} (y_i - \hat{y}_i)^2$ is never negative, for any $n \ge 1$.
 
-*Proof.* Let $a$ and $b$ be even. By definition $a = 2m$ and $b = 2n$ for some integers $m$ and $n$. Then $a + b = 2m + 2n = 2(m + n)$, and $m + n$ is an integer, so $a + b$ is even. $\blacksquare$
+*Proof.* Each error $y_i - \hat{y}_i$ is a real number, and the square of a real number is at least $0$. A sum of numbers that are each at least $0$ is at least $0$, and dividing by $n > 0$ keeps it so. $\blacksquare$
 
-The recipe is: unfold the definitions, do the algebra, and fold the definition back up.
+The recipe is: unfold the definitions, do the algebra, and fold the definition back up. An algebraic example in the same style: if $a = 2m$ and $b = 2n$ are even, then $a + b = 2(m + n)$ is even.
 
 ## Proof by contrapositive
 
@@ -39,9 +39,9 @@ choices:
   - 'Prove the converse instead.'
   - 'Prove the contrapositive: if $n$ is odd, then $n^2$ is odd.'
   - 'Check the claim for $n = 2, 4, 6$.'
-  - 'Assume $n$ is odd and $n^2$ is even, and conclude both are even.'
+  - 'Write $n^2 = 2m$, so $n = \sqrt{2m}$, which is even.'
 answer: 1
-explanation: 'The contrapositive is equivalent to the claim and starts from a concrete form $n = 2k + 1$. The converse is a different statement, a few examples are not a proof, and the last option assumes a contradictory situation without saying that a contradiction is the goal.'
+explanation: 'The contrapositive is equivalent to the claim and starts from a concrete form $n = 2k + 1$. The converse is a different statement, a few examples are not a proof, and the last option is not a valid argument: it simply asserts that $\sqrt{2m}$ is even, with nothing to justify the step.'
 ```
 
 ## Proof by contradiction
@@ -66,19 +66,21 @@ Make sure the cases cover everything. The classic slip is to treat only the case
 
 ## Counterexamples
 
-To disprove a statement of the form $\forall x,\ P(x)$, you need only one $x$ for which $P(x)$ is false, a **counterexample**. The negation rule from the quantifiers lesson says exactly this. Consider the claim "if $x^2 > x$ then $x > 1$". Take $x = -1$: then $x^2 = 1 > -1 = x$, but $x > 1$ is false. So the claim is false. No number of confirming examples proves a universal claim, but one counterexample refutes it.
+To disprove a statement of the form $\forall x,\ P(x)$, you need only one $x$ for which $P(x)$ is false, a **counterexample**. The negation rule from the quantifiers lesson says exactly this. Consider the claim "if a model's training loss goes down, its accuracy does not go down". Take three positive examples whose predicted probabilities of the positive class are $(0.51, 0.51, 0.01)$, with predictions above $0.5$ counted as positive. The accuracy is $\tfrac{2}{3}$ and the mean log loss $-\tfrac{1}{3}\sum_i \ln p_i$ is about $1.98$. After an update the probabilities are $(0.49, 0.49, 0.45)$: the loss has fallen to about $0.74$, yet no example is classified correctly any more, so the accuracy is $0$. The claim is false.
+
+No number of confirming examples proves a universal claim over an infinite or unchecked domain, but one counterexample refutes it. Over a small finite set you can instead check every member, which is a proof by exhaustion.
 
 The reverse holds for existence. To prove $\exists x,\ P(x)$ a single example, a **constructive** proof, is enough. Some existence proofs show that something must exist without constructing it, which is called **non-constructive**: for instance, "among any $13$ people, two share a birth month" shows that a pair exists without saying who it is.
 
 ```check
-question: 'Which single value of $x$ shows that the claim "if $x^2 > x$ then $x > 1$" is false?'
+question: 'The claim is "if a model''s training loss decreases, its accuracy does not decrease". Which before-and-after pair of (loss, accuracy) is a counterexample?'
 choices:
-  - '$x = 2$'
-  - '$x = 1$'
-  - '$x = -1$'
-  - '$x = 0$'
-answer: 2
-explanation: 'For $x = -1$ the hypothesis $x^2 = 1 > -1 = x$ is true, but the conclusion $x > 1$ is false. For $x = 2$ both parts are true, and for $x = 1$ and $x = 0$ the hypothesis $x^2 > x$ is false, so those values do not violate an implication.'
+  - 'Loss $1.0 \to 0.9$, accuracy $0.7 \to 0.8$'
+  - 'Loss $1.0 \to 0.7$, accuracy $0.8 \to 0.6$'
+  - 'Loss $1.0 \to 1.2$, accuracy $0.8 \to 0.6$'
+  - 'Loss $1.0 \to 1.1$, accuracy $0.8 \to 0.9$'
+answer: 1
+explanation: 'A counterexample makes the hypothesis true and the conclusion false: the loss decreases while the accuracy decreases, which is the second pair. The first pair satisfies the claim, and in the third and fourth pairs the loss increases, so the hypothesis is false and the claim is not tested.'
 ```
 
 ## Mathematical induction
@@ -99,6 +101,12 @@ $$1 + 2 + \dots + k + (k + 1) = \frac{k(k + 1)}{2} + (k + 1) = \frac{k(k + 1) + 
 which is the formula for $n = k + 1$. $\blacksquare$
 
 **Strong induction** lets the inductive step use all of $P(1), \dots, P(k)$ instead of only $P(k)$. It suits statements where the case $k + 1$ depends on several earlier cases.
+
+**Claim.** Every integer $n \ge 2$ is a product of primes (a prime counts as a product of one prime).
+
+*Proof.* Assume the claim holds for every integer from $2$ up to $k$, and consider $k + 1$. If $k + 1$ is prime, we are done. Otherwise $k + 1 = ab$ with $2 \le a, b \le k$, and by the hypothesis each of $a$ and $b$ is a product of primes, so $k + 1$ is too. The base case $n = 2$ is prime. $\blacksquare$
+
+Ordinary induction would not be enough here, because the factors $a$ and $b$ are not $k$ itself.
 
 Induction goes naturally with **recursive definitions**, where each term is defined by earlier ones. Let $a_0 = 1$ and $a_{k+1} = 2a_k$. Then $a_n = 2^n$ for every $n \ge 0$, by induction: the base case is $a_0 = 1 = 2^0$, and if $a_k = 2^k$ then $a_{k+1} = 2 \cdot 2^k = 2^{k+1}$.
 

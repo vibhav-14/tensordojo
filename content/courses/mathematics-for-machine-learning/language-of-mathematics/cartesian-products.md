@@ -74,8 +74,8 @@ of $A \times A$, which has $9$ pairs, three of which satisfy the condition. This
 Several ML objects are relations in disguise.
 
 - A data set of labelled examples is a collection of pairs from $\mathbb{R}^d \times \{0, 1\}$: an input and its label.
-- A confusion matrix has one cell for each pair (true class, predicted class), so its cells are indexed by $C \times C$ for a set $C$ of classes.
-- The **graph of a function** $f: A \to B$ is the subset $\{(x, f(x)) \mid x \in A\}$ of $A \times B$. What makes this subset the graph of a function is that every $x \in A$ appears in exactly one pair. The next lesson uses this to define functions.
+- A confusion matrix assigns a count to each pair (true class, predicted class), so it is a function on $C \times C$ for a set $C$ of classes.
+- The **graph of a function** $f: A \to B$ is the subset $\{(x, f(x)) \mid x \in A\}$ of $A \times B$. What makes this subset the graph of a function is that every $x \in A$ appears as the first entry of exactly one pair. The next lesson uses this to define functions.
 
 ```check
 question: 'Which statement about $\{(x, y) \in \mathbb{R}^2 \mid y = 2x\}$ is correct?'
@@ -90,4 +90,4 @@ explanation: 'The members are pairs of reals, so the set is a subset of $\mathbb
 
 ## Where this shows up
 
-A mini-batch of $B$ examples with $d$ features each can be seen as a member of $(\mathbb{R}^d)^B$, a tuple of vectors. An image with height $H$, width $W$ and three colour channels has its pixel locations indexed by $\{1, \dots, H\} \times \{1, \dots, W\}$. The next lesson uses products to give a precise meaning to a function of several inputs.
+A mini-batch of $m$ examples with $d$ features each can be seen as a member of $(\mathbb{R}^d)^m$, a tuple of vectors. An image with height $H$, width $W$ and three colour channels has its pixel locations indexed by $\{1, \dots, H\} \times \{1, \dots, W\}$. The next lesson uses products to give a precise meaning to a function of several inputs.

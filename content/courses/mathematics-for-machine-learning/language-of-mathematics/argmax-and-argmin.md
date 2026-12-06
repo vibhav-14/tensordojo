@@ -4,7 +4,6 @@ title: "Arguments of the best value"
 summary: "Read argmax and argmin as the inputs that achieve an extreme value, handle ties and missing optima, compute them row by row from a score matrix, and connect them to predictions and training."
 estimated_minutes: 15
 prerequisites: [bounds-and-boundaries, functions-and-mappings]
-problems: [accuracy-score]
 notation: [argmax, argmin, prediction-hat]
 ---
 
@@ -28,7 +27,7 @@ and it is the argmax of $-f$. For the loss $L(\theta) = (\theta - 3)^2 + 1$ we g
 
 Because the definition collects *every* input that attains the best value, the answer can have several members. For $f(x) = x^2$ on $S = \{-1, 0, 1\}$ the largest value is $1$, reached twice, so $\arg\max f = \{-1, 1\}$. Authors often write $x^\star = \arg\max_x f(x)$ as if it were a single point. Read that as "$x^\star$ is some member of the set", and expect the text to say how ties are broken when it matters. NumPy's `argmax` breaks ties by returning the lowest index.
 
-The set can also be empty. The function $f(x) = x$ on the open interval $S = (0, 1)$ has no largest value, because every input is beaten by a larger one, so $\arg\max f = \varnothing$. This is the same phenomenon as a supremum that is not attained, from the previous lesson. On a finite set the argmax is never empty, and on a closed bounded set a continuous function always attains its maximum.
+The set can also be empty. The function $f(x) = x$ on the open interval $S = (0, 1)$ has no largest value, because every input is beaten by a larger one, so $\arg\max f = \varnothing$. This is the same phenomenon as a supremum that is not attained, from the previous lesson. On a non-empty finite set the argmax is never empty, and on a non-empty closed bounded subset of $\mathbb{R}^n$ a continuous function always attains its maximum.
 
 ```check
 question: 'What is $\arg\max_{x \in \mathbb{R}} \big(5 - (x - 2)^2\big)$?'
@@ -53,7 +52,7 @@ A batch of examples gives a score *matrix* with one row per example, and the pre
 
 $$S = \begin{pmatrix} 0.2 & 0.5 & 0.3 \\ 0.9 & 0.05 & 0.05 \\ 0.1 & 0.1 & 0.8 \\ 0.4 & 0.35 & 0.25 \end{pmatrix} \quad \Longrightarrow \quad \hat{y} = (1, 0, 2, 0)$$
 
-If the true labels are $y = (1, 0, 1, 0)$, the predictions are correct on the first, second and fourth examples, so the accuracy is $\tfrac{3}{4}$. This is the pipeline behind the accuracy practice problem: take the argmax of each row of scores, then average the indicator of "prediction equals label".
+If the true labels are $y = (1, 0, 1, 0)$, the predictions are correct on the first, second and fourth examples, so the accuracy is $\tfrac{3}{4}$. The pipeline is: take the argmax of each row of scores, then average the indicator of "prediction equals label". After the argmax, accuracy is the mean of the correctness indicators, as in the indicator lesson.
 
 ```check
 question: 'A model gives the scores $(3, 1, 3)$ for three classes numbered from $0$. Which set is the argmax?'

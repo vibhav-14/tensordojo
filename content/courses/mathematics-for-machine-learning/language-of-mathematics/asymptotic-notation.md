@@ -47,6 +47,8 @@ A short list orders most of the costs you will meet, from slowest to fastest gro
 
 $$1 \ll \log n \ll n \ll n \log n \ll n^2 \ll n^3 \ll 2^n$$
 
+Here $f \ll g$ means $f = o(g)$: $g$ eventually grows far faster than $f$. The logarithm $\log n$ is the power to which the base, here $2$, must be raised to give $n$, so it grows very slowly: $\log_2 1024 = 10$.
+
 Here is how they compare in numbers, with $\log$ base $2$:
 
 | $n$ | $\log_2 n$ | $n \log_2 n$ | $n^2$ | $2^n$ |
@@ -54,14 +56,14 @@ Here is how they compare in numbers, with $\log$ base $2$:
 | $10$ | $3.3$ | $33$ | $100$ | $1024$ |
 | $100$ | $6.6$ | $664$ | $10\,000$ | about $1.3 \times 10^{30}$ |
 
-At $n = 100$ a quadratic algorithm needs ten thousand steps and an exponential one needs more steps than anyone could ever perform. Polynomial growth is usually workable, exponential growth is usually hopeless, and the gap between $n$ and $n^2$ decides whether a method scales to millions of examples. Constants matter in practice too, so a $\Theta(n)$ method with a huge constant can lose to an $\Theta(n^2)$ one on small inputs, and the notation says only what happens as $n$ grows.
+At $n = 100$ a quadratic algorithm needs ten thousand steps and an exponential one needs more steps than anyone could ever perform. Polynomial growth is usually workable, exponential growth is usually hopeless, and the gap between $n$ and $n^2$ decides whether a method scales to millions of examples. Constants matter in practice too, so a $\Theta(n)$ method with a huge constant can lose to a $\Theta(n^2)$ one on small inputs, and the notation says only what happens as $n$ grows.
 
 ## Counting the cost of ML operations
 
 To find the cost of an operation, count the basic multiplications and additions, then keep the dominant term.
 
-- A **dot product** of two vectors in $\mathbb{R}^d$ takes $d$ multiplications and $d - 1$ additions: $\Theta(d)$.
-- A **matrix product** of an $m \times k$ matrix and a $k \times n$ matrix computes $mn$ entries, each a dot product of length $k$: $\Theta(mkn)$ operations.
+- A **dot product** of two vectors $\mathbf{u}, \mathbf{v}$ in $\mathbb{R}^d$ is the sum $u_1 v_1 + \dots + u_d v_d$ of the products of matching entries. It takes $d$ multiplications and $d - 1$ additions: $\Theta(d)$.
+- A **matrix product** $\mathbf{AB}$ of an $m \times k$ matrix and a $k \times n$ matrix is the $m \times n$ matrix whose entry in row $i$ and column $j$ is the dot product of row $i$ of $\mathbf{A}$ with column $j$ of $\mathbf{B}$. It computes $mn$ entries, each a dot product of length $k$: $\Theta(mkn)$ operations.
 - A **similarity matrix** between $m$ query vectors and $n$ candidate vectors in $\mathbb{R}^d$, as in the cosine similarity practice problem, needs $mn$ dot products of length $d$, so $O(mnd)$. Normalising the rows first costs only $O(md + nd)$, which is lower order.
 - **Attention scores** between all pairs of $n$ tokens with embeddings of size $d$ take $\Theta(n^2 d)$ time and need to store $n^2$ scores.
 
