@@ -39,7 +39,7 @@ Let $\mathbf{x} = (2, 1, -1)$ and use the matrix above.
 
 $$\mathbf{A}\mathbf{x} = \begin{bmatrix} 1 \cdot 2 + 2 \cdot 1 + 0 \cdot (-1) \\ 3 \cdot 2 + (-1) \cdot 1 + 4 \cdot (-1) \end{bmatrix} = \begin{bmatrix} 4 \\ 1 \end{bmatrix}$$
 
-A $2 \times 3$ matrix took a vector in $\mathbb{R}^3$ and returned one in $\mathbb{R}^2$. The shape rule is: $(m \times n)$ times $(n)$ gives $(m)$. The inner sizes must match, and the outer sizes survive. If $\mathbf{x}$ had four components this product would simply not exist.
+A $2 \times 3$ matrix took a vector in $\mathbb{R}^3$ and returned one in $\mathbb{R}^2$. The shape rule is: $(m \times n)$ times $(n)$ gives $(m)$, where a shape written $(n)$ means a one-axis array, NumPy's `(n,)`. The inner sizes must match, and the outer sizes survive. If $\mathbf{x}$ had four components this product would simply not exist.
 
 ## View two: a combination of columns
 

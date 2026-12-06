@@ -3,6 +3,7 @@ slug: vectors
 title: "Vectors as arrows and as lists"
 summary: "See a vector both as an arrow with a length and a direction and as an ordered list of numbers, then add vectors, scale them and combine them into linear combinations."
 estimated_minutes: 20
+prerequisites: [functions-and-mappings]
 notation: [vector-in-rn, vector-component, zero-vector, scalar-multiple, vector-sum, real-numbers]
 ---
 
@@ -87,7 +88,7 @@ explanation: 'The third components are $0$, $3$ and $0$. Their average is $\tfra
 ## Where vectors show up in machine learning
 
 - **A data point** with $d$ measured features is a vector in $\mathbb{R}^d$. A house described by its area, number of rooms and age is a point in $\mathbb{R}^3$.
-- **Parameters** are vectors too. The weights of a linear model are a vector $\mathbf{w}$, and a training step changes it by adding a scaled vector: $\mathbf{w} \leftarrow \mathbf{w} - \eta \mathbf{g}$, where $\eta$ is the learning rate and $\mathbf{g}$ the gradient. That is a linear combination with coefficients $1$ and $-\eta$.
+- **Parameters** are vectors too. The weights of a linear model are a vector $\mathbf{w}$, and a training step changes it by adding a scaled vector: $\mathbf{w} \leftarrow \mathbf{w} - \eta \mathbf{g}$, where $\eta$ is the learning rate and $\mathbf{g}$ the gradient (a vector of slopes, introduced in Module 9). That is a linear combination with coefficients $1$ and $-\eta$.
 - **Embeddings** map words, images or users to vectors, so that similar things land near each other. Averaging the embeddings of the words in a sentence, as in the check above, is a simple way to get a vector for the whole sentence.
 
 In NumPy all of this is ordinary array arithmetic:

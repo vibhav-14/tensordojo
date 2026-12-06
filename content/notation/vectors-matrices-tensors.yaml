@@ -14,7 +14,7 @@
   symbol_latex: '\mathbf{0}'
   reading: "the zero vector"
   meaning: 'The vector whose components are all $0$. Adding it to any vector changes nothing. Its dimension comes from context.'
-  example_latex: '\mathbf{0} \in \mathbb{R}^3 = (0, 0, 0)'
+  example_latex: '\mathbf{0} = (0, 0, 0) \in \mathbb{R}^3'
   position: 3
 - slug: scalar-multiple
   symbol_latex: '\alpha\mathbf{v}'
@@ -116,7 +116,7 @@
   symbol_latex: '\mathbf{A}\mathbf{B}'
   reading: "A times B"
   meaning: 'For $\mathbf{A} \in \mathbb{R}^{m \times n}$ and $\mathbf{B} \in \mathbb{R}^{n \times p}$, the $m \times p$ matrix with entries $(\mathbf{A}\mathbf{B})_{ij} = \sum_k A_{ik} B_{kj}$. It is associative but not commutative.'
-  example_latex: '(\mathbf{A}\mathbf{B})_{ij} = \sum_{k} A_{ik} B_{kj}'
+  example_latex: '\begin{bmatrix} 1 & 2 \ 3 & 4 \end{bmatrix}\begin{bmatrix} 0 & 1 \ 1 & 0 \end{bmatrix} = \begin{bmatrix} 2 & 1 \ 4 & 3 \end{bmatrix}'
   position: 20
 - slug: transpose
   symbol_latex: '\mathbf{A}^\top'
@@ -169,7 +169,7 @@
 - slug: outer-product
   symbol_latex: '\mathbf{u}\mathbf{v}^\top'
   reading: "u v transpose"
-  meaning: 'The $m \times n$ matrix with entries $u_i v_j$ built from $\mathbf{u} \in \mathbb{R}^m$ and $\mathbf{v} \in \mathbb{R}^n$. It has rank one. Often also written $\mathbf{u} \otimes \mathbf{v}$.'
+  meaning: 'The $m \times n$ matrix with entries $u_i v_j$ built from $\mathbf{u} \in \mathbb{R}^m$ and $\mathbf{v} \in \mathbb{R}^n$. It has rank one. This course does not write it with $\otimes$, which is reserved for the Kronecker product.'
   example_latex: '(1, 2)(3, 4)^\top = \begin{bmatrix} 3 & 4 \\ 6 & 8 \end{bmatrix}'
   position: 29
 - slug: kronecker-product
@@ -182,13 +182,13 @@
   symbol_latex: '\mathcal{T} \in \mathbb{R}^{B \times T \times D}'
   reading: "T is a real tensor of shape B by T by D"
   meaning: 'A calligraphic letter names an array with more than two axes. Here there are three axes, for example batch, position and feature.'
-  example_latex: '32 \times 128 \times 768'
+  example_latex: '\mathcal{T} \in \mathbb{R}^{32 \times 128 \times 768}'
   position: 31
 - slug: tensor-entry
-  symbol_latex: 'T_{btd}'
-  reading: "T sub b t d"
+  symbol_latex: '\mathcal{T}_{btd}'
+  reading: "calligraphic T sub b t d"
   meaning: 'The entry of a tensor with one index per axis.'
-  example_latex: 'T_{2,5,7} \text{ is feature 7 of position 5 of example 2}'
+  example_latex: '\mathcal{T}_{2,5,7} \text{ is feature 7 of position 5 of example 2}'
   position: 32
 - slug: einsum
   symbol_latex: '\texttt{bij,bjk->bik}'

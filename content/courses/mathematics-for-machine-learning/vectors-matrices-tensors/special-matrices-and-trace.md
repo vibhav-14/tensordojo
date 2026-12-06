@@ -41,7 +41,7 @@ A matrix is **upper triangular** if every entry below the diagonal is zero, and 
 
 $$\begin{bmatrix} 2 & 1 & 4 \\ 0 & 3 & -1 \\ 0 & 0 & 5 \end{bmatrix}$$
 
-is upper triangular. Products of upper triangular matrices are upper triangular, and a system with a triangular matrix is solved one unknown at a time (back substitution), which is why decompositions in Module 7 aim for triangular factors. Triangular matrices also appear in models: a **causal mask** in a language model is a lower triangular pattern that stops position $t$ from looking at later positions.
+is upper triangular. Products of upper triangular matrices are upper triangular, and a system with a triangular matrix is solved one unknown at a time (back substitution), which is why decompositions such as LU in Module 3 and Cholesky in Module 7 aim for triangular factors. Triangular matrices also appear in models: a **causal mask** in a language model is a lower triangular pattern that stops position $t$ from looking at later positions.
 
 ## Permutation matrices
 

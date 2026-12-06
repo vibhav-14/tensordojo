@@ -16,7 +16,7 @@ Suppose you measured $d$ features for each of $n$ examples. Collect them in the 
 
 $$\mathbf{X} \in \mathbb{R}^{n \times d}$$
 
-with **one sample per row** and **one feature per column**. Row $i$ is the feature vector of example $i$; column $j$ holds feature $j$ across all examples. Because the superscript is used for the example and the subscript for the feature, we write $\mathbf{x}^{(i)} \in \mathbb{R}^d$ for the $i$-th sample (as a column vector) and $x_j^{(i)}$ for its $j$-th feature, which is the entry $X_{ij}$. The brackets keep the sample number from looking like a power.
+with **one sample per row** and **one feature per column**. Row $i$ is the feature vector of example $i$, that is, $(\mathbf{x}^{(i)})^\top$; column $j$ holds feature $j$ across all examples. Because the superscript is used for the example and the subscript for the feature, we write $\mathbf{x}^{(i)} \in \mathbb{R}^d$ for the $i$-th sample (as a column vector) and $x_j^{(i)}$ for its $j$-th feature, which is the entry $X_{ij}$. The brackets keep the sample number from looking like a power. Elsewhere a plain subscript such as $x_i$ names the components of one vector; here the bold letter with a bracketed superscript always names a whole sample.
 
 The targets form a **label vector** $\mathbf{y} \in \mathbb{R}^n$ with $y_i$ the label of sample $i$. The pair $(\mathbf{X}, \mathbf{y})$ is the whole supervised data set, and a linear model predicts all $n$ examples at once with one matrix-vector product, $\hat{\mathbf{y}} = \mathbf{X}\mathbf{w} + b$: the matrix has shape $(n, d)$, the weights $(d)$, and the result $(n)$.
 
@@ -49,7 +49,7 @@ Features on different scales cause trouble. Area in the example runs from $50$ t
 
 **Min-max scaling** maps each column linearly onto $[0, 1]$:
 
-$$x'_{ij} = \frac{x_{ij} - \min_j}{\max_j - \min_j}$$
+$$X'_{ij} = \frac{X_{ij} - \min_j}{\max_j - \min_j}$$
 
 For the rooms column the minimum is $2$ and the maximum is $4$, so the values $(2, 3, 4, 2)$ become $(0, 0.5, 1, 0)$. For area the range is $70$, so $50 \mapsto 0$, $80 \mapsto 30/70 \approx 0.43$, $120 \mapsto 1$ and $70 \mapsto 20/70 \approx 0.29$. A constant column has range $0$, and dividing by it fails, so implementations map it to $0$, as the practice problem does.
 

@@ -81,7 +81,7 @@ $$\hat{\mathbf{x}} = \frac{\mathbf{x}}{\|\mathbf{x}\|_2}$$
 
 The hat is conventional for "the unit vector in the direction of $\mathbf{x}$". For $\mathbf{x} = (6, 8)$ the norm is $\sqrt{36 + 64} = 10$, so $\hat{\mathbf{x}} = (0.6, 0.8)$, and indeed $\sqrt{0.36 + 0.64} = 1$. Normalising throws away the length and keeps the direction, which is exactly what you want when only direction carries meaning, as with many embeddings.
 
-The zero vector has no direction, so $\mathbf{0} / \|\mathbf{0}\|$ is $0/0$. Real code must decide what to do, usually return zeros or add a tiny constant to the denominator. This guard is the heart of the practice problem on cosine similarity.
+The zero vector has no direction, so $\mathbf{0} / \|\mathbf{0}\|$ is $0/0$. Real code must decide what to do, usually return zeros. The cosine-similarity practice problem requires exactly that and forbids adding a small constant, because it would distort very small vectors.
 
 ## Distance
 
@@ -95,7 +95,7 @@ The choice changes who your nearest neighbour is. Euclidean distance rewards poi
 
 ## Norms in machine learning
 
-**Squared norms.** Loss functions often use $\|\mathbf{x}\|_2^2 = \sum_i x_i^2$ rather than the norm itself. The square has no square root, so it is smooth everywhere, including at $\mathbf{0}$, and its gradient is simply $2\mathbf{x}$. It is not itself a norm, since $\|2\mathbf{x}\|_2^2 = 4\,\|\mathbf{x}\|_2^2$ breaks the scaling rule. Mean squared error is the squared $L_2$ distance between predictions and targets, divided by $n$.
+**Squared norms.** Loss functions often use $\|\mathbf{x}\|_2^2 = \sum_i x_i^2$ rather than the norm itself. The square has no square root, so it is smooth everywhere, including at $\mathbf{0}$, and its gradient is simply $2\mathbf{x}$ (you will derive this in Module 9). It is not itself a norm, since $\|2\mathbf{x}\|_2^2 = 4\,\|\mathbf{x}\|_2^2$ breaks the scaling rule. Mean squared error is the squared $L_2$ distance between predictions and targets, divided by $n$.
 
 **Regularisation.** Adding $\lambda \|\mathbf{w}\|_2^2$ to a loss (ridge, or weight decay) pushes weights towards zero. Adding $\lambda \|\mathbf{w}\|_1$ (lasso) does so too, but tends to drive many weights exactly to zero. One way to see why: shrinking a weight $w$ by a small step $\delta$ lowers the $L_1$ penalty by about $\lambda\delta$ no matter how small $w$ already is, while the $L_2^2$ penalty drops by about $2\lambda w\delta$, which vanishes as $w$ approaches zero. A constant pull reaches zero; a weakening pull does not. Vectors with many exact zeros are called **sparse**.
 

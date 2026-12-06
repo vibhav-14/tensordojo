@@ -2,7 +2,7 @@
 slug: broadcasting
 title: "Broadcasting rules"
 summary: "Predict the result shape of an operation between arrays of different shapes, use broadcasting to vectorise per-row and per-column work, and avoid its silent bugs such as accidental outer products."
-estimated_minutes: 20
+estimated_minutes: 15
 prerequisites: [tensors-and-shapes]
 problems: [min-max-normalize, stable-softmax]
 notation: [shape-tuple]
@@ -28,9 +28,9 @@ Shape tuples such as $(n, 1)$ and $(1, d)$ are how the rule is usually written. 
 | $(3, 1)$ | $(1, 4)$ | $(3, 4)$ |
 | $(3, 4)$ | $(3, 1)$ | $(3, 4)$ |
 | $(3, 4)$ | $(3)$ | error: $4$ versus $3$ |
-| $(8, 1, 6, 1)$ | $(7, 1, 5)$ | $(8, 7, 6, 5)$ |
+| $(6, 1, 4)$ | $(5, 1)$ | $(6, 5, 4)$ |
 
-For the last row, pad the right shape to $(1, 7, 1, 5)$ and compare pair by pair: $8$ with $1$ gives $8$, $1$ with $7$ gives $7$, $6$ with $1$ gives $6$, $1$ with $5$ gives $5$.
+For the last row, pad the right shape to $(1, 5, 1)$ and compare pair by pair from the right: $4$ with $1$ gives $4$, $1$ with $5$ gives $5$, and $6$ with $1$ gives $6$.
 
 Nothing is physically copied by the stretch. The library behaves as if the length-$1$ axis were repeated, which is why broadcasting is cheap in time and memory, as long as you think only about the operation's inputs.
 
@@ -93,7 +93,7 @@ and its mean of squares is not the mean squared error, even though the predictio
 ```check
 question: 'Predictions `p` have shape $(5)$ and targets `t` have shape $(5, 1)$. What is the shape of `p - t`?'
 answer: "(5, 5)"
-accept: ["5x5", "5 x 5", "5 by 5", "(5,5)"]
+accept: ["5x5", "5 x 5", "5 by 5", "(5,5)", "5, 5", "5,5", "5×5"]
 explanation: 'Pad `p` to $(1, 5)$ and compare it with $(5, 1)$ from the right: $5$ with $1$ gives $5$, and $1$ with $5$ gives $5$. The result is a $5 \times 5$ grid of all pairwise differences, not the $5$ element-wise differences you wanted.'
 ```
 

@@ -43,7 +43,7 @@ The dot product multiplies two vectors into a number. The **outer product** mult
 
 $$\mathbf{u}\mathbf{v}^\top \in \mathbb{R}^{m \times n}, \qquad (\mathbf{u}\mathbf{v}^\top)_{ij} = u_i v_j$$
 
-This is just the matrix product of a column $(m \times 1)$ with a row $(1 \times n)$, and it is sometimes written $\mathbf{u} \otimes \mathbf{v}$. Compare $\mathbf{u}^\top\mathbf{v}$, a $(1 \times m)(m \times 1)$ product and therefore a single number: the transposes sit on opposite sides.
+This is just the matrix product of a column $(m \times 1)$ with a row $(1 \times n)$, Some authors write it $\mathbf{u} \otimes \mathbf{v}$, but for column vectors the Kronecker product below turns that symbol into a single column of length $mn$, an $mn \times 1$ array, so this course always writes the outer product as $\mathbf{u}\mathbf{v}^\top$. Compare $\mathbf{u}^\top\mathbf{v}$, defined when the two vectors have the same length, a $(1 \times m)(m \times 1)$ product and therefore a single number: the transposes sit on opposite sides.
 
 For $\mathbf{u} = (1, 2, 3)$ and $\mathbf{v} = (4, 5)$:
 
@@ -74,7 +74,7 @@ $$\mathbf{c}_t = \mathbf{f}_t \odot \mathbf{c}_{t-1} + \mathbf{i}_t \odot \tilde
 
 where the forget gate $\mathbf{f}_t$ and the input gate $\mathbf{i}_t$ come from sigmoids. Gated linear units compute $(\mathbf{x}\mathbf{W}) \odot \sigma(\mathbf{x}\mathbf{V})$ in the same spirit, and dropout multiplies activations by a random $0/1$ mask. In every case a value $\approx 0$ in the gate switches the matching entry off.
 
-**Weight gradients.** Suppose a layer computes $\mathbf{y} = \mathbf{W}\mathbf{x}$ and the loss $L$ has gradient $\boldsymbol{\delta}$ with respect to $\mathbf{y}$ (the vector of $\partial L / \partial y_i$). Weight $W_{ij}$ affects only output $y_i$, through the input $x_j$, so its gradient is $\delta_i x_j$. In matrix form,
+**Weight gradients.** Suppose a layer computes $\mathbf{y} = \mathbf{W}\mathbf{x}$ and the loss $L$ has gradient $\boldsymbol{\delta}$ with respect to $\mathbf{y}$ (the vector of slopes $\partial L / \partial y_i$, a derivative you will meet properly in Module 9). Weight $W_{ij}$ affects only output $y_i$, through the input $x_j$, so its gradient is $\delta_i x_j$ (you will derive this in Module 9). In matrix form,
 
 $$\frac{\partial L}{\partial \mathbf{W}} = \boldsymbol{\delta}\,\mathbf{x}^\top$$
 

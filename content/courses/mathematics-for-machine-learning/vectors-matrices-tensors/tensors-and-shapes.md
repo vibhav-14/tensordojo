@@ -2,7 +2,7 @@
 slug: tensors-and-shapes
 title: "Tensors, axes and shape reasoning"
 summary: "Work with arrays of three or more axes, give each axis a meaning, track shapes through reshapes, transposes and reductions, and read and write Einstein summation expressions."
-estimated_minutes: 25
+estimated_minutes: 20
 prerequisites: [elementwise-and-outer-products]
 problems: [matrix-transpose]
 notation: [tensor-in-rbtd, tensor-entry, einsum]
@@ -14,9 +14,9 @@ A vector has one axis and a matrix has two. Real data rarely stops there: a mini
 
 The **order** of a tensor is its number of axes (frameworks call this `ndim`; some books call it the rank, which clashes with the matrix rank of Module 4, so this course says order). A scalar has order $0$, a vector order $1$, a matrix order $2$. The **shape** lists the length of each axis, and the total number of entries is the product of those lengths.
 
-We write $\mathcal{T} \in \mathbb{R}^{B \times T \times D}$ for a tensor of order $3$, and $T_{btd}$ for the entry with indices $b$, $t$ and $d$, one per axis. For instance:
+We write $\mathcal{T} \in \mathbb{R}^{B \times T \times D}$ for a tensor of order $3$, and $\mathcal{T}_{btd}$ for the entry with indices $b$, $t$ and $d$, one per axis. For instance:
 
-- A batch of sentence representations has shape $(B, T, D)$: $B$ sentences, $T$ positions in each, $D$ numbers describing each position. Entry $T_{btd}$ is feature $d$ of position $t$ of sentence $b$. With $B = 32$, $T = 128$ and $D = 768$ the tensor holds $32 \cdot 128 \cdot 768 = 3{,}145{,}728$ numbers.
+- A batch of sentence representations has shape $(B, T, D)$: $B$ sentences, $T$ positions in each, $D$ numbers describing each position. Entry $\mathcal{T}_{btd}$ is feature $d$ of position $t$ of sentence $b$. With $B = 32$, $T = 128$ and $D = 768$ the tensor holds $32 \cdot 128 \cdot 768 = 3{,}145{,}728$ numbers.
 - A batch of images has shape $(B, H, W, C)$ in one common convention (batch, height, width, channels), and $(B, C, H, W)$ in another. Shape alone cannot tell you which; the documentation of the library does, and silently swapping them is a real source of bugs.
 
 The point of naming axes is that every operation should be explained in terms of them. "Multiply by a weight matrix" really means "mix the feature axis"; "average over positions" means "collapse the sequence axis".
@@ -96,7 +96,7 @@ Writing every such product with $\sum$ signs and indices gets tiring. **Einstein
 | `ij,jk->ik` | matrix product | $\sum_j A_{ij} B_{jk}$ |
 | `bij,bjk->bik` | batched matrix product | $\sum_j A_{bij} B_{bjk}$ |
 
-Read each expression as: the letters before the arrow name the axes of each input, the letters after name the axes of the output, and every letter missing from the output is summed. The batch letter `b` appears on both sides, so it is kept and the product is done once per $b$. The practice problem asks you to implement exactly this batched product from its specification.
+Read each expression as: the letters before the arrow name the axes of each input, the letters after name the axes of the output, and every letter missing from the output is summed. The batch letter `b` appears on both sides, so it is kept and the product is done once per $b$. The linked practice problem exercises the transpose and the difference between a reshape and a transpose.
 
 ### Worked example
 
@@ -113,7 +113,7 @@ answer: 0
 explanation: 'The letter $j$ appears in the input but not in the output, so it is summed, while $i$ is kept. That adds up the entries of every row. Column sums would be `ij->j`, the transpose is `ij->ji`, and the grand total is `ij->`.'
 ```
 
-Einstein notation also lets you write things that have no single matrix operator. The attention scores of the previous section are `bqd,bkd->bqk`: for each batch entry $b$, multiply query $q$ and key $k$ along the shared feature letter $d$. Shape bookkeeping is then visible in the string itself.
+Einstein notation also lets you write things that have no single matrix operator. The attention scores of the previous section are `bqd,bkd->bqk`: for each batch entry $b$, multiply query $q$ and key $k$ along the shared feature letter $d$, without writing the transpose explicitly. Shape bookkeeping is then visible in the string itself.
 
 ```python
 import numpy as np

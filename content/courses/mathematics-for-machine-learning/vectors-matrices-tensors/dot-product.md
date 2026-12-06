@@ -2,7 +2,7 @@
 slug: dot-product
 title: "The dot product and cosine similarity"
 summary: "Compute dot products from components, read them geometrically through angles and projections, and use cosine similarity to compare embeddings, including its edge cases."
-estimated_minutes: 25
+estimated_minutes: 20
 prerequisites: [norms-and-distances]
 problems: [cosine-similarity-matrix]
 notation: [dot-product, inner-product, orthogonal, cosine-angle]
@@ -39,7 +39,7 @@ The same number has a second formula. If $\theta$ is the angle between the two a
 
 $$\mathbf{u} \cdot \mathbf{v} = \|\mathbf{u}\|\,\|\mathbf{v}\|\cos\theta$$
 
-The two formulas agree for every pair of vectors, and that is a genuine theorem rather than a definition. It lets you read the sign of the dot product as a statement about direction:
+In two and three dimensions the two formulas agree, which follows from the law of cosines. In higher dimensions there is no picture to measure an angle on, so the same formula is used to *define* the angle $\theta$ between two vectors. Either way it lets you read the sign of the dot product as a statement about direction:
 
 - positive when the angle is below $90^\circ$ (the arrows lean the same way),
 - zero when the angle is exactly $90^\circ$,
@@ -54,17 +54,17 @@ Two vectors are **orthogonal**, written $\mathbf{u} \perp \mathbf{v}$, when $\ma
 ```check
 question: 'For which value of $k$ is $(k, 2)$ orthogonal to $(3, -6)$?'
 answer: "4"
-accept: ["4.0", "k=4"]
+accept: ["4.0", "k=4", "k = 4"]
 explanation: 'We need $3k + 2 \cdot (-6) = 3k - 12 = 0$, so $k = 4$. Check: $(4, 2) \cdot (3, -6) = 12 - 12 = 0$.'
 ```
 
 ## The Cauchy-Schwarz inequality
 
-Because $|\cos\theta| \le 1$, the geometric formula immediately gives
+In every dimension, with no appeal to angles, one can prove that
 
 $$|\mathbf{u} \cdot \mathbf{v}| \le \|\mathbf{u}\|\,\|\mathbf{v}\|$$
 
-This is the **Cauchy-Schwarz inequality**. Equality holds exactly when one vector is a scalar multiple of the other, that is, when they lie on the same line. It is what guarantees that the next quantity stays in a fixed range.
+This is the **Cauchy-Schwarz inequality**. Equality holds exactly when one vector is a scalar multiple of the other, that is, when they lie on the same line. It is what makes the definition of the angle legitimate: dividing by $\|\mathbf{u}\|\,\|\mathbf{v}\|$ always lands in $[-1, 1]$, so a $\theta$ with that cosine exists. It also guarantees that the next quantity stays in a fixed range.
 
 ## Cosine similarity
 

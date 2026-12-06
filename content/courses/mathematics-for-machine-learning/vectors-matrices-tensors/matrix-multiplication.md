@@ -2,7 +2,7 @@
 slug: matrix-multiplication
 title: "Multiplying matrices four ways"
 summary: "Multiply matrices through the entry, column, row and outer-product views, check that shapes fit, see why the product is associative but not commutative, and estimate what it costs."
-estimated_minutes: 25
+estimated_minutes: 20
 prerequisites: [matrices]
 problems: [cosine-similarity-matrix]
 notation: [matrix-product]
@@ -98,12 +98,12 @@ The second matrix swaps things: on the right of $\mathbf{A}$ it swaps the column
 
 ## The cost of multiplying
 
-Computing $\mathbf{A}\mathbf{B}$ for $m \times n$ and $n \times p$ matrices takes one multiply-add for each of the $n$ terms in each of the $m \cdot p$ entries, so $m\,n\,p$ in total. Cost is why the order of an associative product matters. Take square $1000 \times 1000$ matrices $\mathbf{A}$ and $\mathbf{B}$ and a vector $\mathbf{x}$ with $1000$ entries.
+Computing $\mathbf{A}\mathbf{B}$ for $m \times n$ and $n \times p$ matrices takes one multiply-add for each of the $n$ terms in each of the $m \cdot p$ entries, so $\Theta(mnp)$ operations in total. Cost is why the order of an associative product matters. Take square $1000 \times 1000$ matrices $\mathbf{A}$ and $\mathbf{B}$ and a vector $\mathbf{x}$ with $1000$ entries.
 
 - $(\mathbf{A}\mathbf{B})\mathbf{x}$: forming $\mathbf{A}\mathbf{B}$ costs $1000^3 = 10^9$, then the matrix-vector product costs $10^6$.
 - $\mathbf{A}(\mathbf{B}\mathbf{x})$: two matrix-vector products cost $2 \times 10^6$.
 
-Same answer, a factor of about $500$ apart in work. Automatic differentiation exploits this: it always multiplies a vector through the chain of layers rather than building big matrix products.
+Same answer, a factor of about $500$ apart in work. Reverse-mode automatic differentiation exploits this: it propagates vectors (or batches of them) backwards through the layers instead of forming full Jacobian matrices.
 
 ## Matrix products in machine learning
 
