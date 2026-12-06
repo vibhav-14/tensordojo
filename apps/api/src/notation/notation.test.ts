@@ -55,6 +55,9 @@ const LESSON_KEYS = ["courseSlug", "slug", "title"];
 type App = ReturnType<typeof createAuthApp>;
 
 const slugsOf = (entries: NotationEntryDto[]) => entries.map((e) => e.slug);
+/** Keeps the sets and sums entries, so these tests do not change when a module adds a category. */
+const sample = (entries: NotationEntryDto[]) =>
+  entries.filter((e) => e.category === "sets" || e.category === "sums");
 
 describe("notation read API", () => {
   let t: TestDb;
@@ -82,7 +85,10 @@ describe("notation read API", () => {
   // Catches: entries in content-file order or alphabetical slug order instead of category,
   // then position; an archived or missing category; a dropped entry.
   it("lists every live entry by category, then position", async () => {
-    expect(slugsOf(await list())).toEqual([...SETS, ...SUMS]);
+    const entries = await list();
+    expect(slugsOf(sample(entries))).toEqual([...SETS, ...SUMS]);
+    const categories = [...new Set(entries.map((e) => e.category))];
+    expect(categories).toEqual([...categories].sort());
   });
 
   // Catches: a row mapped wholesale, leaking id, content hash or archive flag, or a field
@@ -100,7 +106,10 @@ describe("notation read API", () => {
       meaning: "$A \\cup B$ is the set of objects that are in $A$, in $B$, or in both.",
       exampleLatex: "\\{1, 2\\} \\cup \\{2, 3\\} = \\{1, 2, 3\\}",
       category: "sets",
-      lessons: [{ courseSlug: MATHS, slug: "reading-set-notation", title: "Reading set notation" }],
+      lessons: [
+        { courseSlug: MATHS, slug: "reading-set-notation", title: "Reading set notation" },
+        { courseSlug: MATHS, slug: "set-operations", title: "Combining sets" },
+      ],
     });
   });
 
@@ -120,9 +129,12 @@ describe("notation read API", () => {
     ["sums", SUMS],
     ["sets", SETS],
     ["sum", []],
-    ["", [...SETS, ...SUMS]],
   ])("filters category=%s", async (category, expected) => {
     expect(slugsOf(await list(`?category=${category}`))).toEqual(expected);
+  });
+
+  it("treats an empty category as no filter", async () => {
+    expect(await list("?category=")).toEqual(await list());
   });
 
   // Catches: search limited to one field, case-sensitive, or a LaTeX query never reaching
@@ -135,7 +147,7 @@ describe("notation read API", () => {
     ["n%20choose", ["binomial-coefficient"]],
     ["%20%20cardinality%20", ["cardinality"]],
   ])("searches q=%s", async (q, expected) => {
-    expect(slugsOf(await list(`?q=${q}`))).toEqual(expected);
+    expect(slugsOf(sample(await list(`?q=${q}`)))).toEqual(expected);
   });
 
   // Catches: unescaped LIKE wildcards, where "%" or "_" would match nearly every entry.
