@@ -4,7 +4,7 @@ title: "Limits and continuity"
 summary: "Evaluate limits informally and with the epsilon-delta definition, handle one-sided limits and limits at infinity, and decide whether a function is continuous and what kind of break it has if not."
 estimated_minutes: 24
 prerequisites: [functions-and-graphs, quantifiers]
-notation: [limit, right-limit, left-limit, limit-at-infinity, epsilon, delta, for-all, there-exists]
+notation: [limit-at-point, right-limit, left-limit, limit-at-infinity, limit-epsilon, limit-delta, for-all, there-exists]
 ---
 
 A limit answers one question: what value does $f(x)$ head towards as $x$ gets close to some point $a$, regardless of what $f$ does at $a$ itself? The question sounds like a technicality, but it is the foundation for derivatives (slopes are limits), integrals (areas are limits) and the behaviour of models at extreme inputs. It also explains why computers can only approximate some quantities.
@@ -42,7 +42,7 @@ $\lim_{x \to \infty} f(x) = L$ says that $f(x)$ gets as close as you like to $L$
 
 - $\lim_{x \to \infty} \frac{1}{x} = 0$.
 - $\lim_{x \to \infty} \frac{3x^2 + 1}{x^2 + 5} = 3$: divide top and bottom by $x^2$ to get $\frac{3 + 1/x^2}{1 + 5/x^2}$, and the $1/x^2$ terms vanish.
-- For the sigmoid, $\lim_{x \to \infty} \frac{1}{1 + e^{-x}} = 1$, because $e^{-x} \to 0$, and $\lim_{x \to -\infty} \sigma(x) = 0$ because $e^{-x}$ grows without bound. These two limits are why a sigmoid output can be read as a probability but never actually reaches $0$ or $1$.
+- For the sigmoid, $\lim_{x \to \infty} \frac{1}{1 + e^{-x}} = 1$, because $e^{-x} \to 0$, and $\lim_{x \to -\infty} \sigma(x) = 0$ because $e^{-x}$ grows without bound. Because $e^{-x}$ is always positive and finite, $\sigma(x)$ stays strictly between $0$ and $1$ and approaches each end only in the limit, which is why a sigmoid output can be read as a probability.
 
 ```check
 question: 'What is $\lim_{x \to \infty} \dfrac{3x^2 + 1}{x^2 + 5}$?'
@@ -91,6 +91,7 @@ When continuity fails the break comes in three common kinds:
 - **Removable**: the limit exists but $f(a)$ is missing or wrong, like the hole in $\frac{x^2-1}{x-1}$. Define $f(1) = 2$ and the break is gone.
 - **Jump**: both one-sided limits exist but differ, like the threshold $H$ at $0$.
 - **Infinite**: the function blows up, like $\frac{1}{x}$ at $0$.
+- **Oscillating**: the function swings between values ever faster as $x \to a$, like $\sin(1/x)$ at $0$, so no limit exists.
 
 Continuity matters for learning. A loss that depends on a hard threshold, such as the number of misclassified examples, is a staircase of jumps, so a small change in the weights usually changes nothing and then suddenly changes a lot. That is why training uses smooth stand-ins such as cross-entropy.
 

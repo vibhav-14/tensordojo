@@ -6,7 +6,7 @@ estimated_minutes: 20
 prerequisites: [chain-rule]
 problems: [sigmoid, stable-softmax]
 labs: [activation-explorer, softmax-temperature]
-notation: [exponential, natural-log, log-base, sigmoid, tanh, softplus, log-sum-exp, softmax]
+notation: [exponential, natural-log, log-base, sigmoid-function, tanh-function, softplus-function, log-sum-exp-function, softmax-function]
 ---
 
 Exponentials and logarithms are the working language of probability in ML. Sigmoid and softmax turn scores into probabilities with exponentials, and losses turn products of probabilities into sums of logs. This lesson collects the algebra and the calculus of these functions and then shows the numerical trick that every implementation of softmax relies on.
@@ -87,7 +87,7 @@ The **softmax** turns scores into a probability vector:
 
 $$\operatorname{softmax}(\mathbf{x})_i = \frac{e^{x_i}}{\sum_j e^{x_j}} = \exp\big(x_i - \operatorname{LSE}(\mathbf{x})\big)$$
 
-The second form shows that softmax is invariant to shifting every score by the same constant, which is exactly why the max-shift trick is legitimate. For $\mathbf{x} = (1000, 1001, 1002)$, softmax is approximately $(0.0900, 0.2447, 0.6652)$: only the differences between scores matter. For two scores $(x, 0)$ the first output is $\frac{e^{x}}{e^x + 1} = \sigma(x)$, so the sigmoid is the two-class special case of softmax. When one input $x_j$ is varied with the others held fixed, the derivative of an output is $\operatorname{softmax}_i(\delta_{ij} - \operatorname{softmax}_j)$, where $\delta_{ij}$ is $1$ if $i = j$ and $0$ otherwise. For $i = j$ and two classes this is the familiar $\sigma(1 - \sigma)$. The general many-variable form is a topic for the multivariable module.
+The second form shows that softmax is invariant to shifting every score by the same constant, which is exactly why the max-shift trick is legitimate. For $\mathbf{x} = (1000, 1001, 1002)$, softmax is approximately $(0.0900, 0.2447, 0.6652)$: only the differences between scores matter. For two scores $(x, 0)$ the first output is $\frac{e^{x}}{e^x + 1} = \sigma(x)$, so the sigmoid is the two-class special case of softmax. When one input $x_j$ is varied with the others held fixed, the derivative of an output is $\operatorname{softmax}_i\,(\mathbb{1}[i = j] - \operatorname{softmax}_j)$, where $\mathbb{1}[i = j]$ is $1$ if $i = j$ and $0$ otherwise. For $i = j$ and two classes this is the familiar $\sigma(1 - \sigma)$. The general many-variable form is a topic for the multivariable module.
 
 The **temperature** version divides the scores by $T$ first: a low $T$ sharpens the distribution towards the largest score, a high $T$ flattens it. The second lab lets you drag the logits and the temperature, and shows the plain formula break down for large logits.
 
@@ -108,4 +108,4 @@ explanation: 'The exponentials are $e^{\ln 2} = 2$ and $e^0 = 1$, summing to $3$
 
 ## Log-probabilities
 
-Probabilities of independent events multiply, and long products underflow. Two hundred events with probability $0.01$ each have joint probability $10^{-400}$, which 64-bit floats round to exactly $0.0$ (the smallest positive value is around $10^{-308}$). But the log of the product is the sum $200\ln 0.01 \approx -921.03$, an ordinary number. This is why models work with **log-probabilities**: sums are safe where products are not, and the log is increasing, so the same parameters maximise both. A stable **log-softmax** is $x_i - \operatorname{LSE}(\mathbf{x})$, computed with the max-shift, and the cross-entropy loss of a classifier is built directly from it. The practice problems apply these ideas: the sigmoid problem asks for values that must not overflow for very negative inputs, and the softmax problem asks for the max-shift directly.
+Probabilities of independent events multiply, and long products underflow. Two hundred events with probability $0.01$ each have joint probability $10^{-400}$, which 64-bit floats round to exactly $0.0$ (the smallest positive double is about $5 \times 10^{-324}$, and the smallest normal one about $2.2 \times 10^{-308}$). But the log of the product is the sum $200\ln 0.01 \approx -921.03$, an ordinary number. This is why models work with **log-probabilities**: sums are safe where products are not, and the log is increasing, so the same parameters maximise both. A stable **log-softmax** is $x_i - \operatorname{LSE}(\mathbf{x})$, computed with the max-shift, and the cross-entropy loss of a classifier is built directly from it. The practice problems apply these ideas: the sigmoid problem asks for values that must not overflow for very negative inputs, and the softmax problem asks for the max-shift directly.

@@ -4,6 +4,7 @@ title: "The derivative and its rules"
 summary: "Define the derivative as the limit of difference quotients, read it as slope and rate of change, differentiate with the power, sum, product and quotient rules, and see why ReLU has no derivative at zero and how to estimate derivatives numerically."
 estimated_minutes: 22
 prerequisites: [limits-and-continuity]
+problems: [leaky-relu]
 labs: [activation-explorer]
 notation: [derivative-prime, derivative-leibniz, second-derivative, time-derivative, exponential, natural-log]
 ---

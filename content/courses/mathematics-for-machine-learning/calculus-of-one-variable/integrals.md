@@ -4,7 +4,7 @@ title: "Integrals, area and accumulation"
 summary: "Define the definite integral through Riemann sums, evaluate integrals with antiderivatives, substitution and integration by parts, handle improper integrals, and interpret integrals as accumulated quantities, probabilities and the Gaussian normaliser."
 estimated_minutes: 21
 prerequisites: [derivatives, summation-and-product-notation]
-notation: [definite-integral, antiderivative, gaussian-integral, summation, exponential, natural-log, sigmoid, softplus]
+notation: [definite-integral, antiderivative, gaussian-integral, summation, exponential, natural-log, sigmoid-function, softplus-function]
 ---
 
 Differentiation asks how fast something changes. Integration asks the reverse: given the rate, how much has accumulated? A speed gives a distance, a probability density gives a probability, and a per-sample loss averaged over a continuum gives an expected loss. This lesson defines the integral as the limit of a sum, shows how derivatives let you compute it exactly, and then collects the integrals that appear in ML.
@@ -115,7 +115,7 @@ $$\int_a^b f \approx \Delta x\left(\tfrac12 y_0 + y_1 + \cdots + y_{n-1} + \tfra
 For the samples $y = 0, 1, 4, 9$ of $x^2$ at $x = 0, 1, 2, 3$ (so $\Delta x = 1$) it gives $0.5\cdot 0 + 1 + 4 + 0.5\cdot 9 = 9.5$, against the true $\int_0^3 x^2\,dx = 9$. Trapezoids on a convex curve like this lie above it, so the rule overestimates. Refining the strips on $\int_0^1 x^2\,dx$: with $n = 4$ it gives $0.34375$ and with $n = 10$ it gives $0.335$, against the truth $0.3333$. The error shrinks like $\frac{1}{n^2}$, much faster than left or right sums, whose error shrinks like $\frac{1}{n}$.
 
 ```check
-question: 'The trapezoid rule is applied to a convex function such as $x^2$, one whose graph bends upwards. Compared with the exact integral, the estimate is'
+question: 'The trapezoid rule is applied to a strictly convex function such as $x^2$, one whose graph bends upwards everywhere. Compared with the exact integral, the estimate is'
 choices:
   - 'always too small'
   - 'always too large'

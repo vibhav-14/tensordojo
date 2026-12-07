@@ -71,17 +71,17 @@ In big-O notation, the error after the quadratic term is written $O\big((x - a)^
 
 ## First- and second-order models of a loss
 
-Treat a loss $L(\theta)$ in one parameter. A step of size $\delta$ from $\theta$ changes the loss by
+Treat a loss $L(\theta)$ in one parameter. A step of size $\Delta\theta$ from $\theta$ changes the loss by
 
-$$L(\theta + \delta) \approx L(\theta) + L'(\theta)\,\delta \qquad\text{(first order)}$$
+$$L(\theta + \Delta\theta) \approx L(\theta) + L'(\theta)\,\Delta\theta \qquad\text{(first order)}$$
 
-so moving against the sign of $L'$ decreases the loss for a small enough step. This is gradient descent: the step $\delta = -\eta L'(\theta)$ with learning rate $\eta$ gives a first-order change of $-\eta L'(\theta)^2$, never positive. The linear model is unbounded, though, and says nothing about how far to go. Adding curvature gives a bowl-shaped model,
+so moving against the sign of $L'$ decreases the loss for a small enough step. This is gradient descent: the step $\Delta\theta = -\eta L'(\theta)$ with learning rate $\eta$ gives a first-order change of $-\eta L'(\theta)^2$, never positive. The linear model is unbounded, though, and says nothing about how far to go. Adding curvature gives a bowl-shaped model,
 
-$$L(\theta + \delta) \approx L(\theta) + L'(\theta)\,\delta + \tfrac12 L''(\theta)\,\delta^2$$
+$$L(\theta + \Delta\theta) \approx L(\theta) + L'(\theta)\,\Delta\theta + \tfrac12 L''(\theta)\,(\Delta\theta)^2$$
 
-When $L'' > 0$ it has a minimum at $\delta = -\dfrac{L'(\theta)}{L''(\theta)}$. This is the one-dimensional **Newton step**.
+When $L'' > 0$ it has a minimum at $\Delta\theta = -\dfrac{L'(\theta)}{L''(\theta)}$. This is the one-dimensional **Newton step**.
 
-Example: $L(\theta) = e^{\theta} - 2\theta$ at $\theta = 0$. Here $L(0) = 1$, $L'(0) = 1 - 2 = -1$ and $L''(0) = 1$. The quadratic model is $1 - \delta + \frac{\delta^2}{2}$ with minimum at $\delta = 1$, so Newton moves to $\theta = 1$, while the true minimum of $L$ is at $\theta = \ln 2 \approx 0.693$ (set $L' = e^\theta - 2 = 0$). The model overshoots because the loss curves more sharply to the right than at $0$. A gradient step with $\eta = 0.1$ moves only to $0.1$. The step size matters, and the curvature $L''$ is what tells you how big a safe step is.
+Example: $L(\theta) = e^{\theta} - 2\theta$ at $\theta = 0$. Here $L(0) = 1$, $L'(0) = 1 - 2 = -1$ and $L''(0) = 1$. The quadratic model is $1 - \Delta\theta + \frac{(\Delta\theta)^2}{2}$ with minimum at $\Delta\theta = 1$, so Newton moves to $\theta = 1$, while the true minimum of $L$ is at $\theta = \ln 2 \approx 0.693$ (set $L' = e^\theta - 2 = 0$). The model overshoots because the loss curves more sharply to the right than at $0$. A gradient step with $\eta = 0.1$ moves only to $0.1$. The step size matters, and the curvature $L''$ is what tells you how big a safe step is.
 
 ## Finite-difference error
 
@@ -92,14 +92,14 @@ $$\frac{f(x+h) - f(x)}{h} = f'(x) + \tfrac12 f''(x)\,h + \cdots$$
 so the forward difference has error about $\frac12 f''(x)h$, proportional to $h$. In the central difference the $h^2$ terms of $f(x+h)$ and $f(x-h)$ are equal and cancel, leaving an error of about $\frac16 f'''(x)h^2$. For $f(x) = x^3$ at $x = 1$ with $h = 0.1$, the forward error predicted is $\frac12 \cdot 6 \cdot 0.1 + \frac16 \cdot 6 \cdot 0.01 = 0.31$, matching the $3.31$ observed, and the central error is $\frac16 \cdot 6 \cdot 0.01 = 0.01$, matching $3.01$.
 
 ```check
-question: 'At the current parameter value a loss has slope $L''(\theta) = -4$ and curvature $L''''(\theta) = 2$. Which step $\delta$ minimises the second-order model $L(\theta) - 4\delta + \frac{1}{2}\cdot 2\,\delta^2$?'
+question: 'At the current parameter value a loss has slope $L''(\theta) = -4$ and curvature $L''''(\theta) = 2$. Which step $\Delta\theta$ minimises the second-order model $L(\theta) - 4\Delta\theta + \frac{1}{2}\cdot 2\,(\Delta\theta)^2$?'
 choices:
-  - '$\delta = 2$'
-  - '$\delta = -2$'
-  - '$\delta = 4$'
-  - '$\delta = 0.5$'
+  - '$\Delta\theta = 2$'
+  - '$\Delta\theta = -2$'
+  - '$\Delta\theta = 4$'
+  - '$\Delta\theta = 0.5$'
 answer: 0
-explanation: 'The model is $L(\theta) - 4\delta + \delta^2$. Its derivative in $\delta$ is $-4 + 2\delta$, which is zero at $\delta = 2$, and the model curves upwards there, so this is the minimum. This agrees with the Newton step $-L''/L''''$, which is $4/2$.'
+explanation: 'The model is $L(\theta) - 4\Delta\theta + (\Delta\theta)^2$. Its derivative in $\Delta\theta$ is $-4 + 2\Delta\theta$, which is zero at $\Delta\theta = 2$, and the model curves upwards there, so this is the minimum. This agrees with the Newton step $-L''/L''''$, which is $4/2$.'
 ```
 
 ```check

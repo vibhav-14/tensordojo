@@ -4,7 +4,8 @@ title: "Differentiating compositions"
 summary: "Differentiate compositions of functions with the chain rule, trace derivatives through a chain of nested operations by multiplying local derivatives, and see why this single rule is the idea behind backpropagation."
 estimated_minutes: 19
 prerequisites: [derivatives]
-notation: [chain-rule-lagrange, chain-rule-leibniz, function-composition, sigmoid, derivative-prime, derivative-leibniz]
+problems: [sigmoid]
+notation: [chain-rule-lagrange, chain-rule-leibniz, function-composition, sigmoid-function, derivative-prime, derivative-leibniz]
 ---
 
 A neural network is a long composition: the output of one operation feeds the next, and the loss sits at the end. To train it you need the derivative of the loss with respect to a parameter buried at the start of the chain. The rule that gives you this is the chain rule, and it is short enough to state in one line.

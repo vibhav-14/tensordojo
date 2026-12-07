@@ -6,7 +6,7 @@ estimated_minutes: 20
 prerequisites: [functions-and-mappings]
 problems: [leaky-relu]
 labs: [activation-explorer]
-notation: [function-value, exponential, natural-log, log-base, relu, absolute-value]
+notation: [function-value, exponential, natural-log, log-base, relu-function, absolute-value]
 ---
 
 Calculus is the study of how functions change, so it helps to have a small zoo of functions you can recognise on sight. A handful of families cover most of what appears in machine learning: lines for models, polynomials for features, exponentials and logarithms for probabilities, sines and cosines for positions and periodic signals, and piecewise functions for activations. This lesson names each family, shows what its graph looks like and then explains how to bend a graph by editing its formula.
@@ -25,7 +25,7 @@ A **polynomial** of degree $n$ is a sum of powers of $x$:
 
 $$p(x) = a_0 + a_1 x + a_2 x^2 + \cdots + a_n x^n, \qquad a_n \ne 0$$
 
-The degree controls the shape. A quadratic $x^2 - 4x + 3$ is a parabola; completing the square gives $(x - 2)^2 - 1$, so its lowest point is at $x = 2$ with value $-1$. A cubic can wiggle once or twice. The behaviour for very large $|x|$ is dominated by the highest power: $x^4$ climbs on both sides, while $x^3$ climbs on the right and falls on the left. Polynomial features such as $x, x^2, x^3$ let a linear model fit a curve, because the model stays linear in the coefficients.
+The degree controls the shape. A quadratic $x^2 - 4x + 3$ is a parabola; completing the square gives $(x - 2)^2 - 1$, so its lowest point is at $x = 2$ with value $-1$. A cubic has either no turning points or two. The behaviour for very large $|x|$ is dominated by the highest power: $x^4$ climbs on both sides, while $x^3$ climbs on the right and falls on the left. Polynomial features such as $x, x^2, x^3$ let a linear model fit a curve, because the model stays linear in the coefficients.
 
 ## Exponentials and logarithms
 
@@ -68,8 +68,8 @@ Editing the formula of $f$ in a systematic way moves or stretches its graph in a
 |---|---|
 | $f(x - h)$ | shift right by $h$ (left if $h < 0$) |
 | $f(x) + k$ | shift up by $k$ |
-| $a\,f(x)$ | stretch vertically by $a$ (flip over the $x$-axis if $a < 0$) |
-| $f(bx)$ | squeeze horizontally by $b$ (mirror in the $y$-axis if $b < 0$) |
+| $a\,f(x)$ | scale vertically by the factor $|a|$ (also flip over the $x$-axis if $a < 0$) |
+| $f(bx)$ | scale horizontally by the factor $1/|b|$ (also mirror in the $y$-axis if $b < 0$) |
 
 The sign in the first row trips people up: replacing $x$ by $x - h$ moves the graph in the *opposite* direction to the sign, because the output you used to get at $x$ now appears when $x - h$ equals that old input, that is, at $x$ larger by $h$.
 
@@ -94,11 +94,11 @@ explanation: 'The new function equals $f(\text{input} - 2) + 1$, so it reproduce
 
 ## Monotonicity
 
-A function is **increasing** on an interval if larger inputs never give smaller outputs, and **strictly increasing** if larger inputs always give strictly larger outputs; decreasing is the mirror image. Monotonic functions are well behaved for optimisation and for probabilities. $e^x$ and $\ln x$ are strictly increasing; the sigmoid is strictly increasing on all of $\mathbb{R}$, so a higher score always means a higher probability. ReLU is increasing but not strictly: it is flat on $x \le 0$. Because ReLU outputs the same value for every negative input, it cannot be inverted there, whereas the leaky ReLU with $\alpha > 0$ is strictly increasing and invertible.
+A function is **increasing** on an interval if larger inputs never give smaller outputs, and **strictly increasing** if larger inputs always give strictly larger outputs; decreasing is the mirror image. Monotonic functions are well behaved for optimisation and for probabilities. $e^x$ and $\ln x$ are strictly increasing; the sigmoid $\sigma(x) = \frac{1}{1 + e^{-x}}$ is strictly increasing on all of $\mathbb{R}$, so a higher score always means a higher probability. ReLU is increasing but not strictly: it is flat on $x \le 0$. Because ReLU outputs the same value for every negative input, it cannot be inverted there, whereas the leaky ReLU with $\alpha > 0$ is strictly increasing and invertible.
 
 ## Even and odd functions
 
-A function is **even** if $f(-x) = f(x)$ for every $x$: its graph is mirrored by the $y$-axis. It is **odd** if $f(-x) = -f(x)$: the graph is unchanged by turning it half a turn about the origin. Examples: $x^2$, $|x|$ and $\cos x$ are even; $x^3$, $\sin x$ and $\tanh x$ are odd. Most functions are neither: $e^x$ and ReLU are neither even nor odd, and $x^2 + x$ is a mix. Symmetry cuts work in half, since an even or odd function is known everywhere once you know it for $x \ge 0$.
+A function is **even** if $f(-x) = f(x)$ for every $x$: its graph is mirrored by the $y$-axis. It is **odd** if $f(-x) = -f(x)$: the graph is unchanged by turning it half a turn about the origin. Examples: $x^2$, $|x|$ and $\cos x$ are even; $x^3$, $\sin x$ and $\tanh x = \frac{e^x - e^{-x}}{e^x + e^{-x}}$ are odd. Most functions are neither: $e^x$ and ReLU are neither even nor odd, and $x^2 + x$ is a mix. Symmetry cuts work in half, since an even or odd function is known everywhere once you know it for $x \ge 0$.
 
 ```check
 question: 'Which of these functions is odd?'

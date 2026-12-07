@@ -22,7 +22,7 @@
   meaning: 'The power to which $b$ must be raised to give $x$, for $b > 0$, $b \ne 1$ and $x > 0$. It equals $\ln x / \ln b$.'
   example_latex: '\log_2 8 = 3'
   position: 4
-- slug: relu
+- slug: relu-function
   symbol_latex: '\max(0, x)'
   reading: "max of zero and x"
   meaning: 'The rectified linear unit: $x$ when $x > 0$ and $0$ otherwise. It is piecewise linear with a kink at $0$.'
@@ -34,7 +34,7 @@
   meaning: 'The distance from $x$ to $0$: $x$ if $x \ge 0$ and $-x$ if $x < 0$. It is never negative and has a kink at $0$.'
   example_latex: '|-4| = 4'
   position: 6
-- slug: limit
+- slug: limit-at-point
   symbol_latex: '\lim_{x \to a} f(x)'
   reading: "the limit of f of x as x approaches a"
   meaning: 'The value that $f(x)$ gets as close to as you like when $x$ is close enough to $a$ (and not equal to $a$). The value of $f$ at $a$ itself does not matter.'
@@ -58,13 +58,13 @@
   meaning: 'The value $f(x)$ settles towards as $x$ grows without bound. The symbol $\infty$ is a direction of travel, not a number.'
   example_latex: '\lim_{x \to \infty} \frac{1}{1 + e^{-x}} = 1'
   position: 10
-- slug: epsilon
+- slug: limit-epsilon
   symbol_latex: '\varepsilon'
   reading: "epsilon"
   meaning: 'A small positive tolerance on the output, used in the epsilon-delta definition of a limit. It is chosen first, by an adversary, and can be as small as they like.'
   example_latex: '|f(x) - L| < \varepsilon'
   position: 11
-- slug: delta
+- slug: limit-delta
   symbol_latex: '\delta'
   reading: "delta"
   meaning: 'A positive tolerance on the input, found in response to a given $\varepsilon$ in the epsilon-delta definition of a limit.'
@@ -106,31 +106,31 @@
   meaning: 'The chain rule when $z$ depends on $y$ and $y$ depends on $x$: multiply the local rates of change along the chain.'
   example_latex: 'z = y^2,\; y = 3x \;\Rightarrow\; \frac{dz}{dx} = 2y \cdot 3'
   position: 18
-- slug: sigmoid
+- slug: sigmoid-function
   symbol_latex: '\sigma(x) = \frac{1}{1 + e^{-x}}'
   reading: "sigma of x, the logistic sigmoid"
   meaning: 'Maps every real number to $(0, 1)$. Its derivative is $\sigma(x)(1 - \sigma(x))$, at most $\frac14$.'
   example_latex: '\sigma(0) = \tfrac{1}{2}'
   position: 19
-- slug: tanh
+- slug: tanh-function
   symbol_latex: '\tanh x'
   reading: "tanh of x"
   meaning: 'The hyperbolic tangent $\frac{e^x - e^{-x}}{e^x + e^{-x}}$. It maps $\mathbb{R}$ to $(-1, 1)$, is odd, and satisfies $\tanh x = 2\sigma(2x) - 1$.'
   example_latex: '\tanh 0 = 0'
   position: 20
-- slug: softplus
+- slug: softplus-function
   symbol_latex: '\operatorname{softplus}(x) = \ln(1 + e^x)'
   reading: "softplus of x"
   meaning: 'A smooth, strictly positive version of ReLU. Its derivative is $\sigma(x)$.'
   example_latex: '\operatorname{softplus}(0) = \ln 2'
   position: 21
-- slug: log-sum-exp
+- slug: log-sum-exp-function
   symbol_latex: '\operatorname{LSE}(\mathbf{x}) = \log\sum_i e^{x_i}'
   reading: "log sum exp of x"
   meaning: 'A smooth approximation to $\max_i x_i$. It satisfies $\max_i x_i \le \operatorname{LSE}(\mathbf{x}) \le \max_i x_i + \log n$ and is computed stably as $m + \log\sum_i e^{x_i - m}$ with $m = \max_i x_i$.'
   example_latex: '\operatorname{LSE}(0, 0) = \ln 2'
   position: 22
-- slug: softmax
+- slug: softmax-function
   symbol_latex: '\operatorname{softmax}(\mathbf{x})_i = \frac{e^{x_i}}{\sum_j e^{x_j}}'
   reading: "softmax of x, component i"
   meaning: 'Turns a vector of scores into positive weights that sum to $1$. Equivalently $\exp(x_i - \operatorname{LSE}(\mathbf{x}))$.'
