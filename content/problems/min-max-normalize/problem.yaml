@@ -15,4 +15,4 @@ function:
 is_premium: false
 visualization: null
 related: [cosine-similarity-matrix]
-notation: [closed-interval, matrix-entry, minimum, maximum]
+notation: [closed-interval, minimum, maximum, matrix-entry]

@@ -116,7 +116,7 @@
   symbol_latex: '\mathbf{A}\mathbf{B}'
   reading: "A times B"
   meaning: 'For $\mathbf{A} \in \mathbb{R}^{m \times n}$ and $\mathbf{B} \in \mathbb{R}^{n \times p}$, the $m \times p$ matrix with entries $(\mathbf{A}\mathbf{B})_{ij} = \sum_k A_{ik} B_{kj}$. It is associative but not commutative.'
-  example_latex: '\begin{bmatrix} 1 & 2 \ 3 & 4 \end{bmatrix}\begin{bmatrix} 0 & 1 \ 1 & 0 \end{bmatrix} = \begin{bmatrix} 2 & 1 \ 4 & 3 \end{bmatrix}'
+  example_latex: '\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}\begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix} = \begin{bmatrix} 2 & 1 \\ 4 & 3 \end{bmatrix}'
   position: 20
 - slug: transpose
   symbol_latex: '\mathbf{A}^\top'

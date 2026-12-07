@@ -1,5 +1,7 @@
 # Notation library plan
 
+> The searchable notation page was later replaced by inline "Symbols used here" explainers on the lessons and problems that use each entry; the entries and categories planned here still feed them.
+
 <!-- prettier-ignore-start -->
 <!-- Formatting is kept by hand: Prettier rewrites underscores inside LaTeX maths. -->
 

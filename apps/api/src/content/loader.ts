@@ -65,7 +65,7 @@ const problemYamlSchema = z.strictObject({
   is_premium: z.boolean(),
   visualization: kebab.nullable(),
   related: z.array(kebab),
-  notation: z.array(kebab).optional(),
+  notation: z.array(z.unknown(), { error: "must be a list" }).optional(),
 });
 
 const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
@@ -220,9 +220,14 @@ function parseProblem(
   if (m.related.includes(m.slug)) {
     errors.push(`problem.yaml: related slug "${m.slug}" is the problem itself`);
   }
-  const notationSlugs = m.notation ?? [];
-  notationSlugs.forEach((slug, j) => {
-    if (notationSlugs.indexOf(slug) !== j) {
+  // Any entry that is not a string naming a known slug is "unknown", as validate.py and a
+  // lesson's notation list report it; known slugs are checked in loadContentFromDisk.
+  const notation = m.notation ?? [];
+  const notationSlugs = notation.filter((slug): slug is string => typeof slug === "string");
+  notation.forEach((slug, j) => {
+    if (typeof slug !== "string") {
+      errors.push(`problem.yaml: notation.${j}: unknown notation slug "${String(slug)}"`);
+    } else if (notation.indexOf(slug) !== j) {
       errors.push(`problem.yaml: notation.${j}: "${slug}" is listed more than once`);
     }
   });
@@ -490,7 +495,11 @@ export async function loadStudyPlansFromDisk(
   return plans;
 }
 
-/** A problem's notation must name entries in `notation/`, like a lesson's. */
+/**
+ * A problem's notation must name entries in `notation/`, like a lesson's. Checked only here,
+ * on the seed's path, because loadProblemsFromDisk alone does not read the notation files;
+ * validate.py checks it on every run.
+ */
 function unknownProblemNotation(
   problems: LoadedProblem[],
   study: LoadedStudyContent,

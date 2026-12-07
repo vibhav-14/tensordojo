@@ -398,6 +398,30 @@ describe("rejecting malformed study content", () => {
       /problem\.yaml: notation\.1: "union" is listed more than once/,
     ],
     [
+      "a problem's notation given as one slug instead of a list",
+      () => edit(ALPHA, (s) => `${s}notation: union\n`),
+      "alpha",
+      /problem\.yaml: notation: must be a list/,
+    ],
+    [
+      "a problem's notation left empty (null)",
+      () => edit(ALPHA, (s) => `${s}notation:\n`),
+      "alpha",
+      /problem\.yaml: notation: must be a list/,
+    ],
+    [
+      "a number in a problem's notation",
+      () => edit(ALPHA, (s) => `${s}notation: [1]\n`),
+      "alpha",
+      /problem\.yaml: notation\.0: unknown notation slug "1"/,
+    ],
+    [
+      "a slug in the wrong case in a problem's notation",
+      () => edit(ALPHA, (s) => `${s}notation: [Union]\n`),
+      "alpha",
+      /problem\.yaml: notation\.0: unknown notation slug "Union"/,
+    ],
+    [
       "an unknown prerequisite",
       () =>
         edit(SECOND, (s) => s.replace("prerequisites: [first-lesson]", "prerequisites: [ghost]")),
@@ -682,15 +706,19 @@ describe("rejecting malformed study content", () => {
 
   // Catches: either validator rejecting a problem's valid notation list, or the loader
   // dropping it or reordering it.
-  it("accepts a problem's notation list and keeps its order", async () => {
-    await edit(ALPHA, (s) => `${s}notation: [union, element-of]\n`);
-    const content = await loadContentFromDisk(root);
-    expect(content.problems.find((p) => p.slug === "alpha")!.notationSlugs).toEqual([
-      "union",
-      "element-of",
-    ]);
-    expect(await validatePy(root)).toMatchObject({ code: 0 });
-  }, 60_000);
+  it.each<[string, string, string[]]>([
+    ["a problem's notation list, keeping its order", "[union, element-of]", ["union", "element-of"]],
+    ["an empty notation list on a problem", "[]", []],
+  ])(
+    "accepts %s",
+    async (_label, list, slugs) => {
+      await edit(ALPHA, (s) => `${s}notation: ${list}\n`);
+      const content = await loadContentFromDisk(root);
+      expect(content.problems.find((p) => p.slug === "alpha")!.notationSlugs).toEqual(slugs);
+      expect(await validatePy(root)).toMatchObject({ code: 0 });
+    },
+    60_000,
+  );
 
   // Catches: a broken lesson hiding a broken problem (or the reverse) until the next round.
   it("reports problem and study issues together", async () => {

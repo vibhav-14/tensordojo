@@ -19,4 +19,4 @@ function:
 is_premium: false
 visualization: null
 related: [binary-cross-entropy]
-notation: [summation, indicator-function, prediction-hat]
+notation: [summation, indicator-function, prediction-hat, closed-interval]
