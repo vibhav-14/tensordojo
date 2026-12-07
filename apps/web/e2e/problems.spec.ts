@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import type { ProblemDetailDto } from "@tensordojo/shared";
+import { E2E_API_URL } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // Runs against the suite's API and seeded database (playwright.config.ts). Other specs add
@@ -137,6 +139,19 @@ test("a problem title links to its workspace", async ({ page }) => {
   await page.getByRole("link", { name: "Numerically Stable Softmax" }).click();
   // What the workspace shows is covered by workspace.spec.ts; this checks the link target.
   await expect(page).toHaveURL(/\/problems\/stable-softmax$/);
+});
+
+test("a problem explains the symbols its statement uses", async ({ page, request }) => {
+  const res = await request.get(`${E2E_API_URL}/api/problems/mean-squared-error`);
+  const { notation } = ((await res.json()) as { data: ProblemDetailDto }).data;
+  expect(notation.length, "the seeded problem lists its notation").toBeGreaterThan(0);
+  await page.goto("/problems/mean-squared-error");
+  const symbols = page.locator("details", { hasText: "Symbols used here" });
+  await expect(symbols).not.toHaveAttribute("open");
+  await symbols.getByText("Symbols used here").click();
+  for (const entry of notation) {
+    await expect(symbols.getByText(`read as “${entry.reading}”`)).toBeVisible();
+  }
 });
 
 test("has no horizontal scroll at 360 px", async ({ page }) => {

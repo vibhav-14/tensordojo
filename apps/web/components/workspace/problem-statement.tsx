@@ -3,6 +3,7 @@ import type { ProblemDetailDto } from "@tensordojo/shared";
 import { Badge, DifficultyBadge } from "@/components/ui/badge";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
+import { SymbolsUsedHere } from "@/components/notation/symbols-used-here";
 import { buttonClasses } from "@/components/ui/button";
 import { ExploreCard } from "@/components/visualizations/explore-card";
 
@@ -53,6 +54,8 @@ export function ProblemStatement({
           </ul>
         ) : null}
       </header>
+
+      <SymbolsUsedHere notation={problem.notation} />
 
       <Markdown>{problem.statementMd}</Markdown>
 

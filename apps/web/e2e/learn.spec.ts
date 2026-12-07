@@ -125,11 +125,14 @@ test("a visitor sees both sections and opens a course and a lesson", async ({ pa
   await expect(breadcrumb.getByRole("link")).toHaveText(["Learn", maths.title, first.module.title]);
   // The maths is typeset by KaTeX.
   await expect(main(page).locator(".katex").first()).toBeVisible();
-  // Notation chips link into the notation library.
-  const chips = main(page)
-    .getByRole("region", { name: "Notation in this lesson" })
-    .getByRole("link");
-  await expect(chips.first()).toHaveAttribute("href", /^\/notation#[a-z0-9-]+$/);
+  // The lesson explains its own symbols in a collapsed panel at the top, not on another page.
+  const { notation } = await loadLesson(request, first.slug);
+  expect(notation.length, "the first lesson uses some notation").toBeGreaterThan(0);
+  const symbols = main(page).locator("details", { hasText: "Symbols used here" });
+  await expect(symbols).not.toHaveAttribute("open");
+  await symbols.getByText("Symbols used here").click();
+  await expect(symbols.getByText(`read as “${notation[0]!.reading}”`)).toBeVisible();
+  await expect(main(page).locator('a[href^="/notation"]')).toHaveCount(0);
   await expect(main(page).getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
     `/auth?redirect=${encodeURIComponent(lessonPath(first))}`,
