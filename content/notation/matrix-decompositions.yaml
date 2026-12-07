@@ -73,7 +73,7 @@
 - slug: condition-number
   symbol_latex: '\kappa(\mathbf{A})'
   reading: "kappa of A, the condition number"
-  meaning: 'The ratio of the largest to the smallest non-zero singular value, $\sigma_{\max}/\sigma_{\min}$. It bounds how much a relative error in the data can be amplified in the solution of $\mathbf{A}\mathbf{x} = \mathbf{b}$. A singular square matrix has $\kappa = \infty$.'
+  meaning: 'The ratio of the largest to the smallest singular value, $\sigma_{\max}/\sigma_{\min}$. It bounds how much a relative error in the data can be amplified in the solution of $\mathbf{A}\mathbf{x} = \mathbf{b}$. A singular square matrix has $\kappa = \infty$.'
   example_latex: '\kappa\big(\operatorname{diag}(10, 0.5)\big) = 20'
   position: 13
 - slug: machine-epsilon

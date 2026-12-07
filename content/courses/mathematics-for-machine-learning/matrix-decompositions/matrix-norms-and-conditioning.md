@@ -28,7 +28,7 @@ Two other norms treat the matrix as a collection of numbers. The Frobenius norm 
 
 $$\|\mathbf{A}\|_F = \sqrt{\sum_i\sigma_i^2}, \qquad \|\mathbf{A}\|_* = \sum_i\sigma_i$$
 
-The second formula defines the **nuclear norm**, the sum of the singular values. It stands to rank as the $L_1$ norm stands to the count of non-zero entries: it is a convex stand-in that encourages many singular values to be small. Matrix completion and some low-rank regularisers penalise it for that reason. Because $\sigma_1 \le \sqrt{\sum\sigma_i^2} \le \sum\sigma_i$,
+The second formula defines the **nuclear norm**, the sum of the singular values. It stands to rank as the $L_1$ norm stands to the count of non-zero entries: it is a convex stand-in that encourages many singular values to be exactly zero. Matrix completion and some low-rank regularisers penalise it for that reason. Because $\sigma_1 \le \sqrt{\sum\sigma_i^2} \le \sum\sigma_i$,
 
 $$\|\mathbf{A}\|_2 \le \|\mathbf{A}\|_F \le \|\mathbf{A}\|_*$$
 
@@ -53,11 +53,11 @@ explanation: 'The Frobenius norm is the square root of the sum of squared singul
 
 ## The condition number
 
-For an invertible matrix, the smallest stretch is $\sigma_{\min}$ (the last singular value) and the largest is $\sigma_{\max}$. The **condition number** is their ratio:
+For an $m \times n$ matrix let $\sigma_{\max} = \sigma_1$ be the largest singular value and $\sigma_{\min}$ the last of its $\min(m, n)$ singular values. The **condition number** is their ratio:
 
 $$\kappa(\mathbf{A}) = \frac{\sigma_{\max}}{\sigma_{\min}} \ge 1$$
 
-It equals $1$ for orthogonal matrices and for multiples of them, and it is infinite for a singular matrix. For the example above, $\kappa = 2\sqrt{10}/\sqrt{10} = 2$: the ellipse is only twice as long as it is wide.
+It equals $1$ for orthogonal matrices and for multiples of them, and it is infinite when $\sigma_{\min} = 0$, which for a square matrix means it is singular. The sensitivity bound below assumes $\mathbf{A}$ is square and invertible. For the example above, $\kappa = 2\sqrt{10}/\sqrt{10} = 2$: the ellipse is only twice as long as it is wide.
 
 **Sensitivity.** Solve $\mathbf{A}\mathbf{x} = \mathbf{b}$ and perturb the right-hand side by $\delta\mathbf{b}$, which perturbs the solution by $\delta\mathbf{x}$ with $\mathbf{A}\,\delta\mathbf{x} = \delta\mathbf{b}$. The inverse stretches by at most $1/\sigma_{\min}$, so $\|\delta\mathbf{x}\| \le \|\delta\mathbf{b}\|/\sigma_{\min}$. Also $\|\mathbf{b}\| \le \sigma_{\max}\|\mathbf{x}\|$. Dividing the first by the second,
 
@@ -67,14 +67,14 @@ Relative errors in the data are amplified by at most $\kappa$. As a rule of thum
 
 ### An ill-conditioned example
 
-$$\mathbf{C} = \begin{bmatrix} 1 & 1 \\ 1 & 1.0001 \end{bmatrix}$$
+$$\mathbf{C} = \begin{bmatrix} 1 & 2 \\ 1 & 2.001 \end{bmatrix}$$
 
-has singular values about $2.00005$ and $0.00005$, so $\kappa \approx 4 \times 10^4$. The unit square is nearly flattened onto a line: its area is $\det\mathbf{C} = 0.0001$. Solve with two nearly equal right-hand sides:
+has singular values about $3.163$ and $0.000316$, so $\kappa \approx 10^4$. The unit square is nearly flattened onto a line: its area is $\det\mathbf{C} = 0.001$. Solve with two nearly equal right-hand sides:
 
-- $\mathbf{b} = (2, 2)$ gives $\mathbf{x} = (2, 0)$.
-- $\mathbf{b}' = (2, 2.0001)$ gives $\mathbf{x}' = (1, 1)$, because the second equation minus the first reads $0.0001\,x_2 = 0.0001$.
+- $\mathbf{b} = (3, 3)$ gives $\mathbf{x} = (3, 0)$.
+- $\mathbf{b}' = (3, 3.001)$ gives $\mathbf{x}' = (1, 1)$, because the second equation minus the first reads $0.001\,x_2 = 0.001$.
 
-The data changed by a relative $0.0001/2.83 \approx 3.5 \times 10^{-5}$, while the solution changed by a relative $\sqrt{2}/2 \approx 0.71$, a factor of about $2 \times 10^4$, inside the bound of $4 \times 10^4$. You can see the flattening in the lab: enter $\mathbf{C}$ and watch the unit square collapse towards a sliver.
+The data changed by a relative $0.001/\sqrt{18} \approx 2.4 \times 10^{-4}$, while the solution changed by $\|\mathbf{x}' - \mathbf{x}\|/\|\mathbf{x}\| = \sqrt{5}/3 \approx 0.75$, a factor of about $3 \times 10^3$, inside the bound of $10^4$. You can see the flattening in the lab: enter $\mathbf{C}$ and watch the unit square collapse towards a sliver.
 
 ```lab
 key: matrix-transform-2d
@@ -89,7 +89,7 @@ explanation: 'The condition number is $\sigma_{\max}/\sigma_{\min} = 10/0.5 = 20
 
 ## Conditioning in machine learning
 
-- **Regression.** For least squares with design matrix $\mathbf{X}$, forming the normal equations $\mathbf{X}^\top\mathbf{X}$ squares the condition number: $\kappa(\mathbf{X}^\top\mathbf{X}) = \kappa(\mathbf{X})^2$. For $\kappa(\mathbf{X}) = 10^4$ that is $10^8$, which is why QR or the SVD is preferred to the normal equations. Nearly collinear features give a tiny $\sigma_{\min}$ and a huge $\kappa$.
+- **Regression.** For least squares with design matrix $\mathbf{X}$, forming the normal equations $\mathbf{X}^\top\mathbf{X}$ squares the condition number: $\kappa(\mathbf{X}^\top\mathbf{X}) = \kappa(\mathbf{X})^2$. For $\kappa(\mathbf{X}) = 10^4$ that is $10^8$, which is why QR or the SVD is preferred to the normal equations. This assumes $\mathbf{X}$ has full column rank, so that $\sigma_{\min} > 0$. Nearly collinear features give a tiny $\sigma_{\min}$ and a huge $\kappa$.
 - **Optimisation.** Gradient descent on a least-squares loss converges slowly when $\kappa(\mathbf{X}^\top\mathbf{X})$ is large: the loss surface is a long narrow valley, and the iteration zig-zags across it. A later module quantifies this.
 - **Preconditioning.** Replace $\mathbf{A}\mathbf{x} = \mathbf{b}$ by $\mathbf{M}^{-1}\mathbf{A}\mathbf{x} = \mathbf{M}^{-1}\mathbf{b}$ with an easy-to-invert $\mathbf{M}$ that resembles $\mathbf{A}$, so that $\mathbf{M}^{-1}\mathbf{A}$ has a small condition number. Standardising features is the simplest instance, and adaptive optimisers can be seen as a diagonal version of the same idea.
 
@@ -107,10 +107,10 @@ explanation: 'The bound $\|\delta\mathbf{x}\|/\|\mathbf{x}\| \le \kappa\,\|\delt
 ```python
 import numpy as np
 
-C = np.array([[1.0, 1.0], [1.0, 1.0001]])
-print(np.linalg.cond(C))                  # about 40002
-print(np.linalg.solve(C, [2.0, 2.0]))     # [2. 0.]
-print(np.linalg.solve(C, [2.0, 2.0001]))  # [1. 1.]
+C = np.array([[1.0, 2.0], [1.0, 2.001]])
+print(np.linalg.cond(C))                  # about 10004
+print(np.linalg.solve(C, [3.0, 3.0]))     # [3. 0.]
+print(np.linalg.solve(C, [3.0, 3.001]))    # [1. 1.]
 ```
 
 ## Summary

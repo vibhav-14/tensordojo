@@ -17,7 +17,7 @@ The **sample covariance matrix** is
 
 $$\mathbf{S} = \frac{1}{n-1}\mathbf{X}_c^\top\mathbf{X}_c \in \mathbb{R}^{d \times d}$$
 
-Its entry $S_{jk} = \frac{1}{n-1}\sum_i (x^{(i)}_j - \bar{x}_j)(x^{(i)}_k - \bar{x}_k)$ measures how features $j$ and $k$ move together. The diagonal entries are the variances of the individual features. The matrix is symmetric. (Dividing by $n - 1$ rather than $n$ is the usual convention for samples. Which one you use rescales all variances by the same factor and changes none of the directions.)
+Its entry $S_{jk} = \frac{1}{n-1}\sum_i (x^{(i)}_j - \bar{x}_j)(x^{(i)}_k - \bar{x}_k)$ measures how features $j$ and $k$ move together. The diagonal entries are the variances of the individual features. The matrix is symmetric. (This $\mathbf{S}$ is the covariance matrix, not the change-of-basis matrix $\mathbf{S}$ of the vector-spaces module; the course reuses the letter, and the context says which.) (Dividing by $n - 1$ rather than $n$ is the usual convention for samples. Which one you use rescales all variances by the same factor and changes none of the directions.)
 
 ## Variance along a direction
 
@@ -25,7 +25,7 @@ Pick a unit vector $\mathbf{v}$ and project every centred sample onto it. The pr
 
 $$\frac{1}{n-1}\|\mathbf{X}_c\mathbf{v}\|^2 = \frac{1}{n-1}\mathbf{v}^\top\mathbf{X}_c^\top\mathbf{X}_c\mathbf{v} = \mathbf{v}^\top\mathbf{S}\mathbf{v}$$
 
-The expression $\mathbf{v}^\top\mathbf{S}\mathbf{v}$ multiplies $\mathbf{S}$ by $\mathbf{v}$ on both sides to give a single number. PCA asks: **for which unit $\mathbf{v}$ is it largest?**
+The expression $\mathbf{v}^\top\mathbf{S}\mathbf{v}$, called a **quadratic form** in $\mathbf{v}$, multiplies $\mathbf{S}$ by $\mathbf{v}$ on both sides to give a single number. PCA asks: **for which unit $\mathbf{v}$ is it largest?**
 
 Since $\mathbf{S}$ is symmetric it has an orthonormal eigenbasis, $\mathbf{S} = \mathbf{V}\boldsymbol{\Lambda}\mathbf{V}^\top$ with eigenvalues $\lambda_1 \ge \lambda_2 \ge \dots \ge 0$. Write any unit vector in that basis, $\mathbf{v} = c_1\mathbf{v}_1 + \dots + c_d\mathbf{v}_d$ with $\sum c_j^2 = 1$. Then
 
@@ -64,7 +64,7 @@ The **explained variance ratio** of component $j$ is $\lambda_j/\sum_i\lambda_i 
 ```check
 question: 'The covariance matrix of some data has eigenvalues $6$, $3$ and $1$. What fraction of the total variance do the first two principal components explain?'
 answer: "90%"
-accept: ["90", "0.9", "0.90", "90 %", "90 percent"]
+accept: ["90", "0.9", "0.90", "90 %", "90 percent", "9/10", "90.0%"]
 explanation: 'The total variance is $6 + 3 + 1 = 10$, and the first two components carry $6 + 3 = 9$ of it, so the ratio is $9/10 = 90\%$.'
 ```
 
@@ -88,21 +88,21 @@ In the worked example the score columns have variances $16/3$ and $4/3$, and div
 
 ## Limits
 
-- **Centre first.** Without subtracting the mean, the first component mostly points at the mean itself and not at the spread.
+- **Centre first.** Without subtracting the mean, when the mean is large relative to the spread the first component mostly points at the mean itself and not at the spread.
 - **Scale matters.** Variance depends on units. A feature measured in millimetres has a variance a million times that of the same quantity in metres, and it will dominate the first component. Standardise features to unit variance first when their units differ.
 - **Linear only.** PCA finds flat subspaces. Data on a curve, such as a spiral, may need many components to describe a one-dimensional structure.
 - **Variance is not relevance.** The high-variance directions need not be the ones that predict your target, and a low-variance direction can matter a lot.
 - **Signs and ties.** Each $\mathbf{v}_j$ is defined only up to sign, and equal eigenvalues leave the directions undetermined, so compare components by span, not by sign.
 
 ```check
-question: 'A dataset has one feature measured in grams (values around $10^5$) and another measured in kilograms (values around $10^2$), both describing equally important quantities. If PCA is run on the raw data, what is likely to happen?'
+question: 'A dataset has one feature measured in grams, whose values vary by about $10^5$ from sample to sample, and another measured in kilograms, whose values vary by about $10^2$. Both describe equally important quantities. If PCA is run on the raw data, what is likely to happen?'
 choices:
   - 'The first component points almost entirely along the gram feature, because its variance is far larger'
   - 'The two features contribute equally, since PCA is unit-free'
   - 'PCA fails with an error'
   - 'The first component points along the kilogram feature, because its numbers are smaller'
 answer: 0
-explanation: 'PCA ranks directions by variance, and a feature with numbers around $10^5$ has a variance around $10^{10}$, against about $10^4$ for the other. Standardising both features first removes the effect of the units.'
+explanation: 'PCA ranks directions by variance, and variance depends on the spread, not on the size of the numbers: a feature that varies by about $10^5$ has a variance around $10^{10}$, against about $10^4$ for one that varies by about $10^2$. Standardising both features first removes the effect of the units.'
 ```
 
 ```check

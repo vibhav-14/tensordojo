@@ -58,6 +58,7 @@ explanation: 'BF16 uses $8$ exponent bits like FP32 and only $7$ mantissa bits, 
 ```check
 question: 'In FP16, whose largest value is $65{,}504$, what is the largest integer $n$ for which $e^{n}$ is still finite?'
 answer: "11"
+accept: ["11.0", "eleven"]
 explanation: 'We have $e^{11} \approx 59{,}874 < 65{,}504$, while $e^{12} \approx 162{,}755 > 65{,}504$ overflows to infinity. This is why softmax on raw FP16 logits breaks for logits above about $11$.'
 ```
 
@@ -69,7 +70,7 @@ $$(10^{16} + 1) + 1 = 10^{16}, \qquad 10^{16} + (1 + 1) = 10{,}000{,}000{,}000{,
 
 Each lone $1$ is lost on its own, but the combined $2$ is large enough to register. The consequence for ML is that the order of summation matters: the result of a sum over a batch can differ slightly between runs on parallel hardware.
 
-**Catastrophic cancellation** happens when two nearly equal numbers are subtracted. Their leading digits agree and cancel, leaving only the rounding noise of the last digits. Take $f(x) = (1 - \cos x)/x^2$, which tends to $\tfrac12$ as $x \to 0$. At $x = 10^{-8}$, in FP64, $\cos x$ rounds to exactly $1$, so the numerator is $0$ and the program returns $0$, which is entirely wrong. The identity $1 - \cos x = 2\sin^2(x/2)$ gives $f(x) = 2\sin^2(x/2)/x^2$, which returns $0.5$. Same function, different formula, and rewriting before computing is the standard cure.
+**Catastrophic cancellation** happens when two nearly equal numbers are subtracted. Their leading digits agree and cancel, leaving only the rounding noise of the last digits. Take $f(x) = (\sqrt{1 + x} - 1)/x$, which tends to $\tfrac12$ as $x \to 0$. At $x = 10^{-16}$, in FP64, $1 + x$ rounds to exactly $1$, so the numerator is $0$ and the program returns $0$, which is entirely wrong. Multiplying top and bottom by $\sqrt{1 + x} + 1$ gives the identical function $f(x) = 1/(\sqrt{1 + x} + 1)$, which returns $0.5$. Same function, different formula, and rewriting before computing is the standard cure.
 
 ## Stabilisation habits
 
@@ -84,9 +85,11 @@ Now every exponent is at most $0$, so nothing overflows and the largest term is 
 **Compensated (Kahan) summation.** A running sum loses the low-order bits of each addend. Kahan summation keeps those bits in a correction term:
 
 ```python
+import numpy as np
+
 def kahan_sum(values):
-    total = 0.0
-    compensation = 0.0
+    total = np.float32(0)
+    compensation = np.float32(0)
     for v in values:
         y = v - compensation
         t = total + y
@@ -95,7 +98,7 @@ def kahan_sum(values):
     return total
 ```
 
-Adding $0.1$ two million times in FP32 with a plain loop gives about $197{,}025$ instead of $200{,}000$, an error of over one per cent. The Kahan version returns $200{,}000$. (NumPy's own `np.sum` uses pairwise summation, which is already much more accurate than a plain loop.)
+Adding the FP32 value of $0.1$ two million times with a plain FP32 loop gives about $197{,}025$ instead of $200{,}000$, an error of over one per cent. The Kahan version returns $200{,}000$. (NumPy's own `np.sum` uses pairwise summation, which is already much more accurate than a plain loop.)
 
 **Other habits.** Compare floats with a tolerance (`np.allclose`), not with `==`. Rewrite formulas to avoid subtracting near-equal values. Prefer library routines such as `log1p` and `expm1` for tiny arguments. Use loss scaling when training in FP16, since gradients below about $6 \times 10^{-8}$ underflow to zero.
 
@@ -112,7 +115,7 @@ explanation: 'The two expressions are equal in exact arithmetic, since $e^{x_i} 
 
 ## Summary
 
-- A float is a sign, an exponent and a mantissa. The relative rounding error is at most about $\varepsilon_{\text{mach}}/2$: $2^{-23}$ in FP32, $2^{-52}$ in FP64.
+- A float is a sign, an exponent and a mantissa. The relative rounding error is at most about $\varepsilon_{\text{mach}}/2$: $2^{-24}$ in FP32, $2^{-53}$ in FP64.
 - FP16 has a small range (maximum $65{,}504$), BF16 has FP32's range with few digits, and FP8 is coarse in both.
 - Overflow gives `inf`, underflow gives $0$, and $0/0$ gives `nan`. Addition is not associative, and subtracting nearly equal numbers cancels the leading digits.
 - Stabilise by subtracting the maximum before exponentiating, working with logarithms, rewriting formulas to avoid cancellation, and using compensated summation.

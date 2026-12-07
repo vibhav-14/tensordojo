@@ -32,7 +32,7 @@ Step 3 produces orthonormal vectors automatically. For $i \ne j$,
 
 $$\mathbf{u}_i^\top\mathbf{u}_j = \frac{\mathbf{v}_i^\top\mathbf{A}^\top\mathbf{A}\mathbf{v}_j}{\sigma_i\sigma_j} = \frac{\sigma_j^2\,\mathbf{v}_i^\top\mathbf{v}_j}{\sigma_i\sigma_j} = 0$$
 
-and $\|\mathbf{u}_i\|^2 = \sigma_i^2/\sigma_i^2 = 1$. This also shows why we never need to compute $\mathbf{A}\mathbf{A}^\top$ separately: choosing $\mathbf{u}_i$ this way keeps each pair $(\mathbf{u}_i, \mathbf{v}_i)$ consistent, whereas eigenvectors found independently from both sides could disagree in sign.
+and $\|\mathbf{u}_i\|^2 = \sigma_i^2/\sigma_i^2 = 1$. Since the four steps can always be carried out (using the symmetric eigen-fact above), they construct an SVD of any matrix, which is why every matrix has one. This also shows why we never need to compute $\mathbf{A}\mathbf{A}^\top$ separately: choosing $\mathbf{u}_i$ this way keeps each pair $(\mathbf{u}_i, \mathbf{v}_i)$ consistent, whereas eigenvectors found independently from both sides could disagree in sign.
 
 ### Worked example
 
@@ -77,7 +77,7 @@ The $\mathbf{U}$ and $\boldsymbol{\Sigma}$ above carry a lot of padding. Let $p 
 | Thin (economy) | $m \times p$ | $p \times p$ | $n \times p$ | the first $p$ singular vectors |
 | Compact | $m \times r$ | $r \times r$ | $n \times r$ | only the positive $\sigma_i$ |
 
-All three multiply out to the same $\mathbf{A}$. The extra columns of the full $\mathbf{U}$ and $\mathbf{V}$ only ever meet zeros. For a data matrix of $10{,}000$ rows and $50$ columns, a full $\mathbf{U}$ has $10^8$ entries, about $800$ MB in 64-bit floats, while the thin $\mathbf{U}$ has $500{,}000$ entries. That is why NumPy's `np.linalg.svd(A, full_matrices=False)` returns the thin version, which is what you want almost always. Note that NumPy returns the singular values as a vector `s` and returns $\mathbf{V}^\top$, not $\mathbf{V}$.
+All three multiply out to the same $\mathbf{A}$. The extra columns of the full $\mathbf{U}$ and $\mathbf{V}$ only ever meet zeros. For a data matrix of $10{,}000$ rows and $50$ columns, a full $\mathbf{U}$ has $10^8$ entries, about $800$ MB in 64-bit floats, while the thin $\mathbf{U}$ has $500{,}000$ entries. NumPy returns the full SVD by default; pass `full_matrices=False` to get the thin one, which is what you almost always want. Note that NumPy returns the singular values as a vector `s` and returns $\mathbf{V}^\top$, not $\mathbf{V}$.
 
 ```check
 question: 'A matrix $\mathbf{A}$ has $100$ rows, $5$ columns and rank $5$. What is the shape of $\mathbf{U}$ in its thin SVD?'

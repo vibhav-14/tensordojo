@@ -14,7 +14,7 @@ LU works for any invertible matrix. Many matrices in machine learning have more 
 A symmetric matrix $\mathbf{A}$ is **positive definite** if $\mathbf{x}^\top\mathbf{A}\mathbf{x} > 0$ for every non-zero $\mathbf{x}$. (If only $\ge 0$ is required, it is *positive semi-definite*.) Examples:
 
 - $\mathbf{A} = \mathbf{B}^\top\mathbf{B}$ where $\mathbf{B}$ has independent columns, since $\mathbf{x}^\top\mathbf{B}^\top\mathbf{B}\mathbf{x} = \|\mathbf{B}\mathbf{x}\|^2 > 0$ unless $\mathbf{B}\mathbf{x} = \mathbf{0}$. This covers the regression matrix $\mathbf{X}^\top\mathbf{X}$ and the covariance matrix of data with no redundant feature.
-- Kernel (similarity) matrices built from a valid kernel on distinct points are typically positive semi-definite, and positive definite once a small multiple of $\mathbf{I}$ is added.
+- Kernel (similarity) matrices built from a valid kernel on distinct points are always positive semi-definite, and positive definite once a small multiple of $\mathbf{I}$ is added.
 - $\begin{bmatrix} 4 & 2 \\ 2 & 5 \end{bmatrix}$, since $\mathbf{x}^\top\mathbf{A}\mathbf{x} = 4x_1^2 + 4x_1x_2 + 5x_2^2 = (2x_1 + x_2)^2 + 4x_2^2$, which vanishes only at $\mathbf{x} = \mathbf{0}$.
 
 ## The factorisation
@@ -68,12 +68,12 @@ explanation: 'For the second matrix $\ell_{11} = 1$, $\ell_{21} = 3$, and $\ell_
 ## Why Cholesky is worth using
 
 - **Half the work.** About $\tfrac13 n^3$ operations, against $\tfrac23 n^3$ for LU.
-- **No pivoting.** For a positive definite matrix the entries of $\mathbf{L}$ stay bounded by the entries of $\mathbf{A}$ (since $\sum_k \ell_{jk}^2 = a_{jj}$), so the algorithm needs no row swaps and is numerically well behaved.
+- **No pivoting.** For a positive definite matrix every entry of $\mathbf{L}$ satisfies $|\ell_{jk}| \le \sqrt{a_{jj}}$ (since $\sum_k \ell_{jk}^2 = a_{jj}$), so the algorithm needs no row swaps and is numerically well behaved.
 - **Two triangular solves**, as for LU, so one factorisation serves many right-hand sides.
 
 ### Sampling correlated Gaussians
 
-To draw $\mathbf{x} \sim \mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ for a covariance matrix $\boldsymbol{\Sigma} = \mathbf{L}\mathbf{L}^\top$: draw $\mathbf{z}$ with independent standard normal entries and set $\mathbf{x} = \boldsymbol{\mu} + \mathbf{L}\mathbf{z}$. The covariance of $\mathbf{L}\mathbf{z}$ is $\mathbf{L}\mathbf{I}\mathbf{L}^\top = \boldsymbol{\Sigma}$. For $\boldsymbol{\Sigma} = \begin{bmatrix} 4 & 2 \\ 2 & 5 \end{bmatrix}$ the factor is $\mathbf{L} = \begin{bmatrix} 2 & 0 \\ 1 & 2 \end{bmatrix}$, so $x_1 - \mu_1 = 2z_1$ and $x_2 - \mu_2 = z_1 + 2z_2$. Then $\operatorname{Var}(x_1) = 4$, $\operatorname{Var}(x_2) = 1 + 4 = 5$ and $\operatorname{Cov}(x_1, x_2) = 2 \cdot 1 = 2$, which reproduces $\boldsymbol{\Sigma}$.
+To draw $\mathbf{x} \sim \mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ for a covariance matrix $\boldsymbol{\Sigma} = \mathbf{L}\mathbf{L}^\top$: draw $\mathbf{z}$ with independent standard normal entries and set $\mathbf{x} = \boldsymbol{\mu} + \mathbf{L}\mathbf{z}$. (Here $\boldsymbol{\Sigma}$ is a covariance matrix, unrelated to the matrix $\boldsymbol{\Sigma}$ of singular values in the SVD.) The covariance of $\mathbf{L}\mathbf{z}$ is $\mathbf{L}\mathbf{I}\mathbf{L}^\top = \boldsymbol{\Sigma}$. For $\boldsymbol{\Sigma} = \begin{bmatrix} 4 & 2 \\ 2 & 5 \end{bmatrix}$ the factor is $\mathbf{L} = \begin{bmatrix} 2 & 0 \\ 1 & 2 \end{bmatrix}$, so $x_1 - \mu_1 = 2z_1$ and $x_2 - \mu_2 = z_1 + 2z_2$. Then $\operatorname{Var}(x_1) = 4$, $\operatorname{Var}(x_2) = 1 + 4 = 5$ and $\operatorname{Cov}(x_1, x_2) = 2 \cdot 1 = 2$, which reproduces $\boldsymbol{\Sigma}$.
 
 ### Log-determinant
 

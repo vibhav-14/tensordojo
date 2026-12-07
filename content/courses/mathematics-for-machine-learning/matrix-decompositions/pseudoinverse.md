@@ -31,7 +31,13 @@ Three consequences:
 - If $\mathbf{A}$ has full column rank (tall, independent columns), $\mathbf{A}^+ = (\mathbf{A}^\top\mathbf{A})^{-1}\mathbf{A}^\top$. If it has full row rank (wide, independent rows), $\mathbf{A}^+ = \mathbf{A}^\top(\mathbf{A}\mathbf{A}^\top)^{-1}$.
 - The vector $\mathbf{x}^+ = \mathbf{A}^+\mathbf{b}$ is the least-squares solution of smallest norm.
 
-Why the last one holds: $\mathbf{x}^+$ is a combination of $\mathbf{v}_1, \dots, \mathbf{v}_r$, so it lies in the row space and is perpendicular to the null space. Every other least-squares solution has the form $\mathbf{x}^+ + \mathbf{z}$ with $\mathbf{z}$ in the null space, and because $\mathbf{x}^+ \perp \mathbf{z}$, $\|\mathbf{x}^+ + \mathbf{z}\|^2 = \|\mathbf{x}^+\|^2 + \|\mathbf{z}\|^2 \ge \|\mathbf{x}^+\|^2$.
+Why the first formula holds: with full column rank, $r = n$ and the thin SVD gives $\mathbf{A}^\top\mathbf{A} = \mathbf{V}\boldsymbol{\Sigma}^2\mathbf{V}^\top$, so $(\mathbf{A}^\top\mathbf{A})^{-1}\mathbf{A}^\top = \mathbf{V}\boldsymbol{\Sigma}^{-2}\mathbf{V}^\top\mathbf{V}\boldsymbol{\Sigma}\mathbf{U}^\top = \mathbf{V}\boldsymbol{\Sigma}^{-1}\mathbf{U}^\top = \mathbf{A}^+$. The wide case is the same computation with $\mathbf{A}\mathbf{A}^\top = \mathbf{U}\boldsymbol{\Sigma}^2\mathbf{U}^\top$.
+
+Why the last bullet holds. Write $\beta_i = \mathbf{u}_i^\top\mathbf{b}$, so $\mathbf{b} = \sum_{i=1}^{m}\beta_i\mathbf{u}_i$. Then $\mathbf{A}\mathbf{x}^+ = \sum_{i \le r}\beta_i\mathbf{u}_i$ and the residual is
+
+$$\mathbf{b} - \mathbf{A}\mathbf{x}^+ = \sum_{i > r}\beta_i\mathbf{u}_i$$
+
+which is perpendicular to the column space $\operatorname{span}\{\mathbf{u}_1, \dots, \mathbf{u}_r\}$. Every $\mathbf{A}\mathbf{x}$ lies in that column space, so by Pythagoras $\|\mathbf{b} - \mathbf{A}\mathbf{x}\|^2 = \|\mathbf{b} - \mathbf{A}\mathbf{x}^+\|^2 + \|\mathbf{A}\mathbf{x}^+ - \mathbf{A}\mathbf{x}\|^2$, which is smallest at $\mathbf{x}^+$, so $\mathbf{x}^+$ is a least-squares solution. As for its size, $\mathbf{x}^+$ is a combination of $\mathbf{v}_1, \dots, \mathbf{v}_r$, so it lies in the row space and is perpendicular to the null space. Every other least-squares solution has the form $\mathbf{x}^+ + \mathbf{z}$ with $\mathbf{z}$ in the null space, and because $\mathbf{x}^+ \perp \mathbf{z}$, $\|\mathbf{x}^+ + \mathbf{z}\|^2 = \|\mathbf{x}^+\|^2 + \|\mathbf{z}\|^2 \ge \|\mathbf{x}^+\|^2$.
 
 ```check
 question: 'What is $\operatorname{diag}(4, 0, 2)^+$?'
@@ -83,11 +89,15 @@ Two standard remedies change the factor $1/\sigma_i$:
 
 **Truncation.** Choose a threshold $\tau$ and invert only the singular values above it, treating the rest as zero. This is the pseudoinverse of the truncated matrix, so it discards the directions in which the data carry little information. NumPy's `np.linalg.pinv` already treats values below a small relative cutoff as zero, and its `rcond` argument lets you raise that cutoff.
 
-**Ridge regularisation.** Solve $\min_{\mathbf{x}}\|\mathbf{A}\mathbf{x} - \mathbf{b}\|^2 + \lambda\|\mathbf{x}\|^2$ for some $\lambda > 0$. The solution is $\mathbf{x}_\lambda = (\mathbf{A}^\top\mathbf{A} + \lambda\mathbf{I})^{-1}\mathbf{A}^\top\mathbf{b}$. Since $\mathbf{A}^\top\mathbf{A} + \lambda\mathbf{I} = \mathbf{V}(\boldsymbol{\Sigma}^\top\boldsymbol{\Sigma} + \lambda\mathbf{I})\mathbf{V}^\top$, this is the same recipe as the pseudoinverse with each $1/\sigma_i$ replaced by
+**Ridge regularisation.** Solve $\min_{\mathbf{x}}\|\mathbf{A}\mathbf{x} - \mathbf{b}\|^2 + \lambda\|\mathbf{x}\|^2$ for some $\lambda > 0$. Write $\mathbf{x} = \sum_i c_i\mathbf{v}_i$. Because $\mathbf{U}$ and $\mathbf{V}$ are orthogonal, the objective splits direction by direction:
+
+$$\sum_{i \le r}\big[(\sigma_i c_i - \beta_i)^2 + \lambda c_i^2\big] + \sum_{i > r}\lambda c_i^2 + \sum_{i > r}\beta_i^2$$
+
+Setting the derivative in $c_i$ to zero gives $\sigma_i(\sigma_i c_i - \beta_i) + \lambda c_i = 0$, so $c_i = \sigma_i\beta_i/(\sigma_i^2 + \lambda)$, and $c_i = 0$ for $i > r$. This is the same recipe as the pseudoinverse, $c_i = \beta_i/\sigma_i$, with each $1/\sigma_i$ replaced by
 
 $$\frac{\sigma_i}{\sigma_i^2 + \lambda}$$
 
-Take $\lambda = 0.1$. For $\sigma = 1$ the factor is $1/1.1 \approx 0.91$, close to the plain value $1$. For $\sigma = 0.01$ it is $0.01/0.1001 \approx 0.10$, compared with $1/\sigma = 100$. Ridge leaves strong directions almost alone and shuts down the weak ones smoothly, rather than cutting them off at a threshold. As $\lambda \to 0$ the factor tends to $1/\sigma_i$ and ridge returns the pseudoinverse solution.
+Take $\lambda = 0.1$. For $\sigma = 1$ the factor is $1/1.1 \approx 0.91$, close to the plain value $1$. For $\sigma = 0.01$ it is $0.01/0.1001 \approx 0.10$, compared with $1/\sigma = 100$. Ridge leaves strong directions almost alone and shuts down the weak ones smoothly, rather than cutting them off at a threshold. As $\lambda \to 0$ the factor tends to $1/\sigma_i$ and ridge returns the pseudoinverse solution. In matrix form this is $\mathbf{x}_\lambda = (\mathbf{A}^\top\mathbf{A} + \lambda\mathbf{I})^{-1}\mathbf{A}^\top\mathbf{b}$, the usual ridge regression formula.
 
 ```check
 question: 'Why does a very small singular value $\sigma_i$ make $\mathbf{x} = \mathbf{A}^+\mathbf{b}$ unreliable?'

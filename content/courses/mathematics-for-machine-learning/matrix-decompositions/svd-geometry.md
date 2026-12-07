@@ -22,7 +22,7 @@ and it preserves angles too. In the plane the orthogonal matrices are exactly th
 
 ## The decomposition
 
-Every $m \times n$ matrix $\mathbf{A}$ can be written as
+Every $m \times n$ matrix $\mathbf{A}$ can be written as (the next lesson shows why such a factorisation always exists)
 
 $$\mathbf{A} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$$
 
@@ -72,7 +72,7 @@ So the unit circle becomes an ellipse with semi-axes of length $6.32$ along $(1,
 
 The determinants lesson showed that $|\det \mathbf{A}|$ is the area scale factor. Orthogonal matrices do not change area, so only $\boldsymbol{\Sigma}$ matters: $|\det\mathbf{A}| = \sigma_1\sigma_2 = 2\sqrt{10}\cdot\sqrt{10} = 20$, and indeed $5 \cdot 4 - 0 \cdot 3 = 20$. For a square matrix, $|\det\mathbf{A}|$ is always the product of the singular values.
 
-Try it: type this matrix into the lab. The unit square becomes a parallelogram with signed area $20$, the product of the two stretch factors. Then try other matrices and compare the area with your estimate of $\sigma_1\sigma_2$.
+Try it: type $\tfrac12\mathbf{A} = \begin{bmatrix} 2.5 & 0 \ 1.5 & 2 \end{bmatrix}$ into the lab (the entries of $\mathbf{A}$ itself are too large for it). Halving the matrix halves both stretch factors, so the unit square becomes a parallelogram with signed area $5 = 20/4$, the product $\tfrac{\sqrt{10}}{2}\cdot\tfrac{2\sqrt{10}}{2}$. Then try other matrices and compare the area with your estimate of $\sigma_1\sigma_2$.
 
 ```lab
 key: matrix-transform-2d
@@ -107,7 +107,7 @@ In general there are $\min(m, n)$ singular values. A singular value of $0$ means
 
 ## What is and is not unique
 
-The singular values are determined by $\mathbf{A}$. The singular vectors are determined up to sign when the singular values are distinct: flipping $\mathbf{u}_i$ and $\mathbf{v}_i$ together leaves $\sigma_i\mathbf{u}_i\mathbf{v}_i^\top$ unchanged. When two singular values are equal, the ellipse is a circle in that plane and any orthonormal pair of directions in it works. The identity matrix, for instance, has $\sigma_1 = \sigma_2 = 1$ and an SVD with $\mathbf{U} = \mathbf{V}$ equal to any orthogonal matrix. So two libraries can return different but equally valid $\mathbf{U}$ and $\mathbf{V}$ for the same input.
+The singular values are determined by $\mathbf{A}$. The singular vectors are determined up to sign when the singular values are distinct and non-zero: flipping $\mathbf{u}_i$ and $\mathbf{v}_i$ together leaves $\sigma_i\mathbf{u}_i\mathbf{v}_i^\top$ unchanged. When two singular values are equal, the ellipse is a circle in that plane and any orthonormal pair of directions in it works. The identity matrix, for instance, has $\sigma_1 = \sigma_2 = 1$ and an SVD with $\mathbf{U} = \mathbf{V}$ equal to any orthogonal matrix. So two libraries can return different but equally valid $\mathbf{U}$ and $\mathbf{V}$ for the same input.
 
 ```check
 question: 'Which statement about the SVD is correct?'
