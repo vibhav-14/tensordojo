@@ -68,7 +68,7 @@ A "squared length" of $-2$ is nonsense, so this $\mathbf{M}$ does not define an 
 Take $\mathbf{M} = \begin{pmatrix} 2 & 1 \\ 1 & 2 \end{pmatrix}$ (positive definite: $a = 2$, $ad - b^2 = 3$). The standard basis vectors $\mathbf{e}_1 = (1, 0)$ and $\mathbf{e}_2 = (0, 1)$ are orthogonal for the dot product, but $\langle \mathbf{e}_1, \mathbf{e}_2 \rangle_\mathbf{M} = 1 \neq 0$. A vector orthogonal to $\mathbf{e}_1$ under $\mathbf{M}$ must satisfy $\mathbf{e}_1^\top\mathbf{M}\mathbf{y} = 2y_1 + y_2 = 0$, for example $(1, -2)$. Right angles are a property of the pair "vectors plus inner product", not of the vectors alone.
 
 ```check
-question: 'Under $\langle \cdot, \cdot angle_\mathbf{M}$ with $\mathbf{M} = \operatorname{diag}(4, 1)$, which vector is orthogonal to $\mathbf{x} = (1, 2)$?'
+question: 'Under $\langle \cdot, \cdot \rangle_\mathbf{M}$ with $\mathbf{M} = \operatorname{diag}(4, 1)$, which vector is orthogonal to $\mathbf{x} = (1, 2)$?'
 choices:
   - '$(2, -1)$'
   - '$(1, -2)$'
