@@ -1,8 +1,24 @@
 import type { NotationNoteDto } from "@tensordojo/shared";
 import { ChevronDownIcon } from "@/components/icons";
 import { MarkdownText } from "@/components/learn/markdown-text";
+import { cn } from "@/lib/cn";
 
-const math = (latex: string) => `$${latex}$`;
+/**
+ * One formula. KaTeX cannot break a matrix across lines, so a formula wider than its row
+ * scrolls inside its own box instead of widening the page on a phone.
+ */
+function Formula({ latex, className }: { latex: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle",
+        className,
+      )}
+    >
+      <MarkdownText inline>{`$${latex}$`}</MarkdownText>
+    </span>
+  );
+}
 
 /**
  * The symbols a lesson or problem uses, explained in place. Collapsed by default so it costs
@@ -17,9 +33,7 @@ export function SymbolsUsedHere({ notation }: { notation: NotationNoteDto[] }) {
         <span className="shrink-0 text-sm font-semibold text-fg">Symbols used here</span>
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-fg-muted">
           {notation.map((entry) => (
-            <span key={entry.slug} className="whitespace-nowrap">
-              <MarkdownText inline>{math(entry.symbolLatex)}</MarkdownText>
-            </span>
+            <Formula key={entry.slug} latex={entry.symbolLatex} />
           ))}
         </span>
         <ChevronDownIcon
@@ -31,9 +45,7 @@ export function SymbolsUsedHere({ notation }: { notation: NotationNoteDto[] }) {
         {notation.map((entry) => (
           <div key={entry.slug} className="flex min-w-0 flex-col gap-2 px-4 py-3">
             <dt className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-lg text-fg">
-                <MarkdownText inline>{math(entry.symbolLatex)}</MarkdownText>
-              </span>
+              <Formula latex={entry.symbolLatex} className="text-lg text-fg" />
               <span className="text-sm text-fg-muted">
                 read as <span className="font-medium text-fg">&ldquo;{entry.reading}&rdquo;</span>
               </span>
@@ -41,13 +53,11 @@ export function SymbolsUsedHere({ notation }: { notation: NotationNoteDto[] }) {
             <dd className="flex min-w-0 flex-col gap-2 text-sm text-fg-muted">
               <MarkdownText>{entry.meaning}</MarkdownText>
               {entry.exampleLatex ? (
-                <p className="flex min-w-0 items-baseline gap-2">
+                <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                   <span className="shrink-0 text-xs font-semibold tracking-wide uppercase">
                     Example
                   </span>
-                  <span className="min-w-0 overflow-x-auto text-fg">
-                    <MarkdownText inline>{math(entry.exampleLatex)}</MarkdownText>
-                  </span>
+                  <Formula latex={entry.exampleLatex} className="text-fg" />
                 </p>
               ) : null}
             </dd>

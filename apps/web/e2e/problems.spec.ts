@@ -154,6 +154,31 @@ test("a problem explains the symbols its statement uses", async ({ page, request
   }
 });
 
+// Catches: the open panel failing WCAG checks, or a symbol or example widening the page on a
+// phone instead of scrolling inside its own box.
+for (const theme of ["dark", "light"] as const) {
+  test(`the open symbols panel is accessible and fits 360 px in ${theme} theme`, async ({
+    page,
+  }) => {
+    await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("/problems/mean-squared-error");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const symbols = page.locator("details", { hasText: "Symbols used here" });
+    await symbols.getByText("Symbols used here").click();
+    await expect(symbols).toHaveAttribute("open");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, "page wider than the viewport").toBeLessThanOrEqual(0);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(
+      results.violations.map((v) => `${v.id} (${v.nodes.length})`),
+      "axe violations",
+    ).toEqual([]);
+  });
+}
+
 test("has no horizontal scroll at 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await openCatalogue(page);

@@ -318,6 +318,35 @@ test("the study pages never scroll sideways at 360 px", async ({ page }) => {
   }
 });
 
+// The lesson listing the entry with the widest worked example (a product of three matrices).
+const WIDE_SYMBOL_LESSON = "change-of-basis";
+const WIDE_SYMBOL = "similarity-transform";
+
+// Catches: the open panel failing WCAG checks, or a wide symbol or example widening the page
+// on a phone instead of scrolling inside its own box.
+for (const theme of ["dark", "light"] as const) {
+  test(`a lesson's open symbols panel is accessible and fits 360 px in ${theme} theme`, async ({
+    page,
+    request,
+  }) => {
+    const { notation } = await loadLesson(request, WIDE_SYMBOL_LESSON);
+    expect(notation.map((n) => n.slug)).toContain(WIDE_SYMBOL);
+    await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(lessonPath({ slug: WIDE_SYMBOL_LESSON }));
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const symbols = main(page).locator("details", { hasText: "Symbols used here" });
+    await symbols.getByText("Symbols used here").click();
+    await expect(symbols).toHaveAttribute("open");
+    await waitForHydration(page, "header a");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, "page wider than the viewport").toBeLessThanOrEqual(0);
+    await expectNoAxeViolations(page);
+  });
+}
+
 // Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
 const outDir = fileURLToPath(new URL("./__screenshots__/", import.meta.url));
 
