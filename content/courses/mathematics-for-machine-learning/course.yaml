@@ -3,4 +3,4 @@ title: "Mathematics for Machine Learning"
 summary: "The mathematics behind the practice problems, built up from the notation itself. Each lesson explains one idea with worked examples, checks your understanding as you go and links to the problems that put it into code.\n\nStart here if a formula in a paper has ever stopped you mid-sentence."
 section: learn
 position: 1
-modules: [language-of-mathematics, vectors-matrices-tensors, linear-systems-and-maps, vector-spaces, orthogonality, calculus-of-one-variable]
+modules: [language-of-mathematics, vectors-matrices-tensors, linear-systems-and-maps, vector-spaces, orthogonality, matrix-decompositions, calculus-of-one-variable]

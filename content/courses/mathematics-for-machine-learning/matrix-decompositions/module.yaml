@@ -1,0 +1,4 @@
+slug: matrix-decompositions
+title: "Matrix decompositions and numerical linear algebra"
+summary: "The singular value decomposition and what it gives you: geometry, low-rank approximation, the pseudoinverse and PCA, then Cholesky, matrix norms, conditioning and the floating-point arithmetic that all of it runs on."
+lessons: [svd-geometry, computing-the-svd, low-rank-approximation, pseudoinverse, principal-component-analysis, cholesky-and-choosing-factorisations, matrix-norms-and-conditioning, floating-point]
