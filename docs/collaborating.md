@@ -51,7 +51,7 @@ You own one whole course end to end, plus the new practice problems that course 
 - **Syllabus:** [`docs/syllabus/machine-learning-fundamentals.md`](syllabus/machine-learning-fundamentals.md). Every lesson is already specified: slug, objective, concepts, prerequisites, practice problems, lab, notation and length. Follow it. If you think the syllabus is wrong, say so in your pull request rather than changing it silently.
 - **Where the files go:** `content/courses/machine-learning-fundamentals/`. Create `course.yaml`, then one folder per module with a `module.yaml` and one `.md` file per lesson. Copy the shape of `content/courses/mathematics-for-machine-learning/`, which is finished and reviewed.
 - **Order:** module by module, 1 to 6. **One module = one branch = one pull request.**
-- **Symbols:** each lesson lists the symbols it uses. Add entries for new symbols in `content/notation/<module-topic>.yaml`. Use a new file per module, and check that no slug is already taken (the validator rejects duplicates). The site shows these entries inline, in a "Symbols used here" panel on each lesson and problem.
+- **Symbols:** each lesson lists the symbols it uses. Reuse existing entries wherever they exist. Add only ML-specific symbols, in `content/notation/ml-<module-slug>.yaml`, with slugs that start with `ml-`. See the ownership table in section 5. The site shows these entries inline, in a "Symbols used here" panel on each lesson and problem.
 - **Prerequisites on maths lessons that don't exist yet:** some of your lessons list prerequisites like `mathematics-for-machine-learning/expectation`, which is in a maths module still being written. If the validator rejects a link because the target lesson isn't on `main` yet, drop that link and list it under "Deferred prerequisites" in your PR description. The maintainer adds it back once the maths lesson lands.
 
 ### Stream B: new practice problems
@@ -132,9 +132,36 @@ The repository is private, so the maintainer has to add you as a collaborator fi
 
 ### Rules that keep two people from colliding
 
-- Only edit files you own: `content/courses/machine-learning-fundamentals/**`, your own `content/notation/*.yaml` files and your own `content/problems/<new-slug>/` folders.
-- If you need a change anywhere else (application code, a validator rule, another course, a shared file such as `labs.yaml` or a roadmap), open an issue or mention it in your PR instead of editing it.
-- Pull `main` before each new branch. If your PR falls behind, run `git merge main` into it. Don't rebase a branch that someone has already reviewed.
+The maintainer is working on these at the same time as you:
+- the maths course: `content/courses/mathematics-for-machine-learning/**`, plus its `content/notation/*.yaml` files;
+- the application code: `apps/**` and `packages/**`;
+- the content validators and `content/README.md`;
+- labs;
+- roadmaps;
+- the existing problems.
+
+The table below lists every shared resource and who owns it. Nothing outside your column should ever change in your PRs.
+
+| Resource | Yours | Maintainer's |
+|---|---|---|
+| Course folder | `content/courses/machine-learning-fundamentals/**` | every other course |
+| Notation files | new files named `content/notation/ml-<module-slug>.yaml` | all other notation files |
+| Notation slugs | ML-specific symbols only (hypothesis class, risk, loss, metrics, kernels…). Start every slug with `ml-`, e.g. `ml-empirical-risk`. | general maths symbols: probability, expectation, variance, calculus, linear algebra, sets, sums |
+| Practice problems | only the new slugs your syllabus lists (`kfold-indices`, `polynomial-features`, `ridge-closed-form`, `r2-score`, `knn-predict`, `multinomial-naive-bayes`, `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals`, `precision-recall-f1`, `roc-auc`, `expected-calibration-error`, `successive-halving`, `kmeans-step`, `gmm-responsibilities`, `zscore-outliers`, `lag-features`, `ndcg-at-k`) | the existing problems in `content/problems/`. You may link to them from lessons, but don't edit them. |
+| Labs | none: labs are application code | all labs, including the ones your syllabus names (`bias-variance-polyfit`, `decision-boundary`, `gaussian-ellipse`, `least-squares-fit`, `pca-projector`, `threshold-and-roc`) |
+| Code, validators, `content/README.md`, roadmaps, `labs.yaml`, study plans, `workflow.md`, `docs/syllabus/**` | none | all of them |
+
+What to do when you need something from the maintainer's side:
+- **A general maths symbol that isn't on `main` yet,** such as $\mathbb{E}$ before the probability module lands: use it in your lesson with a one-line plain-English gloss. List it under "Symbols needed from maths" in your PR. Don't create the entry yourself.
+- **A lab that isn't registered yet:** leave the lab out of the lesson, write the idea in prose, and list it under "Labs needed" in your PR. The maintainer builds the lab and adds the embed.
+- **A link to a maths lesson that isn't on `main` yet:** list it under "Deferred prerequisites", as described in section 3.
+- **Symbols on a problem page:** problems are getting an optional `notation: [slug, ...]` field that shows the symbols on the problem page. Once it's on `main` (check `content/README.md`), fill it in on your new problems.
+- **Anything else** (a code change, a validator rule, a fix to another course): open an issue or mention it in your PR instead of editing it.
+
+Keeping your branch current:
+- Pull `main` before each new branch.
+- If your PR falls behind, run `git merge main` into it. Don't rebase a branch that someone has already reviewed.
+- If `validate.py` reports a duplicate slug after a merge, rename **your** slug.
 
 ## 6. If you use Claude Code (or another coding agent)
 
