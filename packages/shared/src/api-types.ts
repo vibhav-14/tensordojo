@@ -301,7 +301,7 @@ export interface CourseModuleDto {
 export interface CourseDto extends CourseSummaryDto {
   modules: CourseModuleDto[];
 }
-/** A link to a lesson, as GET /api/courses/:course/lessons/:lesson and GET /api/notation list them. */
+/** A link to a lesson, as GET /api/courses/:course/lessons/:lesson and GET /api/labs/:key list them. */
 export interface LessonRefDto {
   courseSlug: string;
   slug: string;
@@ -316,16 +316,6 @@ export interface LabSummaryDto {
 }
 /** GET /api/labs/:key: the summary plus the live lessons that embed the lab. */
 export interface LabDetailDto extends LabSummaryDto {
-  lessons: LessonRefDto[];
-}
-/** GET /api/notation?q=&category= item. */
-export interface NotationEntryDto {
-  slug: string;
-  symbolLatex: string;
-  reading: string;
-  meaning: string;
-  exampleLatex: string | null;
-  category: string;
   lessons: LessonRefDto[];
 }
 /** GET /api/courses/:course/lessons/:lesson. */

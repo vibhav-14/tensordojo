@@ -153,7 +153,7 @@ TensorDojo stays completely free and open source: no billing, no Pro tier, no AI
 | Progress         | Signed-in users mark lessons done; a lesson's linked problems being solved shows alongside. Course and module progress bars; "Continue" goes to the first unfinished lesson.                                               |
 | Roadmaps         | Ordered paths across courses (for example "Maths for ML", "From NumPy to transformers") with milestones.                                                                                                                   |
 | Labs             | An index of interactive widgets (the Phase B visualisation registry, extended). Labs can be embedded in lessons or opened full page.                                                                                       |
-| Notation library | Searchable reference of mathematical notation used in ML papers: symbol, how to read it, meaning, LaTeX source, a small example, and the lessons that introduce it.                                                        |
+| Notation library | Replaced by inline explainers: each lesson and problem explains the symbols it uses in a collapsed "Symbols used here" panel, read from `content/notation/*.yaml`.                                                         |
 | Topic map        | A prerequisite graph of lessons across courses, keyboard navigable, with the viewer's progress overlaid.                                                                                                                   |
 
 Not in Phase C: a daily paper digest and a blog (they need a steady editorial stream, not a build), accounts beyond the existing ones, and anything paid.

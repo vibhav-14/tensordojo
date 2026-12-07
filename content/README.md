@@ -1,6 +1,6 @@
 # TensorDojo content
 
-This directory holds the practice problems served by TensorDojo. Each problem asks the user to implement one small NumPy or ML function in the browser editor. A server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. Study plans group existing problems into guided sequences. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, a notation library and roadmaps.
+This directory holds the practice problems served by TensorDojo. Each problem asks the user to implement one small NumPy or ML function in the browser editor. A server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. Study plans group existing problems into guided sequences. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, notation entries (explained inline on the lessons and problems that use them) and roadmaps.
 
 Everything in this directory is plain files: you can add or fix a problem, a study plan or a lesson without touching application code.
 
@@ -66,7 +66,7 @@ content/problems/<slug>/
 | `is_premium` | yes | `true` or `false` |
 | `visualization` | yes | `null`, or a kebab-case key of a front-end visualization |
 | `related` | yes | list of other problem slugs (may be empty) |
-| `notation` | no | [notation](#notation) slugs the statement uses, each listed once, in the order the reader meets them |
+| `notation` | no | [notation](#notation) slugs the statement uses, each listed once, in the order the reader meets them; the problem page explains each one under "Symbols used here" |
 
 `type` and `example` are human-readable strings (for example `"list[list[float]]"` and `"[[1, 2], [3, 4]]"`), not machine types.
 
@@ -298,7 +298,7 @@ The file holds a non-empty list. `labs/` may hold only `labs.yaml`.
 
 ### Notation
 
-Each `notation/<category>.yaml` (for example `sets.yaml`, `sums.yaml`, `linear-algebra.yaml`) holds a non-empty list of entries; the file name is the category.
+Each `notation/<category>.yaml` (for example `sets.yaml`, `sums.yaml`, `linear-algebra.yaml`) holds a non-empty list of entries; the file name is the category. There is no separate notation page: a lesson or problem that lists an entry in its `notation` front matter shows it in a "Symbols used here" panel, with the symbol, how to read it, its meaning and its example.
 
 ```yaml
 - slug: element-of

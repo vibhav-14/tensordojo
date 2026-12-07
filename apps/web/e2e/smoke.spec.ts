@@ -53,7 +53,7 @@ test.describe("home", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     const names: string[] = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 11; i++) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -73,7 +73,6 @@ test.describe("home", () => {
       "Roadmaps",
       "Labs",
       "Study plans",
-      "Notation",
       "Leaderboard",
       "Topic map",
       "Switch to light theme",
