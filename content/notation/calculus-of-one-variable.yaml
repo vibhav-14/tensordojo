@@ -1,0 +1,192 @@
+- slug: function-value
+  symbol_latex: 'f(x)'
+  reading: "f of x"
+  meaning: 'The output of the function $f$ at the input $x$. The letter $x$ is a placeholder: $f(3)$ means the same rule with $3$ put in its place.'
+  example_latex: 'f(x) = 3x - 2 \;\Rightarrow\; f(2) = 4'
+  position: 1
+- slug: exponential
+  symbol_latex: 'e^x'
+  reading: "e to the x"
+  meaning: 'The exponential function with base $e \approx 2.71828$. It is positive for every real $x$, increasing, and its slope at each point equals its value.'
+  example_latex: 'e^0 = 1, \quad e^1 \approx 2.718'
+  position: 2
+- slug: natural-log
+  symbol_latex: '\ln x'
+  reading: "the natural log of x"
+  meaning: 'The logarithm to base $e$, defined for $x > 0$. It is the inverse of the exponential: $\ln(e^x) = x$. Many ML papers write $\log$ for this same function.'
+  example_latex: '\ln(e^3) = 3'
+  position: 3
+- slug: log-base
+  symbol_latex: '\log_b x'
+  reading: "log base b of x"
+  meaning: 'The power to which $b$ must be raised to give $x$, for $b > 0$, $b \ne 1$ and $x > 0$. It equals $\ln x / \ln b$.'
+  example_latex: '\log_2 8 = 3'
+  position: 4
+- slug: relu-function
+  symbol_latex: '\max(0, x)'
+  reading: "max of zero and x"
+  meaning: 'The rectified linear unit: $x$ when $x > 0$ and $0$ otherwise. It is piecewise linear with a kink at $0$.'
+  example_latex: '\max(0, -2) = 0, \quad \max(0, 3) = 3'
+  position: 5
+- slug: absolute-value
+  symbol_latex: '|x|'
+  reading: "the absolute value of x"
+  meaning: 'The distance from $x$ to $0$: $x$ if $x \ge 0$ and $-x$ if $x < 0$. It is never negative and has a kink at $0$.'
+  example_latex: '|-4| = 4'
+  position: 6
+- slug: limit-at-point
+  symbol_latex: '\lim_{x \to a} f(x)'
+  reading: "the limit of f of x as x approaches a"
+  meaning: 'The value that $f(x)$ gets as close to as you like when $x$ is close enough to $a$ (and not equal to $a$). The value of $f$ at $a$ itself does not matter.'
+  example_latex: '\lim_{x \to 2} (3x + 1) = 7'
+  position: 7
+- slug: right-limit
+  symbol_latex: '\lim_{x \to a^+} f(x)'
+  reading: "the limit as x approaches a from the right"
+  meaning: 'The limit using only inputs $x > a$. The small plus sign says which side.'
+  example_latex: '\lim_{x \to 0^+} \frac{1}{x} = \infty'
+  position: 8
+- slug: left-limit
+  symbol_latex: '\lim_{x \to a^-} f(x)'
+  reading: "the limit as x approaches a from the left"
+  meaning: 'The limit using only inputs $x < a$. The two one-sided limits must agree for the two-sided limit to exist.'
+  example_latex: '\lim_{x \to 0^-} \frac{1}{x} = -\infty'
+  position: 9
+- slug: limit-at-infinity
+  symbol_latex: '\lim_{x \to \infty} f(x)'
+  reading: "the limit of f of x as x goes to infinity"
+  meaning: 'The value $f(x)$ settles towards as $x$ grows without bound. The symbol $\infty$ is a direction of travel, not a number.'
+  example_latex: '\lim_{x \to \infty} \frac{1}{1 + e^{-x}} = 1'
+  position: 10
+- slug: limit-epsilon
+  symbol_latex: '\varepsilon'
+  reading: "epsilon"
+  meaning: 'A small positive tolerance on the output, used in the epsilon-delta definition of a limit. It is chosen first, by an adversary, and can be as small as they like.'
+  example_latex: '|f(x) - L| < \varepsilon'
+  position: 11
+- slug: limit-delta
+  symbol_latex: '\delta'
+  reading: "delta"
+  meaning: 'A positive tolerance on the input, found in response to a given $\varepsilon$ in the epsilon-delta definition of a limit.'
+  example_latex: '0 < |x - a| < \delta'
+  position: 12
+- slug: derivative-prime
+  symbol_latex: 'f''(x)'
+  reading: "f prime of x"
+  meaning: 'The derivative of $f$ at $x$: the limit of the difference quotient $\frac{f(x+h) - f(x)}{h}$ as $h \to 0$. It is the slope of the tangent line.'
+  example_latex: 'f(x) = x^2 \;\Rightarrow\; f''(x) = 2x'
+  position: 13
+- slug: derivative-leibniz
+  symbol_latex: '\frac{df}{dx}'
+  reading: "d f by d x"
+  meaning: 'Leibniz notation for the derivative of $f$ with respect to $x$. The operator form $\frac{d}{dx}$ reads "differentiate with respect to $x$". Treat it as one symbol, not as a fraction to cancel naively.'
+  example_latex: '\frac{d}{dx} x^3 = 3x^2'
+  position: 14
+- slug: second-derivative
+  symbol_latex: 'f''''(x)'
+  reading: "f double prime of x"
+  meaning: 'The derivative of the derivative: how quickly the slope changes. Positive means the graph bends upwards (convex there).'
+  example_latex: 'f(x) = x^3 \;\Rightarrow\; f''''(x) = 6x'
+  position: 15
+- slug: time-derivative
+  symbol_latex: '\dot{x}'
+  reading: "x dot"
+  meaning: 'Newton''s dot notation for the derivative with respect to time, common for a parameter that changes along a training trajectory.'
+  example_latex: '\dot{x} = \frac{dx}{dt}'
+  position: 16
+- slug: chain-rule-lagrange
+  symbol_latex: '(f \circ g)''(x) = f''(g(x))\,g''(x)'
+  reading: "the derivative of f after g is f prime at g of x, times g prime of x"
+  meaning: 'The chain rule: the slope of a composition is the slope of the outer function, evaluated at the inner output, times the slope of the inner function.'
+  example_latex: '\big((3x+1)^4\big)'' = 4(3x+1)^3 \cdot 3'
+  position: 17
+- slug: chain-rule-leibniz
+  symbol_latex: '\frac{dz}{dx} = \frac{dz}{dy}\frac{dy}{dx}'
+  reading: "dz by dx equals dz by dy times dy by dx"
+  meaning: 'The chain rule when $z$ depends on $y$ and $y$ depends on $x$: multiply the local rates of change along the chain.'
+  example_latex: 'z = y^2,\; y = 3x \;\Rightarrow\; \frac{dz}{dx} = 2y \cdot 3'
+  position: 18
+- slug: sigmoid-function
+  symbol_latex: '\sigma(x) = \frac{1}{1 + e^{-x}}'
+  reading: "sigma of x, the logistic sigmoid"
+  meaning: 'Maps every real number to $(0, 1)$. Its derivative is $\sigma(x)(1 - \sigma(x))$, at most $\frac14$.'
+  example_latex: '\sigma(0) = \tfrac{1}{2}'
+  position: 19
+- slug: tanh-function
+  symbol_latex: '\tanh x'
+  reading: "tanh of x"
+  meaning: 'The hyperbolic tangent $\frac{e^x - e^{-x}}{e^x + e^{-x}}$. It maps $\mathbb{R}$ to $(-1, 1)$, is odd, and satisfies $\tanh x = 2\sigma(2x) - 1$.'
+  example_latex: '\tanh 0 = 0'
+  position: 20
+- slug: softplus-function
+  symbol_latex: '\operatorname{softplus}(x) = \ln(1 + e^x)'
+  reading: "softplus of x"
+  meaning: 'A smooth, strictly positive version of ReLU. Its derivative is $\sigma(x)$.'
+  example_latex: '\operatorname{softplus}(0) = \ln 2'
+  position: 21
+- slug: log-sum-exp-function
+  symbol_latex: '\operatorname{LSE}(\mathbf{x}) = \log\sum_i e^{x_i}'
+  reading: "log sum exp of x"
+  meaning: 'A smooth approximation to $\max_i x_i$. It satisfies $\max_i x_i \le \operatorname{LSE}(\mathbf{x}) \le \max_i x_i + \log n$ and is computed stably as $m + \log\sum_i e^{x_i - m}$ with $m = \max_i x_i$.'
+  example_latex: '\operatorname{LSE}(0, 0) = \ln 2'
+  position: 22
+- slug: softmax-function
+  symbol_latex: '\operatorname{softmax}(\mathbf{x})_i = \frac{e^{x_i}}{\sum_j e^{x_j}}'
+  reading: "softmax of x, component i"
+  meaning: 'Turns a vector of scores into positive weights that sum to $1$. Equivalently $\exp(x_i - \operatorname{LSE}(\mathbf{x}))$.'
+  example_latex: '\operatorname{softmax}(0, 0) = (\tfrac12, \tfrac12)'
+  position: 23
+- slug: second-order-taylor
+  symbol_latex: 'f(a) + f''(a)(x - a) + \tfrac{1}{2}f''''(a)(x - a)^2'
+  reading: "f of a plus f prime of a times x minus a, plus a half f double prime of a times x minus a squared"
+  meaning: 'The second-order Taylor polynomial of $f$ around $a$: the parabola that matches $f$ in value, slope and curvature at $a$.'
+  example_latex: 'e^x \approx 1 + x + \tfrac{1}{2}x^2 \text{ near } 0'
+  position: 24
+- slug: taylor-remainder
+  symbol_latex: 'O\big((x - a)^3\big)'
+  reading: "big O of x minus a, cubed"
+  meaning: 'A remainder that, for $x$ near $a$, is at most a constant times $|x - a|^3$. It shrinks faster than the quadratic term as $x \to a$.'
+  example_latex: '\sin x = x - \tfrac{x^3}{6} + O(x^5)'
+  position: 25
+- slug: definite-integral
+  symbol_latex: '\int_a^b f(x)\,dx'
+  reading: "the integral from a to b of f of x, d x"
+  meaning: 'The signed area between the graph of $f$ and the $x$-axis from $a$ to $b$, defined as the limit of Riemann sums. Area above the axis counts positive.'
+  example_latex: '\int_0^1 x^2\,dx = \tfrac{1}{3}'
+  position: 26
+- slug: antiderivative
+  symbol_latex: 'F(x)'
+  reading: "capital F of x, an antiderivative of f"
+  meaning: 'A function whose derivative is $f$, so $F'' = f$. Two antiderivatives of the same $f$ differ by a constant. The fundamental theorem says $\int_a^b f = F(b) - F(a)$.'
+  example_latex: 'F(x) = x^3 \text{ is an antiderivative of } 3x^2'
+  position: 27
+- slug: gaussian-integral
+  symbol_latex: '\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}'
+  reading: "the integral of e to the minus x squared over the whole line is root pi"
+  meaning: 'The area under the bell curve $e^{-x^2}$. It is the reason the normal density carries the factor $\frac{1}{\sqrt{2\pi}}$.'
+  example_latex: '\int_{-\infty}^{\infty} e^{-x^2/2}\,dx = \sqrt{2\pi}'
+  position: 28
+- slug: sequence
+  symbol_latex: '(a_n)'
+  reading: "the sequence a n"
+  meaning: 'An infinite list $a_1, a_2, a_3, \dots$ of numbers, one for each positive integer $n$. Its limit, if any, is $\lim_{n \to \infty} a_n$.'
+  example_latex: 'a_n = \tfrac{1}{n}: \; 1, \tfrac12, \tfrac13, \dots'
+  position: 29
+- slug: geometric-series
+  symbol_latex: '\sum_{k=0}^{\infty} r^k = \frac{1}{1 - r}'
+  reading: "the sum of r to the k from k equals zero to infinity is one over one minus r"
+  meaning: 'The sum of a geometric series, valid exactly when $|r| < 1$. For $|r| \ge 1$ the series does not converge.'
+  example_latex: '\sum_{k=0}^{\infty} \left(\tfrac12\right)^k = 2'
+  position: 30
+- slug: ema-update
+  symbol_latex: 'm_t = \beta m_{t-1} + (1 - \beta)\,x_t'
+  reading: "m t equals beta times m t minus one, plus one minus beta times x t"
+  meaning: 'The exponential moving average update: blend the previous average with the new observation $x_t$. The decay $\beta \in [0, 1)$ sets how much history is kept.'
+  example_latex: '\beta = 0.9: \; m_t = 0.9\,m_{t-1} + 0.1\,x_t'
+  position: 31
+- slug: bias-corrected-average
+  symbol_latex: '\hat{m}_t = \frac{m_t}{1 - \beta^t}'
+  reading: "m hat t equals m t over one minus beta to the t"
+  meaning: 'The exponential moving average divided by the total weight $1 - \beta^t$ it has actually accumulated, which removes the pull towards the zero start value.'
+  example_latex: 'm_1 = 0.5,\; \beta = 0.9 \;\Rightarrow\; \hat{m}_1 = 5'
+  position: 32

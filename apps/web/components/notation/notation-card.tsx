@@ -47,7 +47,13 @@ export const NotationCard = memo(function NotationCard({
           #{entry.slug}
         </a>
       </div>
-      <div className="overflow-x-auto text-2xl text-fg">
+      {/* Focusable so a keyboard user can scroll a wide formula (WCAG scrollable-region). */}
+      <div
+        className="overflow-x-auto rounded-sm text-2xl text-fg"
+        tabIndex={0}
+        role="region"
+        aria-label={`Symbol for ${name}`}
+      >
         <Tex latex={entry.symbolLatex} display className="[&_.katex-display]:my-1" />
       </div>
       <p className="text-sm text-fg-muted">
@@ -57,7 +63,12 @@ export const NotationCard = memo(function NotationCard({
       {entry.exampleLatex ? (
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Example</p>
-          <div className="overflow-x-auto rounded-md bg-surface-2 px-3 text-fg">
+          <div
+            className="overflow-x-auto rounded-md bg-surface-2 px-3 text-fg"
+            tabIndex={0}
+            role="region"
+            aria-label={`Example for ${name}`}
+          >
             <Tex latex={entry.exampleLatex} display className="[&_.katex-display]:my-2" />
           </div>
         </div>

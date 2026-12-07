@@ -1,0 +1,4 @@
+slug: calculus-of-one-variable
+title: "Calculus of one variable"
+summary: "Limits, derivatives, the chain rule, exponentials and the sigmoid, Taylor approximation, integrals and series: a working, ML-oriented command of how a single quantity changes and accumulates."
+lessons: [functions-and-graphs, limits-and-continuity, derivatives, chain-rule, exp-log-and-sigmoid, taylor-approximation, integrals, sequences-series-and-averages]
