@@ -1,0 +1,146 @@
+[
+  {
+    "id": "test-1",
+    "name": "interleaved labels",
+    "inputs": {
+      "labels": [8, 2, 8, 2, 8, 8],
+      "k": 3
+    },
+    "expected": [
+      [0, 5],
+      [1, 2],
+      [3, 4]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "string labels and uneven folds",
+    "inputs": {
+      "labels": ["new", "old", "old", "new", "old"],
+      "k": 2
+    },
+    "expected": [
+      [0, 1, 4],
+      [2, 3]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "rare class with empty slots for that class",
+    "inputs": {
+      "labels": [4, 4, 9, 4, 4, 4],
+      "k": 4
+    },
+    "expected": [
+      [0, 5],
+      [1, 2],
+      [3],
+      [4]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "class order follows first occurrence",
+    "inputs": {
+      "labels": ["z", "a", "m", "a", "z", "a", "m"],
+      "k": 3
+    },
+    "expected": [
+      [0, 3, 6],
+      [4, 5],
+      [1, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "resetting the fold cursor creates an empty fold",
+    "inputs": {
+      "labels": [101, 202, 303, 404],
+      "k": 4
+    },
+    "expected": [
+      [0],
+      [1],
+      [2],
+      [3]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "negative and large labels remain distinct",
+    "inputs": {
+      "labels": [-500000, 999999, -500000, 0, 999999, 0, -500000],
+      "k": 3
+    },
+    "expected": [
+      [0, 1, 5],
+      [2, 4],
+      [3, 6]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "one class",
+    "inputs": {
+      "labels": [7, 7, 7, 7, 7, 7, 7, 7],
+      "k": 3
+    },
+    "expected": [
+      [0, 3, 6],
+      [1, 4, 7],
+      [2, 5]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "one row per fold",
+    "inputs": {
+      "labels": [4, 0, 4, -1, 0],
+      "k": 5
+    },
+    "expected": [
+      [0],
+      [2],
+      [1],
+      [4],
+      [3]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "smallest valid input",
+    "inputs": {
+      "labels": ["right", "left"],
+      "k": 2
+    },
+    "expected": [
+      [0],
+      [1]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "multiple rare classes",
+    "inputs": {
+      "labels": [1, 1, 2, 3, 4, 5, 6, 1, 1, 1, 1],
+      "k": 5
+    },
+    "expected": [
+      [0, 6, 10],
+      [1, 2],
+      [3, 7],
+      [4, 8],
+      [5, 9]
+    ],
+    "is_public": false
+  }
+]
