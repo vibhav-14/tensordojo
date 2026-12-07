@@ -6,7 +6,7 @@
   position: 1
 - slug: induced-norm
   symbol_latex: '\|\mathbf{x}\| = \sqrt{\langle \mathbf{x}, \mathbf{x} \rangle}'
-  reading: "the norm of x, the square root of x with itself"
+  reading: "the norm of x, the square root of the inner product of x with itself"
   meaning: 'The length that an inner product defines. Every inner product gives one; the dot product gives the Euclidean norm.'
   example_latex: '\|(1, 2)\|_{\operatorname{diag}(4, 1)} = \sqrt{4 + 4} = 2\sqrt{2}'
   position: 2
@@ -23,10 +23,10 @@
   example_latex: '\operatorname{row}\begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix} = \operatorname{span}\{(1, 2)\}'
   position: 4
 - slug: left-null-space
-  symbol_latex: '\mathcal{N}(\mathbf{A}^\top)'
+  symbol_latex: '\operatorname{null}(\mathbf{A}^\top)'
   reading: "the left null space of A, the null space of A transpose"
   meaning: 'All $\mathbf{y}$ with $\mathbf{A}^\top\mathbf{y} = \mathbf{0}$, equivalently $\mathbf{y}^\top\mathbf{A} = \mathbf{0}^\top$. It is the orthogonal complement of the column space.'
-  example_latex: '\mathcal{N}(\mathbf{A}^\top) = \operatorname{span}\{(1, -1)\} \text{ for } \mathbf{A} = (1, 1)^\top'
+  example_latex: '\operatorname{null}(\mathbf{A}^\top) = \operatorname{span}\{(1, -1)\} \text{ for } \mathbf{A} = (1, 1)^\top'
   position: 5
 - slug: orthogonal-matrix
   symbol_latex: '\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}'
@@ -55,8 +55,8 @@
 - slug: least-squares-solution
   symbol_latex: '\hat{\mathbf{x}} = \arg\min_\mathbf{x}\|\mathbf{A}\mathbf{x} - \mathbf{b}\|_2^2'
   reading: "x hat, the x that minimises the squared length of A x minus b"
-  meaning: 'The input whose output $\mathbf{A}\hat{\mathbf{x}}$ lies closest to $\mathbf{b}$ in Euclidean distance. It exists even when $\mathbf{A}\mathbf{x} = \mathbf{b}$ has no solution.'
-  example_latex: '\hat{\mathbf{x}} = (1.5, 0.5)'
+  meaning: 'An input whose output $\mathbf{A}\hat{\mathbf{x}}$ lies closest to $\mathbf{b}$ in Euclidean distance. It exists even when $\mathbf{A}\mathbf{x} = \mathbf{b}$ has no solution.'
+  example_latex: '\hat{\mathbf{x}} = (1.5, 0.5) \text{ for the line fit through } (0, 2), (1, 1), (2, 3), (3, 3)'
   position: 10
 - slug: normal-equations
   symbol_latex: '\mathbf{A}^\top\mathbf{A}\hat{\mathbf{x}} = \mathbf{A}^\top\mathbf{b}'
@@ -74,5 +74,5 @@
   symbol_latex: '\mathbf{H} = \mathbf{X}(\mathbf{X}^\top\mathbf{X})^{-1}\mathbf{X}^\top'
   reading: "the hat matrix, H equals X times X transpose X inverse times X transpose"
   meaning: 'The projection matrix onto the column space of $\mathbf{X}$. It turns the targets into the fitted values, $\hat{\mathbf{y}} = \mathbf{H}\mathbf{y}$, which is why it puts a hat on $\mathbf{y}$.'
-  example_latex: '\operatorname{trace}(\mathbf{H}) = \operatorname{rank}(\mathbf{X})'
+  example_latex: '\operatorname{tr}(\mathbf{H}) = \operatorname{rank}(\mathbf{X})'
   position: 13

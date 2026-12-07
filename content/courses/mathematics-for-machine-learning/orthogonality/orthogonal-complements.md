@@ -52,9 +52,9 @@ Every $m \times n$ matrix $\mathbf{A}$ of rank $r$ comes with four subspaces:
 | Subspace | Lives in | Dimension |
 |---|---|---|
 | column space $\operatorname{col}(\mathbf{A})$ | $\mathbb{R}^m$ | $r$ |
-| left null space $\mathcal{N}(\mathbf{A}^\top)$ | $\mathbb{R}^m$ | $m - r$ |
+| left null space $\operatorname{null}(\mathbf{A}^\top)$ | $\mathbb{R}^m$ | $m - r$ |
 | row space $\operatorname{row}(\mathbf{A})$ | $\mathbb{R}^n$ | $r$ |
-| null space $\mathcal{N}(\mathbf{A})$ | $\mathbb{R}^n$ | $n - r$ |
+| null space $\operatorname{null}(\mathbf{A})$ | $\mathbb{R}^n$ | $n - r$ |
 
 The **row space** is the span of the rows, which is the column space of $\mathbf{A}^\top$. The **left null space** is the null space of $\mathbf{A}^\top$; the name comes from $\mathbf{A}^\top\mathbf{y} = \mathbf{0}$ being the same as $\mathbf{y}^\top\mathbf{A} = \mathbf{0}^\top$, a combination of the rows acting from the left. The dimensions follow from the rank facts in the previous module: row rank equals column rank, and rank-nullity applied to $\mathbf{A}$ and to $\mathbf{A}^\top$.
 
@@ -62,13 +62,13 @@ The **row space** is the span of the rows, which is the column space of $\mathbf
 
 **The null space is the orthogonal complement of the row space.** The equation $\mathbf{A}\mathbf{x} = \mathbf{0}$ says that the dot product of every row of $\mathbf{A}$ with $\mathbf{x}$ is zero. So $\mathbf{x}$ is orthogonal to every row, hence to everything in their span:
 
-$$\mathcal{N}(\mathbf{A}) = \operatorname{row}(\mathbf{A})^\perp.$$
+$$\operatorname{null}(\mathbf{A}) = \operatorname{row}(\mathbf{A})^\perp.$$
 
 The dimensions match: $(n - r) + r = n$.
 
 **The left null space is the orthogonal complement of the column space.** Apply the same argument to $\mathbf{A}^\top$, whose rows are the columns of $\mathbf{A}$:
 
-$$\mathcal{N}(\mathbf{A}^\top) = \operatorname{col}(\mathbf{A})^\perp.$$
+$$\operatorname{null}(\mathbf{A}^\top) = \operatorname{col}(\mathbf{A})^\perp.$$
 
 So $\mathbb{R}^n$ splits into the row space and the null space, which meet at right angles, and $\mathbb{R}^m$ splits into the column space and the left null space. Every input $\mathbf{x}$ is a row-space part plus a null-space part, and $\mathbf{A}$ ignores the second part: only the row-space part reaches the output.
 
@@ -98,9 +98,9 @@ explanation: 'The null space lives in $\mathbb{R}^4$ and has dimension $n - r = 
 
 ## Why this matters for ML
 
-- **Unidentifiable directions.** If $\mathbf{X}$ is a data matrix and $\mathbf{w}$ a weight vector, any $\mathbf{n} \in \mathcal{N}(\mathbf{X})$ can be added to $\mathbf{w}$ without changing a single prediction. The data cannot tell those weights apart; they are exactly the directions orthogonal to every sample.
+- **Unidentifiable directions.** If $\mathbf{X}$ is a data matrix and $\mathbf{w}$ a weight vector, any $\mathbf{n} \in \operatorname{null}(\mathbf{X})$ can be added to $\mathbf{w}$ without changing a single prediction. The data cannot tell those weights apart; they are exactly the directions orthogonal to every sample.
 - **Where the gradient lives.** For the squared error $\tfrac12\|\mathbf{X}\mathbf{w} - \mathbf{y}\|^2$ the gradient is $\mathbf{X}^\top(\mathbf{X}\mathbf{w} - \mathbf{y})$, which is a combination of the rows of $\mathbf{X}$, so it always lies in the row space. Starting gradient descent from $\mathbf{w} = \mathbf{0}$ therefore never leaves the row space and adds nothing in the null space. That is one reason the solution it finds is the shortest among all solutions.
-- **Inconsistent equations.** $\mathbf{A}\mathbf{x} = \mathbf{b}$ is solvable exactly when $\mathbf{b}$ has no component in the left null space, that is, when $\mathbf{y}^\top\mathbf{b} = 0$ for every $\mathbf{y} \in \mathcal{N}(\mathbf{A}^\top)$. In the example above, a right-hand side needs $b_1 + b_2 - b_3 = 0$. When that fails, we want the closest $\mathbf{b}$ that works, which is the topic of the least-squares lesson.
+- **Inconsistent equations.** $\mathbf{A}\mathbf{x} = \mathbf{b}$ is solvable exactly when $\mathbf{b}$ has no component in the left null space, that is, when $\mathbf{y}^\top\mathbf{b} = 0$ for every $\mathbf{y} \in \operatorname{null}(\mathbf{A}^\top)$. In the example above, a right-hand side needs $b_1 + b_2 - b_3 = 0$. When that fails, we want the closest $\mathbf{b}$ that works, which is the topic of the least-squares lesson.
 
 ```check
 question: 'For the matrix in the worked example, can $\mathbf{A}\mathbf{x} = (1, 2, 5)^\top$ be solved exactly?'
@@ -117,5 +117,5 @@ explanation: 'A solution exists only if $\mathbf{b}$ lies in the column space, w
 
 - Orthogonal non-zero vectors are independent: dot the relation with each vector in turn.
 - $W^\perp$ collects everything orthogonal to $W$, and $\dim W + \dim W^\perp = n$.
-- For an $m \times n$ matrix of rank $r$: $\mathcal{N}(\mathbf{A}) = \operatorname{row}(\mathbf{A})^\perp$ in $\mathbb{R}^n$ and $\mathcal{N}(\mathbf{A}^\top) = \operatorname{col}(\mathbf{A})^\perp$ in $\mathbb{R}^m$, with dimensions $n - r$ and $m - r$.
+- For an $m \times n$ matrix of rank $r$: $\operatorname{null}(\mathbf{A}) = \operatorname{row}(\mathbf{A})^\perp$ in $\mathbb{R}^n$ and $\operatorname{null}(\mathbf{A}^\top) = \operatorname{col}(\mathbf{A})^\perp$ in $\mathbb{R}^m$, with dimensions $n - r$ and $m - r$.
 - Each space splits into two perpendicular pieces, and the matrix only sees one of them.

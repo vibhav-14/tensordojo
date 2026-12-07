@@ -63,7 +63,7 @@ In the plane every orthogonal matrix is one of two kinds.
 
 Permutation matrices, which reorder coordinates, are orthogonal too; swapping two coordinates is a reflection.
 
-Try it in the lab. Choose the rotation and reflection presets, and then type in $\begin{pmatrix} 0.6 & -0.8 \\ 0.8 & 0.6 \end{pmatrix}$. The grid turns or flips but the squares stay squares, and the readout keeps reporting a unit square of area $1$, with the orientation flipped for the reflection.
+Try it in the lab. Choose the presets "Rotate 90°" and "Reflect", and then type in $\begin{pmatrix} 0.6 & -0.8 \\ 0.8 & 0.6 \end{pmatrix}$. The grid turns or flips but the squares stay squares, and the readout keeps reporting a parallelogram of area 1.00, flipped over (negative orientation) for the reflection.
 
 ```lab
 key: matrix-transform-2d

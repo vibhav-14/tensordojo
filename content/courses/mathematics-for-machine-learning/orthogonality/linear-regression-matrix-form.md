@@ -14,9 +14,11 @@ Linear regression is the first model most people train, and it is nothing more t
 
 We have $n$ samples with $d$ features each. The design matrix $\mathbf{X}$ has one sample per row, and the label vector $\mathbf{y} \in \mathbb{R}^n$ holds the targets. A linear model with weight vector $\mathbf{w} \in \mathbb{R}^d$ predicts
 
-$$\hat{\mathbf{y}} = \mathbf{X}\mathbf{w}, \qquad \hat{y}_i = \mathbf{x}_i \cdot \mathbf{w}.$$
+$$\hat{\mathbf{y}} = \mathbf{X}\mathbf{w}, \qquad \hat{y}_i = \mathbf{x}^{(i)} \cdot \mathbf{w},$$
 
-A model that is a bare weighted sum always predicts $0$ when every feature is $0$. To allow an offset, the **bias** $b$, append a column of ones to $\mathbf{X}$ and let its weight be $b$. The prediction for sample $i$ becomes $b + \sum_j w_j x_{ij}$, and the bias is treated just like any other weight. From here on $\mathbf{X}$ includes the ones column when a bias is wanted.
+where $\mathbf{x}^{(i)}$ is row $i$ of $\mathbf{X}$.
+
+A model that is a bare weighted sum always predicts $0$ when every feature is $0$. To allow an offset, the **bias** $b$, append a column of ones to $\mathbf{X}$ and let its weight be $b$. The prediction for sample $i$ becomes $b + \sum_j w_j x_{ij}$, and the bias is treated just like any other weight. From here on $\mathbf{X}$ includes the ones column when a bias is wanted, and then $\mathbf{w}$ has $d + 1$ entries.
 
 The standard loss is the **mean squared error**:
 
@@ -123,7 +125,7 @@ choices:
   - 'The model cannot fit any data.'
   - 'The columns are independent as long as no two features are equal.'
 answer: 0
-explanation: 'Sixty vectors in $\mathbb{R}^{50}$ cannot be independent: the rank is at most $50$, so $\mathbf{X}^\top\mathbf{X}$ ($60 \times 60$) has rank at most $50$. In fact such a model can usually fit the training targets exactly, which is the first sign of overfitting. Dependence among columns does not require two of them to be equal.'
+explanation: 'Sixty vectors in $\mathbb{R}^{50}$ cannot be independent: the rank is at most $50$, so $\mathbf{X}^\top\mathbf{X}$ ($60 \times 60$) has rank at most $50$. In fact such a model can usually fit the training targets exactly, which is a warning sign of overfitting. Dependence among columns does not require two of them to be equal.'
 ```
 
 ## Summary

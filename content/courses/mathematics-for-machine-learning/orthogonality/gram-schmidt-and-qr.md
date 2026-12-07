@@ -55,7 +55,7 @@ Look at the entries of $\mathbf{R}$: they are the numbers $3, 5, 1, 4, 1, 2$ tha
 
 This is the **reduced** QR for a tall $m \times n$ matrix with independent columns: $\mathbf{Q}$ is $m \times n$ and $\mathbf{R}$ is $n \times n$. A **full** QR completes $\mathbf{Q}$ to a square orthogonal matrix and pads $\mathbf{R}$ with rows of zeros. Compare with the LU factorisation: both split a matrix into a pair of simple factors. LU uses elimination and triangular factors; QR uses an orthogonal $\mathbf{Q}$, which does not amplify rounding errors. Libraries expose it as `numpy.linalg.qr`, which may return $\mathbf{Q}$ and $\mathbf{R}$ with some columns and rows negated: the factorisation is unique only up to the signs of the diagonal of $\mathbf{R}$.
 
-Two uses of QR are worth noting. First, because $\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}$, the equation $\mathbf{A}\mathbf{x} = \mathbf{b}$ becomes $\mathbf{R}\mathbf{x} = \mathbf{Q}^\top\mathbf{b}$, which is solved by back substitution without any elimination. Second, the projection onto $\operatorname{col}(\mathbf{A})$ is simply $\mathbf{Q}\mathbf{Q}^\top$.
+Two uses of QR are worth noting. First, for a square invertible $\mathbf{A}$, the equation $\mathbf{A}\mathbf{x} = \mathbf{b}$ becomes $\mathbf{R}\mathbf{x} = \mathbf{Q}^\top\mathbf{b}$, which is solved by back substitution without any elimination. For a tall $\mathbf{A}$ the same triangular system gives the least-squares solution (next lesson). Second, the projection onto $\operatorname{col}(\mathbf{A})$ is simply $\mathbf{Q}\mathbf{Q}^\top$.
 
 ```check
 question: 'Applying Gram-Schmidt to $\mathbf{a}_1 = (3, 4)$ and $\mathbf{a}_2 = (1, 7)$ gives $\mathbf{q}_1 = (0.6, 0.8)$. What is the entry $r_{12}$ of $\mathbf{R}$?'
@@ -65,7 +65,7 @@ choices:
   - '$7$'
   - '$3.4$'
 answer: 0
-explanation: 'The entry is $r_{12} = \mathbf{q}_1 \cdot \mathbf{a}_2 = 0.6 \cdot 1 + 0.8 \cdot 7 = 6.2$. The value $5$ is $r_{11} = \|\mathbf{a}_1\|$, and the others are not dot products of the right pair of vectors.'
+explanation: 'The entry is $r_{12} = \mathbf{q}_1 \cdot \mathbf{a}_2 = 0.6 \cdot 1 + 0.8 \cdot 7 = 6.2$. The value $5$ is $r_{11} = \|\mathbf{a}_1\|$. The value $3.4$ is $r_{22}$, the length of what is left of $\mathbf{a}_2$ after subtracting its $\mathbf{q}_1$ part ($\sqrt{1 + 49 - 6.2^2} = \sqrt{11.56} = 3.4$), not $r_{12}$. And $7$ is just the second entry of $\mathbf{a}_2$.'
 ```
 
 ```check
@@ -85,7 +85,7 @@ In exact arithmetic the process above is correct. In floating point, the vectors
 
 The version above is **classical** Gram-Schmidt: every coefficient $\mathbf{q}_i \cdot \mathbf{a}_j$ is computed from the original column $\mathbf{a}_j$. **Modified** Gram-Schmidt subtracts one component at a time and recomputes the next coefficient from the partly cleaned vector, $\mathbf{q}_i \cdot \mathbf{v}$. The two are identical in exact arithmetic, but the modified version keeps orthogonality far better.
 
-A small demonstration: take columns $(1, \varepsilon, 0, 0)$, $(1, 0, \varepsilon, 0)$ and $(1, 0, 0, \varepsilon)$ with $\varepsilon = 10^{-8}$, which are nearly parallel. In double precision, classical Gram-Schmidt returns $\mathbf{q}_2$ and $\mathbf{q}_3$ with $\mathbf{q}_2 \cdot \mathbf{q}_3 \approx 0.5$ instead of $0$: orthogonality is completely lost. Modified Gram-Schmidt gives a largest deviation from $\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}$ of about $10^{-8}$, and Householder QR (below) about $10^{-16}$.
+A small demonstration: take the nearly parallel columns $(1, 2, 3, 4)$, $(1 + \varepsilon, 2, 3, 4)$ and $(1, 2 + \varepsilon, 3, 4)$ with $\varepsilon = 10^{-7}$. Running the three methods in double precision, the largest deviation of $\mathbf{Q}^\top\mathbf{Q}$ from $\mathbf{I}$ is about $0.49$ for classical Gram-Schmidt (it returns $\mathbf{q}_2 \cdot \mathbf{q}_3 \approx -0.49$ instead of $0$, so orthogonality is lost), about $9 \times 10^{-9}$ for modified Gram-Schmidt, and about $3 \times 10^{-16}$ for Householder QR (below).
 
 **Householder reflections,** in outline: instead of building $\mathbf{Q}$ column by column, apply a sequence of reflections (orthogonal matrices with determinant $-1$) to $\mathbf{A}$. Each reflection is chosen to zero out everything below the diagonal in one column, leaving $\mathbf{R}$ after $n$ steps; the product of the reflections is $\mathbf{Q}$. Because each step is orthogonal, errors are not amplified, and this is the method behind `numpy.linalg.qr` and most other libraries.
 
@@ -103,7 +103,7 @@ explanation: 'In exact arithmetic classical and modified Gram-Schmidt both work.
 ## Where this shows up in ML
 
 - **Solving least squares stably.** Fitting a linear model through the QR factorisation of the design matrix is more accurate than forming $\mathbf{X}^\top\mathbf{X}$. The next lesson explains why.
-- **Orthogonal initialisation.** Take a square matrix of random Gaussian numbers, compute its QR factorisation and use $\mathbf{Q}$ as the initial weights (with the signs of the diagonal of $\mathbf{R}$ corrected to keep the draw unbiased).
+- **Orthogonal initialisation.** Take a square matrix of random Gaussian numbers, compute its QR factorisation and use $\mathbf{Q}$ as the initial weights (with the signs of the diagonal of $\mathbf{R}$ corrected, so that $\mathbf{Q}$ is uniformly distributed over orthogonal matrices).
 - **Detecting redundancy.** A column that Gram-Schmidt reduces to (nearly) zero is a feature that is a combination of earlier ones, so QR with a tolerance reveals collinear features.
 
 ## Summary

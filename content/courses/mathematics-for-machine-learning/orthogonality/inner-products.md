@@ -7,7 +7,7 @@ prerequisites: [dot-product, subspaces]
 notation: [inner-product, weighted-inner-product, induced-norm, orthogonal]
 ---
 
-The dot product gave us lengths, angles and a test for right angles. Almost everything it did can be done by any operation that shares its key properties. Such an operation is called an inner product, and the geometry that comes with it is the subject of this module. The point of generalising is practical: models regularly measure similarity with a weighted dot product, or with an integral over a function, and the same theorems keep working.
+The dot product gave us lengths, angles and a test for right angles. Almost everything it did can be done by any operation that shares its key properties. Such an operation is called an inner product, and the geometry that comes with it is the subject of this module. The point of generalising is practical: models regularly measure similarity with a weighted dot product, or, in kernel methods, with an inner product between functions, and the same theorems keep working.
 
 ## The axioms
 
@@ -96,7 +96,7 @@ It is symmetric and linear, and $\langle f, f \rangle = \int_0^1 f^2\,dx$ is pos
 
 $$\langle f, g \rangle = \int_0^1 (2x - 1)\,dx = \left[x^2 - x\right]_0^1 = 0,$$
 
-so these two functions are orthogonal. Also $\|x\|^2 = \int_0^1 x^2\,dx = \tfrac13$. Fourier series and many kernel methods are built from this construction. A vector in $\mathbb{R}^n$ is a function on $n$ points, and the sum $\sum_i x_iy_i$ is the discrete version of the integral.
+so these two functions are orthogonal. Also, for $h(x) = x$, $\|h\|^2 = \int_0^1 x^2\,dx = \tfrac13$. Fourier series and many kernel methods are built from this construction. A vector in $\mathbb{R}^n$ is a function on $n$ points, and the sum $\sum_i x_iy_i$ is the discrete version of the integral.
 
 ```check
 question: 'Which statement about $\langle \mathbf{x}, \mathbf{y} \rangle_\mathbf{M} = \mathbf{x}^\top\mathbf{M}\mathbf{y}$ is correct?'
@@ -113,12 +113,12 @@ explanation: 'Linearity holds for any $\mathbf{M}$, but symmetry needs $\mathbf{
 
 - **Attention scores.** Scaled dot products between queries and keys are inner products; some variants insert a learned matrix $\mathbf{M}$ between them, which is a learned (possibly not positive definite) bilinear score.
 - **Whitening and Mahalanobis scoring.** Rescaling features by the data's spread turns the weighted inner product back into a plain dot product.
-- **Regularised and weighted losses.** A weighted squared error $\sum_i m_i r_i^2$ is the squared norm of the residuals under $\operatorname{diag}(m)$.
+- **Weighted losses.** A weighted squared error $\sum_i m_i r_i^2$ is the squared norm of the residuals under $\operatorname{diag}(m)$.
 - **Kernels.** A kernel function computes an inner product between transformed data points without forming them, and what makes a function a legitimate kernel is that it behaves like an inner product.
 
 ## Summary
 
 - An inner product is symmetric, linear and positive definite. It induces a norm, a distance and (through Cauchy-Schwarz) an angle.
-- $\mathbf{x}^\top\mathbf{M}\mathbf{y}$ is an inner product exactly when $\mathbf{M}$ is symmetric positive definite. Its unit ball is an ellipse.
+- $\mathbf{x}^\top\mathbf{M}\mathbf{y}$ is an inner product exactly when $\mathbf{M}$ is symmetric positive definite. Its unit ball is an ellipse in 2D and an ellipsoid in general.
 - Orthogonality is relative to the inner product chosen.
 - Functions can have inner products too, usually through an integral.

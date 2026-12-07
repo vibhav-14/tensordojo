@@ -7,7 +7,7 @@ prerequisites: [orthonormal-bases]
 notation: [projection-onto-subspace, projection-matrix, orthogonal-complement, column-space, transpose]
 ---
 
-Given a vector $\mathbf{b}$ and a subspace $W$, what is the point of $W$ nearest to $\mathbf{b}$? The answer is the orthogonal projection, and it splits $\mathbf{b}$ into a part inside $W$ and a part perpendicular to it. Almost every fitting method in machine learning is a disguised projection, so this lesson is the centre of the module.
+Given a vector $\mathbf{b}$ and a subspace $W$, what is the point of $W$ nearest to $\mathbf{b}$? The answer is the orthogonal projection, and it splits $\mathbf{b}$ into a part inside $W$ and a part perpendicular to it. Fitting a linear model under squared error is a projection, so this lesson is the centre of the module.
 
 ## Projection onto a line
 
@@ -96,7 +96,7 @@ choices:
   - '$\begin{pmatrix} 0.5 & 0.5 \\ 0.5 & 0.5 \end{pmatrix}$'
   - '$\begin{pmatrix} 0.5 & 0 \\ 0 & 1 \end{pmatrix}$'
 answer: 2
-explanation: 'The third matrix is symmetric and squares to itself: each entry of the product is $0.25 + 0.25 = 0.5$. It is $\frac{\mathbf{a}\mathbf{a}^\top}{\mathbf{a}^\top\mathbf{a}}$ for $\mathbf{a} = (1, 1)$. The first squares to $2\mathbf{P}$, the second squares to the identity (it is a reflection), and the fourth squares to $\operatorname{diag}(0.25, 1)$, which is not itself.'
+explanation: 'The third matrix is symmetric and squares to itself: each entry of the product is $0.25 + 0.25 = 0.5$. It is $\frac{\mathbf{a}\mathbf{a}^\top}{\mathbf{a}^\top\mathbf{a}}$ for $\mathbf{a} = (1, 1)$. The first squares to twice itself, the second squares to the identity (it is a reflection), and the fourth squares to $\operatorname{diag}(0.25, 1)$, which is not itself either.'
 ```
 
 ## With an orthonormal basis

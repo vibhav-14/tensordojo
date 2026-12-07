@@ -5,7 +5,7 @@ summary: "Solve inconsistent systems in the least-squares sense via the normal e
 estimated_minutes: 25
 prerequisites: [gram-schmidt-and-qr]
 problems: [mean-squared-error]
-notation: [least-squares-solution, normal-equations, qr-factorisation, argmin]
+notation: [least-squares-solution, normal-equations, qr-factorisation, argmin, prediction-hat]
 ---
 
 Real data almost never satisfies a linear model exactly. We have more equations than unknowns, the equations disagree, and $\mathbf{A}\mathbf{x} = \mathbf{b}$ has no solution. Least squares is the standard answer: pick the $\mathbf{x}$ whose output $\mathbf{A}\mathbf{x}$ is as close to $\mathbf{b}$ as possible.
@@ -16,6 +16,8 @@ Let $\mathbf{A}$ be $m \times n$ with $m > n$ (an **overdetermined** system), an
 
 $$\hat{\mathbf{x}} = \arg\min_{\mathbf{x}}\ \|\mathbf{A}\mathbf{x} - \mathbf{b}\|_2^2 = \arg\min_{\mathbf{x}}\ \sum_{i=1}^m r_i^2.$$
 
+The hat on $\hat{\mathbf{x}}$ marks an estimate (as in $\hat{y}$ for a prediction), not a unit vector. The $\arg\min$ may contain more than one vector when the columns of $\mathbf{A}$ are dependent; with independent columns it is a single vector.
+
 Why squares? The squared length is smooth, so it is easy to minimise. It penalises large errors more than small ones. And it connects to the geometry of right angles, which is the rest of this lesson. The price is sensitivity to outliers: one wild residual contributes its square.
 
 ## The geometric solution
@@ -23,7 +25,7 @@ Why squares? The squared length is smooth, so it is easy to minimise. It penalis
 The outputs $\mathbf{A}\mathbf{x}$ fill the column space $\operatorname{col}(\mathbf{A})$, a subspace of $\mathbb{R}^m$. If $\mathbf{b}$ is outside it, no $\mathbf{x}$ hits $\mathbf{b}$, but we can ask for the point of the column space nearest to $\mathbf{b}$. That is the orthogonal projection of $\mathbf{b}$ onto $\operatorname{col}(\mathbf{A})$, from the projection lesson. So:
 
 - $\mathbf{A}\hat{\mathbf{x}}$ is the projection of $\mathbf{b}$ onto $\operatorname{col}(\mathbf{A})$.
-- The residual $\mathbf{r} = \mathbf{b} - \mathbf{A}\hat{\mathbf{x}}$ is orthogonal to every column of $\mathbf{A}$, which means $\mathbf{A}^\top\mathbf{r} = \mathbf{0}$, that is $\mathbf{r} \in \mathcal{N}(\mathbf{A}^\top)$.
+- The residual $\mathbf{r} = \mathbf{b} - \mathbf{A}\hat{\mathbf{x}}$ is orthogonal to every column of $\mathbf{A}$, which means $\mathbf{A}^\top\mathbf{r} = \mathbf{0}$, that is $\mathbf{r} \in \operatorname{null}(\mathbf{A}^\top)$.
 
 Writing out $\mathbf{A}^\top(\mathbf{b} - \mathbf{A}\hat{\mathbf{x}}) = \mathbf{0}$ gives the **normal equations**:
 
@@ -49,7 +51,7 @@ $$\mathbf{A}^\top\mathbf{A} = \begin{pmatrix} 4 & 6 \\ 6 & 14 \end{pmatrix}, \qq
 - Residuals $\mathbf{r} = (0.5, -1, 0.5, 0)$, so $\|\mathbf{r}\|^2 = 0.25 + 1 + 0.25 = 1.5$.
 - Orthogonality: $\mathbf{r} \cdot (1, 1, 1, 1) = 0$ (the residuals sum to zero) and $\mathbf{r} \cdot (0, 1, 2, 3) = -1 + 1 = 0$.
 
-The second bullet is not a coincidence. With a column of ones in $\mathbf{A}$, the residuals of a least-squares fit always sum to zero.
+That the residuals sum to zero is not a coincidence. With a column of ones in $\mathbf{A}$, the residuals of a least-squares fit always sum to zero.
 
 ```check
 question: 'In the line-fit example, the residual vector is $(0.5, -1, 0.5, 0)$. Which statement is true?'
@@ -97,7 +99,7 @@ Back substitution: $2\hat{x}_2 = 4$ gives $\hat{x}_2 = 2$, and then $5\hat{x}_1 
 
 The **condition number** of a matrix measures how much relative errors in the input can be magnified in the solution of a system; a large one means that small perturbations (including rounding) can change the answer a lot. The key fact for least squares is that forming $\mathbf{A}^\top\mathbf{A}$ squares the condition number: $\kappa(\mathbf{A}^\top\mathbf{A}) = \kappa(\mathbf{A})^2$ (the 2-norm version).
 
-A concrete case. Fit a degree-5 polynomial to points at $t = 1, 2, \dots, 10$. The matrix $\mathbf{A}$ with columns $1, t, t^2, \dots, t^5$ has a condition number of about $10^6$, and $\mathbf{A}^\top\mathbf{A}$ about $2 \times 10^{12}$. Double precision keeps about $16$ digits, so solving the normal equations can leave only a few of them, while the QR route works at the condition number $10^6$ and keeps about ten. A well-conditioned problem hides this, which is why the normal equations are fine for small, well-scaled problems and why library routines (such as `numpy.linalg.lstsq`) use orthogonal factorisations.
+A concrete case. Fit a degree-5 polynomial to points at $t = 1, 2, \dots, 10$. The matrix $\mathbf{A}$ with columns $1, t, t^2, \dots, t^5$ has a condition number of about $1.5 \times 10^6$ (NumPy's `numpy.linalg.cond` gives $1.47 \times 10^6$), and $\mathbf{A}^\top\mathbf{A}$ about $2.2 \times 10^{12}$ (computed: $2.15 \times 10^{12}$). Double precision keeps about $16$ digits, so solving the normal equations can leave only a few of them, while the QR route works, when the residual is small, at the condition number of $\mathbf{A}$ itself and keeps about ten. A well-conditioned problem hides this, which is why the normal equations are fine for small, well-scaled problems and why library routines (such as `numpy.linalg.lstsq`) use orthogonal factorisations.
 
 ```check
 question: 'The matrix $\mathbf{A}$ has condition number $10^4$. About what condition number does $\mathbf{A}^\top\mathbf{A}$ have?'
