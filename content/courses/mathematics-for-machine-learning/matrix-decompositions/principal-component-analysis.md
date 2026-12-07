@@ -3,7 +3,7 @@ slug: principal-component-analysis
 title: "PCA: directions of greatest variance"
 summary: "Derive PCA as the search for the directions along which data vary most, compute it from the covariance matrix or the SVD of centred data, choose the number of components, and know its limits."
 estimated_minutes: 25
-prerequisites: [low-rank-approximation, data-as-matrices]
+prerequisites: [low-rank-approximation, data-as-matrices, quadratic-forms]
 notation: [pca-sample-mean-vector, pca-covariance-matrix, pca-scores, design-matrix, truncated-svd]
 ---
 

@@ -3,7 +3,7 @@ slug: svd-geometry
 title: "The SVD as rotate, stretch, rotate"
 summary: "Describe any matrix as a rotation or reflection, an axis-aligned stretch and another rotation or reflection, and read the singular values as the lengths of the axes of the ellipse that the unit circle becomes."
 estimated_minutes: 20
-prerequisites: [linear-transformations, transpose-and-symmetry, determinants]
+prerequisites: [linear-transformations, transpose-and-symmetry, determinants, spectral-theorem]
 labs: [matrix-transform-2d]
 notation: [svd, singular-value, diagonal-matrix, determinant]
 ---

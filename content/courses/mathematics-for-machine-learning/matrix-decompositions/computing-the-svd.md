@@ -3,7 +3,7 @@ slug: computing-the-svd
 title: "Computing and reading the SVD"
 summary: "Find the SVD from the eigendecompositions of A transpose A and A A transpose, tell the full, thin and compact forms apart, and read the rank and the four fundamental subspaces off the singular vectors."
 estimated_minutes: 25
-prerequisites: [svd-geometry, column-and-null-space, dimension-and-rank, transpose-and-symmetry]
+prerequisites: [svd-geometry, column-and-null-space, dimension-and-rank, transpose-and-symmetry, orthogonal-complements]
 notation: [svd, singular-value, svd-outer-product-sum, rank, column-space, null-space]
 ---
 

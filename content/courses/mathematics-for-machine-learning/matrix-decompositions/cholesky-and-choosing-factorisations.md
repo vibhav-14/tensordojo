@@ -3,7 +3,7 @@ slug: cholesky-and-choosing-factorisations
 title: "Cholesky and choosing a factorisation"
 summary: "Factor a symmetric positive definite matrix as L times L transpose, use it to solve systems, sample correlated Gaussians and compute log-determinants, and choose between LU, QR, Cholesky, eigendecomposition and the SVD."
 estimated_minutes: 20
-prerequisites: [lu-factorisation, transpose-and-symmetry]
+prerequisites: [lu-factorisation, transpose-and-symmetry, quadratic-forms]
 notation: [cholesky-factorisation, lu-factorisation, log-determinant, svd]
 ---
 

@@ -3,7 +3,7 @@ slug: exp-log-and-sigmoid
 title: "Exponentials, logarithms, sigmoid and log-sum-exp"
 summary: "Use the algebra and calculus of exponentials and logarithms, derive the sigmoid, tanh and softplus derivatives, and compute log-sum-exp and softmax without overflow using the max-shift trick."
 estimated_minutes: 20
-prerequisites: [chain-rule]
+prerequisites: [chain-rule, floating-point]
 problems: [sigmoid, stable-softmax]
 labs: [activation-explorer, softmax-temperature]
 notation: [exponential, natural-log, log-base, sigmoid-function, tanh-function, softplus-function, log-sum-exp-function, softmax-function]

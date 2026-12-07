@@ -3,7 +3,7 @@ slug: pseudoinverse
 title: "The pseudoinverse"
 summary: "Define the Moore-Penrose pseudoinverse through the SVD, use it to get least-squares and minimum-norm solutions, and see how tiny singular values make it unstable and how truncation or ridge regularisation tames that."
 estimated_minutes: 20
-prerequisites: [low-rank-approximation, matrix-inverse]
+prerequisites: [low-rank-approximation, matrix-inverse, least-squares]
 notation: [moore-penrose-pseudoinverse, svd, singular-value]
 ---
 
