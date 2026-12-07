@@ -5,15 +5,30 @@ import { cn } from "@/lib/cn";
 
 /**
  * One formula. KaTeX cannot break a matrix across lines, so a formula wider than its row
- * scrolls inside its own box instead of widening the page on a phone.
+ * scrolls inside its own box instead of widening the page on a phone. A scrolling box is
+ * focusable so keyboard users can scroll it (WCAG scrollable-region). In the summary the
+ * formula is clipped instead: a focus stop inside <summary> would nest interactive content,
+ * and the full formula is one click away in the opened panel.
  */
-function Formula({ latex, className }: { latex: string; className?: string }) {
+function Formula({
+  latex,
+  label,
+  className,
+}: {
+  latex: string;
+  /** Accessible name for the scrollable box; omit to clip instead of scroll. */
+  label?: string;
+  className?: string;
+}) {
+  const scrollable = label !== undefined;
   return (
     <span
       className={cn(
-        "inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle",
+        "inline-block max-w-full overflow-y-hidden rounded-sm align-middle",
+        scrollable ? "overflow-x-auto" : "overflow-x-hidden",
         className,
       )}
+      {...(scrollable ? { tabIndex: 0, role: "region", "aria-label": label } : {})}
     >
       <MarkdownText inline>{`$${latex}$`}</MarkdownText>
     </span>
@@ -45,7 +60,11 @@ export function SymbolsUsedHere({ notation }: { notation: NotationNoteDto[] }) {
         {notation.map((entry) => (
           <div key={entry.slug} className="flex min-w-0 flex-col gap-2 px-4 py-3">
             <dt className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <Formula latex={entry.symbolLatex} className="text-lg text-fg" />
+              <Formula
+                latex={entry.symbolLatex}
+                label={`Symbol: ${entry.reading}`}
+                className="text-lg text-fg"
+              />
               <span className="text-sm text-fg-muted">
                 read as <span className="font-medium text-fg">&ldquo;{entry.reading}&rdquo;</span>
               </span>
@@ -57,7 +76,11 @@ export function SymbolsUsedHere({ notation }: { notation: NotationNoteDto[] }) {
                   <span className="shrink-0 text-xs font-semibold tracking-wide uppercase">
                     Example
                   </span>
-                  <Formula latex={entry.exampleLatex} className="text-fg" />
+                  <Formula
+                    latex={entry.exampleLatex}
+                    label={`Example for ${entry.reading}`}
+                    className="text-fg"
+                  />
                 </p>
               ) : null}
             </dd>
