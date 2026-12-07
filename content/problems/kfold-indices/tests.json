@@ -43,9 +43,9 @@
   },
   {
     "id": "test-4",
-    "name": "class order follows first occurrence",
+    "name": "case-sensitive labels in first-occurrence order",
     "inputs": {
-      "labels": ["z", "a", "m", "a", "z", "a", "m"],
+      "labels": ["z", "a", "Z", "a", "z", "a", "Z"],
       "k": 3
     },
     "expected": [
@@ -72,9 +72,9 @@
   },
   {
     "id": "test-6",
-    "name": "negative and large labels remain distinct",
+    "name": "adjacent labels near the safe integer limit remain distinct",
     "inputs": {
-      "labels": [-500000, 999999, -500000, 0, 999999, 0, -500000],
+      "labels": [-9007199254740991, 9007199254740990, -9007199254740991, 9007199254740991, 9007199254740990, 9007199254740991, -9007199254740991],
       "k": 3
     },
     "expected": [

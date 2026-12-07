@@ -4,7 +4,7 @@ title: "Generalisation, overfitting and underfitting"
 summary: "Diagnose fit by comparing held-out and training errors across model capacities and sample sizes."
 estimated_minutes: 20
 prerequisites: [supervised-learning-setup]
-notation: [split-specific-risk]
+notation: [ml-split-specific-risk]
 ---
 
 A city library uses recorded visits to forecast how many returns are likely at its sorting desk. A model that remembers each training date can predict all past counts exactly. Given a date outside those records, the lookup tells it very little. **Generalisation** is the ability to perform well on new examples from the setting you intend to serve.
@@ -58,11 +58,11 @@ As a short experiment, write down training counts for four Mondays, say 26, 18, 
 **Interpolation** means fitting every training outcome exactly. The simple picture predicts held-out error will first improve and then get worse as flexibility rises. Some setups exhibit **double descent**: error can rise near the point where the model just manages to interpolate and fall again for even more flexible models. The behaviour depends on the data and training method, including which interpolating solution the optimiser finds. Measure performance across the range you care about.
 
 ```check
-question: "A model has training loss 0 and validation loss 15. What does this establish by itself?"
+question: "A model has training mean squared error 0 and validation mean squared error 15. What does this establish by itself?"
 choices:
-  - "The model interpolates the training data under the chosen zero-at-a-match loss, and has a higher measured loss on validation."
+  - "The model matches every training target exactly and has a higher measured error on validation."
   - "Every model with enough parameters will fail on the validation data."
   - "Overfitting is the sole possible reason for the gap."
 answer: 0
-explanation: "The measurements describe this model on these samples, assuming a non-negative loss that is zero only at a match. They cannot identify the sole cause or predict what every flexible model will do."
+explanation: "Each squared error is non-negative and is zero only at an exact match, so a mean of zero means the model interpolates the training data. The validation measurement cannot identify the sole cause of the gap or predict what every flexible model will do."
 ```

@@ -5,7 +5,7 @@ summary: "Separate fitting, model selection and final evaluation, and choose fol
 estimated_minutes: 20
 prerequisites: [generalisation-and-overfitting]
 problems: [kfold-indices]
-notation: [fold-count, dataset-splits]
+notation: [ml-fold-count, ml-dataset-splits]
 ---
 
 A repair service predicts whether a customer's first report should be escalated. It has 240 labelled reports. Before choosing a model, the team must decide which records it can use to build the predictor and which it can use to judge its work. Reserve data according to the decisions it will support.

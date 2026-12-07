@@ -42,7 +42,8 @@ The two indices for "new" go to folds 0 and 1. The three indices for "old" go to
 ## Constraints
 
 - $2\le k\le \operatorname{len}(labels)\le 10000$. Empty input and invalid fold counts are outside the input contract.
-- Integer labels can be negative, zero or positive. Use their exact values as class identities. For strings, equality is case-sensitive.
+- Integer labels must be in the browser's safe integer range, from $-(2^{53}-1)$ to $2^{53}-1$. Use strings for larger identifiers. String labels are case-sensitive.
+- When trying a custom case in the browser editor, keep the combined JSON inputs within 64 KiB (65,536 UTF-8 bytes).
 - A class may have fewer than $k$ examples, so some folds will omit that class. This input is valid.
 - Assume rows are suitable for repartitioning. This routine neither shuffles rows nor accounts for groups or time ordering.
 - Outputs are integer indices and are compared exactly.

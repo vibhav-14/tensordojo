@@ -5,7 +5,7 @@ summary: "Turn raw fields into model inputs and learn every preprocessing statis
 estimated_minutes: 25
 prerequisites: [data-splits-and-cross-validation]
 problems: [min-max-normalize]
-notation: [min-max-scaling, feature-standardisation, sample-mean]
+notation: [ml-min-max-scaling, ml-feature-standardisation, sample-mean]
 ---
 
 A tool library estimates how soon a returned machine will be ready to lend again. Its intake records contain operating hours, a machine type, the condition selected by a volunteer and a short note. The target is the number of hours until the machine is ready. A **feature** is a value the model receives at prediction time. The raw intake fields need some preparation before a model can use them together.

@@ -4,7 +4,7 @@ title: "What it means for a program to learn"
 summary: "Define a learning task, identify the feedback available, and choose an appropriate baseline."
 estimated_minutes: 15
 prerequisites: [mathematics-for-machine-learning/functions-and-mappings]
-notation: [input-and-target-spaces, prediction-function, supervised-dataset]
+notation: [ml-input-and-target-spaces, function-signature, ml-supervised-dataset, sample-superscript]
 ---
 
 A community print shop wants to tell customers when their posters will be ready. A rule could promise tomorrow for every order. A learning system could use completed jobs to estimate how turnaround changes with the number of copies, the paper type and the work already in the queue. The interesting question is whether those estimates improve on the fixed promise for jobs the shop has yet to see.
@@ -24,10 +24,10 @@ Let $\mathcal{X}$ be the input space, the set of possible order descriptions. Le
 For $n$ historical orders, write the labelled dataset as
 
 $$
-\mathcal{D}=\{(\mathbf{x}^{(i)},y^{(i)})\}_{i=1}^n.
+\mathcal{D}=\bigl((\mathbf{x}^{(i)},y^{(i)})\bigr)_{i=1}^n.
 $$
 
-The vector $\mathbf{x}^{(i)}$ contains the features of row $i$, and $y^{(i)}$ is its target. The parenthesised superscript identifies a row. Repeated feature vectors are possible. Two orders with the same features could take different amounts of time because a detail such as equipment downtime was omitted.
+The vector $\mathbf{x}^{(i)}$ contains the features of row $i$, and $y^{(i)}$ is its target. The parenthesised superscript identifies a row. The dataset is a sequence, so even two rows with identical inputs and targets still count separately. Two orders with the same features could also take different amounts of time because a detail such as equipment downtime was omitted.
 
 Predicting hours is **regression** because the quantity is numerical and differences have meaning. Predicting whether each order will finish before its due time is **classification** because the answer is a category. Coding the categories as $0$ and $1$ still describes a classification problem. A classifier can also return an estimated probability before a separate decision rule converts it to a label.
 
