@@ -2,7 +2,7 @@
 slug: low-rank-approximation
 title: "Low-rank approximation"
 summary: "Truncate the SVD to get the best rank-k approximation of a matrix, measure the error from the discarded singular values, and see how low rank compresses data and weight updates."
-estimated_minutes: 25
+estimated_minutes: 20
 prerequisites: [computing-the-svd, special-matrices-and-trace]
 notation: [truncated-svd, eckart-young-error, svd-outer-product-sum, frobenius-norm, outer-product, rank]
 ---
