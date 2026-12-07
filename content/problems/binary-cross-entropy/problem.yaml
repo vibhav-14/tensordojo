@@ -23,3 +23,4 @@ function:
 is_premium: false
 visualization: null
 related: [sigmoid, mean-squared-error, accuracy-score]
+notation: [closed-interval, minimum, maximum, prediction-hat, summation]

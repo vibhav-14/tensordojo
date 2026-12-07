@@ -43,6 +43,7 @@ const PROBLEM: ProblemDetailDto = {
     { id: "test-2", name: "small 1-D array", inputs: { x: [-2, 0, 2] } },
   ],
   related: [{ slug: "leaky-relu", title: "ReLU and Leaky ReLU", difficulty: "easy" }],
+  notation: [],
   solved: false,
   prevSlug: "min-max-normalize",
   nextSlug: "binary-cross-entropy",

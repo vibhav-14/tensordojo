@@ -19,3 +19,4 @@ function:
 is_premium: false
 visualization: null
 related: [matrix-transpose, min-max-normalize]
+notation: [matrix-entry, dot-product, norm-l2, unit-vector, transpose]

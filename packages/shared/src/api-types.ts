@@ -68,6 +68,18 @@ export interface PublicTestCaseDto {
   inputs: Record<string, unknown>;
 }
 
+/**
+ * A symbol explained where it is used, on a lesson or a problem: how to read it aloud, what
+ * it means and a worked example (LaTeX, or null when the entry has none).
+ */
+export interface NotationNoteDto {
+  slug: string;
+  symbolLatex: string;
+  reading: string;
+  meaning: string;
+  exampleLatex: string | null;
+}
+
 /** GET /api/problems/:slug. prevSlug/nextSlug follow the unfiltered list order. */
 export interface ProblemDetailDto {
   slug: string;
@@ -84,6 +96,8 @@ export interface ProblemDetailDto {
   returns: { type: string; description: string };
   publicTestCases: PublicTestCaseDto[];
   related: { slug: string; title: string; difficulty: Difficulty }[];
+  /** The symbols the statement uses, in the order the author listed them. */
+  notation: NotationNoteDto[];
   solved: boolean;
   prevSlug: string | null;
   nextSlug: string | null;
@@ -328,7 +342,7 @@ export interface LessonDto {
   prerequisites: LessonRefDto[];
   problems: ProblemSummaryDto[];
   labs: LabSummaryDto[];
-  notation: Pick<NotationEntryDto, "slug" | "symbolLatex" | "reading">[];
+  notation: NotationNoteDto[];
   completed: boolean;
   prev: LessonRefDto | null;
   next: LessonRefDto | null;

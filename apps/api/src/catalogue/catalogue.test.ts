@@ -289,6 +289,9 @@ describe("GET /api/problems/:slug", () => {
         { slug: "sigmoid", title: "Sigmoid Activation", difficulty: "easy" },
         { slug: "binary-cross-entropy", title: "Binary Cross-Entropy Loss", difficulty: "medium" },
       ],
+      // Only problems are synced here, so no notation entry exists to resolve; notes.test.ts
+      // covers the symbols a problem explains.
+      notation: [],
       solved: false,
       prevSlug: "binary-cross-entropy",
       nextSlug: "linear-regression-gd-step",
@@ -514,6 +517,7 @@ describe("secrecy", () => {
         "functionName",
         "isPremium",
         "nextSlug",
+        "notation",
         "parameters",
         "prevSlug",
         "publicTestCases",

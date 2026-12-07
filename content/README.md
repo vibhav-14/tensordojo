@@ -66,6 +66,7 @@ content/problems/<slug>/
 | `is_premium` | yes | `true` or `false` |
 | `visualization` | yes | `null`, or a kebab-case key of a front-end visualization |
 | `related` | yes | list of other problem slugs (may be empty) |
+| `notation` | no | [notation](#notation) slugs the statement uses, each listed once, in the order the reader meets them |
 
 `type` and `example` are human-readable strings (for example `"list[list[float]]"` and `"[[1, 2], [3, 4]]"`), not machine types.
 
@@ -509,7 +510,7 @@ python content/tools/validate.py [--only SLUG] [--root DIR]
 For each problem it checks:
 
 - the five files exist and follow the text format rules;
-- `problem.yaml` has every required key, no unknown keys, valid enum and kebab-case values, `slug` equal to the folder name and `related` slugs that exist;
+- `problem.yaml` has every required key, no unknown keys, valid enum and kebab-case values, `slug` equal to the folder name, `related` slugs that exist and `notation` slugs that name an entry in `notation/`, each listed once;
 - `statement.md` has no `#` title and has its sections in order;
 - the `starter.py` and `solution.py` signatures match `function.parameters`, in order;
 - `tests.json` case keys, unique ids, input keys equal to the parameter names, at least 3 public and 5 hidden cases, an `expected` in every case, and no `NaN` or `Infinity`;

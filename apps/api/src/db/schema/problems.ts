@@ -51,6 +51,8 @@ export const problem = pgTable(
     isPremium: boolean("is_premium").notNull(),
     visualizationKey: text("visualization_key"),
     relatedSlugs: jsonb("related_slugs").$type<string[]>().notNull(),
+    /** Notation entries the statement uses, in reading order; resolved by slug when read. */
+    notationSlugs: jsonb("notation_slugs").$type<string[]>().notNull().default([]),
     contentHash: text("content_hash").notNull(),
     isArchived: boolean("is_archived").notNull().default(false),
     createdAt: timestamptz("created_at").notNull().defaultNow(),

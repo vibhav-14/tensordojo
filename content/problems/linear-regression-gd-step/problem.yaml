@@ -31,3 +31,4 @@ function:
 is_premium: false
 visualization: null
 related: [mean-squared-error, matrix-transpose]
+notation: [prediction-hat, summation, inner-product-transpose, vector-component, transpose]

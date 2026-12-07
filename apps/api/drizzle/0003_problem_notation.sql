@@ -1,0 +1,1 @@
+ALTER TABLE "problem" ADD COLUMN "notation_slugs" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -20,13 +20,13 @@ import {
   notation,
   problem,
 } from "../db/schema/index.js";
+import { notationNoteColumns, toNotationNote } from "../notation/notes.js";
 import {
   toCourseSummary,
   toLabSummary,
   toLessonProgress,
   toLessonRef,
   toLessonSummary,
-  toNotationChip,
   toProblemSummary,
   type CourseRow,
   type CourseTotals,
@@ -231,11 +231,7 @@ export async function getLesson(
       .where(eq(lessonLab.lessonId, row.id))
       .orderBy(asc(lessonLab.position)),
     db
-      .select({
-        slug: notation.slug,
-        symbolLatex: notation.symbolLatex,
-        reading: notation.reading,
-      })
+      .select(notationNoteColumns)
       .from(lessonNotation)
       .innerJoin(
         notation,
@@ -269,7 +265,7 @@ export async function getLesson(
     prerequisites: prerequisites.map(toLessonRef),
     problems: problems.map((p) => toProblemSummary(p, tags.get(p.id) ?? [])),
     labs: labs.map(toLabSummary),
-    notation: chips.map(toNotationChip),
+    notation: chips.map(toNotationNote),
     completed: sequence[index]?.completed ?? false,
     prev: neighbour(index - 1),
     next: neighbour(index + 1),

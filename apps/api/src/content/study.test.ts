@@ -37,6 +37,7 @@ const SECOND = `${COURSE}/basics/second-lesson.md`;
 const THIRD = `${COURSE}/more/third-lesson.md`;
 const BASICS = `${COURSE}/basics/module.yaml`;
 const ROADMAP = "roadmaps/fixture-roadmap.yaml";
+const ALPHA = "problems/alpha/problem.yaml";
 
 let root: string;
 beforeEach(async () => {
@@ -385,6 +386,18 @@ describe("rejecting malformed study content", () => {
       /notation\.1: unknown notation slug "ghost"/,
     ],
     [
+      "an unknown notation entry on a problem",
+      () => edit(ALPHA, (s) => `${s}notation: [element-of, ghost]\n`),
+      "alpha",
+      /problem\.yaml: notation\.1: unknown notation slug "ghost"/,
+    ],
+    [
+      "a notation entry listed twice on a problem",
+      () => edit(ALPHA, (s) => `${s}notation: [union, union]\n`),
+      "alpha",
+      /problem\.yaml: notation\.1: "union" is listed more than once/,
+    ],
+    [
       "an unknown prerequisite",
       () =>
         edit(SECOND, (s) => s.replace("prerequisites: [first-lesson]", "prerequisites: [ghost]")),
@@ -666,6 +679,18 @@ describe("rejecting malformed study content", () => {
     },
     60_000,
   );
+
+  // Catches: either validator rejecting a problem's valid notation list, or the loader
+  // dropping it or reordering it.
+  it("accepts a problem's notation list and keeps its order", async () => {
+    await edit(ALPHA, (s) => `${s}notation: [union, element-of]\n`);
+    const content = await loadContentFromDisk(root);
+    expect(content.problems.find((p) => p.slug === "alpha")!.notationSlugs).toEqual([
+      "union",
+      "element-of",
+    ]);
+    expect(await validatePy(root)).toMatchObject({ code: 0 });
+  }, 60_000);
 
   // Catches: a broken lesson hiding a broken problem (or the reverse) until the next round.
   it("reports problem and study issues together", async () => {

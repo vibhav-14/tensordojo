@@ -42,7 +42,7 @@ from content_lib import (  # noqa: E402
     problem_dirs,
     to_json,
 )
-from study_content import STUDY_KINDS, markdown_field_problems, validate_study  # noqa: E402
+from study_content import STUDY_KINDS, Issues, markdown_field_problems, validate_notation, validate_study  # noqa: E402
 
 DIFFICULTIES = ("easy", "medium", "hard")
 TOP_LEVEL_KEYS = {
@@ -55,6 +55,7 @@ TOP_LEVEL_KEYS = {
     "is_premium": True,
     "visualization": True,
     "related": True,
+    "notation": False,
 }
 PARAMETER_KEYS = ("name", "type", "description", "example")
 CASE_KEYS = ("id", "name", "inputs", "expected", "is_public")
@@ -74,7 +75,7 @@ MIN_PUBLIC_CASES = 3
 MIN_HIDDEN_CASES = 5
 
 
-def validate_problem(problem: Path, all_slugs: set[str]) -> list[str]:
+def validate_problem(problem: Path, all_slugs: set[str], notation_slugs: set[str]) -> list[str]:
     c = Checker()
     missing = [name for name in PROBLEM_FILES if not (problem / name).is_file()]
     if not c.check(not missing, f"missing files: {', '.join(missing)}"):
@@ -89,7 +90,7 @@ def validate_problem(problem: Path, all_slugs: set[str]) -> list[str]:
         return c.errors + [f"problem.yaml: {exc}"]
     if not c.check(isinstance(meta, dict), "problem.yaml: top level must be a mapping"):
         return c.errors
-    params = check_meta(c, meta, problem.name, all_slugs)
+    params = check_meta(c, meta, problem.name, all_slugs, notation_slugs)
     check_statement(c, (problem / "statement.md").read_text(encoding="utf-8"))
 
     try:
@@ -120,7 +121,7 @@ def validate_problem(problem: Path, all_slugs: set[str]) -> list[str]:
     return c.errors
 
 
-def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str]) -> list[str] | None:
+def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str], notation_slugs: set[str]) -> list[str] | None:
     """Check problem.yaml. Returns the declared parameter names, or None if unusable."""
     for key, required in TOP_LEVEL_KEYS.items():
         if required:
@@ -145,9 +146,23 @@ def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str]) -> list
     if c.check(isinstance(related, list), "problem.yaml: related must be a list (may be empty)"):
         for ref in related:
             c.check(ref in all_slugs and ref != folder, f"problem.yaml: related slug {ref!r} is not another existing problem")
+    if "notation" in meta:
+        check_notation_refs(c, meta["notation"], notation_slugs)
     if "tolerance" in meta:
         check_tolerance(c, meta["tolerance"])
     return check_function(c, meta.get("function"))
+
+
+def check_notation_refs(c: Checker, refs: Any, known: set[str]) -> None:
+    """The notation entries a statement uses; the same rules as a lesson's notation list."""
+    if not c.check(isinstance(refs, list), "problem.yaml: notation: must be a list"):
+        return
+    seen: list[str] = []
+    for j, ref in enumerate(refs):
+        if not c.check(isinstance(ref, str) and ref in known, f'problem.yaml: notation.{j}: unknown notation slug "{ref}"'):
+            continue
+        if c.check(ref not in seen, f'problem.yaml: notation.{j}: "{ref}" is listed more than once'):
+            seen.append(ref)
 
 
 def check_tolerance(c: Checker, tol: Any) -> None:
@@ -353,6 +368,8 @@ def main() -> int:
     try:
         problems = problem_dirs(args.root, args.only)
         all_slugs = {p.name for p in problem_dirs(args.root, None)}
+        # The notation files' own issues are reported with the study section below.
+        notation_slugs = validate_notation(args.root, Issues())
     except ContentError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -360,7 +377,7 @@ def main() -> int:
     failed = 0
     for problem in problems:
         try:
-            errors = validate_problem(problem, all_slugs)
+            errors = validate_problem(problem, all_slugs, notation_slugs)
         except Exception as exc:  # never let one problem crash the whole run
             errors = [f"validator crashed: {type(exc).__name__}: {exc}"]
         failed += bool(errors)
