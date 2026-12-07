@@ -39,24 +39,25 @@ A random start has a non-zero $c_1$ with probability one, which is why the code 
 
 ## A worked run
 
-Take $\mathbf{A} = \begin{pmatrix} 4 & 1 \\ 2 & 3 \end{pmatrix}$ with eigenvalues $5$ and $2$ and start at $\mathbf{v}_0 = (1, 0)$. The first step: $\mathbf{A}\mathbf{v}_0 = (4, 2)$, of length $\sqrt{20} \approx 4.47$, so $\mathbf{v}_1 = (0.894, 0.447)$. The second: $\mathbf{A}\mathbf{v}_1 = (4.02, 3.13)$, of length $5.10$, so $\mathbf{v}_2 \approx (0.789, 0.614)$. Continuing:
+Take $\mathbf{A} = \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$ with eigenvalues $4$ and $1$ and start at $\mathbf{v}_0 = (1, 0)$. The first step: $\mathbf{A}\mathbf{v}_0 = (2, 2)$, of length $\sqrt8 \approx 2.83$, so $\mathbf{v}_1 = (0.707, 0.707)$. The second: $\mathbf{A}\mathbf{v}_1 = (2.12, 3.54)$, of length $4.12$, so $\mathbf{v}_2 \approx (0.514, 0.857)$. Continuing:
 
 | $k$ | $\mathbf{v}_k$ | $\mathbf{v}_k^\top\mathbf{A}\mathbf{v}_k$ |
 |---|---|---|
-| 1 | $(0.894, 0.447)$ | $5.000$ |
-| 2 | $(0.789, 0.614)$ | $5.077$ |
-| 3 | $(0.741, 0.672)$ | $5.042$ |
-| 5 | $(0.713, 0.702)$ | $5.008$ |
-| 8 | $(0.7075, 0.7068)$ | $5.0005$ |
+| 1 | $(0.707, 0.707)$ | $4.000$ |
+| 2 | $(0.514, 0.857)$ | $4.059$ |
+| 3 | $(0.464, 0.886)$ | $4.018$ |
+| 4 | $(0.451, 0.892)$ | $4.005$ |
+| 5 | $(0.448, 0.894)$ | $4.001$ |
+| 6 | $(0.4475, 0.8943)$ | $4.0003$ |
 
-The vector heads to $(1, 1)/\sqrt2 = (0.7071, 0.7071)$, the eigenvector for $\lambda_1 = 5$ from the earlier lessons, and the estimate heads to $5$. (The first estimate is exactly $5$ by coincidence.)
+The vector heads to $(1, 2)/\sqrt5 = (0.4472, 0.8944)$, the eigenvector for $\lambda_1 = 4$ from the earlier lessons, and the estimate heads to $4$. (The first estimate is exactly $4$ by coincidence.)
 
 ## How fast?
 
-Compare the error terms above. The weakest competitor is the second term, whose size shrinks by the factor $|\lambda_2/\lambda_1|$ every step. Here that is $2/5 = 0.4$, and the table's estimate error does drop by about $0.4$ per step ($0.042$, $0.018$, $0.0075$, $0.003$, ...). So:
+Compare the error terms above. The weakest competitor is the second term, whose size shrinks by the factor $|\lambda_2/\lambda_1|$ every step. Here that is $1/4 = 0.25$, and the table's estimate error drops by roughly that factor per step ($0.059$, $0.018$, $0.0046$, $0.0012$, ...). So:
 
 - the error after $k$ steps is proportional to $|\lambda_2/\lambda_1|^k$;
-- a ratio $0.4$ needs about $15$ steps to cut the error by a factor $10^6$, since $0.4^{15} \approx 10^{-6}$;
+- a ratio $0.25$ needs about $10$ steps to cut the error by a factor $10^6$, since $0.25^{10} \approx 10^{-6}$;
 - a ratio $0.9$ needs about $131$ steps for the same, and a ratio $0.99$ about $1400$.
 
 When the two top eigenvalues are close in size, power iteration crawls. For a symmetric matrix the Rayleigh quotient is more accurate than the vector: its error shrinks like the square of the ratio per step.
@@ -91,7 +92,7 @@ For a symmetric matrix with unit top eigenvector $\mathbf{q}_1$, the matrix $\ma
 
 ## Where it earns its keep
 
-**Ranking nodes.** In a network, say a node's score is the sum of the scores of its neighbours. Written with the adjacency matrix $\mathbf{A}$ (entry $1$ if two nodes are linked), scores $\mathbf{s}$ satisfy $\mathbf{A}\mathbf{s} = \lambda\mathbf{s}$, so the scores are an eigenvector. For the four-node graph with links $1$-$2$, $1$-$3$, $2$-$3$ and $3$-$4$,
+**Ranking nodes.** In a network, say a node's score is proportional to the sum of the scores of its neighbours. Written with the adjacency matrix $\mathbf{A}$ (entry $1$ if two nodes are linked), scores $\mathbf{s}$ satisfy $\mathbf{A}\mathbf{s} = \lambda\mathbf{s}$, so the scores are an eigenvector. For the four-node graph with links $1$-$2$, $1$-$3$, $2$-$3$ and $3$-$4$,
 
 $$\mathbf{A} = \begin{pmatrix} 0 & 1 & 1 & 0 \\ 1 & 0 & 1 & 0 \\ 1 & 1 & 0 & 1 \\ 0 & 0 & 1 & 0 \end{pmatrix}$$
 

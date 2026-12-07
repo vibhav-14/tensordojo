@@ -29,13 +29,13 @@ Read $\mathbf{A} = \mathbf{S}\boldsymbol{\Lambda}\mathbf{S}^{-1}$ from the right
 
 ### Worked example
 
-Take $\mathbf{A} = \begin{pmatrix} 4 & 1 \\ 2 & 3 \end{pmatrix}$ from the first lesson, with eigenpairs $(5, (1, 1))$ and $(2, (1, -2))$. Then
+Take $\mathbf{A} = \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$ from the first lesson, with eigenpairs $(4, (1, 2))$ and $(1, (1, -1))$. Then
 
-$$\mathbf{S} = \begin{pmatrix} 1 & 1 \\ 1 & -2 \end{pmatrix}, \quad \boldsymbol{\Lambda} = \begin{pmatrix} 5 & 0 \\ 0 & 2 \end{pmatrix}, \quad \mathbf{S}^{-1} = \frac{1}{3}\begin{pmatrix} 2 & 1 \\ 1 & -1 \end{pmatrix}$$
+$$\mathbf{S} = \begin{pmatrix} 1 & 1 \\ 2 & -1 \end{pmatrix}, \quad \boldsymbol{\Lambda} = \begin{pmatrix} 4 & 0 \\ 0 & 1 \end{pmatrix}, \quad \mathbf{S}^{-1} = \frac{1}{3}\begin{pmatrix} 1 & 1 \\ 2 & -1 \end{pmatrix}$$
 
-The determinant of $\mathbf{S}$ is $-2 - 1 = -3$, which gives the inverse. Check the factorisation:
+The determinant of $\mathbf{S}$ is $-1 - 2 = -3$, which gives the inverse. Check the factorisation:
 
-$$\mathbf{S}\boldsymbol{\Lambda} = \begin{pmatrix} 5 & 2 \\ 5 & -4 \end{pmatrix}, \qquad \mathbf{S}\boldsymbol{\Lambda}\mathbf{S}^{-1} = \frac13\begin{pmatrix} 10 + 2 & 5 - 2 \\ 10 - 4 & 5 + 4 \end{pmatrix} = \begin{pmatrix} 4 & 1 \\ 2 & 3 \end{pmatrix}$$
+$$\mathbf{S}\boldsymbol{\Lambda} = \begin{pmatrix} 4 & 1 \\ 8 & -1 \end{pmatrix}, \qquad \mathbf{S}\boldsymbol{\Lambda}\mathbf{S}^{-1} = \frac13\begin{pmatrix} 4 + 2 & 4 - 1 \\ 8 - 2 & 8 + 1 \end{pmatrix} = \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$$
 
 ## Powers
 
@@ -45,11 +45,11 @@ $$\mathbf{A}^2 = \mathbf{S}\boldsymbol{\Lambda}\mathbf{S}^{-1}\mathbf{S}\boldsym
 
 The power of a diagonal matrix is the diagonal of powers, $\boldsymbol{\Lambda}^k = \operatorname{diag}(\lambda_1^k, \dots, \lambda_n^k)$, so a $k$-fold matrix product collapses to $n$ scalar powers. For the example,
 
-$$\mathbf{A}^k = \frac{5^k}{3}\begin{pmatrix} 2 & 1 \\ 2 & 1 \end{pmatrix} + \frac{2^k}{3}\begin{pmatrix} 1 & -1 \\ -2 & 2 \end{pmatrix}$$
+$$\mathbf{A}^k = \frac{4^k}{3}\begin{pmatrix} 1 & 1 \\ 2 & 2 \end{pmatrix} + \frac{1}{3}\begin{pmatrix} 2 & -1 \\ -2 & 1 \end{pmatrix}$$
 
-(The two matrices are the columns of $\mathbf{S}$ times the rows of $\mathbf{S}^{-1}$.) Test $k = 2$: $\frac13\begin{pmatrix} 50 + 4 & 25 - 4 \\ 50 - 8 & 25 + 8\end{pmatrix} = \begin{pmatrix} 18 & 7 \\ 14 & 11 \end{pmatrix}$. Multiplying $\mathbf{A}$ by itself directly gives the same: the top-left entry is $4\cdot 4 + 1\cdot 2 = 18$. For $k = 3$ the formula gives $\begin{pmatrix} 86 & 39 \\ 78 & 47 \end{pmatrix}$.
+(The two matrices are the columns of $\mathbf{S}$ times the rows of $\mathbf{S}^{-1}$.) Test $k = 2$: $\frac13\begin{pmatrix} 16 + 2 & 16 - 1 \\ 32 - 2 & 32 + 1\end{pmatrix} = \begin{pmatrix} 6 & 5 \\ 10 & 11 \end{pmatrix}$. Multiplying $\mathbf{A}$ by itself directly gives the same: the top-left entry is $2\cdot 2 + 1\cdot 2 = 6$. For $k = 3$ the formula gives $\begin{pmatrix} 22 & 21 \\ 42 & 43 \end{pmatrix}$.
 
-The formula also shows the long-run behaviour: as $k$ grows, $5^k$ swamps $2^k$, so $\mathbf{A}^k$ is eventually close to a multiple of the first matrix, the one that sends everything onto the direction $(1, 1)$. The eigenvalue of largest size takes over.
+The formula also shows the long-run behaviour: as $k$ grows, $4^k$ swamps the constant $1^k = 1$, so $\mathbf{A}^k$ is eventually close to a multiple of the first matrix, the one that sends everything onto the direction $(1, 2)$. The eigenvalue of largest size takes over.
 
 ```check
 question: 'A matrix has eigenvalues $5$ and $2$. What are the eigenvalues of $\mathbf{A}^3$?'
@@ -68,7 +68,7 @@ The same trick works for any polynomial: $f(\mathbf{A}) = \mathbf{S}f(\boldsymbo
 
 $$\mathbf{A}^{-1} = \mathbf{S}\boldsymbol{\Lambda}^{-1}\mathbf{S}^{-1}$$
 
-So the inverse has the same eigenvectors and reciprocal eigenvalues. For the example, $\boldsymbol{\Lambda}^{-1} = \operatorname{diag}(\tfrac15, \tfrac12)$, and the product works out to $\mathbf{A}^{-1} = \frac{1}{10}\begin{pmatrix} 3 & -1 \\ -2 & 4 \end{pmatrix}$. You can confirm it by multiplying with $\mathbf{A}$: the first row of $\mathbf{A}^{-1}$ times the two columns of $\mathbf{A}$ gives $\frac{1}{10}(12 - 2,\ 3 - 3) = (1, 0)$, the first row of the identity.
+So the inverse has the same eigenvectors and reciprocal eigenvalues. For the example, $\boldsymbol{\Lambda}^{-1} = \operatorname{diag}(\tfrac14, 1)$, and the product works out to $\mathbf{A}^{-1} = \frac{1}{4}\begin{pmatrix} 3 & -1 \\ -2 & 2 \end{pmatrix}$. You can confirm it by multiplying with $\mathbf{A}$: the first row of $\mathbf{A}^{-1}$ times the two columns of $\mathbf{A}$ gives $\frac{1}{4}(6 - 2,\ 3 - 3) = (1, 0)$, the first row of the identity.
 
 Square roots, exponentials and other functions follow the same pattern, which is how $e^{\mathbf{A}t}$ is defined and computed in the dynamics lesson. A diagonalisable matrix with non-negative eigenvalues has a square root $\mathbf{S}\boldsymbol{\Lambda}^{1/2}\mathbf{S}^{-1}$.
 

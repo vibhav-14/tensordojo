@@ -90,10 +90,10 @@ explanation: 'The matrix is upper triangular, so the eigenvalues are the diagona
 
 ## Multiplicity: when roots repeat
 
-A root can appear more than once in $p(\lambda)$. Two numbers describe an eigenvalue $\lambda$:
+A root can appear more than once in $p(\lambda)$. Two numbers describe an eigenvalue $\lambda_0$:
 
 - its **algebraic multiplicity**: how many times $(\lambda - \lambda_0)$ divides $p(\lambda)$, the multiplicity of the root;
-- its **geometric multiplicity**: the dimension of the eigenspace $E_\lambda$, the number of independent eigenvectors.
+- its **geometric multiplicity**: the dimension of the eigenspace $E_{\lambda_0}$, the number of independent eigenvectors.
 
 Always $1 \le \text{geometric} \le \text{algebraic}$. Often they are equal, but not always. Take
 
@@ -120,16 +120,16 @@ $$\lambda = \frac{2 \pm \sqrt{4 - 20}}{2} = 1 \pm 2i$$
 
 The discriminant $\operatorname{tr}^2 - 4\det$ decides the case for $2 \times 2$ matrices: positive means two real eigenvalues, zero means one repeated, and negative means a **complex conjugate pair**. A real matrix always has its complex eigenvalues in conjugate pairs, because the polynomial's coefficients are real.
 
-A complex eigenvalue is not an error. It is the algebra's way of saying "this map rotates". Write $\lambda = a + bi$ with modulus $r = \sqrt{a^2 + b^2}$ and angle $\theta$, where $\tan\theta = b/a$. In a suitable basis the matrix acts on the plane as a rotation by $\theta$ combined with a scaling by $r$. For $\mathbf{B}$, the scale is $\sqrt{1 + 4} = \sqrt 5 \approx 2.24$ and the angle is $\arctan 2 \approx 63.4^\circ$: each application of $\mathbf{B}$ turns the plane by about $63^\circ$ and stretches it by $2.24$. A pure rotation by $90^\circ$ has $p(\lambda) = \lambda^2 + 1$ and eigenvalues $\pm i$: modulus $1$, so no scaling, and angle $90^\circ$.
+A complex eigenvalue is not an error. It is the algebra's way of saying "this map rotates". Write $\lambda = a + bi$ with modulus $r = \sqrt{a^2 + b^2}$ and angle $\theta$, the angle of the point $(a, b)$ in the plane (so $\tan\theta = b/a$ only when $a > 0$). In a suitable basis the matrix acts on the plane as a rotation by $\theta$ combined with a scaling by $r$. For $\mathbf{B}$, the scale is $\sqrt{1 + 4} = \sqrt 5 \approx 2.24$ and the angle is $\arctan 2 \approx 63.4^\circ$: each application of $\mathbf{B}$ turns the plane by about $63^\circ$ and stretches it by $2.24$. A pure rotation by $90^\circ$ has $p(\lambda) = \lambda^2 + 1$ and eigenvalues $\pm i$: modulus $1$, so no scaling, and angle $90^\circ$.
 
 ```check
-question: 'The matrix $\begin{pmatrix} 3 & -4 \\ 4 & 3 \end{pmatrix}$ has eigenvalues $3 \pm 4i$. By what factor does each application of the matrix scale lengths of vectors in the plane (the modulus of the eigenvalue)?'
-answer: "5"
-accept: ["5.0"]
-explanation: 'The modulus is $|3 + 4i| = \sqrt{3^2 + 4^2} = 5$. The matrix is a rotation by $\arctan(4/3) \approx 53^\circ$ combined with a stretch by $5$.'
+question: 'The matrix $\begin{pmatrix} 1.5 & -2 \\ 2 & 1.5 \end{pmatrix}$ has eigenvalues $1.5 \pm 2i$. By what factor does each application of the matrix scale lengths of vectors in the plane (the modulus of the eigenvalue)?'
+answer: "2.5"
+accept: ["5/2", "2.50"]
+explanation: 'The modulus is $|1.5 + 2i| = \sqrt{1.5^2 + 2^2} = \sqrt{6.25} = 2.5$. The matrix is a rotation by $\arctan(2/1.5) \approx 53^\circ$ combined with a stretch by $2.5$.'
 ```
 
-Use the lab to compare: enter $\mathbf{A}$ and then $\mathbf{B}$ and note where the real eigenvector lines appear for one and not the other.
+Use the lab to compare. The lab accepts entries between $-3$ and $3$, so enter $\begin{pmatrix} 2.5 & 1 \\ 0.5 & 2 \end{pmatrix}$ (eigenvalues $3$ and $1.5$, with eigenvector lines along $(2, 1)$ and $(1, -1)$) and then $\mathbf{B}$, and note where the real eigenvector lines appear for one and not the other.
 
 ```lab
 key: matrix-transform-2d
@@ -157,5 +157,5 @@ Numerical libraries use iterative algorithms that work on the matrix itself, suc
 - Eigenvectors for $\lambda$ are the non-zero vectors of $\mathcal{N}(\mathbf{A} - \lambda\mathbf{I})$.
 - The eigenvalues sum to the trace and multiply to the determinant. For triangular matrices they are the diagonal entries.
 - Geometric multiplicity (independent eigenvectors) is at most algebraic multiplicity (root count).
-- A conjugate pair $a \pm bi$ means rotation by $\arctan(b/a)$ and scaling by $\sqrt{a^2 + b^2}$.
+- A conjugate pair $a \pm bi$ means, in a suitable basis, rotation by the angle $\theta$ of the point $(a, b)$ and scaling by $\sqrt{a^2 + b^2}$.
 - Practical software iterates on the matrix instead of solving the polynomial.

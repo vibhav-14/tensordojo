@@ -66,17 +66,17 @@ A real matrix with a complex pair $a \pm bi$ rotates the state while scaling it.
 
 $$\mathbf{C} = \begin{pmatrix} 0.9 & -0.3 \\ 0.3 & 0.9 \end{pmatrix}$$
 
-Its eigenvalues are $0.9 \pm 0.3i$, with modulus $\sqrt{0.81 + 0.09} = \sqrt{0.9} \approx 0.949$ and angle $\arctan(0.3/0.9) \approx 18.4^\circ$. Each step turns the state by about $18^\circ$ and shrinks it by $5\%$. Starting from $(1, 0)$ the states are $(1, 0)$, $(0.9, 0.3)$, $(0.72, 0.54)$, $(0.486, 0.702)$, $(0.227, 0.778)$: a spiral that winds inwards. After $10$ steps the length is $0.9^{5} \approx 0.59$. The same recipe applies to every complex pair: modulus below $1$ spirals in, equal to $1$ circles forever, above $1$ spirals out.
+Its eigenvalues are $0.9 \pm 0.3i$, with modulus $\sqrt{0.81 + 0.09} = \sqrt{0.9} \approx 0.949$ and angle $\arctan(0.3/0.9) \approx 18.4^\circ$. Each step turns the state by about $18^\circ$ and shrinks it by $5\%$. Starting from $(1, 0)$ the states are $(1, 0)$, $(0.9, 0.3)$, $(0.72, 0.54)$, $(0.486, 0.702)$, $(0.227, 0.778)$: a spiral that winds inwards. After $10$ steps the length is $0.9^{5} \approx 0.59$. The same recipe applies to every complex pair: modulus below $1$ spirals in, equal to $1$ orbits forever without growing or decaying, above $1$ spirals out.
 
 ```check
 question: 'A real matrix has eigenvalues $0.6 \pm 0.8i$. What does $\mathbf{x}_{t+1} = \mathbf{A}\mathbf{x}_t$ do to a typical state?'
 choices:
   - 'It spirals inwards to $\mathbf{0}$'
   - 'It spirals outwards without bound'
-  - 'It circles, keeping a constant length, since the modulus is $1$'
+  - 'It neither grows nor decays: it cycles round a closed elliptical orbit, since the modulus is $1$'
   - 'It converges to a fixed non-zero point'
 answer: 2
-explanation: 'The modulus is $\sqrt{0.36 + 0.64} = 1$, so the length is preserved while the angle $\arctan(0.8/0.6) \approx 53^\circ$ is added each step. Neither $0.6$ nor $0.8$ alone decides the size.'
+explanation: 'The modulus is $\sqrt{0.36 + 0.64} = 1$, so the state neither grows nor decays, while a turn of $\arctan(0.8/0.6) \approx 53^\circ$ (in a suitable basis) is added each step. For a general real matrix the orbit is an ellipse, not necessarily a circle, so lengths can vary along the orbit without growing. Neither $0.6$ nor $0.8$ alone decides the size.'
 ```
 
 ## Caveat: transient growth
@@ -90,7 +90,7 @@ Backpropagation through a deep network, or through many time steps of a recurren
 - $\rho(\mathbf{W}) = 0.9$: after $50$ steps the factor is $0.9^{50} \approx 0.005$, a **vanishing gradient**;
 - $\rho(\mathbf{W}) = 1.1$: after $50$ steps the factor is $1.1^{50} \approx 117$, an **exploding gradient**.
 
-A change of $10\%$ in the eigenvalue changes the outcome by a factor of more than $20{,}000$. Real networks have non-linear activations, so this is a model, not an exact law, but it explains why initialisation schemes aim to keep the typical scale of the update near $1$, and why gradient clipping and gated recurrent units exist. Forward activations behave the same way: a signal passed repeatedly through a layer with $\rho > 1$ grows.
+Moving the eigenvalue from $0.9$ to $1.1$ changes the outcome by a factor of more than $20{,}000$. Real networks have non-linear activations, so this is a model, not an exact law, but it explains why initialisation schemes aim to keep the typical scale of the update near $1$, and why gradient clipping and gated recurrent units exist. Forward activations behave the same way: a signal passed repeatedly through a layer with $\rho > 1$ grows.
 
 ```check
 question: 'In a linear recurrent model with $\rho(\mathbf{W}) = 0.95$, roughly how large is $0.95^{50}$ compared with $1$?'
@@ -109,7 +109,7 @@ When the state changes smoothly, the update rule becomes a differential equation
 
 $$e^{\mathbf{A}t} = \mathbf{S}\,\operatorname{diag}\left(e^{\lambda_1 t}, \dots, e^{\lambda_n t}\right)\mathbf{S}^{-1}$$
 
-Each component now evolves as $e^{\lambda_i t}$. This decays when the **real part** of $\lambda_i$ is negative, grows when positive, and oscillates when $\lambda_i$ has an imaginary part. So the stability condition becomes $\operatorname{Re}(\lambda_i) < 0$ for every $i$, in place of $|\lambda_i| < 1$. It is the same story with the unit circle replaced by the imaginary axis. Gradient flow on a quadratic loss $\tfrac12\mathbf{x}^\top\mathbf{H}\mathbf{x}$ is the case $\mathbf{A} = -\mathbf{H}$, which decays along each eigenvector at rate $\lambda_i(\mathbf{H}) > 0$; and control engineering is built on the same condition.
+Each component now evolves as $e^{\lambda_i t}$. This decays when the **real part** of $\lambda_i$ is negative, grows when positive, and oscillates when $\lambda_i$ has an imaginary part. So the stability condition becomes $\operatorname{Re}(\lambda_i) < 0$ for every $i$, in place of $|\lambda_i| < 1$. It is the same story with the unit circle replaced by the imaginary axis. Gradient flow on a quadratic loss $\tfrac12\mathbf{x}^\top\mathbf{H}\mathbf{x}$ is the case $\mathbf{A} = -\mathbf{H}$, which, when $\mathbf{H} \succ 0$, decays along each eigenvector at rate $\lambda_i(\mathbf{H})$; and control engineering is built on the same condition.
 
 ## Summary
 

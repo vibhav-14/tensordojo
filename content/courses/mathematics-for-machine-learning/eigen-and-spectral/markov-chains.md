@@ -19,7 +19,7 @@ read "the probability that the next state is $j$, given that the current state i
 
 $$P_{ij} \ge 0, \qquad \sum_j P_{ij} = 1$$
 
-Such a matrix is **row-stochastic**. Summing the rows to $1$ says $\mathbf{P}\mathbf{1} = \mathbf{1}$, where $\mathbf{1}$ is the all-ones vector, so $\mathbf{1}$ is an eigenvector with eigenvalue $1$. Every row-stochastic matrix therefore has the eigenvalue $1$, and no eigenvalue larger than $1$ in size.
+Such a matrix is **row-stochastic**. Summing the rows to $1$ says $\mathbf{P}\mathbf{1} = \mathbf{1}$, where $\mathbf{1}$ is the all-ones vector, so $\mathbf{1}$ is an eigenvector with eigenvalue $1$. Every row-stochastic matrix therefore has the eigenvalue $1$, and no eigenvalue larger than $1$ in size: each entry of $\mathbf{P}\mathbf{x}$ is an average of entries of $\mathbf{x}$, so $\max_i|x_i|$ cannot grow.
 
 ### An example
 

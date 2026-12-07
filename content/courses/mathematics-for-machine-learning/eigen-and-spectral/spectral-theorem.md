@@ -66,7 +66,7 @@ Read $\mathbf{A}\mathbf{x} = \mathbf{Q}\boldsymbol{\Lambda}\mathbf{Q}^\top\mathb
 2. $\boldsymbol{\Lambda}$ scales each coordinate by its eigenvalue.
 3. $\mathbf{Q}$ turns everything back.
 
-The unit circle therefore becomes an ellipse whose axes point along the eigenvectors, with semi-axis lengths $|\lambda_i|$. For the example the ellipse has half-length $6$ along $(2, 1)$ and $1$ along $(1, -2)$. Open the lab and enter $\mathbf{A}$ to see it.
+The unit circle therefore becomes an ellipse whose axes point along the eigenvectors, with semi-axis lengths $|\lambda_i|$. For the example the ellipse has half-length $6$ along $(2, 1)$ and $1$ along $(1, -2)$. The lab draws the image of the unit square rather than the circle and accepts entries from $-3$ to $3$, so enter $\begin{pmatrix} 2.5 & 1 \\ 1 & 1 \end{pmatrix}$ (symmetric, eigenvalues $3$ and $0.5$) and look for the two perpendicular eigenvector lines, along $(2, 1)$ and $(1, -2)$, that the grid stretches by $3$ and squeezes by $0.5$.
 
 ```lab
 key: matrix-transform-2d

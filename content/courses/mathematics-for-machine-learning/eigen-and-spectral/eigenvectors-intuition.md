@@ -34,32 +34,32 @@ If $\mathbf{v}$ is an eigenvector then so is every non-zero multiple $c\mathbf{v
 
 Take
 
-$$\mathbf{A} = \begin{pmatrix} 4 & 1 \\ 2 & 3 \end{pmatrix}$$
+$$\mathbf{A} = \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$$
 
-Try $\mathbf{v} = (1, 1)$. Then $\mathbf{A}\mathbf{v} = (4 + 1,\ 2 + 3) = (5, 5) = 5\,(1, 1)$. So $(1, 1)$ is an eigenvector with eigenvalue $5$.
+Try $\mathbf{v} = (1, 2)$. Then $\mathbf{A}\mathbf{v} = (2 + 2,\ 2 + 6) = (4, 8) = 4\,(1, 2)$. So $(1, 2)$ is an eigenvector with eigenvalue $4$.
 
-Try $\mathbf{w} = (1, -2)$. Then $\mathbf{A}\mathbf{w} = (4 - 2,\ 2 - 6) = (2, -4) = 2\,(1, -2)$. So $(1, -2)$ is an eigenvector with eigenvalue $2$.
+Try $\mathbf{w} = (1, -1)$. Then $\mathbf{A}\mathbf{w} = (2 - 1,\ 2 - 3) = (1, -1) = 1\,(1, -1)$. So $(1, -1)$ is an eigenvector with eigenvalue $1$: the matrix leaves it exactly as it was.
 
-A typical vector is not special. For $(1, 0)$ we get $\mathbf{A}(1, 0) = (4, 2)$, which is not a multiple of $(1, 0)$, so it was turned as well as stretched.
+A typical vector is not special. For $(1, 0)$ we get $\mathbf{A}(1, 0) = (2, 2)$, which is not a multiple of $(1, 0)$, so it was turned as well as stretched.
 
 ```check
-question: 'For $\mathbf{A} = \begin{pmatrix} 4 & 1 \\ 2 & 3 \end{pmatrix}$, which of these is an eigenvector?'
+question: 'For $\mathbf{A} = \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$, which of these is an eigenvector?'
 choices:
   - '$(1, 0)$'
   - '$(0, 1)$'
-  - '$(1, 2)$'
-  - '$(2, 2)$'
+  - '$(1, 1)$'
+  - '$(2, 4)$'
 answer: 3
-explanation: 'Compute $\mathbf{A}(2, 2) = (10, 10) = 5\,(2, 2)$, so $(2, 2)$ is an eigenvector (a multiple of $(1, 1)$). The others are turned: $\mathbf{A}(1, 0) = (4, 2)$, $\mathbf{A}(0, 1) = (1, 3)$ and $\mathbf{A}(1, 2) = (6, 8)$, none of which is a multiple of the input.'
+explanation: 'Compute $\mathbf{A}(2, 4) = (8, 16) = 4\,(2, 4)$, so $(2, 4)$ is an eigenvector (a multiple of $(1, 2)$). The others are turned: $\mathbf{A}(1, 0) = (2, 2)$, $\mathbf{A}(0, 1) = (1, 3)$ and $\mathbf{A}(1, 1) = (3, 5)$, none of which is a multiple of the input.'
 ```
 
 ## Why they make a matrix easy to describe
 
-Every vector in the plane can be written as a combination of the two eigenvectors above, since they are not parallel. Write $\mathbf{x} = a\,(1, 1) + b\,(1, -2)$. By linearity,
+Every vector in the plane can be written as a combination of the two eigenvectors above, since they are not parallel. Write $\mathbf{x} = a\,(1, 2) + b\,(1, -1)$. By linearity,
 
-$$\mathbf{A}\mathbf{x} = 5a\,(1, 1) + 2b\,(1, -2)$$
+$$\mathbf{A}\mathbf{x} = 4a\,(1, 2) + 1b\,(1, -1)$$
 
-The matrix stretches the $(1, 1)$ part of $\mathbf{x}$ by $5$ and the $(1, -2)$ part by $2$, independently of each other. All the rotating and shearing seen in the standard coordinates is just an artefact of describing the plane with the wrong rulers. Against the eigenvector rulers, $\mathbf{A}$ is two plain stretches. This is exactly the diagonal form that the change-of-basis lesson hinted at, and the later lessons of this module turn it into a tool.
+The matrix stretches the $(1, 2)$ part of $\mathbf{x}$ by $4$ and leaves the $(1, -1)$ part alone, independently of each other. All the rotating and shearing seen in the standard coordinates is just an artefact of describing the plane with the wrong rulers. Against the eigenvector rulers, $\mathbf{A}$ is one stretch and one identity. This is exactly the diagonal form that the change-of-basis lesson hinted at, and the later lessons of this module turn it into a tool.
 
 ## Eigenspaces
 
@@ -67,7 +67,7 @@ For a fixed eigenvalue $\lambda$, the eigenvectors with that eigenvalue, togethe
 
 $$\mathbf{A}\mathbf{v} = \lambda\mathbf{v} \iff (\mathbf{A} - \lambda\mathbf{I})\mathbf{v} = \mathbf{0}$$
 
-So $E_\lambda = \mathcal{N}(\mathbf{A} - \lambda\mathbf{I})$, a null space, and null spaces are subspaces. Its dimension is the number of independent eigenvectors that $\lambda$ has. For the matrix above, $E_5$ is the line spanned by $(1, 1)$ and $E_2$ is the line spanned by $(1, -2)$.
+So $E_\lambda = \mathcal{N}(\mathbf{A} - \lambda\mathbf{I})$, a null space, and null spaces are subspaces. Its dimension is the number of independent eigenvectors that $\lambda$ has. For the matrix above, $E_4$ is the line spanned by $(1, 2)$ and $E_1$ is the line spanned by $(1, -1)$.
 
 The same rewrite tells you when $\lambda$ is an eigenvalue at all: exactly when $\mathbf{A} - \lambda\mathbf{I}$ has a non-zero vector in its null space, that is, when it is singular. The next lesson turns that observation into a computation.
 
@@ -100,7 +100,7 @@ answer: 1
 explanation: 'An eigenvector must stay on its own line. A $90^\circ$ turn moves every non-zero vector to a perpendicular line, never onto itself or its opposite. Rotations are linear, they do not collapse vectors to $\mathbf{0}$, and eigenvectors are not limited to symmetric matrices.'
 ```
 
-Open the lab, set the matrix to $\begin{pmatrix} 4 & 1 \\ 2 & 3 \end{pmatrix}$ and look for the lines through the origin that the grid slides along without turning. Then try a rotation and watch them disappear.
+Open the lab, set the matrix to $\begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$ and look for the lines through the origin that the grid slides along without turning. Then try a rotation and watch them disappear.
 
 ```lab
 key: matrix-transform-2d
@@ -110,7 +110,7 @@ key: matrix-transform-2d
 
 - **Principal components.** The directions PCA reports are eigenvectors of the data's covariance matrix, and their eigenvalues are the variances along them.
 - **Curvature.** The eigenvectors of a loss function's second-derivative matrix are the directions in which the loss curves most and least sharply, which governs how fast gradient descent can safely go.
-- **Graphs and ranking.** The importance of a node in a network is defined through an eigenvector of its connection matrix.
+- **Graphs and ranking.** The importance of a node in a network can be defined through eigenvectors of its connection matrix (eigenvector centrality and random-walk ranking).
 - **Stability.** Whether repeated application of a matrix, as in a recurrent network, blows up or fades away depends on its eigenvalues.
 
 ## Summary
