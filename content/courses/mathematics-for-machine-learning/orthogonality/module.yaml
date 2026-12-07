@@ -1,0 +1,4 @@
+slug: orthogonality
+title: "Inner products, orthogonality and least squares"
+summary: "Use orthogonality to project, decompose and fit: inner products, orthogonal complements, orthonormal bases, projections, Gram-Schmidt and QR, ending with least squares and linear regression in matrix form."
+lessons: [inner-products, orthogonal-complements, orthonormal-bases, orthogonal-projection, gram-schmidt-and-qr, least-squares, linear-regression-matrix-form]

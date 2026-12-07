@@ -1,0 +1,114 @@
+- slug: eigenpair
+  symbol_latex: '\mathbf{A}\mathbf{v} = \lambda\mathbf{v}'
+  reading: "A v equals lambda v"
+  meaning: 'The defining equation of an eigenpair: a non-zero vector $\mathbf{v}$ that $\mathbf{A}$ only scales, and the scale factor $\lambda$. The vector is an eigenvector and the number $\lambda$ its eigenvalue.'
+  example_latex: '\begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}\begin{pmatrix} 1 \\ 2 \end{pmatrix} = 4\begin{pmatrix} 1 \\ 2 \end{pmatrix}'
+  position: 1
+- slug: eigenspace
+  symbol_latex: 'E_\lambda'
+  reading: "E sub lambda, the eigenspace of lambda"
+  meaning: 'The set of all vectors with $\mathbf{A}\mathbf{v} = \lambda\mathbf{v}$, including $\mathbf{0}$. It equals the null space of $\mathbf{A} - \lambda\mathbf{I}$, so it is a subspace.'
+  example_latex: 'E_4 = \operatorname{span}\{(1, 2)\} \text{ for } \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}'
+  position: 2
+- slug: characteristic-polynomial
+  symbol_latex: 'p(\lambda) = \det(\mathbf{A} - \lambda\mathbf{I})'
+  reading: "p of lambda equals the determinant of A minus lambda I"
+  meaning: 'A polynomial of degree $n$ in $\lambda$ whose roots are the eigenvalues of the $n \times n$ matrix $\mathbf{A}$. For $2 \times 2$ matrices it equals $\lambda^2 - \operatorname{tr}(\mathbf{A})\lambda + \det(\mathbf{A})$.'
+  example_latex: 'p(\lambda) = \lambda^2 - 9\lambda + 18'
+  position: 3
+- slug: eigenvalue-sum-trace
+  symbol_latex: '\sum_i \lambda_i = \operatorname{tr}(\mathbf{A})'
+  reading: "the eigenvalues add up to the trace"
+  meaning: 'Counted with multiplicity, and allowing complex values, the eigenvalues of a square matrix sum to its trace.'
+  example_latex: '6 + 3 = 5 + 4 \text{ for } \begin{pmatrix} 5 & 2 \\ 1 & 4 \end{pmatrix}'
+  position: 4
+- slug: eigenvalue-product-determinant
+  symbol_latex: '\prod_i \lambda_i = \det(\mathbf{A})'
+  reading: "the eigenvalues multiply to the determinant"
+  meaning: 'Counted with multiplicity, and allowing complex values, the eigenvalues of a square matrix multiply to its determinant. A zero eigenvalue therefore means a singular matrix.'
+  example_latex: '6 \cdot 3 = 5 \cdot 4 - 2 \cdot 1 \text{ for } \begin{pmatrix} 5 & 2 \\ 1 & 4 \end{pmatrix}'
+  position: 5
+- slug: eigenvalue-matrix
+  symbol_latex: '\boldsymbol{\Lambda}'
+  reading: "capital lambda"
+  meaning: 'The diagonal matrix $\operatorname{diag}(\lambda_1, \dots, \lambda_n)$ holding the eigenvalues, in the same order as the eigenvector columns of $\mathbf{S}$ or $\mathbf{Q}$.'
+  example_latex: '\boldsymbol{\Lambda} = \operatorname{diag}(4, 1)'
+  position: 6
+- slug: diagonalisation
+  symbol_latex: '\mathbf{A} = \mathbf{S}\boldsymbol{\Lambda}\mathbf{S}^{-1}'
+  reading: "A equals S lambda S inverse"
+  meaning: 'Factorisation of a matrix with $n$ independent eigenvectors: the columns of $\mathbf{S}$ are the eigenvectors and $\boldsymbol{\Lambda}$ holds the eigenvalues. Other books write $\mathbf{P}\mathbf{D}\mathbf{P}^{-1}$ or $\mathbf{V}\boldsymbol{\Lambda}\mathbf{V}^{-1}$.'
+  example_latex: '\mathbf{S}^{-1}\mathbf{A}\mathbf{S} = \boldsymbol{\Lambda}'
+  position: 7
+- slug: diagonalised-power
+  symbol_latex: '\mathbf{A}^k = \mathbf{S}\boldsymbol{\Lambda}^k\mathbf{S}^{-1}'
+  reading: "A to the k equals S lambda to the k S inverse"
+  meaning: 'Powers of a diagonalisable matrix reduce to powers of its eigenvalues, because the inner $\mathbf{S}^{-1}\mathbf{S}$ factors cancel and $\boldsymbol{\Lambda}^k = \operatorname{diag}(\lambda_1^k, \dots, \lambda_n^k)$.'
+  example_latex: '\boldsymbol{\Lambda}^3 = \operatorname{diag}(64, 1)'
+  position: 8
+- slug: spectral-decomposition
+  symbol_latex: '\mathbf{A} = \mathbf{Q}\boldsymbol{\Lambda}\mathbf{Q}^\top'
+  reading: "A equals Q lambda Q transpose"
+  meaning: 'The eigendecomposition of a real symmetric matrix: $\mathbf{Q}$ is orthogonal ($\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}$) with the eigenvectors as columns. Equivalent to the sum $\sum_i \lambda_i\mathbf{q}_i\mathbf{q}_i^\top$ of rank-one pieces.'
+  example_latex: '\begin{pmatrix} 5 & 2 \\ 2 & 2 \end{pmatrix} = 6\,\mathbf{q}_1\mathbf{q}_1^\top + 1\,\mathbf{q}_2\mathbf{q}_2^\top'
+  position: 9
+- slug: rayleigh-quotient
+  symbol_latex: 'R(\mathbf{x}) = \frac{\mathbf{x}^\top\mathbf{A}\mathbf{x}}{\mathbf{x}^\top\mathbf{x}}'
+  reading: "R of x equals x transpose A x over x transpose x"
+  meaning: 'For a symmetric $\mathbf{A}$ and non-zero $\mathbf{x}$, a weighted average of the eigenvalues. It lies between the smallest and largest eigenvalue and equals $\lambda$ at an eigenvector.'
+  example_latex: 'R(1, 0) = 5 \text{ for } \begin{pmatrix} 5 & 2 \\ 2 & 2 \end{pmatrix}'
+  position: 10
+- slug: quadratic-form
+  symbol_latex: '\mathbf{x}^\top\mathbf{A}\mathbf{x}'
+  reading: "x transpose A x"
+  meaning: 'The number obtained by multiplying a vector on both sides of a square matrix. For symmetric $\mathbf{A}$ with entries $a, b, b, c$ and $\mathbf{x} = (x, y)$ it equals $ax^2 + 2bxy + cy^2$.'
+  example_latex: '\mathbf{x}^\top\begin{pmatrix} 5 & 2 \\ 2 & 2 \end{pmatrix}\mathbf{x} = 5x^2 + 4xy + 2y^2'
+  position: 11
+- slug: positive-definite
+  symbol_latex: '\mathbf{A} \succ 0'
+  reading: "A is positive definite"
+  meaning: 'A symmetric matrix with $\mathbf{x}^\top\mathbf{A}\mathbf{x} > 0$ for every non-zero $\mathbf{x}$. Equivalently, all eigenvalues are positive.'
+  example_latex: '\begin{pmatrix} 5 & 2 \\ 2 & 2 \end{pmatrix} \succ 0'
+  position: 12
+- slug: positive-semidefinite
+  symbol_latex: '\mathbf{A} \succeq 0'
+  reading: "A is positive semidefinite"
+  meaning: 'A symmetric matrix with $\mathbf{x}^\top\mathbf{A}\mathbf{x} \ge 0$ for every $\mathbf{x}$. Equivalently, all eigenvalues are non-negative. Every $\mathbf{M}^\top\mathbf{M}$ is positive semidefinite.'
+  example_latex: '\begin{pmatrix} 2 & -2 \\ -2 & 2 \end{pmatrix} \succeq 0'
+  position: 13
+- slug: power-iteration-step
+  symbol_latex: '\mathbf{v}_{k+1} = \frac{\mathbf{A}\mathbf{v}_k}{\|\mathbf{A}\mathbf{v}_k\|}'
+  reading: "v k plus one equals A v k divided by the norm of A v k"
+  meaning: 'One step of power iteration: multiply by $\mathbf{A}$ and rescale to length one. Repeated, it converges to the dominant eigenvector when the top eigenvalue is strictly largest in size.'
+  example_latex: '(1, 0) \mapsto \tfrac{1}{\sqrt{8}}(2, 2) \text{ for } \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}'
+  position: 14
+- slug: transition-matrix
+  symbol_latex: '\mathbf{P}'
+  reading: "the transition matrix P"
+  meaning: 'The matrix of a Markov chain whose row $i$ gives the probabilities of the next state when the current state is $i$. Rows are non-negative and add to $1$. Not the permutation matrix of the LU lesson.'
+  example_latex: '\mathbf{P} = \begin{pmatrix} 0.9 & 0.1 \\ 0.3 & 0.7 \end{pmatrix}'
+  position: 15
+- slug: transition-probability
+  symbol_latex: 'P_{ij} = \Pr(X_{t+1} = j \mid X_t = i)'
+  reading: "P i j is the probability that the next state is j, given that the current state is i"
+  meaning: 'Entry $(i, j)$ of the transition matrix. The entries of $\mathbf{P}^t$ are the $t$-step probabilities.'
+  example_latex: 'P_{12} = 0.1'
+  position: 16
+- slug: stationary-distribution
+  symbol_latex: '\boldsymbol{\pi}^\top\mathbf{P} = \boldsymbol{\pi}^\top'
+  reading: "pi transpose P equals pi transpose"
+  meaning: 'A probability vector left unchanged by one step of the chain: a left eigenvector of $\mathbf{P}$ with eigenvalue $1$, with non-negative entries adding to $1$.'
+  example_latex: '\boldsymbol{\pi} = (0.75, 0.25)'
+  position: 17
+- slug: spectral-radius
+  symbol_latex: '\rho(\mathbf{A})'
+  reading: "the spectral radius of A"
+  meaning: 'The largest size of an eigenvalue, $\max_i|\lambda_i|$, with complex eigenvalues counted by modulus. The system $\mathbf{x}_{t+1} = \mathbf{A}\mathbf{x}_t$ decays to $\mathbf{0}$ from every start exactly when $\rho(\mathbf{A}) < 1$.'
+  example_latex: '\rho\begin{pmatrix} 0.7 & 0.6 \\ 0.2 & 0.8 \end{pmatrix} = 1.1'
+  position: 18
+- slug: matrix-exponential
+  symbol_latex: 'e^{\mathbf{A}t}'
+  reading: "e to the A t"
+  meaning: 'The solution operator of $\dot{\mathbf{x}} = \mathbf{A}\mathbf{x}$, so that $\mathbf{x}(t) = e^{\mathbf{A}t}\mathbf{x}_0$. For diagonalisable $\mathbf{A}$ it equals $\mathbf{S}\operatorname{diag}(e^{\lambda_i t})\mathbf{S}^{-1}$.'
+  example_latex: 'e^{\boldsymbol{\Lambda}t} = \operatorname{diag}(e^{\lambda_1 t}, \dots, e^{\lambda_n t})'
+  position: 19

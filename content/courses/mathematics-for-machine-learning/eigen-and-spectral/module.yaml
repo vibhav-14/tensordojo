@@ -1,0 +1,4 @@
+slug: eigen-and-spectral
+title: "Eigenvalues and spectral structure"
+summary: "Find the directions a matrix only stretches, then use them to compute matrix powers, read curvature and covariance, rank nodes in a graph, run Markov chains and predict whether a repeated update grows, decays or oscillates."
+lessons: [eigenvectors-intuition, characteristic-polynomial, diagonalisation, spectral-theorem, quadratic-forms, power-iteration, markov-chains, linear-dynamics]
