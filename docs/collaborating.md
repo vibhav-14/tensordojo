@@ -31,6 +31,7 @@ The full plan lives in [`workflow.md`](../workflow.md). The lesson-by-lesson syl
 | **Reinforcement Learning** (19 lessons) | **you**, after Transformers |
 | **AI Research Methods** (30 lessons) | **you**, last |
 | **New practice problems those five courses call for** | **you** |
+| **System design in practice:** about 110 `system-design` problems across consumer apps, AI products and cloud infrastructure, a study plan, then interactive simulators | **you**, start now. See [`collab-system-design.md`](collab-system-design.md) |
 
 The maintainer is moving to an oversight role: most new content now comes from you, and the maintainer reviews it, fixes anything on the app side and merges.
 
@@ -168,8 +169,9 @@ The table below lists every shared resource and who owns it. Nothing outside you
 | Notation files | new files named `content/notation/ml-*.yaml` | all other notation files |
 | Notation slugs | ML-specific symbols only (hypothesis class, risk, loss, metrics, kernels…). Start every slug with `ml-`, e.g. `ml-empirical-risk`. | general maths symbols: probability, expectation, variance, calculus, linear algebra, sets, sums |
 | Practice problems | the new-problem ideas listed in your five syllabus files (each built once, see section 3) | the existing problems in `content/problems/`, and the new-problem ideas in every other syllabus. You may link to existing problems from lessons, but don't edit them. |
+| System design track | the slugs in `collab-system-design.md`, `content/study-plans/system-design-in-practice.yaml`, `apps/web/components/visualizations/system-design/**`, and append-only `sd-*` entries in `registry.ts` and `labs.yaml` | everything else in `apps/`, other study plans, other labs |
 | Labs | none: labs are application code | all labs, including any your syllabi name. List the ones you need under "Labs needed". |
-| Code, validators, `content/README.md`, roadmaps, `labs.yaml`, study plans, `workflow.md`, `docs/syllabus/**` | none | all of them |
+| Code, validators, `content/README.md`, roadmaps, `labs.yaml`, study plans, `workflow.md`, `docs/syllabus/**` | none, except the system design track row above | all of them |
 
 What to do when you need something from the maintainer's side:
 - **A general maths symbol that isn't on `main` yet,** such as $\mathbb{E}$ before the probability module lands: use it in your lesson with a one-line plain-English gloss. List it under "Symbols needed from maths" in your PR. Don't create the entry yourself.

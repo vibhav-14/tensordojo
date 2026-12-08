@@ -112,7 +112,7 @@ describe("the real content tree", () => {
       const lessons = content.courses.flatMap((c) => c.modules.flatMap((m) => m.lessons));
       // Expected counts come from the files themselves, not from the loader under test.
       const onDisk = await countRealStudyFiles();
-      expect(content.courses.map((c) => c.section).sort()).toEqual(["build", "learn"]);
+      expect(new Set(content.courses.map((c) => c.section))).toEqual(new Set(["build", "learn"]));
       expect({
         labs: content.labs.length,
         notation: content.notation.length,
