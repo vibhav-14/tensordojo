@@ -31,7 +31,7 @@ The full plan lives in [`workflow.md`](../workflow.md). The lesson-by-lesson syl
 | **Reinforcement Learning** (19 lessons) | **you**, after Transformers |
 | **AI Research Methods** (30 lessons) | **you**, last |
 | **New practice problems those five courses call for** | **you** |
-| **System design in practice:** 30 `system-design` problems, a study plan, then 3 interactive simulators | **you**, start now. See [`collab-system-design.md`](collab-system-design.md) |
+| **System design in practice:** about 110 `system-design` problems across consumer apps, AI products and cloud infrastructure, a study plan, then interactive simulators | **you**, start now. See [`collab-system-design.md`](collab-system-design.md) |
 
 The maintainer is moving to an oversight role: most new content now comes from you, and the maintainer reviews it, fixes anything on the app side and merges.
 
