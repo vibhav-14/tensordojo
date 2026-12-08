@@ -14,30 +14,83 @@ const SETUP_TIMEOUT_MS = 60_000;
 
 const config = { webOrigin: "http://localhost:3000", exposeErrorDetails: false };
 
-/** The catalogue in its documented order: difficulty, then title. */
-const ALL_SLUGS = [
-  "accuracy-score",
-  "matrix-transpose",
-  "mean-squared-error",
-  "min-max-normalize",
-  "leaky-relu",
-  "sigmoid",
-  "binary-cross-entropy",
-  "stable-softmax",
-  "linear-regression-gd-step",
-  "cosine-similarity-matrix",
-];
+// Expectations come from the content files through this small model of the documented
+// catalogue rules, so a new problem or tag needs no edit here. Tests still name the real
+// problems whose properties they rely on.
+const content: LoadedProblem[] = await loadProblemsFromDisk();
 
-const ALL_TAGS: TagDto[] = [
-  { slug: "activation-functions", name: "Activation functions", problemCount: 3 },
-  { slug: "data-processing", name: "Data processing", problemCount: 1 },
-  { slug: "linear-algebra", name: "Linear algebra", problemCount: 3 },
-  { slug: "loss-functions", name: "Loss functions", problemCount: 3 },
-  { slug: "metrics", name: "Metrics", problemCount: 3 },
-  { slug: "neural-networks", name: "Neural networks", problemCount: 3 },
-  { slug: "optimization", name: "Optimization", problemCount: 1 },
-  { slug: "probability", name: "Probability", problemCount: 2 },
-];
+const DIFFICULTIES = ["easy", "medium", "hard"] as const;
+const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The documented catalogue order: difficulty, then title ignoring case, then slug. */
+const catalogueOrder = (problems: LoadedProblem[]) =>
+  [...problems].sort(
+    (a, b) =>
+      DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty) ||
+      byCode(a.title.toLowerCase(), b.title.toLowerCase()) ||
+      byCode(a.slug, b.slug),
+  );
+
+const ALL_SLUGS = catalogueOrder(content).map((p) => p.slug);
+const DEFAULT_PAGE_SIZE = 50;
+// Alice solved these; Bob solved accuracy-score, which Alice must not see.
+const ALICE_SOLVED: ReadonlySet<string> = new Set(["sigmoid", "stable-softmax"]);
+
+interface Filter {
+  difficulty?: (typeof DIFFICULTIES)[number];
+  tag?: string;
+  q?: string;
+  status?: "solved" | "unsolved";
+}
+
+/**
+ * The list a filter should return and its counts. Tag, search and status narrow the counts;
+ * difficulty narrows only the items, so the difficulty tabs keep their totals.
+ */
+function expectedList(filter: Filter, solvedSlugs: ReadonlySet<string> = new Set()) {
+  const q = filter.q?.trim().toLowerCase();
+  const pool = catalogueOrder(content).filter(
+    (p) =>
+      (!filter.tag || p.tags.includes(filter.tag)) &&
+      (!q || p.title.toLowerCase().includes(q) || p.slug.includes(q)) &&
+      (!filter.status || (filter.status === "solved") === solvedSlugs.has(p.slug)),
+  );
+  const ofDifficulty = (d: string) => pool.filter((p) => p.difficulty === d).length;
+  return {
+    slugs: pool
+      .filter((p) => !filter.difficulty || p.difficulty === filter.difficulty)
+      .map((p) => p.slug),
+    counts: {
+      easy: ofDifficulty("easy"),
+      medium: ofDifficulty("medium"),
+      hard: ofDifficulty("hard"),
+      solved: pool.filter((p) => solvedSlugs.has(p.slug)).length,
+    },
+  };
+}
+
+/** The documented tag naming rule: "linear-algebra" -> "Linear algebra". */
+const tagName = (slug: string) => {
+  const words = slug.replace(/-/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** Every tag the given problems use, with how many use it, sorted by name. */
+function expectedTags(problems: LoadedProblem[]): TagDto[] {
+  const counts = new Map<string, number>();
+  for (const p of problems) for (const s of p.tags) counts.set(s, (counts.get(s) ?? 0) + 1);
+  return [...counts]
+    .map(([slug, problemCount]) => ({ slug, name: tagName(slug), problemCount }))
+    .sort((a, b) => byCode(a.name, b.name) || byCode(a.slug, b.slug));
+}
+
+const ALL_TAGS = expectedTags(content);
+
+/** The slugs either side of `slug` in a catalogue order. */
+function around(order: string[], slug: string) {
+  const i = order.indexOf(slug);
+  return { prevSlug: order[i - 1] ?? null, nextSlug: order[i + 1] ?? null };
+}
 
 function sessionUser(id: string): SessionUser {
   return { id, email: `${id}@example.com`, name: id, username: id, plan: "free" };
@@ -67,26 +120,24 @@ async function getData<T>(app: Requester, path: string): Promise<T> {
 
 const slugsOf = (list: ProblemListDto) => list.items.map((i) => i.slug);
 
-let content: LoadedProblem[];
 let t: TestDb;
 let anonymous: Requester;
 let alice: Requester;
 
 beforeAll(async () => {
-  content = await loadProblemsFromDisk();
   t = await createTestDb();
   await syncProblems(t.db, content);
-  // Alice solved sigmoid and stable-softmax; Bob solved accuracy-score, which Alice must not see.
   await t.db.insert(user).values([
     { id: "alice", name: "Alice", email: "alice@example.com" },
     { id: "bob", name: "Bob", email: "bob@example.com" },
   ]);
   const ids = new Map((await t.db.select().from(problem)).map((p) => [p.slug, p.id]));
-  await t.db.insert(solved).values([
-    { userId: "alice", problemId: ids.get("sigmoid")! },
-    { userId: "alice", problemId: ids.get("stable-softmax")! },
-    { userId: "bob", problemId: ids.get("accuracy-score")! },
-  ]);
+  await t.db
+    .insert(solved)
+    .values([
+      ...[...ALICE_SOLVED].map((slug) => ({ userId: "alice", problemId: ids.get(slug)! })),
+      { userId: "bob", problemId: ids.get("accuracy-score")! },
+    ]);
   // Anonymous requests go through the real app, so the router mount in app.ts is covered.
   anonymous = createApp(config, { db: t.db });
   alice = appAs(t.db, sessionUser("alice"));
@@ -100,12 +151,12 @@ describe("GET /api/problems", () => {
   // Catches: wrong default page size, ordering, archived/hidden filtering or count arithmetic.
   it("lists every problem in catalogue order with per-difficulty counts", async () => {
     const list = await getData<ProblemListDto>(anonymous, "/api/problems");
-    expect(slugsOf(list)).toEqual(ALL_SLUGS);
+    expect(slugsOf(list)).toEqual(ALL_SLUGS.slice(0, DEFAULT_PAGE_SIZE));
     expect(list).toMatchObject({
       page: 1,
-      pageSize: 50,
-      total: 10,
-      counts: { easy: 6, medium: 4, hard: 0, solved: 0 },
+      pageSize: DEFAULT_PAGE_SIZE,
+      total: ALL_SLUGS.length,
+      counts: expectedList({}).counts,
     });
     expect(list.items.find((i) => i.slug === "stable-softmax")).toEqual({
       slug: "stable-softmax",
@@ -118,60 +169,36 @@ describe("GET /api/problems", () => {
   });
 
   // Catches: a filter ignored, applied to the counts when it should not be (difficulty) or not
-  // applied when it should (tag, q), or a case-sensitive or title-only search.
-  it.each([
-    {
-      query: "difficulty=medium",
-      slugs: ALL_SLUGS.slice(6),
-      counts: { easy: 6, medium: 4, hard: 0, solved: 0 },
-    },
-    {
-      query: "difficulty=hard",
-      slugs: [],
-      counts: { easy: 6, medium: 4, hard: 0, solved: 0 },
-    },
+  // applied when it should (tag, q), or a case-sensitive or title-only search. Each row names
+  // real problems the filter must keep, so the expected list cannot be empty by accident.
+  it.each<{ query: string; filter: Filter; keeps: string[] }>([
+    { query: "difficulty=medium", filter: { difficulty: "medium" }, keeps: ["stable-softmax"] },
+    { query: "difficulty=hard", filter: { difficulty: "hard" }, keeps: [] },
     {
       query: "tag=probability",
-      slugs: ["binary-cross-entropy", "stable-softmax"],
-      counts: { easy: 0, medium: 2, hard: 0, solved: 0 },
+      filter: { tag: "probability" },
+      keeps: ["binary-cross-entropy", "stable-softmax"],
     },
-    {
-      query: "tag=no-such-tag",
-      slugs: [],
-      counts: { easy: 0, medium: 0, hard: 0, solved: 0 },
-    },
-    {
-      query: "q=soft",
-      slugs: ["stable-softmax"],
-      counts: { easy: 0, medium: 1, hard: 0, solved: 0 },
-    },
-    { query: "q=SIGMOID", slugs: ["sigmoid"], counts: { easy: 1, medium: 0, hard: 0, solved: 0 } },
-    {
-      query: "q=gd-step",
-      slugs: ["linear-regression-gd-step"],
-      counts: { easy: 0, medium: 1, hard: 0, solved: 0 },
-    },
-    {
-      query: "q=%20%20soft%20%20",
-      slugs: ["stable-softmax"],
-      counts: { easy: 0, medium: 1, hard: 0, solved: 0 },
-    },
+    { query: "tag=no-such-tag", filter: { tag: "no-such-tag" }, keeps: [] },
+    { query: "q=soft", filter: { q: "soft" }, keeps: ["stable-softmax"] },
+    { query: "q=SIGMOID", filter: { q: "SIGMOID" }, keeps: ["sigmoid"] },
+    // Only the slug contains "gd-step", so this proves search reads slugs as well as titles.
+    { query: "q=gd-step", filter: { q: "gd-step" }, keeps: ["linear-regression-gd-step"] },
+    { query: "q=%20%20soft%20%20", filter: { q: "  soft  " }, keeps: ["stable-softmax"] },
     {
       query: "difficulty=easy&tag=metrics",
-      slugs: ["accuracy-score", "mean-squared-error"],
-      counts: { easy: 2, medium: 1, hard: 0, solved: 0 },
+      filter: { difficulty: "easy", tag: "metrics" },
+      keeps: ["accuracy-score", "mean-squared-error"],
     },
     {
       query: "difficulty=medium&q=soft",
-      slugs: ["stable-softmax"],
-      counts: { easy: 0, medium: 1, hard: 0, solved: 0 },
+      filter: { difficulty: "medium", q: "soft" },
+      keeps: ["stable-softmax"],
     },
-    {
-      query: "difficulty=&tag=&q=&status=",
-      slugs: ALL_SLUGS,
-      counts: { easy: 6, medium: 4, hard: 0, solved: 0 },
-    },
-  ])("filters by $query", async ({ query, slugs, counts }) => {
+    { query: "difficulty=&tag=&q=&status=", filter: {}, keeps: ALL_SLUGS },
+  ])("filters by $query", async ({ query, filter, keeps }) => {
+    const { slugs, counts } = expectedList(filter);
+    expect(slugs).toEqual(expect.arrayContaining(keeps));
     const list = await getData<ProblemListDto>(anonymous, `/api/problems?${query}`);
     expect(slugsOf(list)).toEqual(slugs);
     expect(list.counts).toEqual(counts);
@@ -179,15 +206,19 @@ describe("GET /api/problems", () => {
   });
 
   // Catches: an off-by-one offset, overlapping pages, or a total that shrinks past the end.
-  it.each([
-    { page: 1, slugs: ALL_SLUGS.slice(0, 4) },
-    { page: 3, slugs: ALL_SLUGS.slice(8) },
-    { page: 4, slugs: [] },
-  ])("returns page $page of size 4 with the full total", async ({ page, slugs }) => {
-    const list = await getData<ProblemListDto>(anonymous, `/api/problems?page=${page}&pageSize=4`);
-    expect(slugsOf(list)).toEqual(slugs);
-    expect(list).toMatchObject({ page, pageSize: 4, total: 10 });
-  });
+  const PAGE_SIZE = 4;
+  const lastPage = Math.ceil(ALL_SLUGS.length / PAGE_SIZE);
+  it.each([1, lastPage, lastPage + 1])(
+    `returns page %i of size ${PAGE_SIZE} with the full total`,
+    async (page) => {
+      const list = await getData<ProblemListDto>(
+        anonymous,
+        `/api/problems?page=${page}&pageSize=${PAGE_SIZE}`,
+      );
+      expect(slugsOf(list)).toEqual(ALL_SLUGS.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
+      expect(list).toMatchObject({ page, pageSize: PAGE_SIZE, total: ALL_SLUGS.length });
+    },
+  );
 
   // Catches: unescaped LIKE wildcards, where "%" or "_" would match every problem.
   it.each(["%25", "_", "%5C", "soft%25max"])("treats q=%s literally", async (q) => {
@@ -199,42 +230,35 @@ describe("GET /api/problems", () => {
   // Catches: an anonymous status filter erroring or emptying the list.
   it("ignores status for an anonymous caller", async () => {
     const list = await getData<ProblemListDto>(anonymous, "/api/problems?status=solved");
-    expect(slugsOf(list)).toEqual(ALL_SLUGS);
+    expect(slugsOf(list)).toEqual(expectedList({}).slugs.slice(0, DEFAULT_PAGE_SIZE));
   });
 
   // Catches: solved flags read for the wrong user, or not at all.
   it("marks the signed-in user's solved problems and counts them", async () => {
     const list = await getData<ProblemListDto>(alice, "/api/problems");
-    expect(list.items.filter((i) => i.solved).map((i) => i.slug)).toEqual([
-      "sigmoid",
-      "stable-softmax",
-    ]);
-    expect(list.counts).toEqual({ easy: 6, medium: 4, hard: 0, solved: 2 });
+    expect(list.items.filter((i) => i.solved).map((i) => i.slug)).toEqual(
+      ALL_SLUGS.filter((s) => ALICE_SOLVED.has(s)),
+    );
+    expect(list.counts).toEqual(expectedList({}, ALICE_SOLVED).counts);
   });
 
   // Catches: status inverted, or the solved count computed over the wrong set.
-  it.each([
-    {
-      query: "status=solved",
-      slugs: ["sigmoid", "stable-softmax"],
-      counts: { easy: 1, medium: 1, hard: 0, solved: 2 },
-    },
-    {
-      query: "status=unsolved",
-      slugs: ALL_SLUGS.filter((s) => s !== "sigmoid" && s !== "stable-softmax"),
-      counts: { easy: 5, medium: 3, hard: 0, solved: 0 },
-    },
+  it.each<{ query: string; filter: Filter; keeps: string[] }>([
+    { query: "status=solved", filter: { status: "solved" }, keeps: [...ALICE_SOLVED] },
+    { query: "status=unsolved", filter: { status: "unsolved" }, keeps: ["accuracy-score"] },
     {
       query: "status=solved&difficulty=easy",
-      slugs: ["sigmoid"],
-      counts: { easy: 1, medium: 1, hard: 0, solved: 2 },
+      filter: { status: "solved", difficulty: "easy" },
+      keeps: ["sigmoid"],
     },
     {
       query: "tag=probability",
-      slugs: ["binary-cross-entropy", "stable-softmax"],
-      counts: { easy: 0, medium: 2, hard: 0, solved: 1 },
+      filter: { tag: "probability" },
+      keeps: ["binary-cross-entropy", "stable-softmax"],
     },
-  ])("filters a signed-in user's list by $query", async ({ query, slugs, counts }) => {
+  ])("filters a signed-in user's list by $query", async ({ query, filter, keeps }) => {
+    const { slugs, counts } = expectedList(filter, ALICE_SOLVED);
+    expect(slugs).toEqual(expect.arrayContaining(keeps));
     const list = await getData<ProblemListDto>(alice, `/api/problems?${query}`);
     expect(slugsOf(list)).toEqual(slugs);
     expect(list.counts).toEqual(counts);
@@ -293,8 +317,7 @@ describe("GET /api/problems/:slug", () => {
       // covers the symbols a problem explains.
       notation: [],
       solved: false,
-      prevSlug: "binary-cross-entropy",
-      nextSlug: "linear-regression-gd-step",
+      ...around(ALL_SLUGS, "stable-softmax"),
     });
     expect(detail.publicTestCases.map((c) => c.id)).toEqual(["test-1", "test-2", "test-3"]);
   });
@@ -302,7 +325,7 @@ describe("GET /api/problems/:slug", () => {
   // Catches: lag/lead wrapping around or reading past the ends of the catalogue.
   it.each([
     { slug: ALL_SLUGS[0]!, prevSlug: null, nextSlug: ALL_SLUGS[1] },
-    { slug: ALL_SLUGS[9]!, prevSlug: ALL_SLUGS[8], nextSlug: null },
+    { slug: ALL_SLUGS.at(-1)!, prevSlug: ALL_SLUGS.at(-2), nextSlug: null },
   ])("gives $slug prev $prevSlug and next $nextSlug", async ({ slug, prevSlug, nextSlug }) => {
     const detail = await getData<ProblemDetailDto>(anonymous, `/api/problems/${slug}`);
     expect({ prevSlug: detail.prevSlug, nextSlug: detail.nextSlug }).toEqual({
@@ -353,20 +376,21 @@ describe("GET /api/tags", () => {
 describe("title order", () => {
   let orderDb: TestDb;
   let app: Requester;
+  const LOWERCASE = "lowercase-title";
+  const withLowercase = [
+    ...content,
+    {
+      ...content.find((p) => p.slug === "sigmoid")!,
+      slug: LOWERCASE,
+      title: "an unusual lowercase title",
+      relatedSlugs: [],
+    },
+  ];
 
   beforeAll(async () => {
     orderDb = await createTestDb();
     // Under a byte-order ("C") collation, uppercase letters sort before every lowercase one.
-    const sigmoid = content.find((p) => p.slug === "sigmoid")!;
-    await syncProblems(orderDb.db, [
-      ...content,
-      {
-        ...sigmoid,
-        slug: "lowercase-title",
-        title: "an unusual lowercase title",
-        relatedSlugs: [],
-      },
-    ]);
+    await syncProblems(orderDb.db, withLowercase);
     app = createApp(config, { db: orderDb.db });
   }, SETUP_TIMEOUT_MS);
 
@@ -376,30 +400,42 @@ describe("title order", () => {
 
   // Catches: the list and prev/next ordering titles by case (and so by database collation).
   it("ignores letter case in the list and in prev/next", async () => {
+    const easy = catalogueOrder(withLowercase.filter((p) => p.difficulty === "easy"));
+    // The case only matters if a capitalised title sorts after the lowercase one.
+    expect(easy.slice(easy.findIndex((p) => p.slug === LOWERCASE)).map((p) => p.title)).toEqual(
+      expect.arrayContaining(["Sigmoid Activation"]),
+    );
     const list = await getData<ProblemListDto>(app, "/api/problems?difficulty=easy");
-    expect(list.items.map((i) => i.title)[0]).toBe("an unusual lowercase title");
-    const first = await getData<ProblemDetailDto>(app, "/api/problems/lowercase-title");
-    expect({ prevSlug: first.prevSlug, nextSlug: first.nextSlug }).toEqual({
-      prevSlug: null,
-      nextSlug: "accuracy-score",
-    });
+    expect(slugsOf(list)).toEqual(easy.map((p) => p.slug));
+    const detail = await getData<ProblemDetailDto>(app, `/api/problems/${LOWERCASE}`);
+    expect({ prevSlug: detail.prevSlug, nextSlug: detail.nextSlug }).toEqual(
+      around(
+        catalogueOrder(withLowercase).map((p) => p.slug),
+        LOWERCASE,
+      ),
+    );
   });
 });
 
 describe("archived problems", () => {
   let archivedDb: TestDb;
   let app: Requester;
+  const GONE_TAG = "data-processing";
+  const removed = new Set([
+    "sigmoid",
+    ...content.filter((p) => p.tags.includes(GONE_TAG)).map((p) => p.slug),
+  ]);
+  const remaining = content.filter((p) => !removed.has(p.slug));
+  const remainingOrder = catalogueOrder(remaining).map((p) => p.slug);
+  const relatedLeft = (slug: string) =>
+    content.find((p) => p.slug === slug)!.relatedSlugs.filter((s) => !removed.has(s));
 
   beforeAll(async () => {
     archivedDb = await createTestDb();
     await syncProblems(archivedDb.db, content);
-    // Removing a problem from the content tree archives it; min-max-normalize is the only
-    // problem tagged data-processing, so that tag must vanish from /api/tags as well.
-    const removed = new Set(["sigmoid", "min-max-normalize"]);
-    await syncProblems(
-      archivedDb.db,
-      content.filter((p) => !removed.has(p.slug)),
-    );
+    // Removing a problem from the content tree archives it. Every data-processing problem goes,
+    // so that tag must vanish from /api/tags as well.
+    await syncProblems(archivedDb.db, remaining);
     app = createApp(config, { db: archivedDb.db });
   }, SETUP_TIMEOUT_MS);
 
@@ -409,29 +445,43 @@ describe("archived problems", () => {
 
   // Catches: archived problems shown in the list or counted.
   it("are left out of the list and its counts", async () => {
+    expect(removed).toContain("min-max-normalize");
     const list = await getData<ProblemListDto>(app, "/api/problems");
-    expect(slugsOf(list)).toEqual(
-      ALL_SLUGS.filter((s) => s !== "sigmoid" && s !== "min-max-normalize"),
-    );
-    expect(list.counts).toEqual({ easy: 4, medium: 4, hard: 0, solved: 0 });
+    expect(slugsOf(list)).toEqual(remainingOrder.slice(0, DEFAULT_PAGE_SIZE));
+    expect(list.total).toBe(remaining.length);
+    const ofDifficulty = (d: string) => remaining.filter((p) => p.difficulty === d).length;
+    expect(list.counts).toEqual({
+      easy: ofDifficulty("easy"),
+      medium: ofDifficulty("medium"),
+      hard: ofDifficulty("hard"),
+      solved: 0,
+    });
   });
 
   // Catches: an archived problem still reachable by URL, linked as related, or used as prev/next.
   it("are not served, linked or stepped to from detail", async () => {
     expect((await app.request("/api/problems/sigmoid")).status).toBe(404);
+    // Both link to sigmoid in content.
+    for (const slug of ["leaky-relu", "stable-softmax"]) {
+      expect(content.find((p) => p.slug === slug)!.relatedSlugs).toContain("sigmoid");
+    }
     const leaky = await getData<ProblemDetailDto>(app, "/api/problems/leaky-relu");
-    expect(leaky.related).toEqual([]);
-    expect(leaky.nextSlug).toBe("binary-cross-entropy");
+    expect(leaky.related.map((r) => r.slug)).toEqual(relatedLeft("leaky-relu"));
+    // The problem listed just before sigmoid must now step over it.
+    const beforeSigmoid = around(ALL_SLUGS, "sigmoid").prevSlug!;
+    expect(removed).not.toContain(beforeSigmoid);
+    const before = await getData<ProblemDetailDto>(app, `/api/problems/${beforeSigmoid}`);
+    expect(before.nextSlug).toBe(around(remainingOrder, beforeSigmoid).nextSlug);
+    expect(before.nextSlug).not.toBe("sigmoid");
     const softmax = await getData<ProblemDetailDto>(app, "/api/problems/stable-softmax");
-    expect(softmax.related.map((r) => r.slug)).toEqual(["binary-cross-entropy"]);
+    expect(softmax.related.map((r) => r.slug)).toEqual(relatedLeft("stable-softmax"));
   });
 
   // Catches: tag counts including archived problems, or zero-count tags listed.
   it("are not counted in tags", async () => {
     const tags = await getData<TagDto[]>(app, "/api/tags");
-    expect(tags.map((tag) => tag.slug)).not.toContain("data-processing");
-    expect(tags.find((tag) => tag.slug === "activation-functions")?.problemCount).toBe(2);
-    expect(tags.find((tag) => tag.slug === "neural-networks")?.problemCount).toBe(2);
+    expect(tags.map((tag) => tag.slug)).not.toContain(GONE_TAG);
+    expect(tags).toEqual(expectedTags(remaining));
   });
 });
 

@@ -1,27 +1,34 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
-import type { ProblemDetailDto } from "@tensordojo/shared";
+import type { APIRequestContext, Page } from "@playwright/test";
+import type { ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
 import { E2E_API_URL } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // Runs against the suite's API and seeded database (playwright.config.ts). Other specs add
 // users to the same database, so nothing here depends on who else exists, and the signed-in
-// test creates its own user.
+// test creates its own user. Expected lists and counts come from the seeded API, so new
+// content needs no edit here; the API tests pin the catalogue rules themselves.
 
-const ALL_TITLES = [
-  "Classification Accuracy",
-  "Matrix Transpose",
-  "Mean Squared Error",
-  "Min-Max Feature Scaling",
-  "ReLU and Leaky ReLU",
-  "Sigmoid Activation",
-  "Binary Cross-Entropy Loss",
-  "Numerically Stable Softmax",
-  "One Gradient Descent Step for Linear Regression",
-  "Pairwise Cosine Similarity Matrix",
-];
-const MEDIUM_TITLES = ALL_TITLES.slice(6);
+async function apiData<T>(request: APIRequestContext, path: string): Promise<T> {
+  const res = await request.get(`${E2E_API_URL}${path}`);
+  expect(res.status(), path).toBe(200);
+  return ((await res.json()) as { data: T }).data;
+}
+
+/** The catalogue page the web app shows for these filters (the API's default page). */
+const listFor = (request: APIRequestContext, search = "") =>
+  apiData<ProblemListDto>(request, `/api/problems${search}`);
+
+const titlesOf = (list: ProblemListDto) => list.items.map((i) => i.title);
+const countsText = ({ counts }: ProblemListDto) =>
+  `${counts.easy} easy · ${counts.medium} medium · ${counts.hard} hard`;
+
+/** The Topic filter's option label for a tag, as the filter bar writes it. */
+async function topicOption(request: APIRequestContext, slug: string) {
+  const tag = (await apiData<TagDto[]>(request, "/api/tags")).find((t) => t.slug === slug)!;
+  return `${tag.name} (${tag.problemCount})`;
+}
 
 const titles = (page: Page) => page.locator("tbody tr a");
 
@@ -40,61 +47,78 @@ async function choose(page: Page, filter: string, option: string) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-test("the first page is rendered on the server with the URL's filters", async ({ page }) => {
+test("the first page is rendered on the server with the URL's filters", async ({
+  page,
+  request,
+}) => {
   const all = await (await page.request.get("/problems")).text();
-  for (const title of ALL_TITLES) expect(all).toContain(title);
+  for (const title of titlesOf(await listFor(request))) expect(all).toContain(title);
 
   const filtered = await (await page.request.get("/problems?difficulty=medium&q=soft")).text();
   expect(filtered).toContain("Numerically Stable Softmax");
   expect(filtered).not.toContain("Sigmoid Activation");
 });
 
-test("lists all ten problems in catalogue order with the counts", async ({ page }) => {
+test("lists the problems in catalogue order with the counts", async ({ page, request }) => {
+  const list = await listFor(request);
   await openCatalogue(page);
   await expect(page.getByRole("heading", { level: 1, name: "Problems" })).toBeVisible();
-  await expect(titles(page)).toHaveText(ALL_TITLES);
-  await expect(page.getByText("6 easy · 4 medium · 0 hard")).toBeVisible();
+  await expect(titles(page)).toHaveText(titlesOf(list));
+  await expect(page.getByText(countsText(list))).toBeVisible();
   // Anonymous visitors get no status filter.
   await expect(page.getByRole("combobox", { name: "Status" })).toHaveCount(0);
 });
 
-test("the difficulty filter narrows the list and updates the URL", async ({ page }) => {
+test("the difficulty filter narrows the list and updates the URL", async ({ page, request }) => {
+  const medium = await listFor(request, "?difficulty=medium");
+  expect(titlesOf(medium)).toContain("Numerically Stable Softmax");
   await openCatalogue(page);
   await choose(page, "Difficulty", "Medium");
   await expect(page).toHaveURL(/\/problems\?difficulty=medium$/);
-  await expect(titles(page)).toHaveText(MEDIUM_TITLES);
-  await expect(page.getByRole("img", { name: "Difficulty: Medium" })).toHaveCount(4);
+  await expect(titles(page)).toHaveText(titlesOf(medium));
+  await expect(page.getByRole("img", { name: "Difficulty: Medium" })).toHaveCount(
+    medium.items.length,
+  );
 });
 
-test("searching for soft finds the stable softmax problem", async ({ page }) => {
+test("searching for soft finds the stable softmax problem", async ({ page, request }) => {
+  const found = titlesOf(await listFor(request, "?q=soft"));
+  expect(found).toContain("Numerically Stable Softmax");
   await openCatalogue(page);
   await page.getByRole("searchbox", { name: "Search problems" }).fill("soft");
   await expect(page).toHaveURL(/\/problems\?q=soft$/);
-  await expect(titles(page)).toHaveText(["Numerically Stable Softmax"]);
+  await expect(titles(page)).toHaveText(found);
 });
 
-test("the topic filter shows only problems with that tag", async ({ page }) => {
+test("the topic filter shows only problems with that tag", async ({ page, request }) => {
+  const tagged = titlesOf(await listFor(request, "?tag=probability"));
+  expect(tagged).toEqual(
+    expect.arrayContaining(["Binary Cross-Entropy Loss", "Numerically Stable Softmax"]),
+  );
   await openCatalogue(page);
-  await choose(page, "Topic", "Probability (2)");
+  await choose(page, "Topic", await topicOption(request, "probability"));
   await expect(page).toHaveURL(/\/problems\?tag=probability$/);
-  await expect(titles(page)).toHaveText([
-    "Binary Cross-Entropy Loss",
-    "Numerically Stable Softmax",
-  ]);
+  await expect(titles(page)).toHaveText(tagged);
 });
 
-test("a search that matches nothing offers to clear the filters", async ({ page }) => {
+test("a search that matches nothing offers to clear the filters", async ({ page, request }) => {
+  const list = await listFor(request);
   await openCatalogue(page, "?q=no+such+problem");
   await expect(page.getByText("No problems match")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).first().click();
   await expect(page).toHaveURL(/\/problems$/);
-  await expect(titles(page)).toHaveCount(10);
+  await expect(titles(page)).toHaveText(titlesOf(list));
 });
 
-test("the back button restores the previous filters", async ({ page }) => {
+test("the back button restores the previous filters", async ({ page, request }) => {
+  const all = titlesOf(await listFor(request));
+  const softProbability = titlesOf(await listFor(request, "?q=soft&tag=probability"));
+  expect(softProbability).toContain("Numerically Stable Softmax");
+  // The last step needs a filter combination that matches nothing.
+  expect((await listFor(request, "?q=soft&difficulty=easy&tag=probability")).total).toBe(0);
   await openCatalogue(page);
   const search = page.getByRole("searchbox", { name: "Search problems" });
-  await choose(page, "Topic", "Probability (2)");
+  await choose(page, "Topic", await topicOption(request, "probability"));
   await expect(page).toHaveURL(/\?tag=probability$/);
   // A typed search replaces the current entry rather than adding one.
   await search.fill("soft");
@@ -107,15 +131,17 @@ test("the back button restores the previous filters", async ({ page }) => {
   await expect(page).toHaveURL(/\?q=soft&tag=probability$/);
   await expect(page.getByRole("combobox", { name: "Difficulty" })).toHaveText("All difficulties");
   await expect(search).toHaveValue("soft");
-  await expect(titles(page)).toHaveText(["Numerically Stable Softmax"]);
+  await expect(titles(page)).toHaveText(softProbability);
 
   await page.goBack();
   await expect(page).toHaveURL(/\/problems$/);
   await expect(search).toHaveValue("");
-  await expect(titles(page)).toHaveText(ALL_TITLES);
+  await expect(titles(page)).toHaveText(all);
 });
 
-test("a signed-in user sees their progress and the status filter", async ({ page }) => {
+test("a signed-in user sees their progress and the status filter", async ({ page, request }) => {
+  // Anonymously, so this is the whole catalogue with nobody's solves in it.
+  const list = await listFor(request);
   const email = `catalogue-${Date.now()}-${test.info().workerIndex}@example.com`;
   await page.goto("/auth?mode=signup");
   await page.getByLabel("Name", { exact: true }).fill("Catalogue Tester");
@@ -125,13 +151,13 @@ test("a signed-in user sees their progress and the status filter", async ({ page
   await expect(page).toHaveURL("/problems");
 
   // A brand-new user: nothing solved yet, whoever else the shared database holds.
-  await expect(page.getByText("0 / 10 solved")).toBeVisible();
+  await expect(page.getByText(`0 / ${list.total} solved`)).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Status" })).toBeAttached();
-  await expect(page.getByRole("table").getByText("Not solved")).toHaveCount(10);
+  await expect(page.getByRole("table").getByText("Not solved")).toHaveCount(list.items.length);
   await choose(page, "Status", "Not solved");
   await expect(page).toHaveURL(/\/problems\?status=unsolved$/);
-  await expect(page.getByText("10 not solved")).toBeVisible();
-  await expect(titles(page)).toHaveCount(10);
+  await expect(page.getByText(`${list.total} not solved`)).toBeVisible();
+  await expect(titles(page)).toHaveText(titlesOf(list));
 });
 
 test("a problem title links to its workspace", async ({ page }) => {
@@ -179,10 +205,11 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
-test("has no horizontal scroll at 360 px", async ({ page }) => {
+test("has no horizontal scroll at 360 px", async ({ page, request }) => {
+  const list = await listFor(request);
   await page.setViewportSize({ width: 360, height: 780 });
   await openCatalogue(page);
-  await expect(titles(page)).toHaveCount(10);
+  await expect(titles(page)).toHaveCount(list.items.length);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -191,11 +218,12 @@ test("has no horizontal scroll at 360 px", async ({ page }) => {
 });
 
 for (const theme of ["dark", "light"] as const) {
-  test(`no WCAG A/AA violations on /problems in ${theme} theme`, async ({ page }) => {
+  test(`no WCAG A/AA violations on /problems in ${theme} theme`, async ({ page, request }) => {
+    const list = await listFor(request);
     await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
     await openCatalogue(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await expect(titles(page)).toHaveCount(10);
+    await expect(titles(page)).toHaveCount(list.items.length);
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
     expect(
       results.violations.map((v) => `${v.id} (${v.nodes.length})`),

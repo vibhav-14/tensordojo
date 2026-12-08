@@ -1,14 +1,16 @@
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { asc, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parse as parseYaml } from "yaml";
 import { problem, problemTag, submission, tag, testCase, user } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import {
   ContentError,
   contentHash,
+  defaultContentDir,
   loadProblemsFromDisk,
   SYNC_FORMAT_VERSION,
   type ProblemFiles,
@@ -59,46 +61,102 @@ async function snapshot() {
 // JSON.stringify writes -0 as 0, matching what jsonb stores (see db.test.ts).
 const asStored = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
 
+/** The ten problems the catalogue launched with, and their documented difficulty. */
+const SEED_PROBLEMS = {
+  "accuracy-score": "easy",
+  "matrix-transpose": "easy",
+  "mean-squared-error": "easy",
+  "min-max-normalize": "easy",
+  "leaky-relu": "easy",
+  sigmoid: "easy",
+  "binary-cross-entropy": "medium",
+  "stable-softmax": "medium",
+  "linear-regression-gd-step": "medium",
+  "cosine-similarity-matrix": "medium",
+} as const;
+
+const DEFAULT_TOLERANCE = { rtol: 1e-6, atol: 1e-8 };
+
+/** What each real problem folder holds, read from the raw files rather than the loader under test. */
+async function realProblemFiles() {
+  const problemsDir = path.join(defaultContentDir(), "problems");
+  const slugs = (await readdir(problemsDir, { withFileTypes: true }))
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+  return Promise.all(
+    slugs.map(async (slug) => {
+      const dir = path.join(problemsDir, slug);
+      const yaml = parseYaml(await readFile(path.join(dir, "problem.yaml"), "utf8")) as {
+        difficulty: string;
+        tolerance?: { rtol?: number; atol?: number };
+      };
+      const cases = JSON.parse(await readFile(path.join(dir, "tests.json"), "utf8")) as {
+        is_public: boolean;
+      }[];
+      return {
+        slug,
+        difficulty: yaml.difficulty,
+        tolerance: { ...DEFAULT_TOLERANCE, ...yaml.tolerance },
+        publicCases: cases.filter((c) => c.is_public).length,
+        hiddenCases: cases.filter((c) => !c.is_public).length,
+      };
+    }),
+  );
+}
+
 describe("the real content tree", () => {
-  // Catches: the loader disagreeing with content/README.md or with validate.py on real problems.
-  it("loads all ten seed problems with their documented counts", async () => {
+  // Catches: the loader disagreeing with content/README.md or with validate.py on real problems,
+  // dropping a problem folder or a test case, or losing a seed problem.
+  it("loads every problem folder, including the ten seed problems as documented", async () => {
     const problems = await loadProblemsFromDisk();
-    expect(problems).toHaveLength(10);
-    const cases = problems.flatMap((p) => p.testCases);
-    expect(cases.filter((c) => c.isPublic)).toHaveLength(30);
-    expect(cases.filter((c) => !c.isPublic)).toHaveLength(64);
-    for (const p of problems) {
-      expect(p.testCases.filter((c) => c.isPublic).length).toBeGreaterThanOrEqual(3);
-      expect(p.testCases.filter((c) => !c.isPublic).length).toBeGreaterThanOrEqual(5);
+    const onDisk = await realProblemFiles();
+    expect(problems.map((p) => p.slug).sort()).toEqual(onDisk.map((f) => f.slug).sort());
+    const bySlug = new Map(problems.map((p) => [p.slug, p]));
+    for (const [slug, difficulty] of Object.entries(SEED_PROBLEMS)) {
+      expect(bySlug.get(slug)?.difficulty, slug).toBe(difficulty);
     }
-    expect(problems.filter((p) => p.difficulty === "easy")).toHaveLength(6);
-    expect(problems.filter((p) => p.difficulty === "medium")).toHaveLength(4);
-    // Only sigmoid sets a tolerance; it restates the documented defaults.
-    expect(new Set(problems.map((p) => `${p.rtol}/${p.atol}`))).toEqual(new Set(["0.000001/1e-8"]));
+    for (const f of onDisk) {
+      const p = bySlug.get(f.slug)!;
+      expect(p.difficulty, f.slug).toBe(f.difficulty);
+      expect({ rtol: p.rtol, atol: p.atol }, f.slug).toEqual(f.tolerance);
+      expect(
+        p.testCases.filter((c) => c.isPublic),
+        f.slug,
+      ).toHaveLength(f.publicCases);
+      expect(
+        p.testCases.filter((c) => !c.isPublic),
+        f.slug,
+      ).toHaveLength(f.hiddenCases);
+      expect(f.publicCases, f.slug).toBeGreaterThanOrEqual(3);
+      expect(f.hiddenCases, f.slug).toBeGreaterThanOrEqual(5);
+    }
+    // sigmoid restates the documented defaults in its own tolerance block.
+    expect(bySlug.get("sigmoid")).toMatchObject(DEFAULT_TOLERANCE);
   });
 
   // Catches: a re-seed rewriting rows (bumping updated_at) when nothing changed, or test data
   // drifting on its way through jsonb.
   it("seeds once and is a no-op the second time", async () => {
     const problems = await loadProblemsFromDisk();
+    const caseCount = problems.reduce((sum, p) => sum + p.testCases.length, 0);
     expect(await syncProblems(t.db, problems)).toEqual({
-      created: 10,
+      created: problems.length,
       updated: 0,
       unchanged: 0,
       archived: 0,
-      testCases: 94,
+      testCases: caseCount,
     });
     const before = await snapshot();
 
     expect(await syncProblems(t.db, await loadProblemsFromDisk())).toEqual({
       created: 0,
       updated: 0,
-      unchanged: 10,
+      unchanged: problems.length,
       archived: 0,
       testCases: 0,
     });
     expect(await snapshot()).toEqual(before);
-    expect(await t.db.$count(tag)).toBe(8);
+    expect(await t.db.$count(tag)).toBe(new Set(problems.flatMap((p) => p.tags)).size);
 
     const stored = await t.db
       .select({
