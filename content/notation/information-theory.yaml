@@ -1,0 +1,90 @@
+- slug: information-content
+  symbol_latex: 'I(x) = -\log p(x)'
+  reading: "the information content (surprisal) of x"
+  meaning: 'How surprising the outcome $x$ is, given that it has probability $p(x)$. Rare outcomes carry more information. The base of the log sets the unit: base $2$ gives bits, base $e$ gives nats.'
+  example_latex: '-\log_2 \tfrac{1}{8} = 3 \text{ bits}'
+  position: 1
+- slug: entropy
+  symbol_latex: 'H(X) = -\sum_x p(x)\log p(x)'
+  reading: "the entropy of X"
+  meaning: 'The expected surprisal of the random variable $X$ with distribution $p$, written $H(p)$ when only the distribution matters. Terms with $p(x) = 0$ count as $0$. It is largest for the uniform distribution.'
+  example_latex: 'H\left(\tfrac12, \tfrac14, \tfrac14\right) = 1.5 \text{ bits}'
+  position: 2
+- slug: joint-entropy
+  symbol_latex: 'H(X, Y)'
+  reading: "the joint entropy of X and Y"
+  meaning: 'The entropy of the pair $(X, Y)$, computed from the joint distribution: $H(X, Y) = -\sum_{x, y} p(x, y)\log p(x, y)$.'
+  example_latex: 'H(X, Y) \le H(X) + H(Y)'
+  position: 3
+- slug: conditional-entropy
+  symbol_latex: 'H(Y \mid X)'
+  reading: "the entropy of Y given X"
+  meaning: 'The average uncertainty left in $Y$ after $X$ is known: $H(Y \mid X) = \sum_x p(x)\,H(Y \mid X = x)$. The chain rule says $H(X, Y) = H(X) + H(Y \mid X)$.'
+  example_latex: 'H(Y \mid X) \le H(Y)'
+  position: 4
+- slug: cross-entropy
+  symbol_latex: 'H(p, q) = -\sum_x p(x)\log q(x)'
+  reading: "the cross-entropy of p and q"
+  meaning: 'The average surprisal when outcomes come from $p$ but are scored with the model $q$. It is never smaller than $H(p)$, and it is not symmetric in $p$ and $q$.'
+  example_latex: 'H(p, q) = H(p) + D_{\mathrm{KL}}(p \,\|\, q)'
+  position: 5
+- slug: cross-entropy-loss
+  symbol_latex: '\mathcal{L}_{\mathrm{CE}}'
+  reading: "the cross-entropy loss"
+  meaning: 'The categorical cross-entropy used as a training loss, averaged over examples. For a one-hot target with class $y$ it equals $-\log q_y$, the negative log of the probability the model gave to the right class.'
+  example_latex: '\mathcal{L}_{\mathrm{CE}} = -\log q_y'
+  position: 6
+- slug: binary-cross-entropy-loss
+  symbol_latex: '\mathcal{L}_{\mathrm{BCE}}'
+  reading: "the binary cross-entropy loss"
+  meaning: 'The cross-entropy loss for two classes with predicted probability $\hat{y}$ of the positive class: $-\big[y\log\hat{y} + (1 - y)\log(1 - \hat{y})\big]$.'
+  example_latex: '-\ln 0.8 \approx 0.223'
+  position: 7
+- slug: kl-divergence
+  symbol_latex: 'D_{\mathrm{KL}}(p \,\|\, q)'
+  reading: "the KL divergence from q to p, or of p from q"
+  meaning: 'The extra average surprisal paid for using $q$ when the data come from $p$: $\sum_x p(x)\log\frac{p(x)}{q(x)}$. It is never negative, is zero only when $p = q$, and is not symmetric.'
+  example_latex: 'D_{\mathrm{KL}}(p \,\|\, q) = H(p, q) - H(p)'
+  position: 8
+- slug: mutual-information
+  symbol_latex: 'I(X; Y)'
+  reading: "the mutual information between X and Y"
+  meaning: 'How much knowing one of $X$, $Y$ reduces the uncertainty about the other: $I(X; Y) = H(X) - H(X \mid Y)$. It is symmetric, non-negative, and zero exactly when $X$ and $Y$ are independent.'
+  example_latex: 'I(X; Y) = H(X) + H(Y) - H(X, Y)'
+  position: 9
+- slug: perplexity
+  symbol_latex: '\mathrm{PPL}'
+  reading: "perplexity"
+  meaning: 'The exponential of the average per-token negative log-probability, $\exp\!\big(-\frac{1}{N}\sum_t \log p(x_t \mid x_{<t})\big)$ in nats. Use $2^{\text{(bits per token)}}$ if the log was taken in bits. It is the effective number of equally likely choices per token.'
+  example_latex: '\mathrm{PPL} = e^{1.3246} \approx 3.76'
+  position: 10
+- slug: bits-per-byte
+  symbol_latex: '\mathrm{bpb}'
+  reading: "bits per byte"
+  meaning: 'The total negative log-probability a language model assigns to a text, in bits, divided by the number of bytes of that text. Because it divides by bytes rather than tokens, it can compare models with different tokenizers.'
+  example_latex: '\mathrm{bpb} = \frac{N \cdot \text{loss in nats}}{\ln 2 \cdot \text{bytes}}'
+  position: 11
+- slug: js-divergence
+  symbol_latex: 'D_{\mathrm{JS}}(p, q)'
+  reading: "the Jensen-Shannon divergence of p and q"
+  meaning: 'A symmetric, bounded version of KL: $\frac12 D_{\mathrm{KL}}(p \,\|\, m) + \frac12 D_{\mathrm{KL}}(q \,\|\, m)$ with the mixture $m = \frac12(p + q)$. It never exceeds $\ln 2$ nats ($1$ bit).'
+  example_latex: 'm = \tfrac12 (p + q)'
+  position: 12
+- slug: total-variation
+  symbol_latex: '\delta_{\mathrm{TV}}(p, q)'
+  reading: "the total variation distance between p and q"
+  meaning: 'Half the sum of absolute differences between two discrete distributions, $\frac12\sum_x |p(x) - q(x)|$. It lies between $0$ and $1$, and equals the largest difference in probability the two distributions can assign to any single event.'
+  example_latex: '\delta_{\mathrm{TV}}(p, q) = \tfrac12 \sum_x |p(x) - q(x)|'
+  position: 13
+- slug: f-divergence
+  symbol_latex: 'D_f(p \,\|\, q)'
+  reading: "the f-divergence of p from q"
+  meaning: 'A family of divergences $\sum_x q(x)\,f\!\left(\frac{p(x)}{q(x)}\right)$ built from a convex function $f$ with $f(1) = 0$. KL, total variation and the chi-squared divergence are special cases.'
+  example_latex: 'f(t) = t\ln t \;\Rightarrow\; D_f = D_{\mathrm{KL}}'
+  position: 14
+- slug: wasserstein-1
+  symbol_latex: 'W_1(p, q)'
+  reading: "the Wasserstein-1 distance between p and q"
+  meaning: 'The least average distance that probability mass must move to turn $p$ into $q$ (the earth mover''s distance). On the real line it equals the area between the two cumulative distribution functions.'
+  example_latex: 'W_1 = \tfrac1n \sum_i |x_{(i)} - y_{(i)}|'
+  position: 15
