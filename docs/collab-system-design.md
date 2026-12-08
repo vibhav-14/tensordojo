@@ -209,7 +209,7 @@ The services a cloud provider runs. Build these after waves 1–3, one track per
 
 | Slug | Difficulty | What the function does |
 |---|---|---|
-| `feed-fanout-cost` | medium | Write and read cost of fan-out-on-write versus fan-out-on-read for a follower graph, with a celebrity threshold for the hybrid. |
+| `feed-fan-out-cost` | medium | Write and read cost of fan-out-on-write versus fan-out-on-read for a follower graph, with a celebrity threshold for the hybrid. |
 | `merge-feeds` | medium | A k-way merge of time-sorted timelines into one feed page with a cursor. |
 | `like-counter-shards` | easy | Sharded counters: route increments to shards and sum them. Return the counts and the hottest shard. |
 | `notification-digest` | medium | **sim**. Batch notifications per user into digests with quiet hours and a per-hour cap. Return the send times. |
