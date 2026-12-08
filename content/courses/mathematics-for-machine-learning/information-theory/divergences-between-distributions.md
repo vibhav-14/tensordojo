@@ -102,7 +102,7 @@ The real difference between these measures shows up when $p$ and $q$ live on dif
 Only the Wasserstein distance shrinks as $q_\theta$ approaches $p$. The others are flat, so they carry no signal about which way to move $\theta$ to improve, and a gradient with respect to $\theta$ is zero or undefined. This is the practical argument for Wasserstein-based training of generative models, and it applies whenever the model and data distributions concentrate on thin, non-overlapping sets, which can happen for images.
 
 ```check
-question: 'A generator and the data distribution have completely disjoint supports. Which measure still changes smoothly as the generator moves closer to the data?'
+question: 'A generator and the data distribution have completely disjoint supports. Which measure still changes continuously as the generator moves closer to the data?'
 choices:
   - 'Jensen-Shannon divergence'
   - 'Total variation distance'
@@ -137,4 +137,4 @@ No measure is best everywhere. The question to ask is what should happen when th
 - $\delta_{\mathrm{TV}} = \frac12\sum_x |p - q|$ is the largest probability gap on any event.
 - $D_f = \sum_x q\,f(p/q)$ unifies KL, reverse KL, total variation and $\chi^2$ for convex $f$ with $f(1) = 0$.
 - $W_1$ in one dimension is the area between the CDFs, or the mean gap of sorted samples of equal size; it respects distances between outcomes.
-- With disjoint supports, KL, JS and TV are flat or infinite while $W_1$ still changes smoothly.
+- With disjoint supports, KL, JS and TV are flat or infinite while $W_1$ still changes continuously.

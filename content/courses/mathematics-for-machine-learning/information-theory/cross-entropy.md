@@ -6,7 +6,7 @@ estimated_minutes: 20
 prerequisites: [entropy, exp-log-and-sigmoid]
 problems: [binary-cross-entropy, stable-softmax]
 labs: []
-notation: [cross-entropy, cross-entropy-loss, binary-cross-entropy-loss, entropy, log-sum-exp-function, softmax-function]
+notation: [kl-divergence, cross-entropy, cross-entropy-loss, binary-cross-entropy-loss, entropy, log-sum-exp-function, softmax-function]
 ---
 
 Almost every classifier in this curriculum is trained by minimising the same loss: the cross-entropy between what actually happened and what the model predicted. This lesson defines it, explains why it is the right loss, and shows how to compute it without overflow. Unless a value says "bits", logarithms are natural and the unit is nats, which is what ML libraries use.

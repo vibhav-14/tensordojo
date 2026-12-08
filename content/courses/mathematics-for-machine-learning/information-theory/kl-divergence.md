@@ -3,13 +3,13 @@ slug: kl-divergence
 title: "Kullback-Leibler divergence"
 summary: "Define KL divergence, prove it is never negative with Jensen's inequality, contrast forward and reverse KL, and recognise KL terms in VAEs, distillation and fine-tuning penalties."
 estimated_minutes: 25
-prerequisites: [cross-entropy]
+prerequisites: [cross-entropy, integrals]
 problems: []
 labs: []
 notation: [kl-divergence, cross-entropy, entropy, natural-log]
 ---
 
-Cross-entropy told us that scoring data from $p$ with a model $q$ costs at least $H(p)$ on average. The part above that floor is the interesting quantity: it measures how far $q$ is from $p$, in a way that does not depend on how random $p$ already was. It is the **Kullback-Leibler divergence**, and it appears whenever a model is pulled towards a reference distribution. All values below are in nats unless they say bits.
+Cross-entropy told us that scoring data from $p$ with a model $q$ costs at least $H(p)$ on average. The part above that floor, found by subtracting the floor $H(p)$, is the interesting quantity: it measures how far $q$ is from $p$, in a way that does not depend on how random $p$ already was. It is the **Kullback-Leibler divergence**, and it appears whenever a model is pulled towards a reference distribution. All values below are in nats unless they say bits.
 
 ## Definition
 
@@ -94,7 +94,7 @@ These are tendencies when $q$ comes from a limited family (here, two hand-picked
 
 ## Closed form for two Gaussians
 
-For one-dimensional Gaussians the integral can be done by hand:
+For continuous variables with densities $p(x)$ and $q(x)$, the sum becomes an integral, $D_{\mathrm{KL}}(p \,\|\, q) = \int p(x)\ln\frac{p(x)}{q(x)}\,dx$, and everything above carries over. For one-dimensional Gaussians, whose densities are $\mathcal{N}(x;\mu,\sigma^2) = \frac{1}{\sigma\sqrt{2\pi}}\exp\!\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)$, the integral can be done by hand:
 
 $$D_{\mathrm{KL}}\big(\mathcal{N}(\mu_1, \sigma_1^2) \,\|\, \mathcal{N}(\mu_2, \sigma_2^2)\big) = \ln\frac{\sigma_2}{\sigma_1} + \frac{\sigma_1^2 + (\mu_1 - \mu_2)^2}{2\sigma_2^2} - \frac12$$
 
@@ -110,7 +110,7 @@ This is the regularisation term of a **variational autoencoder** (VAE): an encod
 question: 'What is $D_{\mathrm{KL}}\big(\mathcal{N}(2, 1) \,\|\, \mathcal{N}(0, 1)\big)$ in nats?'
 answer: "2"
 accept: ["2.0", "2 nats"]
-explanation: 'With $\sigma_1 = \sigma_2 = 1$ the formula reduces to $\frac{\mu_1^2}{2}$ over the unit variance, which is $\frac{2^2}{2} = 2$. The $\ln$ term and the $-\frac12$ cancel against the variance term.'
+explanation: 'With $\sigma_1 = \sigma_2 = 1$, $\ln(\sigma_2/\sigma_1) = 0$ and $\sigma_1^2/(2\sigma_2^2) = \frac12$ cancels the $-\frac12$, leaving $(\mu_1 - \mu_2)^2/2 = 4/2 = 2$ nats.'
 ```
 
 ## Where KL shows up in ML
@@ -118,7 +118,7 @@ explanation: 'With $\sigma_1 = \sigma_2 = 1$ the formula reduces to $\frac{\mu_1
 - **VAEs:** the Gaussian term above, added to a reconstruction loss.
 - **Distillation:** a student is trained to match a teacher's output distribution $p$ by minimising $D_{\mathrm{KL}}(p \,\|\, q_{\text{student}})$, often at a raised softmax temperature. Since $H(p)$ does not depend on the student, this equals minimising cross-entropy against the teacher's soft labels.
 - **RL fine-tuning of language models:** a penalty $\beta\, D_{\mathrm{KL}}(\pi \,\|\, \pi_{\text{ref}})$ is often added to the reward so the tuned policy $\pi$ stays near a reference model $\pi_{\text{ref}}$. This is reverse KL, taken over $\pi$'s own samples.
-- **Trust-region and policy-gradient methods** bound a KL between the old and new policy to limit how far one update can move.
+- **Trust-region methods (and some policy-gradient variants)** bound a KL between the old and new policy to limit how far one update can move.
 
 ## Estimating KL from samples
 
@@ -126,7 +126,7 @@ When $p$ or $q$ is too large to sum over (a language model's distribution over a
 
 $$\widehat{D}_{\mathrm{KL}} = \frac1n\sum_{i=1}^{n}\log\frac{p(x_i)}{q(x_i)}$$
 
-This is unbiased but can be noisy, and individual terms are negative about as often as they are positive, even though the true value is not. A common variant, with $r = \frac{q(x)}{p(x)}$, averages $(r - 1) - \log r$ instead. Each term is non-negative because $\log r \le r - 1$, and its mean is still the true KL: $\mathbb{E}_p[r - 1] = \sum_x q(x) - 1 = 0$ and $\mathbb{E}_p[-\log r]$ is the KL itself. It is also unbiased, and in many practical settings it has lower variance than the plain log-ratio.
+This is unbiased but can be noisy, and individual terms can be negative, even though the true value is not. A common variant, with $r = \frac{q(x)}{p(x)}$, averages $(r - 1) - \log r$ instead. Each term is non-negative because $\log r \le r - 1$, and its mean is still the true KL, provided $q$ has no mass outside the support of $p$: then $\mathbb{E}_p[r - 1] = \sum_x q(x) - 1 = 0$ and $\mathbb{E}_p[-\log r]$ is the KL itself. It is also unbiased, and in many practical settings it has lower variance than the plain log-ratio.
 
 ## Summary
 

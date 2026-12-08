@@ -9,7 +9,7 @@ labs: []
 notation: [mutual-information, kl-divergence, entropy, conditional-entropy, joint-entropy]
 ---
 
-If you learn the value of $X$, how much do you learn about $Y$? Correlation answers only for straight-line relationships. **Mutual information** answers for any relationship, linear or not, in the same units as entropy. In this lesson, entropies are in bits unless a value says nats.
+If you learn the value of $X$, how much do you learn about $Y$? Correlation, a number that measures how closely two variables follow a straight-line pattern, answers only for straight-line relationships. **Mutual information** answers for any relationship, linear or not, in the same units as entropy. In this lesson, entropies are in bits unless a value says nats.
 
 ## Definition
 
@@ -37,25 +37,25 @@ So mutual information measures how far the true joint distribution is from indep
 
 Also $I(X; Y) \le \min\big(H(X), H(Y)\big)$, and $I(X; X) = H(X)$: a variable tells you everything about itself.
 
-## Worked example: umbrellas again
+## Worked example: blurry images again
 
-The joint table from the lesson on joint entropy was
+The joint table from the lesson on joint entropy, with $X$ for blurry or sharp and $Y$ for the classifier being wrong or right, was
 
-| | umbrella | no umbrella | $p(x)$ |
+| | wrong | right | $p(x)$ |
 |---|---|---|---|
-| rain | $0.30$ | $0.10$ | $0.40$ |
-| dry | $0.10$ | $0.50$ | $0.60$ |
-| $p(y)$ | $0.40$ | $0.60$ | |
+| blurry | $0.20$ | $0.15$ | $0.35$ |
+| sharp | $0.05$ | $0.60$ | $0.65$ |
+| $p(y)$ | $0.25$ | $0.75$ | |
 
-We found $H(X) = H(Y) = 0.9710$ and $H(X, Y) = 1.6855$ bits, so
+We found $H(X) = 0.9341$, $H(Y) = 0.8113$ and $H(X, Y) = 1.5332$ bits, so
 
-$$I(X; Y) = 0.9710 + 0.9710 - 1.6855 \approx 0.2564 \text{ bits}$$
+$$I(X; Y) = 0.9341 + 0.8113 - 1.5332 \approx 0.2121 \text{ bits}$$
 
-The KL form gives the same answer cell by cell. The independent table would have $p(x)p(y) = 0.16, 0.24, 0.24, 0.36$ in the four cells, and
+The KL form gives the same answer cell by cell. The independent table would have $p(x)p(y) = 0.0875,\ 0.2625,\ 0.1625,\ 0.4875$ in the four cells, and
 
-$$0.3\log_2\tfrac{0.3}{0.16} + 0.1\log_2\tfrac{0.1}{0.24} + 0.1\log_2\tfrac{0.1}{0.24} + 0.5\log_2\tfrac{0.5}{0.36} \approx 0.2721 - 0.1263 - 0.1263 + 0.2370 = 0.2564$$
+$$0.20\log_2\tfrac{0.20}{0.0875} + 0.15\log_2\tfrac{0.15}{0.2625} + 0.05\log_2\tfrac{0.05}{0.1625} + 0.60\log_2\tfrac{0.60}{0.4875} \approx 0.2385 - 0.1211 - 0.0850 + 0.1797 = 0.2121$$
 
-In nats this is $0.2564 \times 0.6931 \approx 0.1777$. About a quarter of a bit is the amount the weather tells you about the umbrella, out of the $0.971$ bits of uncertainty about the umbrella you started with.
+In nats this is $0.2121 \times 0.6931 \approx 0.1470$. About a fifth of a bit is what image blur tells you about whether the classifier errs, out of the $0.8113$ bits of uncertainty about the outcome you started with.
 
 ```check
 question: 'Two variables have $H(X) = 1$, $H(Y) = 1$ and $H(X, Y) = 1.5$ bits. What is $I(X; Y)$ in bits?'
@@ -69,7 +69,7 @@ explanation: 'Use $I(X; Y) = H(X) + H(Y) - H(X, Y) = 1 + 1 - 1.5 = 0.5$ bits.'
 - **Independent variables.** A fair coin and a fair die share nothing: $H(X, Y) = H(X) + H(Y)$, so $I = 0$. A table with the same conditional distribution in every row, such as spam rate $30\%$ both for messages with and without some word, also gives exactly $0$.
 - **Determined variables.** If $Y = X$ for a fair bit, $I(X; Y) = H(X) = 1$ bit. If $Y$ is a deterministic function of $X$, then $H(Y \mid X) = 0$ and $I(X; Y) = H(Y)$.
 
-Unlike correlation, mutual information is not limited to lines. If $X$ is uniform on $\{-1, 0, 1\}$ and $Y = X^2$, the two have correlation $0$ but $Y$ is fully determined by $X$, so $I(X; Y) = H(Y) > 0$.
+Unlike correlation (which scores only straight-line patterns), mutual information is not limited to lines. If $X$ is uniform on $\{-1, 0, 1\}$ and $Y = X^2$, the two have correlation $0$ but $Y$ is fully determined by $X$, so $I(X; Y) = H(Y) > 0$.
 
 ```check
 question: 'A variable $X$ is uniform on $\{-1, 0, 1\}$ and $Y = X^2$. The correlation between $X$ and $Y$ is $0$. What is true of $I(X; Y)$?'

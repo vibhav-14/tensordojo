@@ -19,7 +19,7 @@ Surprise should depend only on how likely the outcome was, and it should behave 
 - the less likely an outcome, the more surprising it is;
 - if two independent things happen, the surprises add.
 
-The last rule fixes the formula. Probabilities of independent events multiply, and the only function that turns products into sums is the logarithm. So the **information content**, or **surprisal**, of an outcome $x$ with probability $p(x)$ is
+The last rule fixes the formula. Probabilities of independent events multiply, and the logarithm is the (essentially unique) continuous function that turns products into sums. So the **information content**, or **surprisal**, of an outcome $x$ with probability $p(x)$ is
 
 $$I(x) = -\log p(x) = \log\frac{1}{p(x)}$$
 
@@ -59,32 +59,32 @@ Here $\mathbb{E}$ is the expectation, the average of a quantity weighted by prob
 
 One convention is needed: an outcome with $p(x) = 0$ never happens, so it adds nothing, and we define $0 \cdot \log 0 = 0$. This agrees with the limit, since $p \ln p \to 0$ as $p \to 0^+$. In code, drop the zero entries (or use a mask) before taking the log, because $\log 0$ is $-\infty$ and would turn the sum into `nan`.
 
-### Worked example: a four-way weather forecast
+### Worked example: routing support tickets
 
-A town has weather $X \in \{\text{sun}, \text{cloud}, \text{rain}, \text{snow}\}$ with probabilities $\left(\tfrac12, \tfrac14, \tfrac18, \tfrac18\right)$. The surprisals in bits are $1, 2, 3, 3$. Weighting them:
+A support inbox sorts each ticket into one of five categories, with probabilities $\left(\tfrac14, \tfrac14, \tfrac14, \tfrac18, \tfrac18\right)$ for billing, login, shipping, refunds and other. The surprisals in bits are $2, 2, 2, 3, 3$. Weighting them:
 
-$$H(X) = \tfrac12 \cdot 1 + \tfrac14 \cdot 2 + \tfrac18 \cdot 3 + \tfrac18 \cdot 3 = 0.5 + 0.5 + 0.375 + 0.375 = 1.75 \text{ bits}$$
+$$H(X) = 3\cdot\tfrac14\cdot 2 + 2\cdot\tfrac18\cdot 3 = 1.5 + 0.75 = 2.25 \text{ bits}$$
 
-In nats the same quantity is $1.75 \times 0.6931 \approx 1.2130$ nats. Compare this with the uniform forecast $\left(\tfrac14, \tfrac14, \tfrac14, \tfrac14\right)$, where every outcome has surprisal $2$ bits, so $H = 2$ bits. The skewed forecast has lower entropy because the common outcomes are cheap to expect.
+In nats the same quantity is $2.25 \times 0.6931 \approx 1.5596$ nats. Compare this with five equally likely categories, where every outcome has surprisal $\log_2 5 \approx 2.3219$ bits, so $H \approx 2.3219$ bits. The skewed inbox has lower entropy because its common categories are easy to expect.
 
-A useful reading: entropy is the number of yes/no questions you need on average to identify the outcome, when you ask the best questions. For the skewed forecast, "Is it sun?" settles half the cases in one question. The coding lesson later in this module turns this reading into a theorem.
+A useful reading: entropy is roughly the number of yes/no questions you need on average to identify the outcome when you ask the best questions. It is exact when every probability is a power of $\tfrac12$, as here; in general the best strategy needs between $H$ and $H + 1$ questions on average. The coding lesson later in this module turns this reading into a theorem.
 
 ```check
-question: 'A random variable has probabilities $\left(\tfrac12, \tfrac14, \tfrac14\right)$. What is its entropy in bits?'
-answer: "1.5"
-accept: ["1.50", "3/2", "1.5 bits"]
-explanation: 'The surprisals are $1$, $2$ and $2$ bits. Weighting them gives $\tfrac12 \cdot 1 + \tfrac14 \cdot 2 + \tfrac14 \cdot 2 = 1.5$ bits.'
+question: 'A random variable has probabilities $\left(\tfrac12, \tfrac18, \tfrac18, \tfrac18, \tfrac18\right)$. What is its entropy in bits?'
+answer: "2"
+accept: ["2.0", "2.00", "2 bits"]
+explanation: 'The surprisals are $1$ bit for the first outcome and $3$ bits for each of the other four. Weighting them gives $\tfrac12 \cdot 1 + 4 \cdot \tfrac18 \cdot 3 = 0.5 + 1.5 = 2$ bits.'
 ```
 
 ## The binary case
 
 For a coin with $P(\text{heads}) = p$, the entropy is
 
-$$H(p) = -p\log p - (1-p)\log(1-p)$$
+$$H_b(p) = -p\log p - (1-p)\log(1-p)$$
 
-Some values in bits: $H(0.5) = 1$, $H(0.1) \approx 0.469$, $H(0.01) \approx 0.081$, and $H(0) = H(1) = 0$. The curve is symmetric about $p = \tfrac12$, zero at the ends and highest in the middle: a coin that nearly always lands the same way tells you almost nothing when you flip it.
+Some values in bits: $H_b(0.5) = 1$, $H_b(0.1) \approx 0.469$, $H_b(0.01) \approx 0.081$, and $H_b(0) = H_b(1) = 0$. The curve is symmetric about $p = \tfrac12$, zero at the ends and highest in the middle: a coin that nearly always lands the same way tells you almost nothing when you flip it.
 
-You can see where the peak is with calculus. Differentiating $H(p)$ (in nats) with the log rules from the earlier lesson gives $H'(p) = \ln\frac{1-p}{p}$, which is zero exactly when $\frac{1-p}{p} = 1$, that is $p = \tfrac12$.
+You can see where the peak is with calculus. Differentiating $H_b(p)$ (in nats) with the log rules from the earlier lesson gives $H_b'(p) = \ln\frac{1-p}{p}$, which is zero exactly when $\frac{1-p}{p} = 1$, that is $p = \tfrac12$.
 
 ## The uniform distribution has the most entropy
 

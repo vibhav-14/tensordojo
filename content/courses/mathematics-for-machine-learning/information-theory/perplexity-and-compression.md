@@ -6,29 +6,30 @@ estimated_minutes: 20
 prerequisites: [cross-entropy]
 problems: []
 labs: []
-notation: [perplexity, bits-per-byte, entropy, cross-entropy]
+notation: [kl-divergence, perplexity, bits-per-byte, entropy, cross-entropy]
 ---
 
 Entropy was introduced as a number of yes/no questions. This lesson makes that precise through data compression, and then uses it to explain the evaluation numbers language models report: loss, perplexity and bits per byte.
 
 ## Codes and code length
 
-A **code** assigns each symbol a string of bits. A **prefix code** is a code in which no codeword is the start of another, so a stream of concatenated codewords can be decoded left to right with no separators. Take four symbols with probabilities $\left(\tfrac12, \tfrac14, \tfrac18, \tfrac18\right)$ and the code
+A **code** assigns each symbol a string of bits. A **prefix code** is a code in which no codeword is the start of another, so a stream of concatenated codewords can be decoded left to right with no separators. Take five symbols with probabilities $\left(\tfrac14, \tfrac14, \tfrac14, \tfrac18, \tfrac18\right)$ and the code
 
 | Symbol | Probability | Codeword | Length |
 |---|---|---|---|
-| a | $\tfrac12$ | `0` | $1$ |
-| b | $\tfrac14$ | `10` | $2$ |
-| c | $\tfrac18$ | `110` | $3$ |
-| d | $\tfrac18$ | `111` | $3$ |
+| a | $\tfrac14$ | `00` | $2$ |
+| b | $\tfrac14$ | `01` | $2$ |
+| c | $\tfrac14$ | `10` | $2$ |
+| d | $\tfrac18$ | `110` | $3$ |
+| e | $\tfrac18$ | `111` | $3$ |
 
-The average length is $\tfrac12\cdot 1 + \tfrac14\cdot 2 + \tfrac18\cdot 3 + \tfrac18\cdot 3 = 1.75$ bits per symbol. This equals the entropy $H = 1.75$ bits that we computed earlier. The reason is that each codeword length equals the surprisal $-\log_2 p$: likely symbols get short words.
+The average length is $3\cdot\tfrac14\cdot 2 + 2\cdot\tfrac18\cdot 3 = 2.25$ bits per symbol. This equals the entropy $H = 2.25$ bits of the same distribution from the first lesson. The reason is that each codeword length equals the surprisal $-\log_2 p$: likely symbols get short words.
 
 Two constraints govern which length lists are possible. A prefix code with lengths $\ell_1, \dots, \ell_K$ exists exactly when the **Kraft inequality** holds,
 
 $$\sum_{i=1}^{K} 2^{-\ell_i} \le 1$$
 
-(here $\tfrac12 + \tfrac14 + \tfrac18 + \tfrac18 = 1$). And since codeword lengths are whole numbers, they cannot always equal $-\log_2 p$ exactly.
+(here $3\cdot\tfrac14 + 2\cdot\tfrac18 = 1$). And since codeword lengths are whole numbers, they cannot always equal $-\log_2 p$ exactly.
 
 ## The source coding theorem, in outline
 
@@ -47,10 +48,10 @@ So entropy is a floor: no lossless code can do better on average. The $+1$ is th
 Reading codes off the tree gives lengths $(1, 2, 3, 3)$, such as `0`, `10`, `110`, `111`. The average length is $0.4 + 0.6 + 0.6 + 0.3 = 1.9$ bits, against an entropy of $H = 1.846$ bits, within the guaranteed margin of $1$. **Arithmetic coding** removes the whole-bit rounding by encoding an entire message as one number in an interval, so its total length is close to the total surprisal $-\sum_t \log_2 p(x_t)$, plus a couple of bits.
 
 ```check
-question: 'A source has symbol probabilities $\left(\tfrac12, \tfrac14, \tfrac14\right)$ and uses the prefix code `0`, `10`, `11`. What is the average code length in bits?'
-answer: "1.5"
-accept: ["1.50", "3/2", "1.5 bits"]
-explanation: 'The lengths are $1$, $2$ and $2$, so the average is $\tfrac12\cdot 1 + \tfrac14\cdot 2 + \tfrac14\cdot 2 = 1.5$ bits, equal to the entropy because each length equals $-\log_2 p$.'
+question: 'A source has symbol probabilities $\left(\tfrac12, \tfrac18, \tfrac18, \tfrac18, \tfrac18\right)$ and uses the prefix code `0`, `100`, `101`, `110`, `111`. What is the average code length in bits?'
+answer: "2"
+accept: ["2.0", "2.00", "2 bits"]
+explanation: 'The lengths are $1, 3, 3, 3, 3$, so the average is $\tfrac12\cdot 1 + 4\cdot\tfrac18\cdot 3 = 0.5 + 1.5 = 2$ bits, equal to the entropy because each length equals $-\log_2 p$.'
 ```
 
 ## Cross-entropy is code length under a model
@@ -59,9 +60,9 @@ Now suppose the real source is $p$ but we build the code from a model $q$, givin
 
 $$-\sum_x p(x)\log_2 q(x) = H(p, q)$$
 
-so cross-entropy in bits is the average code length when $q$ is used in place of $p$, and the extra over the floor $H(p)$ is $D_{\mathrm{KL}}(p \,\|\, q)$. Example: the source above, $p = \left(\tfrac12, \tfrac14, \tfrac18, \tfrac18\right)$, coded with a uniform model $q = \left(\tfrac14, \tfrac14, \tfrac14, \tfrac14\right)$ uses $2$ bits for every symbol. That is $0.25$ bits more than $H(p) = 1.75$, and indeed $H(p, q) = 2$ and $D_{\mathrm{KL}} = 0.25$.
+so cross-entropy in bits is the average code length when $q$ is used in place of $p$, and the extra over the floor $H(p)$ is $D_{\mathrm{KL}}(p \,\|\, q)$. Example: the source above, $p = \left(\tfrac14, \tfrac14, \tfrac14, \tfrac18, \tfrac18\right)$, coded with a uniform model $q = \left(\tfrac15, \dots, \tfrac15\right)$ spends an ideal $\log_2 5 \approx 2.3219$ bits on every symbol. That is $0.0719$ bits more than $H(p) = 2.25$, and indeed $H(p, q) = \log_2 5 \approx 2.3219$ and $D_{\mathrm{KL}}(p \,\|\, q) \approx 0.0719$ bits.
 
-This gives **prediction as compression**: a model that assigns higher probability to what actually occurs can be turned into a shorter code for it. The lower a language model's cross-entropy on a text, the fewer bits an arithmetic coder needs to store that text. The training loss and the compressed size are two views of the same number.
+This gives **prediction as compression**: a model that assigns higher probability to what actually occurs can be turned into a shorter code for it. The lower a language model's cross-entropy on a text, the fewer bits an arithmetic coder needs to store that text. The model's loss on that text (not its training loss) and the compressed size are two views of the same number, up to a few bits of coder overhead.
 
 ## Perplexity
 

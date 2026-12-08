@@ -8,7 +8,7 @@
   symbol_latex: 'H(X) = -\sum_x p(x)\log p(x)'
   reading: "the entropy of X"
   meaning: 'The expected surprisal of the random variable $X$ with distribution $p$, written $H(p)$ when only the distribution matters. Terms with $p(x) = 0$ count as $0$. It is largest for the uniform distribution.'
-  example_latex: 'H\left(\tfrac12, \tfrac14, \tfrac14\right) = 1.5 \text{ bits}'
+  example_latex: 'H\left(\tfrac14, \tfrac14, \tfrac14, \tfrac18, \tfrac18\right) = 2.25 \text{ bits}'
   position: 2
 - slug: joint-entropy
   symbol_latex: 'H(X, Y)'
@@ -62,19 +62,19 @@
   symbol_latex: '\mathrm{bpb}'
   reading: "bits per byte"
   meaning: 'The total negative log-probability a language model assigns to a text, in bits, divided by the number of bytes of that text. Because it divides by bytes rather than tokens, it can compare models with different tokenizers.'
-  example_latex: '\mathrm{bpb} = \frac{N \cdot \text{loss in nats}}{\ln 2 \cdot \text{bytes}}'
+  example_latex: '\frac{1000 \times 2.0}{\ln 2 \times 4200} \approx 0.687'
   position: 11
 - slug: js-divergence
   symbol_latex: 'D_{\mathrm{JS}}(p, q)'
   reading: "the Jensen-Shannon divergence of p and q"
   meaning: 'A symmetric, bounded version of KL: $\frac12 D_{\mathrm{KL}}(p \,\|\, m) + \frac12 D_{\mathrm{KL}}(q \,\|\, m)$ with the mixture $m = \frac12(p + q)$. It never exceeds $\ln 2$ nats ($1$ bit).'
-  example_latex: 'm = \tfrac12 (p + q)'
+  example_latex: 'p = (0.6, 0.3, 0.1, 0),\ q = (0.1, 0.2, 0.3, 0.4) \;\Rightarrow\; D_{\mathrm{JS}} \approx 0.269 \text{ nats}'
   position: 12
 - slug: total-variation
   symbol_latex: '\delta_{\mathrm{TV}}(p, q)'
   reading: "the total variation distance between p and q"
   meaning: 'Half the sum of absolute differences between two discrete distributions, $\frac12\sum_x |p(x) - q(x)|$. It lies between $0$ and $1$, and equals the largest difference in probability the two distributions can assign to any single event.'
-  example_latex: '\delta_{\mathrm{TV}}(p, q) = \tfrac12 \sum_x |p(x) - q(x)|'
+  example_latex: '\tfrac12(0.5 + 0.1 + 0.2 + 0.4) = 0.6'
   position: 13
 - slug: f-divergence
   symbol_latex: 'D_f(p \,\|\, q)'

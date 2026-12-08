@@ -19,25 +19,25 @@ $$H(X, Y) = -\sum_{x, y} p(x, y)\log p(x, y)$$
 
 The **marginal** distributions come from summing rows or columns: $p(x) = \sum_y p(x, y)$ and $p(y) = \sum_x p(x, y)$.
 
-### Worked example: rain and umbrellas
+### Worked example: blurry images and classifier errors
 
-Let $X$ be the weather (rain or dry) and $Y$ whether a commuter carries an umbrella:
+Let $X$ record whether an input image is blurry or sharp, and $Y$ whether a classifier gets it wrong or right, measured over a test set:
 
-| | umbrella | no umbrella | row sum $p(x)$ |
+| | wrong | right | row sum $p(x)$ |
 |---|---|---|---|
-| **rain** | $0.30$ | $0.10$ | $0.40$ |
-| **dry** | $0.10$ | $0.50$ | $0.60$ |
-| column sum $p(y)$ | $0.40$ | $0.60$ | $1$ |
+| **blurry** | $0.20$ | $0.15$ | $0.35$ |
+| **sharp** | $0.05$ | $0.60$ | $0.65$ |
+| column sum $p(y)$ | $0.25$ | $0.75$ | $1$ |
 
-Both marginals are $(0.4, 0.6)$, so
+The marginals are $(0.35, 0.65)$ for $X$ and $(0.25, 0.75)$ for $Y$, so
 
-$$H(X) = H(Y) = -0.4\log_2 0.4 - 0.6\log_2 0.6 \approx 0.9710 \text{ bits}$$
+$$H(X) \approx 0.9341 \text{ bits}, \qquad H(Y) \approx 0.8113 \text{ bits}$$
 
 The joint entropy uses all four cells:
 
-$$H(X, Y) = -(0.3\log_2 0.3 + 0.1\log_2 0.1 + 0.1\log_2 0.1 + 0.5\log_2 0.5) \approx 1.6855 \text{ bits}$$
+$$H(X, Y) = -(0.20\log_2 0.20 + 0.15\log_2 0.15 + 0.05\log_2 0.05 + 0.60\log_2 0.60) \approx 1.5332 \text{ bits}$$
 
-Notice that $H(X, Y) = 1.6855$ is less than $H(X) + H(Y) = 1.9419$. In general $H(X, Y) \le H(X) + H(Y)$, with equality exactly when $X$ and $Y$ are independent. If they were independent, say a fair coin and a fair die, the joint entropy would simply add: $1 + \log_2 6 \approx 3.585$ bits. Here the two variables share information (umbrellas follow rain), so the pair is easier to guess than two unrelated variables would be.
+Notice that $H(X, Y) = 1.5332$ is less than $H(X) + H(Y) = 1.7453$. In general $H(X, Y) \le H(X) + H(Y)$, with equality exactly when $X$ and $Y$ are **independent**, meaning $p(x, y) = p(x)\,p(y)$ for every pair $(x, y)$. If they were independent, say a fair coin and a fair die, the joint entropy would simply add: $1 + \log_2 6 \approx 3.585$ bits. Here the two variables share information (blur goes with errors), so the pair is easier to guess than two unrelated variables would be.
 
 ## Conditional entropy
 
@@ -49,20 +49,20 @@ The **conditional entropy** averages this over the values of $X$, weighted by ho
 
 $$H(Y \mid X) = \sum_x p(x)\, H(Y \mid X = x)$$
 
-For the umbrella table: given rain, $p(y \mid \text{rain}) = (0.75, 0.25)$, which has entropy $0.8113$ bits. Given dry, $p(y \mid \text{dry}) = (\tfrac16, \tfrac56)$, with entropy $0.6500$ bits. Averaging,
+For the image table: given a blurry image, $p(y \mid \text{blurry}) = \left(\tfrac{4}{7}, \tfrac{3}{7}\right) \approx (0.571, 0.429)$, with entropy $0.9852$ bits. Given a sharp one, $p(y \mid \text{sharp}) = \left(\tfrac{1}{13}, \tfrac{12}{13}\right) \approx (0.077, 0.923)$, with entropy $0.3912$ bits. Averaging,
 
-$$H(Y \mid X) = 0.4 \times 0.8113 + 0.6 \times 0.6500 \approx 0.7145 \text{ bits}$$
+$$H(Y \mid X) = 0.35 \times 0.9852 + 0.65 \times 0.3912 \approx 0.5991 \text{ bits}$$
 
-Knowing the weather lowers the commuter's umbrella uncertainty from $0.9710$ bits to $0.7145$ bits.
+Knowing whether the image is blurry lowers the uncertainty about the classifier's outcome from $0.8113$ bits to $0.5991$ bits.
 
 ```check
-question: 'Using the umbrella table, which is larger: $H(Y \mid X = \text{rain})$ or $H(Y \mid X = \text{dry})$?'
+question: 'Using the image table, which is larger: $H(Y \mid X = \text{blurry})$ or $H(Y \mid X = \text{sharp})$?'
 choices:
-  - '$H(Y \mid X = \text{rain})$, because $(0.75, 0.25)$ is closer to uniform than $(\tfrac16, \tfrac56)$'
-  - '$H(Y \mid X = \text{dry})$, because dry weather is more probable'
+  - '$H(Y \mid X = \text{blurry})$, because $(0.571, 0.429)$ is closer to uniform than $(0.077, 0.923)$'
+  - '$H(Y \mid X = \text{sharp})$, because sharp images are more probable'
   - 'They are equal, because both rows sum to a probability'
 answer: 0
-explanation: 'Entropy depends on how even the conditional distribution is, not on how probable the condition is. $(0.75, 0.25)$ is more even than $(\tfrac16, \tfrac56)$, so it has more entropy ($0.8113$ against $0.6500$ bits).'
+explanation: 'Entropy depends on how even the conditional distribution is, not on how probable the condition is. $(0.571, 0.429)$ is more even than $(0.077, 0.923)$, so it has more entropy ($0.9852$ against $0.3912$ bits).'
 ```
 
 ## The chain rule
@@ -71,9 +71,10 @@ Joint entropy splits into a part for $X$ and a part for what $Y$ adds:
 
 $$H(X, Y) = H(X) + H(Y \mid X)$$
 
-Check with the numbers: $0.9710 + 0.7145 = 1.6855$ bits, which matches $H(X, Y)$ computed directly. The reason is the product rule $p(x, y) = p(x)\,p(y \mid x)$. Taking $-\log$ of both sides turns the product into a sum of surprisals, and averaging each term gives the two entropies.
+Check with the numbers: $0.9341 + 0.5991 = 1.5332$ bits, which matches $H(X, Y)$ computed directly. The reason is the product rule $p(x, y) = p(x)\,p(y \mid x)$. Taking $-\log$ of both sides turns the product into a sum of surprisals, and averaging each term gives the two entropies.
 
-By symmetry, $H(X, Y) = H(Y) + H(X \mid Y)$ as well. Here $H(X \mid Y) = 1.6855 - 0.9710 = 0.7145$ bits too, because the marginals happen to be identical; in general $H(X \mid Y)$ and $H(Y \mid X)$ differ.
+By symmetry, $H(X, Y) = H(Y) + H(X \mid Y)$ as well. Here $H(X \mid Y) = 1.5332 - 0.8113 = 0.7219$ bits, which differs from $H(Y \mid X) = 0.5991$ bits: in general $H(X \mid Y)
+e H(Y \mid X)$.
 
 The chain rule extends to any number of variables, one at a time:
 
@@ -83,12 +84,12 @@ $$H(X_1, \dots, X_n) = \sum_{t=1}^{n} H(X_t \mid X_1, \dots, X_{t-1})$$
 
 Two facts to keep apart:
 
-1. For a particular observation, $H(Y \mid X = x)$ can be larger than $H(Y)$. Seeing something surprising can leave you more confused.
+1. For a particular observation, $H(Y \mid X = x)$ can be larger than $H(Y)$. In the image table, $H(Y \mid X = 	ext{blurry}) = 0.9852$ bits exceeds $H(Y) = 0.8113$ bits: a blurry image makes the outcome harder to call than it is on average, while a sharp one makes it easier ($0.3912$ bits), and the weighted average still comes out lower, at $0.5991$.
 2. On average over $X$, it never is:
 
 $$H(Y \mid X) \le H(Y), \qquad \text{with equality exactly when } X \text{ and } Y \text{ are independent}$$
 
-Equivalently, $H(Y) - H(Y \mid X) \ge 0$. That difference is the mutual information, and the lesson on it proves non-negativity, using KL divergence. In the umbrella example the difference is $0.9710 - 0.7145 = 0.2564$ bits.
+Equivalently, $H(Y) - H(Y \mid X) \ge 0$. That difference is the mutual information, and the lesson on it proves non-negativity, using KL divergence. In the image example the difference is $0.8113 - 0.5991 = 0.2121$ bits.
 
 ```check
 question: 'If $X$ and $Y$ are independent, which statement is true?'
@@ -107,7 +108,7 @@ The chain rule is exactly how a language model scores text. For a sequence of to
 
 $$\frac{1}{n}H(X_1, \dots, X_n) = \frac1n\sum_{t=1}^{n} H(X_t \mid X_{<t})$$
 
-where $X_{<t}$ means all tokens before position $t$. A good model drives the conditional entropies down by using context. The next lessons show that the model's loss estimates this quantity, and that perplexity is its exponential.
+where $X_{<t}$ means all tokens before position $t$. A good model drives the conditional entropies down by using context. The model's average loss on text estimates a cross-entropy, which is never below this entropy (next lessons), and perplexity is the exponential of that loss.
 
 ## Summary
 
