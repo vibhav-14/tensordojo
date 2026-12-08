@@ -1,0 +1,329 @@
+[
+  {
+    "id": "test-1",
+    "name": "A driver across the cell boundary beats a same-cell driver",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 4,
+          "x": 1,
+          "y": 3,
+          "available": true
+        },
+        {
+          "id": 8,
+          "x": 10,
+          "y": 4,
+          "available": true
+        },
+        {
+          "id": 13,
+          "x": 9,
+          "y": 4,
+          "available": false
+        },
+        {
+          "id": 5,
+          "x": 4,
+          "y": 4,
+          "available": true
+        }
+      ],
+      "rider_x": 9,
+      "rider_y": 4,
+      "cell_size": 10,
+      "k": 2
+    },
+    "expected": [8, 5],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "Equal distances use ascending driver id",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 81,
+          "x": 0,
+          "y": 2,
+          "available": true
+        },
+        {
+          "id": 7,
+          "x": 2,
+          "y": 0,
+          "available": true
+        },
+        {
+          "id": 32,
+          "x": 0,
+          "y": 0,
+          "available": true
+        }
+      ],
+      "rider_x": 0,
+      "rider_y": 0,
+      "cell_size": 3,
+      "k": 2
+    },
+    "expected": [32, 7],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "Search across negative cells and return all eligible drivers",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 31,
+          "x": -10,
+          "y": 5,
+          "available": false
+        },
+        {
+          "id": 16,
+          "x": -1,
+          "y": 1,
+          "available": true
+        },
+        {
+          "id": 23,
+          "x": -9,
+          "y": 1,
+          "available": true
+        }
+      ],
+      "rider_x": -8,
+      "rider_y": 2,
+      "cell_size": 4,
+      "k": 7
+    },
+    "expected": [23, 16],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "Stopping on a distance tie misses the smaller id in the next ring",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 90,
+          "x": 6,
+          "y": 5,
+          "available": true
+        },
+        {
+          "id": 2,
+          "x": 10,
+          "y": 5,
+          "available": true
+        }
+      ],
+      "rider_x": 8,
+      "rider_y": 5,
+      "cell_size": 10,
+      "k": 1
+    },
+    "expected": [2],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "Empty driver list",
+    "inputs": {
+      "drivers": [],
+      "rider_x": 3,
+      "rider_y": -11,
+      "cell_size": 5,
+      "k": 3
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "No driver is available",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 8,
+          "x": 1,
+          "y": 1,
+          "available": false
+        },
+        {
+          "id": 3,
+          "x": 1,
+          "y": 2,
+          "available": false
+        }
+      ],
+      "rider_x": 1,
+      "rider_y": 1,
+      "cell_size": 1,
+      "k": 2
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "Zero requested results",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 3,
+          "x": 4,
+          "y": 5,
+          "available": true
+        }
+      ],
+      "rider_x": 4,
+      "rider_y": 5,
+      "cell_size": 8,
+      "k": 0
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "Sparse grid with millions of intervening empty cells",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 1,
+          "x": -1000000,
+          "y": 1000000,
+          "available": true
+        },
+        {
+          "id": 2,
+          "x": -999999,
+          "y": 999999,
+          "available": true
+        },
+        {
+          "id": 3,
+          "x": 1000000,
+          "y": 999995,
+          "available": true
+        }
+      ],
+      "rider_x": 1000000,
+      "rider_y": 1000000,
+      "cell_size": 1,
+      "k": 3
+    },
+    "expected": [3, 2, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "Manhattan and squared Euclidean distance rank drivers differently",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 20,
+          "x": 4,
+          "y": 4,
+          "available": true
+        },
+        {
+          "id": 50,
+          "x": 6,
+          "y": 0,
+          "available": true
+        },
+        {
+          "id": 3,
+          "x": 0,
+          "y": 6,
+          "available": true
+        }
+      ],
+      "rider_x": 0,
+      "rider_y": 0,
+      "cell_size": 4,
+      "k": 2
+    },
+    "expected": [20, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "Ids break a tie between duplicates at the rider position",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 0,
+          "x": -2,
+          "y": -5,
+          "available": true
+        },
+        {
+          "id": 1,
+          "x": -2,
+          "y": -5,
+          "available": false
+        },
+        {
+          "id": 9,
+          "x": -2,
+          "y": -5,
+          "available": true
+        },
+        {
+          "id": 12,
+          "x": -2,
+          "y": -5,
+          "available": true
+        }
+      ],
+      "rider_x": -2,
+      "rider_y": -5,
+      "cell_size": 9,
+      "k": 2
+    },
+    "expected": [0, 9],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "A farther ring can only stop after top-k is full",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 3,
+          "x": 1,
+          "y": 0,
+          "available": true
+        },
+        {
+          "id": 20,
+          "x": 5,
+          "y": 0,
+          "available": true
+        },
+        {
+          "id": 17,
+          "x": -10,
+          "y": -10,
+          "available": true
+        },
+        {
+          "id": 4,
+          "x": 29,
+          "y": 0,
+          "available": true
+        }
+      ],
+      "rider_x": 0,
+      "rider_y": 0,
+      "cell_size": 2,
+      "k": 3
+    },
+    "expected": [3, 20, 17],
+    "is_public": false
+  }
+]
