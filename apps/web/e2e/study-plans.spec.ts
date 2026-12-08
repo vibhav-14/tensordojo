@@ -1,34 +1,37 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
-import { E2E_CLIENT_IP_HEADER } from "../playwright.config";
+import type { APIRequestContext, Page } from "@playwright/test";
+import type { ProblemListDto, StudyPlanDto, StudyPlanSummaryDto, TagDto } from "@tensordojo/shared";
+import { E2E_API_URL, E2E_CLIENT_IP_HEADER } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // Runs against the suite's real API, judge and seeded database (playwright.config.ts). Other
 // specs add users and solves to the same database, so the signed-in test makes its own user.
+// Plan contents, counts and topic lists come from the seeded API, so new plans, problems or
+// plan entries need no edit here; the API tests pin how plans are built.
 
 const NUMPY = { slug: "numpy-foundations", title: "NumPy Foundations" };
 const NEURAL = { slug: "neural-network-building-blocks", title: "Neural Network Building Blocks" };
+const ACTIVATION = "activation-functions";
 
-/** content/study-plans/neural-network-building-blocks.yaml, as titles. */
-const NEURAL_SECTIONS = [
-  { title: "Activations", problems: ["Sigmoid Activation", "ReLU and Leaky ReLU"] },
-  {
-    title: "From scores to probabilities",
-    problems: ["Numerically Stable Softmax", "Binary Cross-Entropy Loss"],
-  },
-  {
-    title: "Learning from the gradient",
-    problems: ["One Gradient Descent Step for Linear Regression"],
-  },
-];
+async function apiData<T>(request: APIRequestContext, path: string): Promise<T> {
+  const res = await request.get(`${E2E_API_URL}${path}`);
+  expect(res.status(), path).toBe(200);
+  return ((await res.json()) as { data: T }).data;
+}
 
-/** The problems tagged activation-functions, in catalogue order (difficulty, then title). */
-const ACTIVATION_TITLES = [
-  "ReLU and Leaky ReLU",
-  "Sigmoid Activation",
-  "Numerically Stable Softmax",
-];
+const loadPlans = (request: APIRequestContext) =>
+  apiData<StudyPlanSummaryDto[]>(request, "/api/study-plans");
+
+/** A plan as an anonymous visitor sees it, with its problems flattened in plan order. */
+async function loadPlan(request: APIRequestContext, slug: string) {
+  const plan = await apiData<StudyPlanDto>(request, `/api/study-plans/${slug}`);
+  const sections = plan.sections.map((s) => ({
+    title: s.title,
+    problems: s.problems.map((p) => p.title),
+  }));
+  return { plan, sections, problems: plan.sections.flatMap((s) => s.problems) };
+}
 
 const SIGMOID = [
   "import numpy as np",
@@ -66,7 +69,10 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-async function expectSections(page: Page, sections: typeof NEURAL_SECTIONS) {
+async function expectSections(
+  page: Page,
+  sections: Awaited<ReturnType<typeof loadPlan>>["sections"],
+) {
   await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(
     sections.map((s) => s.title),
   );
@@ -77,16 +83,23 @@ async function expectSections(page: Page, sections: typeof NEURAL_SECTIONS) {
   }
 }
 
-test("a visitor sees both plans and opens one with its sections in order", async ({ page }) => {
+test("a visitor sees every plan and opens one with its sections in order", async ({
+  page,
+  request,
+}) => {
+  const plans = await loadPlans(request);
+  expect(plans.map((p) => p.slug)).toEqual(expect.arrayContaining([NUMPY.slug, NEURAL.slug]));
+  const neural = await loadPlan(request, NEURAL.slug);
+  expect(neural.problems[0]?.slug, "the neural plan starts with sigmoid").toBe("sigmoid");
   await page.goto("/study-plans");
   await expect(page.getByRole("heading", { level: 1, name: "Study plans" })).toBeVisible();
-  await expect(main(page).getByRole("article")).toHaveCount(2);
-  await expect(main(page).getByRole("article").getByRole("heading")).toHaveText([
-    NUMPY.title,
-    NEURAL.title,
-  ]);
-  await expect(planCard(page, NUMPY.title)).toContainText("6 problems");
-  await expect(planCard(page, NEURAL.title)).toContainText("5 problems");
+  await expect(main(page).getByRole("article")).toHaveCount(plans.length);
+  await expect(main(page).getByRole("article").getByRole("heading")).toHaveText(
+    plans.map((p) => p.title),
+  );
+  for (const plan of plans) {
+    await expect(planCard(page, plan.title)).toContainText(`${plan.problemCount} problems`);
+  }
   // Visitors have no progress to show.
   await expect(page.getByRole("progressbar")).toHaveCount(0);
 
@@ -94,7 +107,7 @@ test("a visitor sees both plans and opens one with its sections in order", async
   await expect(page).toHaveURL(`/study-plans/${NEURAL.slug}`);
   await expect(page).toHaveTitle(`${NEURAL.title} · TensorDojo`);
   await expect(page.getByRole("heading", { level: 1, name: NEURAL.title })).toBeVisible();
-  await expectSections(page, NEURAL_SECTIONS);
+  await expectSections(page, neural.sections);
   await expect(main(page).getByRole("link", { name: "Sigmoid Activation" })).toHaveAttribute(
     "href",
     "/problems/sigmoid",
@@ -116,16 +129,33 @@ async function signUp(page: Page, redirect: string) {
   await expect(page).toHaveURL(redirect);
 }
 
-test("solving sigmoid with the real judge moves the plan's progress on", async ({ page }) => {
+test("solving sigmoid with the real judge moves the plan's progress on", async ({
+  page,
+  request,
+}) => {
   // Grading starts a real judge run; give the whole journey room.
   test.setTimeout(180_000);
+  const neural = await loadPlan(request, NEURAL.slug);
+  const numpy = await loadPlan(request, NUMPY.slug);
+  expect(neural.problems[0]?.slug, "the neural plan starts with sigmoid").toBe("sigmoid");
+  expect(
+    numpy.problems.map((p) => p.slug),
+    "the numpy plan lacks sigmoid",
+  ).not.toContain("sigmoid");
+  const next = neural.problems[1]!;
+  const firstSection = neural.sections[0]!;
+  expect(
+    firstSection.problems.length,
+    "the first section holds the next problem too",
+  ).toBeGreaterThan(1);
+  const neuralCount = neural.problems.length;
   await signUp(page, "/problems/sigmoid");
 
   // Before solving, a new user has nothing solved anywhere.
   await page.goto("/study-plans");
   await expect(
     planCard(page, NEURAL.title).getByRole("progressbar", { name: `${NEURAL.title} progress` }),
-  ).toHaveAttribute("aria-valuetext", "0 of 5 solved");
+  ).toHaveAttribute("aria-valuetext", `0 of ${neuralCount} solved`);
 
   await page.goto("/problems/sigmoid");
   const editor = page.getByRole("textbox", { name: "Solution code" });
@@ -141,27 +171,27 @@ test("solving sigmoid with the real judge moves the plan's progress on", async (
   await page.goto("/study-plans");
   await expect(
     planCard(page, NEURAL.title).getByRole("progressbar", { name: `${NEURAL.title} progress` }),
-  ).toHaveAttribute("aria-valuetext", "1 of 5 solved");
-  await expect(planCard(page, NEURAL.title)).toContainText("1 of 5 solved");
+  ).toHaveAttribute("aria-valuetext", `1 of ${neuralCount} solved`);
+  await expect(planCard(page, NEURAL.title)).toContainText(`1 of ${neuralCount} solved`);
   await expect(
     planCard(page, NUMPY.title).getByRole("progressbar", { name: `${NUMPY.title} progress` }),
-  ).toHaveAttribute("aria-valuetext", "0 of 6 solved");
+  ).toHaveAttribute("aria-valuetext", `0 of ${numpy.problems.length} solved`);
   await expectNoAxeViolations(page);
 
   // The plan: progress, the tick on sigmoid, and Continue at the next unsolved problem.
   await page.goto(`/study-plans/${NEURAL.slug}`);
   await expect(page.getByRole("progressbar", { name: `${NEURAL.title} progress` })).toHaveAttribute(
     "aria-valuetext",
-    "1 of 5 solved",
+    `1 of ${neuralCount} solved`,
   );
-  const activations = main(page).getByRole("region", { name: "Activations" });
-  await expect(activations.getByRole("listitem").first()).toContainText("Solved");
-  await expect(activations.getByRole("listitem").nth(1)).toContainText("Not solved");
+  const first = main(page).getByRole("region", { name: firstSection.title });
+  await expect(first.getByRole("listitem").first()).toContainText("Solved");
+  await expect(first.getByRole("listitem").nth(1)).toContainText("Not solved");
   await expect(main(page).getByRole("link", { name: "Continue" })).toHaveAttribute(
     "href",
-    "/problems/leaky-relu",
+    `/problems/${next.slug}`,
   );
-  await expect(main(page)).toContainText("Up next: ReLU and Leaky ReLU");
+  await expect(main(page)).toContainText(`Up next: ${next.title}`);
   await expectNoAxeViolations(page);
 });
 
@@ -184,17 +214,22 @@ for (const shot of [
   });
 }
 
-test("a topic page lists exactly the problems with that tag", async ({ page }) => {
+test("a topic page lists exactly the problems with that tag", async ({ page, request }) => {
+  const tag = (await apiData<TagDto[]>(request, "/api/tags")).find((t) => t.slug === ACTIVATION)!;
+  // The topic page shows the catalogue's first page for the tag.
+  const tagged = await apiData<ProblemListDto>(request, `/api/problems?tag=${ACTIVATION}`);
+  const titles = tagged.items.map((i) => i.title);
+  expect(titles).toEqual(expect.arrayContaining(["Sigmoid Activation", "ReLU and Leaky ReLU"]));
   await page.goto("/problem-list");
   await expect(page.getByRole("heading", { level: 1, name: "Topics" })).toBeVisible();
   const topic = main(page).getByRole("link", { name: /^Activation functions/ });
-  await expect(topic).toContainText("3 problems");
+  await expect(topic).toContainText(`${tag.problemCount} problems`);
   await topic.click();
 
   await expect(page).toHaveURL("/problem-list/activation-functions");
   await expect(page).toHaveTitle("Activation functions problems · TensorDojo");
   await expect(page.getByRole("heading", { level: 1, name: "Activation functions" })).toBeVisible();
-  await expect(main(page).locator("tbody tr a")).toHaveText(ACTIVATION_TITLES);
+  await expect(main(page).locator("tbody tr a")).toHaveText(titles);
 });
 
 test("an unknown topic or plan shows a not-found page", async ({ page }) => {

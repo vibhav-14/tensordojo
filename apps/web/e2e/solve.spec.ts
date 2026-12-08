@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { E2E_CLIENT_IP_HEADER } from "../playwright.config";
+import type { ProblemListDto } from "@tensordojo/shared";
+import { E2E_API_URL, E2E_CLIENT_IP_HEADER } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // Phase A end to end, with nothing mocked: the real API and database, and the real judge
@@ -31,7 +32,10 @@ async function setCode(page: Page, code: string) {
   await page.keyboard.insertText(code);
 }
 
-test("sign up, solve sigmoid against the real judge, and see it ticked", async ({ page }) => {
+test("sign up, solve sigmoid against the real judge, and see it ticked", async ({
+  page,
+  request,
+}) => {
   // Grading starts real sandboxes; give the whole journey room.
   test.setTimeout(180_000);
   const email = `solve-${Date.now()}-${test.info().workerIndex}@example.com`;
@@ -75,8 +79,10 @@ test("sign up, solve sigmoid against the real judge, and see it ticked", async (
   await expect(history.getByRole("img", { name: "Verdict: Wrong answer" })).toBeVisible();
 
   // The catalogue shows the tick for this user.
+  const res = await request.get(`${E2E_API_URL}/api/problems`);
+  const { total } = ((await res.json()) as { data: ProblemListDto }).data;
   await page.goto("/problems");
-  await expect(page.locator("#main").getByText("1 / 10 solved")).toBeVisible();
+  await expect(page.locator("#main").getByText(`1 / ${total} solved`)).toBeVisible();
   const row = page.getByRole("row", { name: /Sigmoid Activation/ });
   await expect(row.getByText("Solved", { exact: true })).toBeVisible();
 });
