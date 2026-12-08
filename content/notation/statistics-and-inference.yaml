@@ -1,0 +1,192 @@
+- slug: sample-variance
+  symbol_latex: 's^2'
+  reading: "s squared"
+  meaning: 'The sample variance of $x_1, \dots, x_n$: $s^2 = \frac{1}{n-1} \sum_{i=1}^{n} (x_i - \bar{x})^2$. Its square root $s$ is the sample standard deviation. The divisor $n - 1$ (rather than $n$) is explained in the lesson on estimators.'
+  example_latex: 's^2 = \tfrac{1}{2}\left[(1-2)^2 + (3-2)^2\right] = 1 \quad \text{for } 1, 3'
+  position: 1
+- slug: sample-median
+  symbol_latex: '\tilde{x}'
+  reading: "x tilde"
+  meaning: 'The median of a sample: the middle value once the data are sorted, or the average of the two middle values when $n$ is even. Half of the data lie at or below it.'
+  example_latex: '\tilde{x} = 17 \text{ for } 12, 15, 17, 20, 95'
+  position: 2
+- slug: lower-quartile
+  symbol_latex: 'Q_1'
+  reading: "Q one, the first quartile"
+  meaning: 'The 25th percentile: about a quarter of the data lie at or below $Q_1$. The interquartile range is $\operatorname{IQR} = Q_3 - Q_1$.'
+  example_latex: 'Q_1 = 15 \text{ for } 12, 14, 15, 15, 17, 18, 20, 22, 95'
+  position: 3
+- slug: upper-quartile
+  symbol_latex: 'Q_3'
+  reading: "Q three, the third quartile"
+  meaning: 'The 75th percentile: about three quarters of the data lie at or below $Q_3$.'
+  example_latex: 'Q_3 = 20 \text{ for } 12, 14, 15, 15, 17, 18, 20, 22, 95'
+  position: 4
+- slug: z-score-standardisation
+  symbol_latex: 'z = \frac{x - \bar{x}}{s}'
+  reading: "z equals x minus x bar, over s"
+  meaning: 'The z-score of a value: how many sample standard deviations it lies above (positive) or below (negative) the sample mean. Standardising a feature replaces every value by its z-score, giving mean $0$ and standard deviation $1$.'
+  example_latex: 'x = 30,\ \bar{x} = 20,\ s = 5 \;\Rightarrow\; z = 2'
+  position: 5
+- slug: estimator-hat
+  symbol_latex: '\hat{\theta}'
+  reading: "theta hat"
+  meaning: 'An estimator or estimate of the parameter $\theta$, computed from data. As a function of a random sample it is itself a random variable; for one observed dataset it is a single number. A hat marks an estimate in general, not a unit vector.'
+  example_latex: '\hat{\theta} = \bar{x}'
+  position: 6
+- slug: estimator-bias
+  symbol_latex: '\operatorname{Bias}(\hat{\theta}) = \mathbb{E}[\hat{\theta}] - \theta'
+  reading: "the bias of theta hat"
+  meaning: 'The average amount by which the estimator misses the true parameter over repeated samples. An estimator with zero bias is called unbiased.'
+  example_latex: '\operatorname{Bias}(\bar{x}) = 0'
+  position: 7
+- slug: estimator-mse
+  symbol_latex: '\operatorname{MSE}(\hat{\theta})'
+  reading: "the mean squared error of theta hat"
+  meaning: 'The expected squared distance between the estimator and the true parameter, $\mathbb{E}[(\hat{\theta} - \theta)^2]$. It equals $\operatorname{Bias}(\hat{\theta})^2 + \operatorname{Var}(\hat{\theta})$.'
+  example_latex: '\operatorname{MSE} = \operatorname{Bias}^2 + \operatorname{Var}'
+  position: 8
+- slug: standard-error
+  symbol_latex: '\operatorname{SE}(\hat{\theta})'
+  reading: "the standard error of theta hat"
+  meaning: 'The standard deviation of the estimator over repeated samples. For the sample mean it is $\sigma / \sqrt{n}$, estimated in practice by $s / \sqrt{n}$.'
+  example_latex: '\operatorname{SE}(\bar{x}) = \frac{s}{\sqrt{n}}'
+  position: 9
+- slug: likelihood-function
+  symbol_latex: '\mathcal{L}(\theta; \mathcal{D})'
+  reading: "the likelihood of theta given the data D"
+  meaning: 'The probability (or density) that the model with parameter $\theta$ assigns to the observed dataset $\mathcal{D}$, read as a function of $\theta$ with the data held fixed. For independent samples it is a product of per-sample terms.'
+  example_latex: '\mathcal{L}(\theta; \mathcal{D}) = \prod_{i=1}^{n} p(x_i \mid \theta)'
+  position: 10
+- slug: log-likelihood
+  symbol_latex: '\ell(\theta) = \log \mathcal{L}(\theta; \mathcal{D})'
+  reading: "the log-likelihood"
+  meaning: 'The natural log of the likelihood. It turns the product over samples into a sum and has its maximum at the same $\theta$ as the likelihood.'
+  example_latex: '\ell(\theta) = \sum_{i=1}^{n} \log p(x_i \mid \theta)'
+  position: 11
+- slug: mle-estimate
+  symbol_latex: '\hat{\theta}_{\text{MLE}}'
+  reading: "theta hat M L E"
+  meaning: 'The maximum likelihood estimate: the parameter value that makes the observed data most probable under the model, $\hat{\theta}_{\text{MLE}} = \arg\max_\theta \ell(\theta)$.'
+  example_latex: '\hat{p}_{\text{MLE}} = \tfrac{7}{10} \text{ after 7 heads in 10 flips}'
+  position: 12
+- slug: negative-log-likelihood
+  symbol_latex: '\text{NLL}(\theta) = -\ell(\theta)'
+  reading: "the negative log-likelihood"
+  meaning: 'The negative of the log-likelihood. Minimising it is the same as maximising the likelihood, which is why many losses are negative log-likelihoods of some model.'
+  example_latex: '\text{NLL}(\theta) = -\sum_{i=1}^{n} \log p(x_i \mid \theta)'
+  position: 13
+- slug: posterior-density
+  symbol_latex: 'p(\theta \mid \mathcal{D})'
+  reading: "p of theta given D"
+  meaning: 'The posterior: the distribution of the parameter $\theta$ after combining a prior with the likelihood of the observed data $\mathcal{D}$. It is proportional to the likelihood times the prior.'
+  example_latex: 'p(\theta \mid \mathcal{D}) \propto p(\mathcal{D} \mid \theta)\,p(\theta)'
+  position: 14
+- slug: map-estimate
+  symbol_latex: '\hat{\theta}_{\text{MAP}}'
+  reading: "theta hat M A P"
+  meaning: 'The maximum a posteriori estimate: the mode (highest point) of the posterior, $\hat{\theta}_{\text{MAP}} = \arg\max_\theta p(\theta \mid \mathcal{D})$.'
+  example_latex: '\hat{\theta}_{\text{MAP}} = \arg\max_\theta \left[\ell(\theta) + \log p(\theta)\right]'
+  position: 15
+- slug: posterior-predictive
+  symbol_latex: 'p(x^* \mid \mathcal{D}) = \int p(x^* \mid \theta)\,p(\theta \mid \mathcal{D})\,d\theta'
+  reading: "the posterior predictive of a new point x star"
+  meaning: 'The distribution of a new observation $x^*$ after seeing $\mathcal{D}$: the model''s prediction averaged over every plausible $\theta$, weighted by the posterior.'
+  example_latex: 'p(\text{next flip is heads} \mid \mathcal{D}) = \tfrac{9}{14}'
+  position: 16
+- slug: confidence-interval-mean
+  symbol_latex: '\bar{x} \pm z_{\alpha/2}\frac{s}{\sqrt{n}}'
+  reading: "x bar plus or minus z alpha over two times s over root n"
+  meaning: 'The normal-approximation confidence interval for a mean: the sample mean plus or minus a critical value times the standard error. Here $z_{\alpha/2}$ cuts off a tail of probability $\alpha/2$ from the standard normal; $z_{0.025} \approx 1.96$.'
+  example_latex: '20 \pm 1.96 \cdot \tfrac{5}{\sqrt{25}} = (18.04,\ 21.96)'
+  position: 17
+- slug: student-t-quantile
+  symbol_latex: 't_{n-1}'
+  reading: "t with n minus one degrees of freedom"
+  meaning: 'The Student''s $t$ distribution with $n - 1$ degrees of freedom, used instead of the normal when the standard deviation is estimated from a small sample. Its critical value $t_{n-1,\,\alpha/2}$ is larger than $z_{\alpha/2}$ and approaches it as $n$ grows.'
+  example_latex: 't_{7,\,0.025} \approx 2.365'
+  position: 18
+- slug: confidence-level
+  symbol_latex: '1 - \alpha'
+  reading: "one minus alpha"
+  meaning: 'The confidence level of an interval procedure: the share of intervals, over repeated samples, that cover the true parameter. A $95\%$ interval has $\alpha = 0.05$.'
+  example_latex: '\alpha = 0.05 \;\Rightarrow\; 1 - \alpha = 0.95'
+  position: 19
+- slug: bootstrap-dataset
+  symbol_latex: '\mathcal{D}^{*b}'
+  reading: "D star b"
+  meaning: 'The $b$-th bootstrap dataset: $n$ examples drawn with replacement from the original dataset $\mathcal{D}$ of $n$ examples.'
+  example_latex: '\mathcal{D}^{*1}, \dots, \mathcal{D}^{*B}'
+  position: 20
+- slug: bootstrap-replicate
+  symbol_latex: '\hat{\theta}^{*b}'
+  reading: "theta hat star b"
+  meaning: 'The statistic recomputed on the $b$-th bootstrap dataset. The spread of $\hat{\theta}^{*1}, \dots, \hat{\theta}^{*B}$ approximates the sampling distribution of $\hat{\theta}$.'
+  example_latex: '\widehat{\operatorname{SE}}_{\text{boot}} = \operatorname{sd}\left(\hat{\theta}^{*1}, \dots, \hat{\theta}^{*B}\right)'
+  position: 21
+- slug: bootstrap-count
+  symbol_latex: 'B'
+  reading: "B, the number of resamples"
+  meaning: 'The number of bootstrap datasets drawn. Thousands are typical; larger $B$ reduces simulation noise but does not add information about the data.'
+  example_latex: 'B = 10{,}000'
+  position: 22
+- slug: null-hypothesis
+  symbol_latex: 'H_0'
+  reading: "H zero, the null hypothesis"
+  meaning: 'The default claim a test tries to find evidence against, usually "no difference" or "no effect". A test measures how surprising the data would be if $H_0$ were true.'
+  example_latex: 'H_0 : \mu_A = \mu_B'
+  position: 23
+- slug: alternative-hypothesis
+  symbol_latex: 'H_1'
+  reading: "H one, the alternative hypothesis"
+  meaning: 'The claim that holds when $H_0$ fails. It can be two-sided ($\mu_A \ne \mu_B$) or one-sided ($\mu_B > \mu_A$).'
+  example_latex: 'H_1 : \mu_A \ne \mu_B'
+  position: 24
+- slug: significance-level
+  symbol_latex: '\alpha'
+  reading: "alpha, the significance level"
+  meaning: 'The type I error rate a test is designed to have: the probability of rejecting $H_0$ when $H_0$ is true. It is chosen before looking at the data; $0.05$ is a convention, not a law.'
+  example_latex: '\alpha = 0.05'
+  position: 25
+- slug: type-ii-error-rate
+  symbol_latex: '\beta'
+  reading: "beta, the type II error rate"
+  meaning: 'The probability of failing to reject $H_0$ when $H_1$ is true for a particular effect size. The power of the test is $1 - \beta$.'
+  example_latex: '\text{power} = 1 - \beta = 0.8 \;\Rightarrow\; \beta = 0.2'
+  position: 26
+- slug: p-value
+  symbol_latex: 'p'
+  reading: "the p-value"
+  meaning: 'The probability, computed assuming $H_0$ is true, of a test statistic at least as extreme as the one observed. It is not the probability that $H_0$ is true.'
+  example_latex: 'p = 0.0455 \text{ for } z = 2.0 \text{ (two-sided)}'
+  position: 27
+- slug: bonferroni-threshold
+  symbol_latex: '\alpha / m'
+  reading: "alpha over m"
+  meaning: 'The per-test significance level that the Bonferroni correction uses when $m$ tests are run, so that the chance of at least one false rejection stays at most $\alpha$.'
+  example_latex: '0.05 / 6 \approx 0.0083'
+  position: 28
+- slug: effect-size-difference
+  symbol_latex: '\Delta'
+  reading: "delta, the effect size"
+  meaning: 'The size of a difference, such as the gap in accuracy between two models. It may be absolute ($\Delta = \hat{p}_B - \hat{p}_A$) or standardised by a standard deviation.'
+  example_latex: '\Delta = 0.825 - 0.725 = 0.10'
+  position: 29
+- slug: false-discovery-rate
+  symbol_latex: '\text{FDR}'
+  reading: "the false discovery rate"
+  meaning: 'The expected share of false positives among the results declared significant. Controlling it is less strict than controlling the chance of any false positive.'
+  example_latex: '\text{FDR} = \mathbb{E}\!\left[\frac{\text{false rejections}}{\text{rejections}}\right]'
+  position: 30
+- slug: do-operator
+  symbol_latex: '\operatorname{do}(X = x)'
+  reading: "do X equals x"
+  meaning: 'An intervention that sets $X$ to the value $x$ by force, cutting $X$ off from whatever normally causes it. $P(Y \mid \operatorname{do}(X = x))$ is generally different from the observational $P(Y \mid X = x)$.'
+  example_latex: 'P(Y \mid \operatorname{do}(X = 1)) \ne P(Y \mid X = 1)'
+  position: 31
+- slug: causal-arrow
+  symbol_latex: 'X \to Y \leftarrow Z'
+  reading: "X points to Y, and Z points to Y"
+  meaning: 'An arrow in a causal diagram means "directly influences". Here both $X$ and $Z$ are direct causes of $Y$, which makes $Y$ a collider on this path. A path $X \leftarrow Z \to Y$ (a fork) instead makes $Z$ a common cause of $X$ and $Y$.'
+  example_latex: 'X \leftarrow Z \to Y'
+  position: 32

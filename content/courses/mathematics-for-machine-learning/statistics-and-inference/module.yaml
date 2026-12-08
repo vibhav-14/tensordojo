@@ -1,0 +1,4 @@
+slug: statistics-and-inference
+title: "Statistics and inference"
+summary: "Learn from data with quantified uncertainty: summarise datasets, evaluate estimators, derive losses from maximum likelihood, reason with priors and posteriors, build confidence intervals and bootstrap resamples, test hypotheses honestly, compare models and read experiments without mistaking correlation for cause."
+lessons: [descriptive-statistics, estimators, maximum-likelihood, bayesian-inference, confidence-intervals, bootstrap, hypothesis-testing, comparing-models, confounding-and-causality]
