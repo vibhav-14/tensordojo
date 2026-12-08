@@ -20,7 +20,13 @@ People use the word *model* for both a family and a fitted member. When comparin
 
 A **loss function** $\ell(\hat{y},y)$ charges a penalty for one prediction. Squared error charges $(\hat{y}-y)^2$. Absolute error charges $|\hat{y}-y|$. For wait times, squared error carries units of minutes squared, and doubling the magnitude of a mistake quadruples its cost. Absolute error stays in minutes and doubles the cost. If arriving too early is inconvenient and arriving too late misses a slot, a suitable loss could charge different amounts for an overestimate and an underestimate.
 
-For classification, zero-one loss is $1$ when the predicted class differs from the target and $0$ otherwise. Its average is the fraction wrong, which is one minus accuracy. Zero-one loss gives identical penalties to a tentative and a very confident mistake. Small updates to a model's scores may also leave every class decision unchanged, making this loss awkward to optimise with gradients.
+For classification, the indicator $\mathbb{1}[A]$ is $1$ when the condition $A$ holds and $0$ otherwise. Zero-one loss uses the condition that the predicted class differs from the target:
+
+$$
+\ell_{0\text{-}1}(\hat{y},y)=\mathbb{1}[\hat{y}\ne y].
+$$
+
+Its average is the fraction wrong, which is one minus accuracy. Zero-one loss gives identical penalties to a tentative and a very confident mistake. Small updates to a model's scores may also leave every class decision unchanged, making this loss awkward to optimise with gradients.
 
 A **surrogate loss** is an objective used during fitting that stands in for a quantity you care about, often because it guides optimisation. Binary cross-entropy is a common example. On a positive example it uses $-\log p$, where $p$ is the predicted probability of the positive class and $\log$ is the natural logarithm. Predicting $p=0.51$ and $p=0.90$ both give the positive label at a threshold of $0.5$. Cross-entropy assigns them different losses, approximately $0.67$ and $0.11$. You can still report accuracy on held-out examples, and the operating threshold can be chosen on validation data to reflect the cost of mistakes.
 

@@ -2,17 +2,17 @@ Build deterministic stratified validation folds for a classification dataset. St
 
 ## Input
 
-- $labels$: a one-dimensional list of class labels in dataset order. All labels are integers or all are strings.
-- $k$: the number of validation folds.
+- `labels` is a one-dimensional list of class labels in dataset order. All labels are integers or all are strings.
+- `k` is the number of validation folds.
 
 ## Output
 
-Return a list of exactly $k$ lists of zero-based indices. Output fold 0 first and keep indices in increasing order within each fold. For a cross-validation run, the training rows are the complement of that run's validation indices.
+Return exactly `k` lists of zero-based indices. Output fold 0 first and keep indices in increasing order within each fold. For a cross-validation run, the training rows are the complement of that run's validation indices.
 
 Use this assignment rule:
 
 1. Visit classes in the order each label first appears. For each class, visit its indices in input order.
-2. Starting with fold 0, assign each visited index to the current fold. Advance to the next fold after every index, wrapping from fold $k-1$ to fold 0.
+2. Starting with fold 0, assign each visited index to the current fold. Advance to the next fold after every index, wrapping from fold `k - 1` to fold 0.
 3. Carry the fold position across class boundaries. Once all indices are assigned, sort each fold by index.
 
 Each index belongs to one fold. Both the total fold sizes and the counts for any one class differ by at most one across folds.
@@ -41,9 +41,11 @@ The two indices for "new" go to folds 0 and 1. The three indices for "old" go to
 
 ## Constraints
 
-- $2\le k\le \operatorname{len}(labels)\le 10000$. Empty input and invalid fold counts are outside the input contract.
+- `k` and `len(labels)` must each be between 1 and 10,000 inclusive.
+- If `k == 1`, return one fold containing every index.
+- If `k > len(labels)`, folds `len(labels)` through `k - 1` are empty.
 - Integer labels must be in the browser's safe integer range, from $-(2^{53}-1)$ to $2^{53}-1$. Use strings for larger identifiers. String labels are case-sensitive.
 - When trying a custom case in the browser editor, keep the combined JSON inputs within 64 KiB (65,536 UTF-8 bytes).
-- A class may have fewer than $k$ examples, so some folds will omit that class. This input is valid.
+- A class may have fewer than `k` examples, so some folds will omit that class.
 - Assume rows are suitable for repartitioning. This routine neither shuffles rows nor accounts for groups or time ordering.
 - Outputs are integer indices and are compared exactly.

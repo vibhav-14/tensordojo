@@ -15,10 +15,11 @@ function:
       example: "3"
   returns:
     type: "list[list[int]]"
-    description: "The k lists of validation indices, each in increasing input order."
+    description: "The k lists of validation indices, each sorted by increasing index."
 tolerance:
   rtol: 0
   atol: 0
 is_premium: false
 visualization: null
 related: [accuracy-score]
+notation: [ml-fold-count]

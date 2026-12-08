@@ -15,7 +15,7 @@ The **task** is the action the system takes. Here it predicts turnaround in hour
 
 Suppose three later jobs actually took 16, 25 and 32 hours. The shop's 24-hour baseline has absolute errors of 8, 1 and 8 hours, for an average of about 5.67 hours. A fitted predictor that promises 18, 21 and 30 hours has errors of 2, 4 and 2, averaging about 2.67 hours. This is evidence on those three jobs. To decide whether the improvement holds, the shop would need more jobs that reflect how it actually operates, including peak weeks and unusual print runs.
 
-Fix the moment when a prediction is made. The queue length at order time can be used. The queue length three hours later would give the model information it cannot access for a real quote. The same rule applies to the outcome itself. A completion timestamp is useful for constructing a historical target after the job finishes.
+Fix the moment when a prediction is made. The queue length at order time can be used. The queue length three hours later would give the model information it cannot access for a real quote. Use the completion timestamp to calculate the historical target after the job finishes. Exclude it from the features because it is unavailable when the quote is made. Training with it would leak information about the outcome.
 
 ## Write the prediction as a mapping
 

@@ -58,5 +58,5 @@
 - slug: ml-bias-variance-decomposition
   symbol_latex: '\mathbb{E}[(y-\hat{f}(x))^2]=\operatorname{Bias}^2+\operatorname{Var}+\sigma^2'
   reading: "expected squared error equals squared bias, prediction variance and noise variance"
-  meaning: 'At a fixed input $x$, the expectation is over training sets and a fresh target $y$. Here $\sigma^2$ denotes the conditional variance of the fresh target at $x$.'
+  meaning: 'At a fixed input $x$, written as a scalar for simplicity, the expectation is over training sets and a fresh target $y$. Here $\sigma^2$ denotes the conditional variance of the fresh target at $x$.'
   position: 13

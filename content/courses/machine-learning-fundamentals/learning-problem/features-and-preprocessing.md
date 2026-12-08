@@ -25,7 +25,7 @@ For text counts, decide how to split words and which words are eligible for thei
 
 ## Impute and scale from the training split
 
-**Imputation** replaces missing inputs using a stated policy. A training median is one option for missing numerical values. For known hours 10, 20 and 30, the median is 20. You could fill a blank with 20 and add a binary column indicating whether the value was missing. This lets the model learn whether missingness conveys information. For categories, a missing indicator or an explicit missing category can preserve the distinction between an unknown machine type and a type that was never recorded.
+**Imputation** replaces missing inputs using a stated policy. A training median is one option for missing numerical values. For known hours 10, 20 and 30, the median is 20. You could fill a blank with 20 and add a binary column indicating whether the value was missing. This lets the model learn whether missingness conveys information. For categories, use separate indicators if you want to distinguish a blank type field from a machine type the model never saw in training.
 
 For **min-max scaling**, let $a$ and $b$ be the minimum and maximum of one feature in the training data. Map a value $x$ to
 
@@ -35,7 +35,7 @@ $$
 
 With training values 10, 20 and 30, a new value of 15 maps to $0.25$, and 40 maps to $1.5$. Held-out values can fall outside the original range. For a constant training feature where $a=b$, decide explicitly how to handle the zero denominator. For example, drop that feature from all splits. Inspect the exercise's contract for the policy it expects.
 
-**Standardisation** uses the training mean $\mu$ and standard deviation $\sigma$:
+**Standardisation** uses the training mean $\mu$, computed as the sample mean $\bar{x}$ of the training values, and the training standard deviation $\sigma$:
 
 $$
 z=\frac{x-\mu}{\sigma}.

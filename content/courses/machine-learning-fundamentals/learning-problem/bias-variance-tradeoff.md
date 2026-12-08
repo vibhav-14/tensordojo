@@ -11,7 +11,7 @@ An indoor grower predicts the water used by a planter during a day. Suppose you 
 
 ## Fix the input and vary the training sample
 
-Write $x$ for the chosen input and $y$ for a fresh target at that input. Let $m(x)=\mathbb{E}[y\mid x]$ be the mean target conditional on $x$. Expectation, written $\mathbb{E}$, means an average over the relevant possible draws. In this case it averages outcomes while holding the input fixed. Write $\sigma^2(x)=\operatorname{Var}(y\mid x)$ for the conditional variance, the expected squared distance of a fresh target from its conditional mean.
+For simplicity, use a single input such as temperature and write its chosen value as $x$. Write $y$ for a fresh target at that input. Let $m(x)=\mathbb{E}[y\mid x]$ be the mean target conditional on $x$. Expectation, written $\mathbb{E}$, means an average over the relevant possible draws. In this case it averages outcomes while holding the input fixed. Write $\sigma^2(x)=\operatorname{Var}(y\mid x)$ for the conditional variance, the expected squared distance of a fresh target from its conditional mean.
 
 Each fitted model gives a value $\hat{f}(x)$. It is random because it depends on the training set. The fitting procedure can also include randomness, such as how initial weights are chosen. Let $\bar f(x)=\mathbb{E}[\hat f(x)]$ be its mean prediction over all these repetitions. The **bias** is $\bar f(x)-m(x)$, and the **prediction variance** is $\mathbb{E}[(\hat f(x)-\bar f(x))^2]$. The first quantity measures systematic displacement, and the second measures sensitivity to the training data and fitting process.
 
