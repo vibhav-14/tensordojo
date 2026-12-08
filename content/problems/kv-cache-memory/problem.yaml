@@ -1,0 +1,37 @@
+slug: kv-cache-memory
+title: "KV Cache Memory Estimate"
+difficulty: easy
+tags: [system-design, llm-serving]
+function:
+  name: kv_cache_memory
+  parameters:
+    - name: layers
+      type: "int"
+      description: "Number of transformer layers that store KV entries."
+      example: "9"
+    - name: kv_heads
+      type: "int"
+      description: "Number of key/value heads per layer."
+      example: "3"
+    - name: head_size
+      type: "int"
+      description: "Number of scalar values in one head vector."
+      example: "40"
+    - name: dtype_bytes
+      type: "int"
+      description: "Bytes per scalar in the cached representation."
+      example: "2"
+    - name: context_length
+      type: "int"
+      description: "Number of tokens stored for one request."
+      example: "13"
+  returns:
+    type: "dict[str, int]"
+    description: "Byte counts keyed by bytes_per_token and bytes_per_request."
+tolerance:
+  rtol: 0
+  atol: 0
+is_premium: false
+visualization: null
+related: [conversation-cost, latency-metrics]
+notation: []

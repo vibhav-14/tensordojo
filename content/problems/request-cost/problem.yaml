@@ -1,0 +1,38 @@
+slug: request-cost
+title: "Chat Request Cost"
+difficulty: easy
+tags: [system-design, llm-serving]
+function:
+  name: request_cost
+  parameters:
+    - name: input_tokens
+      type: "int"
+      description: "Number of tokens in the prompt, including any cache hits."
+      example: "1600"
+    - name: output_tokens
+      type: "int"
+      description: "Number of generated tokens."
+      example: "300"
+    - name: cached_input_tokens
+      type: "int"
+      description: "Number of input tokens billed at the discounted rate."
+      example: "600"
+    - name: input_price
+      type: "float"
+      description: "USD per million uncached input tokens."
+      example: "4"
+    - name: output_price
+      type: "float"
+      description: "USD per million generated tokens."
+      example: "10"
+    - name: cached_discount
+      type: "float"
+      description: "Fraction of the normal input price waived on cache hits."
+      example: "0.75"
+  returns:
+    type: "float"
+    description: "The unrounded request cost in USD."
+is_premium: false
+visualization: null
+related: [conversation-cost, kv-cache-memory]
+notation: []

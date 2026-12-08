@@ -1,0 +1,29 @@
+slug: token-bucket
+title: "Token Bucket Rate Limit"
+difficulty: easy
+tags: [system-design, llm-serving]
+function:
+  name: token_bucket
+  parameters:
+    - name: times_ms
+      type: "list[int]"
+      description: "Request timestamps in nondecreasing order, in milliseconds."
+      example: "[0, 0, 250, 500]"
+    - name: capacity
+      type: "int"
+      description: "Maximum bucket size in whole tokens."
+      example: "2"
+    - name: refill_per_second
+      type: "int"
+      description: "Tokens replenished per second."
+      example: "2"
+  returns:
+    type: "list[bool]"
+    description: "One admission decision per request, in input order."
+tolerance:
+  rtol: 0
+  atol: 0
+is_premium: false
+visualization: null
+related: [latency-metrics]
+notation: []

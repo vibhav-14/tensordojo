@@ -1,0 +1,146 @@
+[
+  {
+    "id": "test-1",
+    "name": "keys and values both use memory",
+    "inputs": {
+      "layers": 9,
+      "kv_heads": 3,
+      "head_size": 40,
+      "dtype_bytes": 2,
+      "context_length": 13
+    },
+    "expected": {
+      "bytes_per_token": 4320,
+      "bytes_per_request": 56160
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "empty context still reports the unit cost",
+    "inputs": {
+      "layers": 7,
+      "kv_heads": 2,
+      "head_size": 32,
+      "dtype_bytes": 1,
+      "context_length": 0
+    },
+    "expected": {
+      "bytes_per_token": 896,
+      "bytes_per_request": 0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one cached token",
+    "inputs": {
+      "layers": 12,
+      "kv_heads": 5,
+      "head_size": 64,
+      "dtype_bytes": 4,
+      "context_length": 1
+    },
+    "expected": {
+      "bytes_per_token": 30720,
+      "bytes_per_request": 30720
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "only the supplied KV head count is used",
+    "inputs": {
+      "layers": 18,
+      "kv_heads": 3,
+      "head_size": 48,
+      "dtype_bytes": 2,
+      "context_length": 333
+    },
+    "expected": {
+      "bytes_per_token": 10368,
+      "bytes_per_request": 3452544
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "one scalar in each of the key and value vectors",
+    "inputs": {
+      "layers": 1,
+      "kv_heads": 1,
+      "head_size": 1,
+      "dtype_bytes": 1,
+      "context_length": 1
+    },
+    "expected": {
+      "bytes_per_token": 2,
+      "bytes_per_request": 2
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "bytes rather than bits or megabytes",
+    "inputs": {
+      "layers": 24,
+      "kv_heads": 6,
+      "head_size": 64,
+      "dtype_bytes": 2,
+      "context_length": 1001
+    },
+    "expected": {
+      "bytes_per_token": 36864,
+      "bytes_per_request": 36900864
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "large context needs more than 32-bit integer bytes",
+    "inputs": {
+      "layers": 120,
+      "kv_heads": 22,
+      "head_size": 192,
+      "dtype_bytes": 4,
+      "context_length": 200000
+    },
+    "expected": {
+      "bytes_per_token": 4055040,
+      "bytes_per_request": 811008000000
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "dtype size scales both totals",
+    "inputs": {
+      "layers": 3,
+      "kv_heads": 4,
+      "head_size": 12,
+      "dtype_bytes": 8,
+      "context_length": 21
+    },
+    "expected": {
+      "bytes_per_token": 2304,
+      "bytes_per_request": 48384
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "independent axes are all multiplied",
+    "inputs": {
+      "layers": 6,
+      "kv_heads": 5,
+      "head_size": 11,
+      "dtype_bytes": 3,
+      "context_length": 17
+    },
+    "expected": {
+      "bytes_per_token": 1980,
+      "bytes_per_request": 33660
+    },
+    "is_public": false
+  }
+]
