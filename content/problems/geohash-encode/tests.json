@@ -1,0 +1,123 @@
+[
+  {
+    "id": "test-1",
+    "name": "First midpoint goes to the upper halves",
+    "inputs": {
+      "latitude": 0,
+      "longitude": 0,
+      "precision": 1
+    },
+    "expected": "s",
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "Coordinates from a pickup south and east of zero",
+    "inputs": {
+      "latitude": -27.875,
+      "longitude": 144.3125,
+      "precision": 5
+    },
+    "expected": "r5n97",
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "High latitude with a western longitude",
+    "inputs": {
+      "latitude": 68.765625,
+      "longitude": -23.4375,
+      "precision": 7
+    },
+    "expected": "gkpr4wm",
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "Latitude-first interleaving changes the string",
+    "inputs": {
+      "latitude": -55,
+      "longitude": 120,
+      "precision": 2
+    },
+    "expected": "nw",
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "Axis alternation continues across a five-bit character",
+    "inputs": {
+      "latitude": 47.1875,
+      "longitude": 13.3125,
+      "precision": 9
+    },
+    "expected": "u23kqyjz5",
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "Upper endpoints always stay in the final cell",
+    "inputs": {
+      "latitude": 90,
+      "longitude": 180,
+      "precision": 12
+    },
+    "expected": "zzzzzzzzzzzz",
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "Lower endpoints stay in the first cell",
+    "inputs": {
+      "latitude": -90,
+      "longitude": -180,
+      "precision": 12
+    },
+    "expected": "000000000000",
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "No antimeridian wrapping or pole normalization",
+    "inputs": {
+      "latitude": -90,
+      "longitude": 180,
+      "precision": 6
+    },
+    "expected": "pbpbpb",
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "Just below zero remains in the lower longitude half",
+    "inputs": {
+      "latitude": 0,
+      "longitude": -1e-08,
+      "precision": 12
+    },
+    "expected": "ebpbpbpbpbpb",
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "Nonzero midpoint takes the upper half",
+    "inputs": {
+      "latitude": 45,
+      "longitude": 90,
+      "precision": 6
+    },
+    "expected": "y00000",
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "Opposite side of first latitude boundary",
+    "inputs": {
+      "latitude": -1e-08,
+      "longitude": 0,
+      "precision": 12
+    },
+    "expected": "kpbpbpbpbpbp",
+    "is_public": false
+  }
+]
