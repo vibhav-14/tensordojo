@@ -19,3 +19,4 @@ function:
 is_premium: false
 visualization: null
 related: [linear-regression-gd-step, binary-cross-entropy]
+notation: [summation, prediction-hat]

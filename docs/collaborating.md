@@ -21,12 +21,18 @@ The full plan lives in [`workflow.md`](../workflow.md). The lesson-by-lesson syl
 | Phase A: problems, editor, judge, auth | done, on `main` |
 | Phase B: profiles, stars, notes, problem of the day, study plans, visualisations | done, on `main` |
 | Phase C platform: courses, lessons, labs, roadmaps, topic map | done, on `main` |
-| Mathematics for ML, modules 1–4 (41 lessons) | done, on `main` |
-| Mathematics for ML, modules 5–13 | **maintainer**, in progress |
-| Notation shown inline in lessons and problems, replacing the separate Notation page | **maintainer**, in progress |
-| Readings, Library page, robotics section, 3-D simulations | **maintainer**, planned |
-| **Machine Learning Fundamentals course** | **you** (section 3) |
-| **New practice problems for that course** | **you** (section 3) |
+| Mathematics for ML, modules 1–8 (about 80 lessons) | done, on `main` |
+| Notation shown inline in lessons and problems ("Symbols used here") | done, on `main` |
+| Mathematics for ML, modules 9–13 | **maintainer** |
+| Reviewing and merging every PR; app code; readings, Library page, robotics section, 3-D simulations | **maintainer** |
+| **Machine Learning Fundamentals** (32 lessons) | **you**, module 1 in [PR #1](https://github.com/vibhav-14/tensordojo/pull/1) |
+| **Deep Learning Foundations** (44 lessons) | **you**, after MLF |
+| **Transformers and Language Models** (45 lessons) | **you**, after DLF |
+| **Reinforcement Learning** (19 lessons) | **you**, after Transformers |
+| **AI Research Methods** (30 lessons) | **you**, last |
+| **New practice problems those five courses call for** | **you** |
+
+The maintainer is moving to an oversight role: most new content now comes from you, and the maintainer reviews it, fixes anything on the app side and merges.
 
 ## 2. The stack in one minute
 
@@ -44,19 +50,32 @@ Content is code. Lessons are Markdown files with YAML front matter, and problems
 
 ## 3. What you own
 
-You own one whole course end to end, plus the new practice problems that course calls for. Nobody else touches these files, so you will not hit merge conflicts with the maintainer.
+You own five whole courses end to end, plus the new practice problems they call for. Nobody else touches these files, so you will not hit merge conflicts with the maintainer.
 
-### Stream A: the Machine Learning Fundamentals course
+### Stream A: your five courses, in this order
 
-- **Syllabus:** [`docs/syllabus/machine-learning-fundamentals.md`](syllabus/machine-learning-fundamentals.md). Every lesson is already specified: slug, objective, concepts, prerequisites, practice problems, lab, notation and length. Follow it. If you think the syllabus is wrong, say so in your pull request rather than changing it silently.
-- **Where the files go:** `content/courses/machine-learning-fundamentals/`. Create `course.yaml`, then one folder per module with a `module.yaml` and one `.md` file per lesson. Copy the shape of `content/courses/mathematics-for-machine-learning/`, which is finished and reviewed.
-- **Order:** module by module, 1 to 6. **One module = one branch = one pull request.**
-- **Symbols:** each lesson lists the symbols it uses. Reuse existing entries wherever they exist. Add only ML-specific symbols, in `content/notation/ml-<module-slug>.yaml`, with slugs that start with `ml-`. See the ownership table in section 5. The site shows these entries inline, in a "Symbols used here" panel on each lesson and problem.
+| # | Course | Syllabus | Folder | Branch prefix |
+|---|---|---|---|---|
+| 1 | Machine Learning Fundamentals | [`machine-learning-fundamentals.md`](syllabus/machine-learning-fundamentals.md) | `content/courses/machine-learning-fundamentals/` | `content/mlf-` |
+| 2 | Deep Learning Foundations | [`deep-learning-foundations.md`](syllabus/deep-learning-foundations.md) | `content/courses/deep-learning-foundations/` | `content/dlf-` |
+| 3 | Transformers and Language Models | [`transformers-and-language-models.md`](syllabus/transformers-and-language-models.md) | `content/courses/transformers-and-language-models/` | `content/tlm-` |
+| 4 | Reinforcement Learning | [`reinforcement-learning.md`](syllabus/reinforcement-learning.md) | `content/courses/reinforcement-learning/` | `content/rl-` |
+| 5 | AI Research Methods | [`ai-research-methods.md`](syllabus/ai-research-methods.md) | `content/courses/ai-research-methods/` | `content/arm-` |
+
+The order follows the prerequisites: each course builds on the ones before it. You may start the next course's module 1 while the previous course's last modules are in review. Keep at most two of your PRs open at once, so reviews keep up.
+
+- **Syllabus:** each file in [`docs/syllabus/`](syllabus/) specifies every lesson: slug, objective, concepts, prerequisites, practice problems, lab, notation and length. Follow it. If you think the syllabus is wrong, say so in your pull request rather than changing it silently.
+- **Where the files go:** the course's folder. Create `course.yaml`, then one folder per module with a `module.yaml` and one `.md` file per lesson. Copy the shape of `content/courses/mathematics-for-machine-learning/`, which is finished and reviewed.
+- **Order within a course:** module by module. **One module = one branch = one pull request**, named `<prefix>mNN-<module-slug>`, for example `content/dlf-m02-building-networks-by-hand`.
+- **Symbols:** each lesson lists the symbols it uses. Reuse existing entries wherever they exist. Add only ML-specific symbols, in `content/notation/ml-<course-prefix>-<module-slug>.yaml`, for example `ml-dlf-making-training-work.yaml`, with slugs that start with `ml-`. Your existing `ml-learning-problem.yaml` can keep its name. See the ownership table in section 5. The site shows these entries inline, in a "Symbols used here" panel on each lesson and problem.
+- **Links between your own courses** (for example a DLF lesson that needs an MLF lesson not merged yet) follow the same rule as maths prerequisites below.
 - **Prerequisites on maths lessons that don't exist yet:** some of your lessons list prerequisites like `mathematics-for-machine-learning/expectation`, which is in a maths module still being written. If the validator rejects a link because the target lesson isn't on `main` yet, drop that link and list it under "Deferred prerequisites" in your PR description. The maintainer adds it back once the maths lesson lands.
 
 ### Stream B: new practice problems
 
-- The syllabus marks some practice items as `idea:` or "new problem idea". These are problems that don't exist yet. Build the ones your course needs.
+- Your five syllabus files mark some practice items as `idea:` or "new problem idea". These are problems that don't exist yet. Build them as the module that uses them comes up.
+- Two ideas appear in two of your courses: `masked-token-loss` and `rmsnorm`. Build each one once, in the first course that needs it, and link to it from the later one.
+- Fill in the optional `notation: [slug, ...]` field on every new problem. It lists the symbols its statement uses, and the problem page shows them in its "Symbols used here" panel. See `content/README.md`.
 - **Where the files go:** `content/problems/<slug>/`, containing `problem.yaml`, `statement.md`, `starter.py`, `solution.py` and `tests.json`. Generate the expected outputs with `content/tools/gen_expected.py`, never by hand. Include hidden test cases and edge cases (empty input, ties, large values, numerical stability).
 - Put problems in their own pull request, or in the PR of the module that first uses them. Keep each PR small enough to review: one module, or about 5 problems.
 
@@ -133,6 +152,7 @@ The repository is private, so the maintainer has to add you as a collaborator fi
 ### Rules that keep two people from colliding
 
 The maintainer is working on these at the same time as you:
+- reviewing and merging your PRs;
 - the maths course: `content/courses/mathematics-for-machine-learning/**`, plus its `content/notation/*.yaml` files;
 - the application code: `apps/**` and `packages/**`;
 - the content validators and `content/README.md`;
@@ -144,18 +164,18 @@ The table below lists every shared resource and who owns it. Nothing outside you
 
 | Resource | Yours | Maintainer's |
 |---|---|---|
-| Course folder | `content/courses/machine-learning-fundamentals/**` | every other course |
-| Notation files | new files named `content/notation/ml-<module-slug>.yaml` | all other notation files |
+| Course folders | `content/courses/{machine-learning-fundamentals,deep-learning-foundations,transformers-and-language-models,reinforcement-learning,ai-research-methods}/**` | every other course (maths, robotics, inference engineering, the Build in production courses) |
+| Notation files | new files named `content/notation/ml-*.yaml` | all other notation files |
 | Notation slugs | ML-specific symbols only (hypothesis class, risk, loss, metrics, kernels…). Start every slug with `ml-`, e.g. `ml-empirical-risk`. | general maths symbols: probability, expectation, variance, calculus, linear algebra, sets, sums |
-| Practice problems | only the new slugs your syllabus lists (`kfold-indices`, `polynomial-features`, `ridge-closed-form`, `r2-score`, `knn-predict`, `multinomial-naive-bayes`, `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals`, `precision-recall-f1`, `roc-auc`, `expected-calibration-error`, `successive-halving`, `kmeans-step`, `gmm-responsibilities`, `zscore-outliers`, `lag-features`, `ndcg-at-k`) | the existing problems in `content/problems/`. You may link to them from lessons, but don't edit them. |
-| Labs | none: labs are application code | all labs, including the ones your syllabus names (`bias-variance-polyfit`, `decision-boundary`, `gaussian-ellipse`, `least-squares-fit`, `pca-projector`, `threshold-and-roc`) |
+| Practice problems | the new-problem ideas listed in your five syllabus files (each built once, see section 3) | the existing problems in `content/problems/`, and the new-problem ideas in every other syllabus. You may link to existing problems from lessons, but don't edit them. |
+| Labs | none: labs are application code | all labs, including any your syllabi name. List the ones you need under "Labs needed". |
 | Code, validators, `content/README.md`, roadmaps, `labs.yaml`, study plans, `workflow.md`, `docs/syllabus/**` | none | all of them |
 
 What to do when you need something from the maintainer's side:
 - **A general maths symbol that isn't on `main` yet,** such as $\mathbb{E}$ before the probability module lands: use it in your lesson with a one-line plain-English gloss. List it under "Symbols needed from maths" in your PR. Don't create the entry yourself.
 - **A lab that isn't registered yet:** leave the lab out of the lesson, write the idea in prose, and list it under "Labs needed" in your PR. The maintainer builds the lab and adds the embed.
 - **A link to a maths lesson that isn't on `main` yet:** list it under "Deferred prerequisites", as described in section 3.
-- **Symbols on a problem page:** problems are getting an optional `notation: [slug, ...]` field that shows the symbols on the problem page. Once it's on `main` (check `content/README.md`), fill it in on your new problems.
+- **Symbols on a problem page:** use the optional `notation: [slug, ...]` field on every new problem (see section 3).
 - **Anything else** (a code change, a validator rule, a fix to another course): open an issue or mention it in your PR instead of editing it.
 
 Keeping your branch current:
@@ -175,7 +195,7 @@ This is how the maintainer works, and it suits content well:
 
 A starting prompt for your agent:
 
-> Read docs/collaborating.md and content/README.md. Draft module N of the Machine Learning Fundamentals course from docs/syllabus/machine-learning-fundamentals.md into content/courses/machine-learning-fundamentals/, on branch content/mlf-mNN-<slug> from main. Only edit the paths docs/collaborating.md assigns to me. Meet the quality bar in section 3, check every worked number with NumPy, make validate.py and the content tests pass, then commit (no AI attribution lines) and stop for review.
+> Read docs/collaborating.md and content/README.md. Draft module N of <course> from docs/syllabus/<course-slug>.md into content/courses/<course-slug>/, on branch <prefix>mNN-<module-slug> from a fresh main (prefixes are in section 3). Only edit the paths docs/collaborating.md assigns to me. Build any new practice problems the module needs, with the notation field filled in. Meet the quality bar in section 3, check every worked number with NumPy, make validate.py and the content tests pass, then commit (no AI attribution lines), push, and open a draft PR listing Deferred prerequisites, Symbols needed from maths and Labs needed. Then stop for review.
 
 ## 7. Contact
 

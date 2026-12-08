@@ -30,13 +30,10 @@ describe("site navigation", () => {
   });
 
   // Catches: a study section shipped with no way to reach it from the site chrome.
-  it.each(["/learn", "/roadmaps", "/topics/map", "/notation", "/labs"])(
-    "links %s from the footer",
-    (href) => {
-      render(<SiteFooter />);
-      expect(hrefs(screen.getByRole("navigation", { name: "Footer" }))).toContain(href);
-    },
-  );
+  it.each(["/learn", "/roadmaps", "/topics/map", "/labs"])("links %s from the footer", (href) => {
+    render(<SiteFooter />);
+    expect(hrefs(screen.getByRole("navigation", { name: "Footer" }))).toContain(href);
+  });
 
   // Catches: the header not telling screen reader users which section they are in, or
   // marking a section current on a page that only shares its prefix (/learning vs /learn).

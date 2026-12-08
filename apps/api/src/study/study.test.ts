@@ -64,7 +64,7 @@ const LESSON_KEYS = [
 ];
 const REF_KEYS = ["courseSlug", "slug", "title"];
 const LAB_KEYS = ["category", "key", "summary", "title"];
-const CHIP_KEYS = ["reading", "slug", "symbolLatex"];
+const NOTE_KEYS = ["exampleLatex", "meaning", "reading", "slug", "symbolLatex"];
 const PROBLEM_KEYS = ["difficulty", "isPremium", "slug", "solved", "tags", "title"];
 const PROGRESS_KEYS = ["completed", "completedAt"];
 
@@ -192,7 +192,7 @@ describe("course API over the real content", () => {
     expect(Object.keys(one.prerequisites[0]!).sort()).toEqual(REF_KEYS);
     expect(Object.keys(one.prev!).sort()).toEqual(REF_KEYS);
     expect(Object.keys(one.labs[0]!).sort()).toEqual(LAB_KEYS);
-    expect(Object.keys(one.notation[0]!).sort()).toEqual(CHIP_KEYS);
+    expect(Object.keys(one.notation[0]!).sort()).toEqual(NOTE_KEYS);
     expect(Object.keys(one.problems[0]!).sort()).toEqual(PROBLEM_KEYS);
   });
 
@@ -259,10 +259,14 @@ describe("course API over the real content", () => {
       "cartesian-product",
       "real-numbers",
     ]);
+    // The reader explains each symbol in place, so the entry's meaning and example come along.
+    const elementOf = content.notation.find((n) => n.slug === "element-of")!;
     expect(one.notation[0]).toEqual({
       slug: "element-of",
       symbolLatex: "\\in",
-      reading: expect.any(String),
+      reading: elementOf.reading,
+      meaning: elementOf.meaningMd,
+      exampleLatex: elementOf.exampleLatex,
     });
     const ordered = orderedLessons(content.courses.find((c) => c.slug === MATHS)!);
     const at = ordered.findIndex((x) => x.lesson.slug === FUNCTIONS);

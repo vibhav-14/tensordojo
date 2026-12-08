@@ -10,6 +10,7 @@ import {
   ChevronRightIcon,
   ClockIcon,
 } from "@/components/icons";
+import { SymbolsUsedHere } from "@/components/notation/symbols-used-here";
 import { DifficultyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -71,32 +72,6 @@ function Prerequisites({ lessons }: { lessons: LessonRefDto[] }) {
         </span>
       ))}
     </p>
-  );
-}
-
-function NotationChips({ notation }: { notation: LessonDto["notation"] }) {
-  if (notation.length === 0) return null;
-  return (
-    <section aria-labelledby="lesson-notation" className="flex flex-col gap-3">
-      <h2 id="lesson-notation" className="text-lg font-semibold tracking-tight">
-        Notation in this lesson
-      </h2>
-      <ul className="flex flex-wrap gap-2">
-        {notation.map((entry) => (
-          <li key={entry.slug}>
-            <Link
-              href={`/notation#${entry.slug}`}
-              className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm transition-colors hover:border-border-strong"
-            >
-              <span className="whitespace-nowrap text-fg">
-                <MarkdownText inline>{`$${entry.symbolLatex}$`}</MarkdownText>
-              </span>
-              <span className="text-fg-muted">{entry.reading}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -268,11 +243,11 @@ export function LessonReader({
             ) : null}
           </div>
           <Prerequisites lessons={lesson.prerequisites} />
+          <SymbolsUsedHere notation={lesson.notation} />
         </header>
 
         <LessonMarkdown labs={lesson.labs}>{lesson.bodyMd}</LessonMarkdown>
 
-        <NotationChips notation={lesson.notation} />
         <PracticePanel lesson={lesson} signedIn={viewerId !== null} />
 
         <div className="flex flex-col gap-6 border-t border-border pt-6">

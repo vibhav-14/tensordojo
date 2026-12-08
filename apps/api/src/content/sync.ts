@@ -313,6 +313,7 @@ async function writeProblems(tx: Db, problems: LoadedProblem[]): Promise<SyncSum
       isPremium: p.isPremium,
       visualizationKey: p.visualizationKey,
       relatedSlugs: p.relatedSlugs,
+      notationSlugs: p.notationSlugs,
       contentHash: p.contentHash,
       isArchived: false,
     };

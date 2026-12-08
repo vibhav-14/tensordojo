@@ -125,11 +125,14 @@ test("a visitor sees both sections and opens a course and a lesson", async ({ pa
   await expect(breadcrumb.getByRole("link")).toHaveText(["Learn", maths.title, first.module.title]);
   // The maths is typeset by KaTeX.
   await expect(main(page).locator(".katex").first()).toBeVisible();
-  // Notation chips link into the notation library.
-  const chips = main(page)
-    .getByRole("region", { name: "Notation in this lesson" })
-    .getByRole("link");
-  await expect(chips.first()).toHaveAttribute("href", /^\/notation#[a-z0-9-]+$/);
+  // The lesson explains its own symbols in a collapsed panel at the top, not on another page.
+  const { notation } = await loadLesson(request, first.slug);
+  expect(notation.length, "the first lesson uses some notation").toBeGreaterThan(0);
+  const symbols = main(page).locator("details", { hasText: "Symbols used here" });
+  await expect(symbols).not.toHaveAttribute("open");
+  await symbols.getByText("Symbols used here").click();
+  await expect(symbols.getByText(`read as “${notation[0]!.reading}”`)).toBeVisible();
+  await expect(main(page).locator('a[href^="/notation"]')).toHaveCount(0);
   await expect(main(page).getByRole("link", { name: "Sign in" })).toHaveAttribute(
     "href",
     `/auth?redirect=${encodeURIComponent(lessonPath(first))}`,
@@ -314,6 +317,35 @@ test("the study pages never scroll sideways at 360 px", async ({ page }) => {
     expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(0);
   }
 });
+
+// The lesson listing the entry with the widest worked example (a product of three matrices).
+const WIDE_SYMBOL_LESSON = "change-of-basis";
+const WIDE_SYMBOL = "similarity-transform";
+
+// Catches: the open panel failing WCAG checks, or a wide symbol or example widening the page
+// on a phone instead of scrolling inside its own box.
+for (const theme of ["dark", "light"] as const) {
+  test(`a lesson's open symbols panel is accessible and fits 360 px in ${theme} theme`, async ({
+    page,
+    request,
+  }) => {
+    const { notation } = await loadLesson(request, WIDE_SYMBOL_LESSON);
+    expect(notation.map((n) => n.slug)).toContain(WIDE_SYMBOL);
+    await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(lessonPath({ slug: WIDE_SYMBOL_LESSON }));
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const symbols = main(page).locator("details", { hasText: "Symbols used here" });
+    await symbols.getByText("Symbols used here").click();
+    await expect(symbols).toHaveAttribute("open");
+    await waitForHydration(page, "header a");
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, "page wider than the viewport").toBeLessThanOrEqual(0);
+    await expectNoAxeViolations(page);
+  });
+}
 
 // Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
 const outDir = fileURLToPath(new URL("./__screenshots__/", import.meta.url));

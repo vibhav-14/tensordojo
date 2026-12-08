@@ -1,7 +1,6 @@
-// The pieces every "which lessons use this?" query shares: notation lists the lessons that
-// introduce an entry, a lab the lessons that embed it. A lesson counts only while it, its
-// module and its course are all live, and lessons come in course order, then module order,
-// then lesson order, as a reader meets them.
+// The pieces a "which lessons use this?" query needs, such as a lab listing the lessons that
+// embed it. A lesson counts only while it, its module and its course are all live, and
+// lessons come in course order, then module order, then lesson order, as a reader meets them.
 import type { LessonRefDto } from "@tensordojo/shared";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { course, courseModule, lesson } from "../db/index.js";

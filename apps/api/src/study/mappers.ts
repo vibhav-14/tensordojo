@@ -3,7 +3,6 @@
 import type {
   CourseSummaryDto,
   LabSummaryDto,
-  LessonDto,
   LessonProgressDto,
   LessonRefDto,
   LessonSummaryDto,
@@ -70,10 +69,6 @@ export function toLessonRef(row: {
 
 export function toLabSummary(row: LabSummaryDto): LabSummaryDto {
   return { key: row.key, title: row.title, summary: row.summary, category: row.category };
-}
-
-export function toNotationChip(row: LessonDto["notation"][number]): LessonDto["notation"][number] {
-  return { slug: row.slug, symbolLatex: row.symbolLatex, reading: row.reading };
 }
 
 export interface ProblemRow {

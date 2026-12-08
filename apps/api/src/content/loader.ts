@@ -65,6 +65,7 @@ const problemYamlSchema = z.strictObject({
   is_premium: z.boolean(),
   visualization: kebab.nullable(),
   related: z.array(kebab),
+  notation: z.array(z.unknown(), { error: "must be a list" }).optional(),
 });
 
 const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
@@ -111,6 +112,8 @@ export interface LoadedProblem {
   isPremium: boolean;
   visualizationKey: string | null;
   relatedSlugs: string[];
+  /** Notation entries the statement uses, in the order the reader meets them. */
+  notationSlugs: string[];
   /** sha256 of the problem's five source files, used to skip unchanged problems on sync. */
   contentHash: string;
   testCases: LoadedTestCase[];
@@ -217,6 +220,17 @@ function parseProblem(
   if (m.related.includes(m.slug)) {
     errors.push(`problem.yaml: related slug "${m.slug}" is the problem itself`);
   }
+  // Any entry that is not a string naming a known slug is "unknown", as validate.py and a
+  // lesson's notation list report it; known slugs are checked in loadContentFromDisk.
+  const notation = m.notation ?? [];
+  const notationSlugs = notation.filter((slug): slug is string => typeof slug === "string");
+  notation.forEach((slug, j) => {
+    if (typeof slug !== "string") {
+      errors.push(`problem.yaml: notation.${j}: unknown notation slug "${String(slug)}"`);
+    } else if (notation.indexOf(slug) !== j) {
+      errors.push(`problem.yaml: notation.${j}: "${slug}" is listed more than once`);
+    }
+  });
   const params = [...paramNames].sort();
   const seen = new Set<string>();
   for (const c of tests.data) {
@@ -256,6 +270,7 @@ function parseProblem(
       isPremium: m.is_premium,
       visualizationKey: m.visualization,
       relatedSlugs: m.related,
+      notationSlugs,
       contentHash: contentHash(files),
       testCases: tests.data.map((c, position) => ({
         key: c.id,
@@ -481,6 +496,25 @@ export async function loadStudyPlansFromDisk(
 }
 
 /**
+ * A problem's notation must name entries in `notation/`, like a lesson's. Checked only here,
+ * on the seed's path, because loadProblemsFromDisk alone does not read the notation files;
+ * validate.py checks it on every run.
+ */
+function unknownProblemNotation(
+  problems: LoadedProblem[],
+  study: LoadedStudyContent,
+): ContentIssue[] {
+  const known = new Set(study.notation.map((n) => n.slug));
+  return problems.flatMap((p) =>
+    p.notationSlugs.flatMap((slug, j) =>
+      known.has(slug)
+        ? []
+        : [{ problem: p.slug, message: `problem.yaml: notation.${j}: unknown notation slug "${slug}"` }],
+    ),
+  );
+}
+
+/**
  * Loads problems, study plans and the study section together, so a seed reports every issue
  * in all of them before writing anything. Throws one ContentError holding all of them.
  */
@@ -500,6 +534,9 @@ export async function loadContentFromDisk(
       if (!(result.reason instanceof ContentError)) throw result.reason;
       issues.push(...result.reason.issues);
     }
+  }
+  if (problems.status === "fulfilled" && study.status === "fulfilled") {
+    issues.push(...unknownProblemNotation(problems.value, study.value));
   }
   if (issues.length > 0) throw new ContentError(issues);
   return {

@@ -13,7 +13,6 @@ const NAV_LINKS = [
   { href: "/roadmaps", label: "Roadmaps", shownFrom: "hidden sm:inline-flex" },
   { href: "/labs", label: "Labs", shownFrom: "hidden md:inline-flex" },
   { href: "/study-plans", label: "Study plans", shownFrom: "hidden md:inline-flex" },
-  { href: "/notation", label: "Notation", shownFrom: "hidden lg:inline-flex" },
   { href: "/leaderboard", label: "Leaderboard", shownFrom: "hidden lg:inline-flex" },
   { href: "/topics/map", label: "Topic map", shownFrom: "hidden lg:inline-flex" },
 ] as const;

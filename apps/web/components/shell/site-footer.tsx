@@ -8,7 +8,6 @@ const FOOTER_LINKS = [
   { href: "/roadmaps", label: "Roadmaps" },
   { href: "/study-plans", label: "Study plans" },
   { href: "/topics/map", label: "Topic map" },
-  { href: "/notation", label: "Notation" },
   { href: "/labs", label: "Labs" },
   { href: "/problem-list", label: "Topics" },
   { href: "/leaderboard", label: "Leaderboard" },

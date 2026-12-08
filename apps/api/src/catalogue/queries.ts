@@ -5,6 +5,7 @@ import type { ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/share
 import { and, asc, count, eq, exists, inArray, not, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import { problem, problemTag, solved, tag, testCase } from "../db/schema/index.js";
+import { notationNotes } from "../notation/notes.js";
 
 export interface ListParams {
   page: number;
@@ -228,13 +229,14 @@ export async function getProblemDetail(
       visualizationKey: problem.visualizationKey,
       functionMetadata: problem.functionMetadata,
       relatedSlugs: problem.relatedSlugs,
+      notationSlugs: problem.notationSlugs,
       solved: solvedBy(db, userId),
     })
     .from(problem)
     .where(and(eq(problem.slug, slug), notArchived));
   if (!row) return null;
 
-  const [tags, cases, related, around] = await Promise.all([
+  const [tags, cases, related, notation, around] = await Promise.all([
     listTags(db, row.id),
     db
       .select({ caseKey: testCase.caseKey, name: testCase.name, inputs: testCase.inputs })
@@ -242,6 +244,7 @@ export async function getProblemDetail(
       .where(and(eq(testCase.problemId, row.id), eq(testCase.isPublic, true)))
       .orderBy(asc(testCase.position)),
     relatedProblems(db, row.relatedSlugs),
+    notationNotes(db, row.notationSlugs),
     neighbours(db, row.slug),
   ]);
   const fn = row.functionMetadata;
@@ -265,6 +268,7 @@ export async function getProblemDetail(
     returns: { type: fn.returns.type, description: fn.returns.description },
     publicTestCases: cases.map((c) => ({ id: c.caseKey, name: c.name, inputs: c.inputs })),
     related,
+    notation,
     solved: row.solved,
     prevSlug: around.prevSlug,
     nextSlug: around.nextSlug,

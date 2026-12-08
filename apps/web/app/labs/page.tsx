@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Markdown } from "@/components/markdown/markdown";
-import { humanize } from "@/components/notation/queries";
-import { fetchLabs, groupByCategory } from "./labs-api";
+import { fetchLabs, groupByCategory, humanize } from "./labs-api";
 import { LabPreview } from "./lab-preview";
 
 export const metadata: Metadata = {

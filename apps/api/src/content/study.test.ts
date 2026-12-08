@@ -37,6 +37,7 @@ const SECOND = `${COURSE}/basics/second-lesson.md`;
 const THIRD = `${COURSE}/more/third-lesson.md`;
 const BASICS = `${COURSE}/basics/module.yaml`;
 const ROADMAP = "roadmaps/fixture-roadmap.yaml";
+const ALPHA = "problems/alpha/problem.yaml";
 
 let root: string;
 beforeEach(async () => {
@@ -385,6 +386,42 @@ describe("rejecting malformed study content", () => {
       /notation\.1: unknown notation slug "ghost"/,
     ],
     [
+      "an unknown notation entry on a problem",
+      () => edit(ALPHA, (s) => `${s}notation: [element-of, ghost]\n`),
+      "alpha",
+      /problem\.yaml: notation\.1: unknown notation slug "ghost"/,
+    ],
+    [
+      "a notation entry listed twice on a problem",
+      () => edit(ALPHA, (s) => `${s}notation: [union, union]\n`),
+      "alpha",
+      /problem\.yaml: notation\.1: "union" is listed more than once/,
+    ],
+    [
+      "a problem's notation given as one slug instead of a list",
+      () => edit(ALPHA, (s) => `${s}notation: union\n`),
+      "alpha",
+      /problem\.yaml: notation: must be a list/,
+    ],
+    [
+      "a problem's notation left empty (null)",
+      () => edit(ALPHA, (s) => `${s}notation:\n`),
+      "alpha",
+      /problem\.yaml: notation: must be a list/,
+    ],
+    [
+      "a number in a problem's notation",
+      () => edit(ALPHA, (s) => `${s}notation: [1]\n`),
+      "alpha",
+      /problem\.yaml: notation\.0: unknown notation slug "1"/,
+    ],
+    [
+      "a slug in the wrong case in a problem's notation",
+      () => edit(ALPHA, (s) => `${s}notation: [Union]\n`),
+      "alpha",
+      /problem\.yaml: notation\.0: unknown notation slug "Union"/,
+    ],
+    [
       "an unknown prerequisite",
       () =>
         edit(SECOND, (s) => s.replace("prerequisites: [first-lesson]", "prerequisites: [ghost]")),
@@ -662,6 +699,22 @@ describe("rejecting malformed study content", () => {
     async (_label, body) => {
       await appendTo(SECOND, body);
       await expect(loadContentFromDisk(root)).resolves.toBeDefined();
+      expect(await validatePy(root)).toMatchObject({ code: 0 });
+    },
+    60_000,
+  );
+
+  // Catches: either validator rejecting a problem's valid notation list, or the loader
+  // dropping it or reordering it.
+  it.each<[string, string, string[]]>([
+    ["a problem's notation list, keeping its order", "[union, element-of]", ["union", "element-of"]],
+    ["an empty notation list on a problem", "[]", []],
+  ])(
+    "accepts %s",
+    async (_label, list, slugs) => {
+      await edit(ALPHA, (s) => `${s}notation: ${list}\n`);
+      const content = await loadContentFromDisk(root);
+      expect(content.problems.find((p) => p.slug === "alpha")!.notationSlugs).toEqual(slugs);
       expect(await validatePy(root)).toMatchObject({ code: 0 });
     },
     60_000,

@@ -22,6 +22,13 @@
       "when": 1796058289030,
       "tag": "0002_study_section",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796665228254,
+      "tag": "0003_problem_notation",
+      "breakpoints": true
     }
   ]
 }
