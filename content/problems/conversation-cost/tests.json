@@ -1,0 +1,193 @@
+[
+  {
+    "id": "test-1",
+    "name": "previous reply is new prompt text on the next turn",
+    "inputs": {
+      "system_tokens": 100,
+      "turns": [
+        [200, 80],
+        [120, 60]
+      ],
+      "input_price": 4,
+      "output_price": 12,
+      "cached_discount": 0.5
+    },
+    "expected": {
+      "without_cache": 0.00488,
+      "with_cache": 0.00428
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "no prior cache on the first call",
+    "inputs": {
+      "system_tokens": 50,
+      "turns": [
+        [50, 10]
+      ],
+      "input_price": 2,
+      "output_price": 8,
+      "cached_discount": 1
+    },
+    "expected": {
+      "without_cache": 0.00028,
+      "with_cache": 0.00028
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "three turns reuse the immediately preceding prompt",
+    "inputs": {
+      "system_tokens": 25,
+      "turns": [
+        [75, 18],
+        [35, 22],
+        [12, 10]
+      ],
+      "input_price": 3.2,
+      "output_price": 9.5,
+      "cached_discount": 0.8
+    },
+    "expected": {
+      "without_cache": 0.001883,
+      "with_cache": 0.0012353200000000003
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "an empty conversation costs nothing, not even the system prompt",
+    "inputs": {
+      "system_tokens": 200,
+      "turns": [],
+      "input_price": 10,
+      "output_price": 20,
+      "cached_discount": 1
+    },
+    "expected": {
+      "without_cache": 0.0,
+      "with_cache": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "discount zero makes the totals equal",
+    "inputs": {
+      "system_tokens": 50,
+      "turns": [
+        [17, 9],
+        [24, 5]
+      ],
+      "input_price": 2.5,
+      "output_price": 4.2,
+      "cached_discount": 0
+    },
+    "expected": {
+      "without_cache": 0.00047630000000000003,
+      "with_cache": 0.00047630000000000003
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "reply tokens are not cached before becoming prompt tokens",
+    "inputs": {
+      "system_tokens": 0,
+      "turns": [
+        [10, 70],
+        [1, 0]
+      ],
+      "input_price": 10,
+      "output_price": 0,
+      "cached_discount": 1
+    },
+    "expected": {
+      "without_cache": 0.00091,
+      "with_cache": 0.00081
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "an empty turn still sends the history",
+    "inputs": {
+      "system_tokens": 70,
+      "turns": [
+        [30, 0],
+        [0, 0],
+        [0, 5]
+      ],
+      "input_price": 3,
+      "output_price": 7,
+      "cached_discount": 1
+    },
+    "expected": {
+      "without_cache": 0.000935,
+      "with_cache": 0.000335
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "cache savings never discount output prices",
+    "inputs": {
+      "system_tokens": 0,
+      "turns": [
+        [0, 0],
+        [0, 9],
+        [0, 10]
+      ],
+      "input_price": 0,
+      "output_price": 1.5,
+      "cached_discount": 1
+    },
+    "expected": {
+      "without_cache": 2.85e-05,
+      "with_cache": 2.85e-05
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "full history includes all earlier replies",
+    "inputs": {
+      "system_tokens": 0,
+      "turns": [
+        [3, 5],
+        [7, 11],
+        [13, 17],
+        [19, 23]
+      ],
+      "input_price": 9,
+      "output_price": 0,
+      "cached_discount": 0.2
+    },
+    "expected": {
+      "without_cache": 0.001188,
+      "with_cache": 0.0010853999999999998
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a first turn with an empty message still sends the system prompt",
+    "inputs": {
+      "system_tokens": 40,
+      "turns": [
+        [0, 6],
+        [5, 0]
+      ],
+      "input_price": 10,
+      "output_price": 2,
+      "cached_discount": 0.5
+    },
+    "expected": {
+      "without_cache": 0.000922,
+      "with_cache": 0.000722
+    },
+    "is_public": false
+  }
+]
