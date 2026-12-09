@@ -52,7 +52,7 @@
   },
   {
     "id": "test-5",
-    "name": "one row",
+    "name": "column count is degree + 1, not len(x)",
     "inputs": {
       "x": [2],
       "degree": 4
@@ -64,7 +64,7 @@
   },
   {
     "id": "test-6",
-    "name": "ascending powers",
+    "name": "descending powers (np.vander's default order) are wrong",
     "inputs": {
       "x": [3, -2],
       "degree": 5

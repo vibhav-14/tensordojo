@@ -124,7 +124,7 @@
   },
   {
     "id": "test-8",
-    "name": "large penalty shrinks slopes only",
+    "name": "penalising the intercept would pull it far below 40",
     "inputs": {
       "X": [
         [-10],

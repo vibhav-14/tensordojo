@@ -22,7 +22,7 @@
 - slug: ml-r-squared
   symbol_latex: 'R^2=1-\frac{\sum_i(y_i-\hat y_i)^2}{\sum_i(y_i-\bar y)^2}'
   reading: "R squared, the coefficient of determination"
-  meaning: 'Measures the reduction in squared error relative to predicting the observed sample mean $\bar y$. The formula requires variation in the observed targets.'
+  meaning: 'The fraction by which squared error is reduced relative to predicting the observed sample mean $\bar y$. It can be negative when squared error increases. The formula requires variation in the observed targets.'
   position: 5
 - slug: ml-regression-error-measures
   symbol_latex: '\operatorname{RMSE},\ \operatorname{MAE}'

@@ -18,5 +18,5 @@ function:
     description: "The coefficient of determination with a guard for constant targets."
 is_premium: false
 visualization: null
-related: [mean-squared-error]
+related: [mean-squared-error, ridge-closed-form]
 notation: [ml-r-squared, sample-mean]

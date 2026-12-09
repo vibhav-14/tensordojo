@@ -2,7 +2,7 @@
 slug: basis-functions
 title: "Polynomial and basis-function regression"
 summary: "Transform inputs so a linear fit can represent curved responses."
-estimated_minutes: 8
+estimated_minutes: 20
 prerequisites: [linear-regression-gradient-descent, bias-variance-tradeoff]
 problems: [polynomial-features]
 notation: [ml-basis-features]
@@ -37,6 +37,42 @@ A **spline** joins pieces of polynomials at locations called knots. Constraints 
 Track validation error as you increase degree. A higher degree enlarges the set of curves, so an exact optimiser can preserve or improve training error. Validation error can increase when new columns fit fluctuations that do not repeat. Try comparing a linear and a quadratic fit on the same folds before trying a much higher degree.
 
 Powers can have vastly different scales. With values near ten, a sixth power is near a million. Nearby powers can also be strongly correlated, making the design ill-conditioned. Small perturbations can then move coefficients substantially. Scale the original feature using training statistics, prefer a stable least-squares solver and check the range where predictions will be used. Adding interactions multiplies the column count. With four inputs, a quadratic design already includes four squares and six distinct pairwise products before counting the four original inputs and intercept.
+
+### Fit three degrees on the same split
+
+Suppose the greenhouse engineer can adjust the vent between settings $-2$ and $2$ during a short calibration run. Five training readings follow. At the last setting the power meter recorded an extra burst, so the last reading is higher than the underlying curve for this example. Train on the reading as recorded. Hold back the second table until after fitting.
+
+| Training setting | -2 | -1 | 0 | 1 | 2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Power reading | 8 | 5 | 4 | 5 | 10 |
+
+| Validation setting | -1.5 | 0.5 | 2.5 |
+| --- | ---: | ---: | ---: |
+| Power reading | 6.25 | 4.25 | 10.25 |
+
+Fit degrees 1, 2 and 4 with one row per setting. For each degree, build columns from the constant through the highest power. Solve least squares on the training rows and use the fitted coefficients to predict all three validation rows. The validation readings in this example follow $4+x^2$, but the fit receives only the training table.
+
+| Degree | Training MSE | Validation MSE | Prediction at 2.5 |
+| --- | ---: | ---: | ---: |
+| 1 | 4.72 | 4.62 | 7.40 |
+| 2 | 0.091 | 2.29 | 12.86 |
+| 4 | 0 | 8.08 | 15.17 |
+
+The line misses the bend and undershoots the outer validation reading. The quadratic fits the bend with a small training error and the lowest validation MSE of the three. The quartic has five independent coefficients for five distinct training inputs, so it matches the last training point exactly, burst included. At $2.5$ its error is nearly five units. Squaring that error makes it dominate the validation average. The validation MSE rises from $2.29$ to $8.08$ even as training MSE reaches zero.
+
+To reproduce the table, construct the design with the same powers on both splits. `np.vander(x, degree + 1, increasing=True)` produces the columns in ascending power order. Solve with `np.linalg.lstsq(train_design, y_train, rcond=None)[0]` and multiply the validation design by the resulting coefficient vector. Square the residuals before taking their mean. The zero displayed in the table is the exact interpolation result, with a negligible floating-point residual in the numerical solve.
+
+### Separate interpolation from extrapolation
+
+The point at $2.5$ lies outside the training interval. The two interior validation points alone would tell a different story about this small dataset. If the controller rarely operates beyond the calibration range, report interior performance separately. If it does operate there, collect more outer-range observations or choose a model whose extrapolation is physically plausible. A low average validation error only describes the mixture of inputs in the chosen split.
+
+Try removing the outer validation point and recomputing the MSE for each degree. Which model would you choose for interpolation alone? Then return the point and explain why the choice changes. Finally, ask what would happen if the high training reading represented a genuine change in load instead of a one-off burst. The right follow-up would be repeat measurements near that setting. Higher degree by itself cannot tell whether the change is reproducible.
+
+### Select a basis as part of the pipeline
+
+If you choose degree, knot positions or radial widths from the validation results, those results have helped make a modelling decision. Use a final test set for a separate performance estimate. The same principle applies to a data-dependent transformation. When trying a polynomial with standardised inputs, calculate the centre and scale from the training portion of each fold, transform its held-out rows with those values, then construct the same powers in the same order. A fixed map such as squaring a raw value has no fitted statistics. The centre of a learned radial feature does.
+
+The smallest design that captures the useful shape is often the easiest one to inspect. Plot the fitted curve and the training and validation points together. Look for oscillation between nearby points and large swings just beyond the observed range. Compare coefficients only between models with the same feature representation. A coefficient on a centred square represents a different feature from a coefficient on the square of the raw setting, even when the two fitted curves are similar.
 
 ```check
 question: 'A higher degree reduces training error but increases held-out error across several splits. Which response follows from the evidence?'

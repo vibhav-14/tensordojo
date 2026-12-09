@@ -4,6 +4,8 @@ Build the polynomial feature rows for a one-dimensional input. A linear model ca
 
 For one value $x_i$, the basis feature vector is $\boldsymbol{\phi}(x_i)=(1,x_i,x_i^2,\ldots,x_i^d)^\top$, where $d$ is `degree`. Read the vector as one row in the output.
 
+The degree-zero term is one, including when $x_i=0$.
+
 ## Input
 
 - `x` is a list of input values, one per sample.
@@ -11,7 +13,7 @@ For one value $x_i$, the basis feature vector is $\boldsymbol{\phi}(x_i)=(1,x_i,
 
 ## Output
 
-Return one row per input in the original order. Each row contains `degree + 1` entries in ascending order of exponent. The degree-zero column is one, including when the input value is zero.
+Return one row per input in the original order. Each row contains `degree + 1` entries in ascending order of exponent.
 
 ## Examples
 

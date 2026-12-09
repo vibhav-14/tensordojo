@@ -1,7 +1,7 @@
 slug: ridge-closed-form
 title: "Ridge Regression With an Intercept"
 difficulty: medium
-tags: [linear-algebra]
+tags: [linear-algebra, optimization]
 function:
   name: ridge_closed_form
   parameters:
@@ -22,5 +22,5 @@ function:
     description: "Slope coefficients in weights and an unpenalised intercept."
 is_premium: false
 visualization: null
-related: [mean-squared-error]
-notation: [ml-ridge-penalty, ml-ridge-system]
+related: [mean-squared-error, polynomial-features, linear-regression-gd-step]
+notation: [ml-ridge-penalty, norm-l2, ml-ridge-system, sample-mean]
