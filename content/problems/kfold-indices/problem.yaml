@@ -1,0 +1,25 @@
+slug: kfold-indices
+title: "Stratified K-Fold Indices"
+difficulty: medium
+tags: [data-processing]
+function:
+  name: kfold_indices
+  parameters:
+    - name: labels
+      type: "list[int] | list[str]"
+      description: "One class label per row, with all labels of the same type."
+      example: "[8, 2, 8, 2, 8, 8]"
+    - name: k
+      type: "int"
+      description: "The number of validation folds."
+      example: "3"
+  returns:
+    type: "list[list[int]]"
+    description: "The k lists of validation indices, each sorted by increasing index."
+tolerance:
+  rtol: 0
+  atol: 0
+is_premium: false
+visualization: null
+related: [accuracy-score]
+notation: [ml-fold-count]

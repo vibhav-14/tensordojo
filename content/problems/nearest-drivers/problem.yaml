@@ -1,0 +1,34 @@
+slug: nearest-drivers
+title: "Find Nearest Available Drivers"
+difficulty: medium
+tags: [system-design, ride-hailing]
+function:
+  name: nearest_drivers
+  parameters:
+    - name: drivers
+      type: "list[dict[str, int | bool]]"
+      description: "Driver records with id, x, y and available fields."
+      example: "[{\"id\":4,\"x\":1,\"y\":3,\"available\":true},{\"id\":8,\"x\":10,\"y\":4,\"available\":true}]"
+    - name: rider_x
+      type: "int"
+      description: "The rider's x-coordinate in metres."
+      example: "9"
+    - name: rider_y
+      type: "int"
+      description: "The rider's y-coordinate in metres."
+      example: "4"
+    - name: cell_size
+      type: "int"
+      description: "The grid cell side length in metres."
+      example: "10"
+    - name: k
+      type: "int"
+      description: "Maximum number of drivers to return."
+      example: "2"
+  returns:
+    type: "list[int]"
+    description: "Available driver ids ordered by squared distance and then ascending id."
+is_premium: false
+visualization: null
+related: [geohash-encode, surge-multiplier]
+notation: [maximum, absolute-value, minimum]

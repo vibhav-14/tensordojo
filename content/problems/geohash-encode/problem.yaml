@@ -1,0 +1,26 @@
+slug: geohash-encode
+title: "Encode a Geohash"
+difficulty: medium
+tags: [system-design, ride-hailing]
+function:
+  name: geohash_encode
+  parameters:
+    - name: latitude
+      type: "float"
+      description: "Latitude in degrees from -90 to 90 inclusive."
+      example: "-27.875"
+    - name: longitude
+      type: "float"
+      description: "Longitude in degrees from -180 to 180 inclusive."
+      example: "144.3125"
+    - name: precision
+      type: "int"
+      description: "Number of characters in the result."
+      example: "5"
+  returns:
+    type: "str"
+    description: "A lowercase geohash of exactly precision characters."
+is_premium: false
+visualization: null
+related: [nearest-drivers, surge-multiplier]
+notation: [closed-interval]

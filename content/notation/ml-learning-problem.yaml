@@ -1,0 +1,62 @@
+- slug: ml-input-and-target-spaces
+  symbol_latex: '\mathcal{X},\ \mathcal{Y}'
+  reading: "input space and target space"
+  meaning: '$\mathcal{X}$ contains possible inputs and $\mathcal{Y}$ contains possible targets or predictions.'
+  example_latex: '\mathcal{Y}=\{\text{clear},\text{blocked}\}'
+  position: 1
+- slug: ml-supervised-dataset
+  symbol_latex: '\mathcal{D}=\bigl((\mathbf{x}^{(i)},y^{(i)})\bigr)_{i=1}^n'
+  reading: "the collection of n labelled examples"
+  meaning: 'Example $i$ pairs an input $\mathbf{x}^{(i)}$ with a recorded target $y^{(i)}$. Each row is retained, even if another row has the same input and target.'
+  position: 3
+- slug: ml-hypothesis-class
+  symbol_latex: '\mathcal{H}'
+  reading: "hypothesis class"
+  meaning: '$\mathcal{H}$ is the set of prediction functions available to the training algorithm.'
+  position: 4
+- slug: ml-prediction-loss
+  symbol_latex: '\ell(\hat{y},y)'
+  reading: "loss of prediction y hat against target y"
+  meaning: '$\ell$ assigns a penalty to a single prediction $\hat{y}$ given the recorded target $y$.'
+  example_latex: '\ell(\hat{y},y)=(\hat{y}-y)^2'
+  position: 5
+- slug: ml-expected-risk
+  symbol_latex: 'R(f)=\mathbb{E}[\ell(f(\mathbf{x}),y)]'
+  reading: "expected risk of f"
+  meaning: 'Average loss for $f$ over draws from the population where the model will be used.'
+  position: 6
+- slug: ml-empirical-risk
+  symbol_latex: '\hat{R}_n(f)'
+  reading: "empirical risk of f on n examples"
+  meaning: 'Mean loss for $f$ over the $n$ rows in a particular sample.'
+  position: 7
+- slug: ml-split-specific-risk
+  symbol_latex: '\hat{R}_{\text{train}},\ \hat{R}_{\text{test}}'
+  reading: "training risk and test risk"
+  meaning: 'Mean losses measured on the training and test examples respectively.'
+  position: 8
+- slug: ml-fold-count
+  symbol_latex: 'k'
+  reading: "number of folds"
+  meaning: 'The number of parts in $k$-fold cross-validation. Each serves as validation once.'
+  position: 9
+- slug: ml-dataset-splits
+  symbol_latex: '\mathcal{D}_{\text{train}},\ \mathcal{D}_{\text{val}},\ \mathcal{D}_{\text{test}}'
+  reading: "training, validation and test sets"
+  meaning: 'Use the training set to fit, the validation set to select and the test set to estimate performance for the chosen pipeline.'
+  position: 10
+- slug: ml-min-max-scaling
+  symbol_latex: "x'=(x-a)/(b-a)"
+  reading: "min-max scaled x"
+  meaning: '$a$ and $b$ are the training minimum and maximum for this feature. The transformation uses the same values on later data.'
+  position: 11
+- slug: ml-feature-standardisation
+  symbol_latex: 'z=(x-\mu)/\sigma'
+  reading: "standardised value of x"
+  meaning: 'Centre and scale a feature using its training mean $\mu$ and training standard deviation $\sigma$, when $\sigma>0$.'
+  position: 12
+- slug: ml-bias-variance-decomposition
+  symbol_latex: '\mathbb{E}[(y-\hat{f}(x))^2]=\operatorname{Bias}^2+\operatorname{Var}+\sigma^2'
+  reading: "expected squared error equals squared bias, prediction variance and noise variance"
+  meaning: 'At a fixed input $x$, written as a scalar for simplicity, the expectation is over training sets and a fresh target $y$. Here $\sigma^2$ denotes the conditional variance of the fresh target at $x$.'
+  position: 13

@@ -1,0 +1,29 @@
+slug: surge-multiplier
+title: "Smooth Zone Surge Multipliers"
+difficulty: medium
+tags: [system-design, ride-hailing]
+function:
+  name: surge_multiplier
+  parameters:
+    - name: zones
+      type: "list[dict[str, int | float]]"
+      description: "Zone snapshots with open_requests, idle_drivers and previous multiplier."
+      example: "[{\"open_requests\":15,\"idle_drivers\":5,\"previous\":1.4}]"
+    - name: cap
+      type: "float"
+      description: "Highest multiplier allowed this update."
+      example: "2.4"
+    - name: alpha
+      type: "float"
+      description: "Weight given to the current target multiplier."
+      example: "0.5"
+  returns:
+    type: "list[float]"
+    description: "Updated multipliers in the same order as zones."
+tolerance:
+  rtol: 1.0e-9
+  atol: 1.0e-9
+is_premium: false
+visualization: null
+related: [geohash-encode, nearest-drivers]
+notation: [minimum, maximum, closed-interval]
