@@ -35,7 +35,7 @@ Because the average forgets, the denominator tracks the *recent* gradient scale 
 
 $$m_t = \beta_1 m_{t-1} + (1 - \beta_1)\,g_t, \qquad v_t = \beta_2 v_{t-1} + (1 - \beta_2)\,g_t^2.$$
 
-Both start at $m_0 = v_0 = 0$. After $t$ steps an average that began at zero holds only the fraction $1 - \beta^t$ of the weight it should have, so it is too small by exactly that factor. Adam divides it out:
+Both start at $m_0 = v_0 = 0$. After $t$ steps an average that began at zero holds total weight $1 - \beta^t$ instead of $1$. Dividing by it rescales the weights to sum to $1$ (exact when the gradients are constant). Adam divides it out:
 
 $$\hat{m}_t = \frac{m_t}{1 - \beta_1^t}, \qquad \hat{v}_t = \frac{v_t}{1 - \beta_2^t}, \qquad \theta_{t+1} = \theta_t - \eta\,\frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}.$$
 
@@ -80,7 +80,7 @@ explanation: 'The step is $\eta/\sqrt{4} = \eta/2$ at $t = 4$ and $\eta$ at $t =
 
 A common regulariser shrinks the weights each step. Adding an $L_2$ penalty $\frac{\lambda}{2}\|\boldsymbol{\theta}\|^2$ to the loss adds $\lambda\boldsymbol{\theta}$ to the gradient. In plain SGD this is the same as multiplying the weights by $(1 - \eta\lambda)$ each step, so "weight decay" and "$L_2$ penalty" are two names for one thing.
 
-In Adam they are not. If $\lambda\theta$ is folded into the gradient, it also goes into $m_t$ and $v_t$ and is divided by $\sqrt{\hat{v}_t}$ like everything else. The decay then depends on the gradient scale: for a parameter with large typical gradient, the decay is divided by a large number and nearly disappears; for one with tiny gradients, it is multiplied up. Take $\theta = 3$, $\lambda = 0.1$ and $\eta = 0.1$. The pull from the penalty, $\lambda\theta = 0.3$, enters the step as $\eta \cdot 0.3/\sqrt{\hat{v}}$ in steady state. If the typical gradient scale is $4$, the decay per step is $0.1 \cdot 0.3/4 = 0.0075$. If it is $0.02$ the decay is $0.1 \cdot 0.3/0.02 = 1.5$, half the weight in a single step.
+In Adam they are not. If $\lambda\theta$ is folded into the gradient, it also goes into $m_t$ and $v_t$ and is divided by $\sqrt{\hat{v}_t}$ like everything else. The decay then depends on the gradient scale: for a parameter with large typical gradient, the decay is divided by a large number and nearly disappears; for one with tiny gradients, it is a large part of the step. Take $\theta = 3$, $\lambda = 0.1$ and $\eta = 0.1$. The pull from the penalty, $\lambda\theta = 0.3$, enters the step as $\eta \cdot 0.3/\sqrt{\hat{v}}$ in steady state. If the loss gradient is about $4$, the penalty barely changes $\sqrt{\hat{v}} \approx 4.3$ and the decay per step is $0.1 \cdot 0.3/4.3 \approx 0.007$. If the loss gradient is only about $0.02$, the penalty dominates the second moment, $\sqrt{\hat{v}} \approx 0.32$, and the decay is about $0.1 \cdot 0.3/0.32 \approx 0.094$ per step, more than $12$ times as much, and nearly the full Adam step. The effective decay strength depends on each parameter's gradient scale.
 
 **AdamW** decouples the two: it runs Adam on the loss gradient alone, and then shrinks the weights separately,
 

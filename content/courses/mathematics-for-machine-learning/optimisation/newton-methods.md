@@ -21,7 +21,7 @@ $$\mathbf{s} = -\mathbf{H}^{-1}\mathbf{g}, \qquad \boldsymbol{\theta}_{t+1} = \b
 
 This is the **Newton step**. In one variable it is $\theta \leftarrow \theta - L'(\theta)/L''(\theta)$: the slope divided by the curvature. Gradient descent takes $\eta\,\mathbf{g}$ with one scalar for all directions; Newton replaces $\eta$ by $\mathbf{H}^{-1}$, which takes long steps in flat directions and short ones in steep directions.
 
-In practice you never form $\mathbf{H}^{-1}$. You solve the linear system $\mathbf{H}\,\mathbf{s} = -\mathbf{g}$, for example with the Cholesky factorisation of the factorisations lesson.
+In practice you never form $\mathbf{H}^{-1}$. You solve the linear system $\mathbf{H}\,\mathbf{s} = -\mathbf{g}$ and set $\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t + \mathbf{s}$, for example with the Cholesky factorisation of the factorisations lesson.
 
 ### Worked example: a quadratic in one step
 
@@ -29,10 +29,10 @@ Let $f(\boldsymbol{\theta}) = \tfrac12\boldsymbol{\theta}^\top\mathbf{H}\boldsym
 
 $$\mathbf{g} = \begin{pmatrix} 2 \cdot 4 + 3 \\ 4 + 3 \cdot 3 \end{pmatrix} - \begin{pmatrix} 1 \\ -2 \end{pmatrix} = \begin{pmatrix} 10 \\ 15 \end{pmatrix}.$$
 
-Solving $\mathbf{H}\mathbf{s} = \mathbf{g}$ gives $\mathbf{s} = (3, 4)$, since $2 \cdot 3 + 4 = 10$ and $3 + 3 \cdot 4 = 15$. The new point is $(4, 3) - (3, 4) = (1, -1)$, and indeed $\mathbf{H}(1, -1) = (1, -2) = \mathbf{b}$: the exact minimiser, in a single step. Gradient descent on this bowl would need many steps and a tuned $\eta$. The reason is that for a quadratic the second-order model *is* the function.
+Solving $\mathbf{H}\mathbf{s} = -\mathbf{g}$ gives $\mathbf{s} = (-3, -4)$, since $2(-3) + (-4) = -10$ and $-3 + 3(-4) = -15$. The new point is $(4, 3) + (-3, -4) = (1, -1)$, and indeed $\mathbf{H}(1, -1) = (1, -2) = \mathbf{b}$: the exact minimiser, in a single step. Gradient descent on this bowl would need many steps and a tuned $\eta$. The reason is that for a quadratic the second-order model *is* the function.
 
 ```check
-question: 'A one-variable loss has $L''(\theta) = 6$ and $L''''(\theta) = 3$ at $\theta = 5$, with $L'' > 0$. What is the Newton update $\theta_{\text{new}}$?'
+question: 'A one-variable loss has $L''(\theta) = 6$ and $L''''(\theta) = 3$ at $\theta = 5$, with $L'''' > 0$. What is the Newton update $\theta_{\text{new}}$?'
 answer: "3"
 accept: ["3.0"]
 explanation: 'The Newton step is $-L''/L'''' = -6/3 = -2$, so $\theta_{\text{new}} = 5 - 2 = 3$.'

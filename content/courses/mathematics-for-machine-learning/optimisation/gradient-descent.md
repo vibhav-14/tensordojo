@@ -60,7 +60,7 @@ With $\eta = 0.55$ the second factor is $1 - 2.2 = -1.2$, below $-1$. The losses
 key: gradient-descent-path
 ```
 
-Run the lab and try $\eta$ near $0.1$, then $0.4$, then $0.6$. At $\eta = 0.5$ the steep coordinate has factor exactly $-1$, so it bounces between two heights forever.
+Run the lab and try $\eta$ near $0.1$, then $0.4$, then $0.6$. At $\eta = 0.5$ the steep coordinate has factor exactly $-1$, so it bounces between $y = 2$ and $y = -2$ forever, and the loss never falls below $8$.
 
 ### The best fixed step and the condition number
 

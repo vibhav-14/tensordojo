@@ -68,7 +68,7 @@ the lowest value the Lagrangian takes over all $\mathbf{x}$, unconstrained. (Man
 
 **Weak duality.** For every $\boldsymbol{\mu} \ge \mathbf{0}$ and every $\boldsymbol{\lambda}$, $q(\boldsymbol{\lambda}, \boldsymbol{\mu}) \le p^*$, where $p^*$ is the optimal value of the original (the *primal*) problem. Proof in one line: for any feasible $\mathbf{x}$, $h_j = 0$ and $\mu_i g_i \le 0$, so $\mathcal{L}(\mathbf{x}, \boldsymbol{\lambda}, \boldsymbol{\mu}) \le f(\mathbf{x})$; hence $q \le \mathcal{L}(\mathbf{x}) \le f(\mathbf{x})$ for all feasible $\mathbf{x}$, in particular the best one.
 
-The **dual problem** looks for the best bound: maximise $q$ over $\boldsymbol{\mu} \ge \mathbf{0}$ and $\boldsymbol{\lambda}$. Its value $d^*$ satisfies $d^* \le p^*$. The difference $p^* - d^*$ is the **duality gap**. **Strong duality** means the gap is zero. For convex problems it holds under mild conditions, the simplest being **Slater's condition**: some point strictly satisfies every inequality constraint.
+The **dual problem** looks for the best bound: maximise $q$ over $\boldsymbol{\mu} \ge \mathbf{0}$ and $\boldsymbol{\lambda}$. Its value $d^*$ satisfies $d^* \le p^*$. The difference $p^* - d^*$ is the **duality gap**. **Strong duality** means the gap is zero. For convex problems it holds under mild conditions, the simplest being **Slater's condition**: some point satisfies every equality constraint and strictly satisfies every inequality constraint (affine inequalities need only hold).
 
 ### Worked example: a one-variable dual
 

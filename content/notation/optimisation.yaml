@@ -85,7 +85,7 @@
 - slug: adam-bias-correction
   symbol_latex: '\hat{m}_t = \frac{m_t}{1 - \beta_1^t}, \quad \hat{v}_t = \frac{v_t}{1 - \beta_2^t}'
   reading: "m hat t is m t over one minus beta one to the t, and likewise for v hat t"
-  meaning: 'The bias-corrected moments. Both averages start at zero, so early values are too small by exactly the factor $1 - \beta^t$; dividing by it removes that start-up bias.'
+  meaning: 'The bias-corrected moments. Both averages start at zero, so after $t$ steps they hold total weight $1 - \beta^t$ instead of $1$; dividing by it rescales the weights to sum to $1$ (exact for constant gradients).'
   example_latex: '\hat{m}_1 = \frac{0.4}{1 - 0.9} = 4'
   position: 15
 - slug: adam-decay-rates
@@ -109,7 +109,7 @@
 - slug: newton-update
   symbol_latex: '\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \mathbf{H}^{-1}\nabla L(\boldsymbol{\theta}_t)'
   reading: "theta t plus one equals theta t minus the inverse Hessian times the gradient"
-  meaning: 'The Newton step: jump to the minimum of the second-order Taylor model of $L$ at $\boldsymbol{\theta}_t$, where $\mathbf{H}$ is the matrix of second derivatives there. In practice one solves $\mathbf{H}\mathbf{s} = \nabla L$ instead of forming the inverse.'
+  meaning: 'The Newton step: jump to the minimum of the second-order Taylor model of $L$ at $\boldsymbol{\theta}_t$, where $\mathbf{H}$ is the matrix of second derivatives there. In practice one solves $\mathbf{H}\mathbf{s} = -\nabla L$ and sets $\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t + \mathbf{s}$ instead of forming the inverse.'
   example_latex: 'x_{t+1} = x_t - \frac{x_t^2 - 2}{2x_t}'
   position: 19
 - slug: lagrangian-function

@@ -24,7 +24,7 @@ and the SGD update is the gradient descent update with $\hat{\mathbf{g}}$ in pla
 
 $$\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \eta\,\hat{\mathbf{g}}_t.$$
 
-A batch of size $1$ is "pure" SGD; a batch of all $n$ examples is full-batch gradient descent. Everything in practice lies between.
+A batch of size $1$ is "pure" SGD; a batch of all $n$ examples is full-batch gradient descent. Everything in practice lies between. If you have a function that takes one gradient step on a set of rows, such as the practice problem's linear-regression step, passing it a subset of the rows gives a mini-batch step.
 
 ### Worked example: four examples, one parameter
 
