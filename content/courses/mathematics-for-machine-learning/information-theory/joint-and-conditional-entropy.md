@@ -84,7 +84,7 @@ $$H(X_1, \dots, X_n) = \sum_{t=1}^{n} H(X_t \mid X_1, \dots, X_{t-1})$$
 
 Two facts to keep apart:
 
-1. For a particular observation, $H(Y \mid X = x)$ can be larger than $H(Y)$. In the image table, $H(Y \mid X = 	ext{blurry}) = 0.9852$ bits exceeds $H(Y) = 0.8113$ bits: a blurry image makes the outcome harder to call than it is on average, while a sharp one makes it easier ($0.3912$ bits), and the weighted average still comes out lower, at $0.5991$.
+1. For a particular observation, $H(Y \mid X = x)$ can be larger than $H(Y)$. In the image table, $H(Y \mid X = \text{blurry}) = 0.9852$ bits exceeds $H(Y) = 0.8113$ bits: a blurry image makes the outcome harder to call than it is on average, while a sharp one makes it easier ($0.3912$ bits), and the weighted average still comes out lower, at $0.5991$.
 2. On average over $X$, it never is:
 
 $$H(Y \mid X) \le H(Y), \qquad \text{with equality exactly when } X \text{ and } Y \text{ are independent}$$
