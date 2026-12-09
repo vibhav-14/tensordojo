@@ -1,0 +1,138 @@
+- slug: scalar-field
+  symbol_latex: 'f : \mathbb{R}^n \to \mathbb{R}'
+  reading: "f from R n to R"
+  meaning: 'A function that takes a vector of $n$ real numbers and returns one real number. A loss $L(\boldsymbol{\theta})$ of $n$ parameters is the standard example.'
+  example_latex: 'f(x, y) = x^2 + 4y^2'
+  position: 1
+- slug: level-set
+  symbol_latex: '\{\mathbf{x} : f(\mathbf{x}) = c\}'
+  reading: "the set of x such that f of x equals c"
+  meaning: 'All the inputs at which $f$ takes the same value $c$. In two variables it is a level curve (a contour line); in three it is a surface.'
+  example_latex: '\{(x, y) : x^2 + y^2 = 4\}'
+  position: 2
+- slug: partial-derivative
+  symbol_latex: '\frac{\partial f}{\partial x_i}'
+  reading: "partial f partial x i"
+  meaning: 'The derivative of $f$ with respect to $x_i$ with every other input held fixed: the slope of $f$ along the $i$-th coordinate direction.'
+  example_latex: '\frac{\partial}{\partial x}(x^2 y) = 2xy'
+  position: 3
+- slug: partial-shorthand
+  symbol_latex: '\partial_i f, \; f_x'
+  reading: "partial i of f; f sub x"
+  meaning: 'Short forms of $\frac{\partial f}{\partial x_i}$ and $\frac{\partial f}{\partial x}$. A subscript after the function name, as in $f_{xy}$, means differentiate in the order the letters are read, from left to right.'
+  example_latex: 'f_x = \partial_1 f'
+  position: 4
+- slug: gradient
+  symbol_latex: '\nabla f(\mathbf{x})'
+  reading: "nabla f of x; the gradient of f at x"
+  meaning: 'The column vector of all partial derivatives of a scalar function $f$ at $\mathbf{x}$. It points in the direction of steepest increase.'
+  example_latex: '\nabla f = \begin{pmatrix} \partial f / \partial x \\ \partial f / \partial y \end{pmatrix}'
+  position: 5
+- slug: parameter-gradient
+  symbol_latex: '\nabla_{\boldsymbol{\theta}} L'
+  reading: "the gradient of L with respect to theta"
+  meaning: 'The gradient of the loss $L$ taken only over the parameters $\boldsymbol{\theta}$. The subscript names which variables are differentiated; the data are treated as constants.'
+  example_latex: '\boldsymbol{\theta} \leftarrow \boldsymbol{\theta} - \eta\,\nabla_{\boldsymbol{\theta}} L'
+  position: 6
+- slug: directional-derivative
+  symbol_latex: 'D_{\mathbf{u}} f = \nabla f \cdot \mathbf{u}'
+  reading: "the directional derivative of f along u"
+  meaning: 'The rate at which $f$ changes per unit distance when moving in the direction of the unit vector $\mathbf{u}$. It equals the dot product of the gradient with $\mathbf{u}$.'
+  example_latex: 'D_{\mathbf{u}} f = \lim_{h \to 0} \frac{f(\mathbf{x} + h\mathbf{u}) - f(\mathbf{x})}{h}'
+  position: 7
+- slug: jacobian
+  symbol_latex: '\mathbf{J}_f(\mathbf{x}) = \frac{\partial \mathbf{f}}{\partial \mathbf{x}}'
+  reading: "the Jacobian of f at x"
+  meaning: 'For $\mathbf{f}: \mathbb{R}^n \to \mathbb{R}^m$, the $m \times n$ matrix of all first partial derivatives. It is the best linear approximation of $\mathbf{f}$ near $\mathbf{x}$.'
+  example_latex: '\mathbf{f}(\mathbf{x} + \boldsymbol{\delta}) \approx \mathbf{f}(\mathbf{x}) + \mathbf{J}\boldsymbol{\delta}'
+  position: 8
+- slug: jacobian-entry
+  symbol_latex: 'J_{ij} = \frac{\partial f_i}{\partial x_j}'
+  reading: "J i j equals partial f i partial x j"
+  meaning: 'Row $i$ of the Jacobian belongs to the output $f_i$ and column $j$ to the input $x_j$, so the entry says how output $i$ responds to input $j$.'
+  example_latex: 'J_{21} = \partial f_2 / \partial x_1'
+  position: 9
+- slug: chain-rule-jacobian
+  symbol_latex: '\frac{\partial L}{\partial \mathbf{x}} = \frac{\partial L}{\partial \mathbf{y}}\frac{\partial \mathbf{y}}{\partial \mathbf{x}}'
+  reading: "partial L partial x equals partial L partial y times partial y partial x"
+  meaning: 'The multivariable chain rule for $L(\mathbf{y}(\mathbf{x}))$: multiply the row of partial derivatives of $L$ with respect to $\mathbf{y}$ by the Jacobian of $\mathbf{y}$ with respect to $\mathbf{x}$. Written as a row, $\partial L / \partial \mathbf{y}$ is the transpose of the gradient $\nabla_{\mathbf{y}} L$.'
+  example_latex: '\nabla_{\mathbf{x}} L = \mathbf{J}^\top \nabla_{\mathbf{y}} L'
+  position: 10
+- slug: total-versus-partial
+  symbol_latex: '\frac{dL}{dx} \text{ versus } \frac{\partial L}{\partial x}'
+  reading: "d L d x versus partial L partial x"
+  meaning: 'The partial derivative $\frac{\partial L}{\partial x}$ holds the other arguments of $L$ fixed. The total derivative $\frac{dL}{dx}$ also counts every other argument that itself depends on $x$.'
+  example_latex: 'L(x, y(x)): \; \frac{dL}{dx} = \frac{\partial L}{\partial x} + \frac{\partial L}{\partial y}\frac{dy}{dx}'
+  position: 11
+- slug: hessian
+  symbol_latex: '\mathbf{H} = \nabla^2 f'
+  reading: "the Hessian of f"
+  meaning: 'The $n \times n$ matrix of second partial derivatives of a scalar function $f$. It describes the curvature of $f$ and is symmetric when the second partials are continuous.'
+  example_latex: 'f(\mathbf{x} + \boldsymbol{\delta}) \approx f + \nabla f^\top \boldsymbol{\delta} + \tfrac{1}{2}\boldsymbol{\delta}^\top \mathbf{H} \boldsymbol{\delta}'
+  position: 12
+- slug: hessian-entry
+  symbol_latex: 'H_{ij} = \frac{\partial^2 f}{\partial x_i \partial x_j}'
+  reading: "H i j equals the second partial of f with respect to x i and x j"
+  meaning: 'Differentiate $f$ with respect to $x_j$ and then with respect to $x_i$. For continuous second partials the order does not matter, so $H_{ij} = H_{ji}$.'
+  example_latex: 'f = x^2 y \Rightarrow H_{12} = 2x'
+  position: 13
+- slug: matrix-gradient
+  symbol_latex: '\frac{\partial L}{\partial \mathbf{W}}'
+  reading: "partial L partial W"
+  meaning: 'For a scalar $L$ and a matrix $\mathbf{W}$, the matrix with the same shape as $\mathbf{W}$ whose $(i, j)$ entry is $\partial L / \partial W_{ij}$.'
+  example_latex: 'L = \tfrac{1}{2}\|\mathbf{W}\mathbf{x} - \mathbf{y}\|^2 \Rightarrow \frac{\partial L}{\partial \mathbf{W}} = (\mathbf{W}\mathbf{x} - \mathbf{y})\mathbf{x}^\top'
+  position: 14
+- slug: quadratic-gradient
+  symbol_latex: '\nabla_{\mathbf{x}}\, \mathbf{x}^\top\mathbf{A}\mathbf{x} = (\mathbf{A} + \mathbf{A}^\top)\mathbf{x}'
+  reading: "the gradient of x transpose A x"
+  meaning: 'The gradient of a quadratic form. For a symmetric $\mathbf{A}$ it reduces to $2\mathbf{A}\mathbf{x}$.'
+  example_latex: '\nabla_{\mathbf{x}}\, \|\mathbf{x}\|^2 = 2\mathbf{x}'
+  position: 15
+- slug: trace-differential
+  symbol_latex: 'dL = \operatorname{tr}\!\big(\mathbf{G}^\top d\mathbf{W}\big)'
+  reading: "d L equals the trace of G transpose d W"
+  meaning: 'The differential method: if the first-order change of a scalar $L$ can be written in this form, then the gradient is $\mathbf{G} = \partial L / \partial \mathbf{W}$. The trace of a product is cyclic, which lets terms be rearranged to expose $\mathbf{G}$.'
+  example_latex: 'd\,\operatorname{tr}(\mathbf{A}\mathbf{W}) = \operatorname{tr}(\mathbf{A}\, d\mathbf{W})'
+  position: 16
+- slug: logit-gradient
+  symbol_latex: '\frac{\partial L}{\partial \mathbf{z}} = \mathbf{p} - \mathbf{y}'
+  reading: "the gradient of the loss with respect to the logits is p minus y"
+  meaning: 'For softmax probabilities $\mathbf{p}$ and a one-hot label $\mathbf{y}$, the cross-entropy loss has this gradient with respect to the logits $\mathbf{z}$. The same form holds for a sigmoid with binary cross-entropy.'
+  example_latex: '\mathbf{p} = (0.7, 0.2, 0.1),\; \mathbf{y} = (1, 0, 0) \Rightarrow \mathbf{p} - \mathbf{y} = (-0.3, 0.2, 0.1)'
+  position: 17
+- slug: jvp
+  symbol_latex: '\mathbf{J}\mathbf{v}'
+  reading: "the Jacobian-vector product"
+  meaning: 'The Jacobian of a function applied to a vector $\mathbf{v}$ of the input space: how fast the outputs change when the input moves along $\mathbf{v}$. Forward-mode autodiff computes it without forming $\mathbf{J}$.'
+  example_latex: '\mathbf{J}\mathbf{v} \in \mathbb{R}^m, \; \mathbf{v} \in \mathbb{R}^n'
+  position: 18
+- slug: vjp
+  symbol_latex: '\mathbf{v}^\top\mathbf{J}'
+  reading: "the vector-Jacobian product"
+  meaning: 'A row vector $\mathbf{v}^\top$ from the output space multiplied into the Jacobian. Reverse-mode autodiff computes it without forming $\mathbf{J}$; with $\mathbf{v} = \nabla_{\mathbf{y}} L$ it gives $(\nabla_{\mathbf{x}} L)^\top$, the gradient with respect to the inputs as a row.'
+  example_latex: '\mathbf{v}^\top\mathbf{J} \in \mathbb{R}^{1 \times n}, \; \mathbf{v} \in \mathbb{R}^m'
+  position: 19
+- slug: adjoint
+  symbol_latex: '\bar{x} = \frac{\partial L}{\partial x}'
+  reading: "x bar"
+  meaning: 'The adjoint of an intermediate value $x$: the derivative of the final scalar $L$ with respect to it. Reverse mode computes the adjoints of a computation one node at a time, from the output back to the inputs.'
+  example_latex: '\bar{L} = 1'
+  position: 20
+- slug: stop-gradient
+  symbol_latex: '\operatorname{sg}(\cdot)'
+  reading: "stop gradient"
+  meaning: 'Returns its argument unchanged in the forward pass but is treated as a constant when differentiating, so no derivative flows through it.'
+  example_latex: 'f(x) = x \cdot \operatorname{sg}(x) \Rightarrow f(3) = 9, \; \nabla f(3) = 3'
+  position: 21
+- slug: double-integral
+  symbol_latex: '\iint_R f(x, y)\,dA'
+  reading: "the double integral of f over R"
+  meaning: 'The signed volume under the surface $z = f(x, y)$ over the region $R$ of the plane. $dA$ is a small piece of area, $dx\,dy$ in Cartesian coordinates. It is also written $\int\!\!\int f\,dx\,dy$.'
+  example_latex: '\iint_{[0,1]^2} 1\,dA = 1'
+  position: 22
+- slug: jacobian-determinant
+  symbol_latex: '|\det \mathbf{J}|'
+  reading: "the absolute value of the determinant of J"
+  meaning: 'The factor by which a coordinate change scales area (or volume) near a point. In a change of variables it multiplies the integrand: $dA = |\det \mathbf{J}|\,du\,dv$.'
+  example_latex: 'x = r\cos\theta, y = r\sin\theta \Rightarrow |\det \mathbf{J}| = r'
+  position: 23
