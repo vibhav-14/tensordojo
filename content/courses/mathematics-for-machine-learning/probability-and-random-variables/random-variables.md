@@ -2,7 +2,7 @@
 slug: random-variables
 title: "Random variables, mass, density and distribution functions"
 summary: "Define a random variable as a function of the outcome, describe distributions with PMFs, PDFs and CDFs, see why a density value is not a probability, and read probabilities and quantiles from a CDF."
-estimated_minutes: 18
+estimated_minutes: 15
 prerequisites: [bayes-rule, integrals]
 notation: [random-variable, probability-mass-function, probability-density-function, cumulative-distribution-function, quantile-function, distributed-as]
 ---

@@ -2,7 +2,7 @@
 slug: markov-chain-monte-carlo
 title: "Markov chain Monte Carlo"
 summary: "Sample from a distribution known only up to a constant by building a Markov chain that has it as its stationary distribution, with Metropolis-Hastings and Gibbs sampling, and diagnose mixing with burn-in, autocorrelation and step size."
-estimated_minutes: 24
+estimated_minutes: 21
 prerequisites: [monte-carlo, markov-chains]
 notation: [unnormalised-density, metropolis-hastings-acceptance, stationary-distribution]
 ---

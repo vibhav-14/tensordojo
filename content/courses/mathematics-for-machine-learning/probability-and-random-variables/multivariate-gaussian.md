@@ -2,7 +2,7 @@
 slug: multivariate-gaussian
 title: "The multivariate Gaussian"
 summary: "Write the multivariate normal density, read its covariance as an ellipse through eigenvectors, derive marginals, conditionals and linear transforms, and sample from it with a Cholesky factor."
-estimated_minutes: 24
+estimated_minutes: 16
 prerequisites: [sums-of-random-variables, cholesky-and-choosing-factorisations, spectral-theorem]
 notation: [multivariate-normal, mahalanobis-distance, covariance-matrix, normal-distribution]
 ---

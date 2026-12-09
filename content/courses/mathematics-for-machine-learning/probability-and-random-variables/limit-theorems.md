@@ -2,7 +2,7 @@
 slug: limit-theorems
 title: "The law of large numbers and the central limit theorem"
 summary: "State the law of large numbers and the central limit theorem, use them to justify empirical averages and approximate their uncertainty with the standard error, and see how heavy tails and dependence break them."
-estimated_minutes: 20
+estimated_minutes: 18
 prerequisites: [sums-of-random-variables, continuous-distributions]
 notation: [sample-mean-of-random-variables, convergence-in-probability, convergence-in-distribution, standard-normal-functions]
 ---

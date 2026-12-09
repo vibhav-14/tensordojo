@@ -2,7 +2,7 @@
 slug: probability-foundations
 title: "Outcomes, events and the rules of probability"
 summary: "Describe a random experiment with a sample space and events, apply the axioms and the complement and inclusion-exclusion rules, count outcomes with permutations and combinations, and contrast frequentist and Bayesian readings of probability."
-estimated_minutes: 21
+estimated_minutes: 19
 prerequisites: [set-operations, summation-and-product-notation]
 notation: [sample-space, probability-of-event, factorial, binomial-coefficient]
 ---

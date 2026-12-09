@@ -2,7 +2,7 @@
 slug: expectation
 title: "Expected value"
 summary: "Compute expectations of discrete and continuous random variables and of functions of them, use linearity and indicators to simplify problems, recognise when an expectation does not exist, and read subscripted expectations such as the ones in ML objectives."
-estimated_minutes: 20
+estimated_minutes: 15
 prerequisites: [random-variables]
 problems: [mean-squared-error]
 notation: [expectation, expectation-under, population-mean, indicator-function]

@@ -2,7 +2,7 @@
 slug: bayes-rule
 title: "Total probability and Bayes' rule"
 summary: "Use the law of total probability and Bayes' rule to update beliefs with evidence, respect base rates, work with natural frequencies and odds, and see the same rule at work in classifiers and Bayesian inference."
-estimated_minutes: 20
+estimated_minutes: 18
 prerequisites: [conditional-probability]
 notation: [bayes-rule, posterior-proportional, conditional-probability]
 ---

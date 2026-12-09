@@ -2,7 +2,7 @@
 slug: sums-of-random-variables
 title: "Sums and linear combinations of random variables"
 summary: "Compute the mean and variance of sums and linear combinations with and without independence, express the variance of a weighted sum with the covariance matrix, find the distribution of a sum by convolution, and apply the rules to averaging, ensembles and weight initialisation."
-estimated_minutes: 17
+estimated_minutes: 16
 prerequisites: [covariance-and-correlation]
 notation: [variance-of-sum, convolution-of-densities, iid, covariance-matrix]
 ---

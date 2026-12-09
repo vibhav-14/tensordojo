@@ -2,7 +2,7 @@
 slug: conditional-probability
 title: "Conditional probability and independence"
 summary: "Compute probabilities given partial information, chain them with the multiplication rule, test events for independence and conditional independence, and spot the common errors that come from conditioning on the wrong thing."
-estimated_minutes: 22
+estimated_minutes: 20
 prerequisites: [probability-foundations]
 notation: [conditional-probability, independent-events, conditionally-independent]
 ---

@@ -2,7 +2,7 @@
 slug: conditional-expectation
 title: "Conditional expectation and variance"
 summary: "Compute the mean of one variable given another, treat it as a random variable, apply the laws of total expectation and total variance, and see why the conditional mean is the best predictor under squared error."
-estimated_minutes: 17
+estimated_minutes: 16
 prerequisites: [covariance-and-correlation]
 notation: [conditional-expectation, total-variance]
 ---

@@ -2,7 +2,7 @@
 slug: joint-distributions
 title: "Joint, marginal and conditional distributions"
 summary: "Describe several random variables at once with joint PMFs and PDFs, extract marginals by summing or integrating, form conditionals as rescaled slices, test independence by factorisation, and read the chain rule behind autoregressive models."
-estimated_minutes: 24
+estimated_minutes: 15
 prerequisites: [discrete-distributions, continuous-distributions]
 notation: [joint-distribution, marginal-distribution, conditional-distribution, chain-rule-of-distributions, independent-events]
 ---

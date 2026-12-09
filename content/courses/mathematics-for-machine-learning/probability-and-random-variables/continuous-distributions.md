@@ -2,7 +2,7 @@
 slug: continuous-distributions
 title: "Continuous distributions"
 summary: "Recognise and use the uniform, normal, exponential, Laplace, beta and gamma distributions: their densities, parameters, means and variances, and the roles they play in modelling, priors and initialisation."
-estimated_minutes: 24
+estimated_minutes: 17
 prerequisites: [variance-and-moments]
 notation: [uniform-distribution, normal-distribution, standard-normal-functions, exponential-distribution, laplace-distribution, beta-distribution, gamma-distribution]
 ---

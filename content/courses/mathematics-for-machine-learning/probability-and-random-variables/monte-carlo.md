@@ -2,7 +2,7 @@
 slug: monte-carlo
 title: "Monte Carlo estimation and sampling methods"
 summary: "Estimate expectations and integrals by averaging samples, quantify the error, reduce it with importance sampling and weights, measure effective sample size, and draw from awkward distributions by rejection sampling."
-estimated_minutes: 22
+estimated_minutes: 16
 prerequisites: [limit-theorems, transforming-random-variables]
 notation: [monte-carlo-estimate, importance-weight, expectation-under]
 ---

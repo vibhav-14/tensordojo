@@ -2,7 +2,7 @@
 slug: transforming-random-variables
 title: "Functions of random variables"
 summary: "Derive the distribution of a function of a random variable with the CDF method and the change-of-variables formula, see how densities stretch under multivariate maps, and generate samples from any distribution by inverse transform sampling."
-estimated_minutes: 22
+estimated_minutes: 16
 prerequisites: [continuous-distributions]
 notation: [density-change-of-variables, cumulative-distribution-function, quantile-function]
 ---

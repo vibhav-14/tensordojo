@@ -2,7 +2,7 @@
 slug: discrete-distributions
 title: "Discrete distributions"
 summary: "Recognise and use the Bernoulli, binomial, geometric, Poisson, categorical and multinomial distributions: their PMFs, means, variances and the situations in ML where each one appears."
-estimated_minutes: 24
+estimated_minutes: 16
 prerequisites: [variance-and-moments]
 problems: [binary-cross-entropy]
 labs: [softmax-temperature]

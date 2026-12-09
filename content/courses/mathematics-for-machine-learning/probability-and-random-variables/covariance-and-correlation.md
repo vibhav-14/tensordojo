@@ -2,7 +2,7 @@
 slug: covariance-and-correlation
 title: "Measuring linear association"
 summary: "Compute covariance, correlation and covariance matrices and read them as measures of linear association, and see why zero correlation does not imply independence and why correlation does not imply causation."
-estimated_minutes: 19
+estimated_minutes: 15
 prerequisites: [joint-distributions]
 problems: [cosine-similarity-matrix]
 notation: [covariance, correlation-coefficient, covariance-matrix, population-mean]

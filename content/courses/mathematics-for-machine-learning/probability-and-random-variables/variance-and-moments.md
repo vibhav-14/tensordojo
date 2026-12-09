@@ -2,7 +2,7 @@
 slug: variance-and-moments
 title: "Variance, standard deviation and moments"
 summary: "Measure spread with variance and standard deviation, use the identity Var(X) = E[X^2] - E[X]^2, apply scaling and shifting rules, standardise variables, and describe shape with skewness, kurtosis and moments."
-estimated_minutes: 19
+estimated_minutes: 15
 prerequisites: [expectation]
 problems: [min-max-normalize]
 notation: [variance, standard-deviation, raw-moment, moment-generating-function, population-mean]
