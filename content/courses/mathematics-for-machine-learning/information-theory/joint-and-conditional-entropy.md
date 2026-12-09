@@ -3,7 +3,7 @@ slug: joint-and-conditional-entropy
 title: "Joint and conditional entropy"
 summary: "Compute the entropy of a pair of variables and the entropy left in one after observing the other, use the chain rule, and see why conditioning cannot increase entropy on average."
 estimated_minutes: 15
-prerequisites: [entropy]
+prerequisites: [entropy, joint-distributions]
 problems: []
 labs: []
 notation: [joint-entropy, conditional-entropy, entropy]

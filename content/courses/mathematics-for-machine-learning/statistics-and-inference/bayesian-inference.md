@@ -3,7 +3,7 @@ slug: bayesian-inference
 title: "Bayesian inference and MAP estimation"
 summary: "Combine a prior with a likelihood to get a posterior, use conjugate priors such as beta-binomial and normal-normal, compute MAP estimates and credible intervals, and read L2 and L1 regularisation as Gaussian and Laplace priors."
 estimated_minutes: 26
-prerequisites: [maximum-likelihood]
+prerequisites: [maximum-likelihood, bayes-rule]
 notation: [posterior-density, map-estimate, posterior-predictive, mle-estimate, likelihood-function, log-likelihood]
 ---
 

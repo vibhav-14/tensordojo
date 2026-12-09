@@ -3,7 +3,7 @@ slug: confounding-and-causality
 title: "Correlation, confounding and experiments"
 summary: "Recognise confounding, selection bias and Simpson's paradox, draw simple causal diagrams, and explain why randomised experiments support causal claims that observational data alone cannot."
 estimated_minutes: 22
-prerequisites: [comparing-models]
+prerequisites: [comparing-models, conditional-expectation]
 notation: [do-operator, causal-arrow, sample-mean]
 ---
 

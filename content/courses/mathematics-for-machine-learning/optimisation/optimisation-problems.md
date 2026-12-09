@@ -3,7 +3,7 @@ slug: optimisation-problems
 title: "Objectives, constraints and critical points"
 summary: "Formulate an optimisation problem with variables, an objective and constraints, find critical points with the gradient, classify them with second-order information, and tell local from global and attained from unattained optima."
 estimated_minutes: 20
-prerequisites: [argmax-and-argmin, quadratic-forms]
+prerequisites: [argmax-and-argmin, quadratic-forms, hessians]
 notation: [minimise-over-set, optimal-point, subject-to, empirical-risk-objective]
 ---
 

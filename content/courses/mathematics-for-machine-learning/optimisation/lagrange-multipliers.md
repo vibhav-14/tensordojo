@@ -3,7 +3,7 @@ slug: lagrange-multipliers
 title: "Constrained optimisation with Lagrange multipliers"
 summary: "Solve equality-constrained problems by finding where the objective's gradient is parallel to the constraint's gradient, build the Lagrangian, and read the multiplier as the sensitivity of the optimal value to the constraint."
 estimated_minutes: 25
-prerequisites: [optimisation-problems]
+prerequisites: [optimisation-problems, gradients]
 notation: [lagrangian-function, subject-to, optimal-point]
 ---
 

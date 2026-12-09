@@ -3,7 +3,7 @@ slug: confidence-intervals
 title: "Confidence intervals"
 summary: "Build confidence intervals for means and proportions with normal and t approximations and the Wilson interval, interpret them correctly as statements about a procedure, and plan a sample size for a target width."
 estimated_minutes: 22
-prerequisites: [estimators]
+prerequisites: [estimators, continuous-distributions]
 notation: [confidence-interval-mean, student-t-quantile, confidence-level, standard-error, sample-mean, sample-variance]
 ---
 

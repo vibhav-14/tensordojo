@@ -3,7 +3,7 @@ slug: kl-divergence
 title: "Kullback-Leibler divergence"
 summary: "Define KL divergence, prove it is never negative with Jensen's inequality, contrast forward and reverse KL, and recognise KL terms in VAEs, distillation and fine-tuning penalties."
 estimated_minutes: 25
-prerequisites: [cross-entropy, integrals]
+prerequisites: [cross-entropy, integrals, convexity]
 problems: []
 labs: []
 notation: [kl-divergence, cross-entropy, entropy, natural-log]

@@ -3,7 +3,7 @@ slug: estimators
 title: "Estimators and sampling distributions"
 summary: "Treat a statistic as a random variable with a sampling distribution, judge estimators by bias, variance, mean squared error and consistency, and see exactly why the sample variance divides by n minus one."
 estimated_minutes: 22
-prerequisites: [descriptive-statistics]
+prerequisites: [descriptive-statistics, limit-theorems]
 notation: [estimator-hat, estimator-bias, estimator-mse, standard-error, sample-mean, sample-variance]
 ---
 

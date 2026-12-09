@@ -3,7 +3,7 @@ slug: cross-entropy
 title: "Cross-entropy as a loss"
 summary: "Define cross-entropy between a true and a predicted distribution, see that minimising it is maximum likelihood, and compute binary and categorical cross-entropy stably from logits."
 estimated_minutes: 20
-prerequisites: [entropy, exp-log-and-sigmoid]
+prerequisites: [entropy, exp-log-and-sigmoid, maximum-likelihood]
 problems: [binary-cross-entropy, stable-softmax]
 labs: []
 notation: [kl-divergence, cross-entropy, cross-entropy-loss, binary-cross-entropy-loss, entropy, log-sum-exp-function, softmax-function]

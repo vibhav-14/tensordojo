@@ -3,7 +3,7 @@ slug: entropy
 title: "Surprise and entropy"
 summary: "Define the information content of an outcome and the entropy of a distribution, compute both in bits and nats, and see why the uniform distribution has the most entropy."
 estimated_minutes: 20
-prerequisites: [exp-log-and-sigmoid]
+prerequisites: [exp-log-and-sigmoid, expectation]
 problems: []
 labs: []
 notation: [information-content, entropy, log-base, natural-log, softmax-function]

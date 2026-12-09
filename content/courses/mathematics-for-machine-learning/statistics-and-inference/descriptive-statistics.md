@@ -3,7 +3,7 @@ slug: descriptive-statistics
 title: "Summarising data"
 summary: "Describe a dataset by its centre, spread and position, choose robust statistics when outliers are present, and standardise or rescale features with z-scores and min-max scaling."
 estimated_minutes: 20
-prerequisites: [data-as-matrices]
+prerequisites: [data-as-matrices, variance-and-moments]
 problems: [min-max-normalize]
 notation: [sample-mean, sample-variance, sample-median, lower-quartile, upper-quartile, z-score-standardisation, summation]
 ---

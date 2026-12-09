@@ -3,7 +3,7 @@ slug: maximum-likelihood
 title: "Maximum likelihood estimation"
 summary: "Write the likelihood and log-likelihood of a dataset, maximise it analytically for Bernoulli, categorical and Gaussian models, and see mean squared error and cross-entropy as negative log-likelihoods."
 estimated_minutes: 25
-prerequisites: [estimators, exp-log-and-sigmoid]
+prerequisites: [estimators, exp-log-and-sigmoid, gradients-of-ml-functions]
 problems: [binary-cross-entropy, mean-squared-error]
 notation: [likelihood-function, log-likelihood, mle-estimate, negative-log-likelihood, sample-variance, summation, product, natural-log]
 ---
