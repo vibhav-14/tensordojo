@@ -1,0 +1,122 @@
+[
+  {
+    "id": "test-1",
+    "name": "three streamed tokens form two intervals",
+    "inputs": {
+      "send_ms": 500,
+      "token_times_ms": [540, 565, 601]
+    },
+    "expected": {
+      "ttft_ms": 40,
+      "end_to_end_ms": 101,
+      "tpot_ms": 30.5
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "one token has no inter-token interval",
+    "inputs": {
+      "send_ms": 700,
+      "token_times_ms": [735]
+    },
+    "expected": {
+      "ttft_ms": 35,
+      "end_to_end_ms": 35
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "several tokens share an arrival time",
+    "inputs": {
+      "send_ms": 8,
+      "token_times_ms": [11, 11, 13, 13]
+    },
+    "expected": {
+      "ttft_ms": 3,
+      "end_to_end_ms": 5,
+      "tpot_ms": 0.6666666666666666
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no tokens means all measurements are unavailable",
+    "inputs": {
+      "send_ms": 400,
+      "token_times_ms": []
+    },
+    "expected": {},
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "end to end includes the wait for the first token",
+    "inputs": {
+      "send_ms": 100,
+      "token_times_ms": [480, 482]
+    },
+    "expected": {
+      "ttft_ms": 380,
+      "end_to_end_ms": 382,
+      "tpot_ms": 2.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "tokens can arrive at the send timestamp",
+    "inputs": {
+      "send_ms": 16,
+      "token_times_ms": [16, 16, 16]
+    },
+    "expected": {
+      "ttft_ms": 0,
+      "end_to_end_ms": 0,
+      "tpot_ms": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "divide by gaps instead of total token count",
+    "inputs": {
+      "send_ms": 0,
+      "token_times_ms": [21, 25, 25, 29, 36]
+    },
+    "expected": {
+      "ttft_ms": 21,
+      "end_to_end_ms": 36,
+      "tpot_ms": 3.75
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "timestamps can be large without changing the intervals",
+    "inputs": {
+      "send_ms": 4500000000000,
+      "token_times_ms": [4500000000012, 4500000000015, 4500000000019]
+    },
+    "expected": {
+      "ttft_ms": 12,
+      "end_to_end_ms": 19,
+      "tpot_ms": 3.5
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "a single instantaneous token still has no TPOT",
+    "inputs": {
+      "send_ms": 71,
+      "token_times_ms": [71]
+    },
+    "expected": {
+      "ttft_ms": 0,
+      "end_to_end_ms": 0
+    },
+    "is_public": false
+  }
+]

@@ -1,0 +1,4 @@
+slug: multivariable-calculus
+title: "Multivariable calculus and automatic differentiation"
+summary: "Differentiate functions of many variables, including vector- and matrix-valued ones: partial derivatives, gradients, Jacobians, the chain rule, Hessians and matrix calculus, then the gradients of common losses, how automatic differentiation computes them, and integrals over several variables."
+lessons: [functions-of-several-variables, partial-derivatives, gradients, jacobians, multivariate-chain-rule, hessians, matrix-calculus, gradients-of-ml-functions, automatic-differentiation, multiple-integrals]
