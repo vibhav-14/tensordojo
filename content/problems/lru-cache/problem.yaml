@@ -1,0 +1,24 @@
+slug: lru-cache
+title: "LRU Cache"
+difficulty: easy
+tags: [system-design, infrastructure]
+function:
+  name: lru_cache
+  parameters:
+    - name: capacity
+      type: "int"
+      description: "Maximum number of keys the cache can hold."
+      example: "2"
+    - name: keys
+      type: "list[str]"
+      description: "Requested keys in access order."
+      example: "[\"red\", \"teal\", \"red\", \"ochre\", \"teal\"]"
+  returns:
+    type: "dict[str, int | list[str]]"
+    description: "Hit and miss counts plus the evicted keys in order."
+is_premium: false
+visualization: null
+related: [percentile-latency]
+tolerance:
+  rtol: 0
+  atol: 0

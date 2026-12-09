@@ -1,0 +1,20 @@
+slug: percentile-latency
+title: "Percentile Latency"
+difficulty: easy
+tags: [system-design, infrastructure]
+function:
+  name: percentile_latency
+  parameters:
+    - name: samples_ms
+      type: "list[float]"
+      description: "Observed latencies in milliseconds in any order."
+      example: "[35.5, 11.25, 28.0, 90.0]"
+  returns:
+    type: "dict[str, float]"
+    description: "Nearest-rank latency values keyed by p50, p95, and p99, or an empty dictionary if there are no observations."
+is_premium: false
+visualization: null
+related: [lru-cache]
+tolerance:
+  rtol: 0
+  atol: 0

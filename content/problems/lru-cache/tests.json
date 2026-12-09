@@ -1,0 +1,142 @@
+[
+  {
+    "id": "test-1",
+    "name": "a hit renews the entry",
+    "inputs": {
+      "capacity": 2,
+      "keys": ["red", "teal", "red", "ochre", "teal"]
+    },
+    "expected": {
+      "hits": 1,
+      "misses": 4,
+      "evicted": ["teal", "red"]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "misses at zero capacity leave nothing to evict",
+    "inputs": {
+      "capacity": 0,
+      "keys": ["silver", "silver", "bronze"]
+    },
+    "expected": {
+      "hits": 0,
+      "misses": 3,
+      "evicted": []
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "enough space for the working set",
+    "inputs": {
+      "capacity": 3,
+      "keys": ["badge", "pass", "pass", "badge"]
+    },
+    "expected": {
+      "hits": 2,
+      "misses": 2,
+      "evicted": []
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty access stream",
+    "inputs": {
+      "capacity": 4,
+      "keys": []
+    },
+    "expected": {
+      "hits": 0,
+      "misses": 0,
+      "evicted": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "FIFO incorrectly evicts a key touched by a hit",
+    "inputs": {
+      "capacity": 3,
+      "keys": ["paper", "ink", "plate", "paper", "roll", "ink", "plate"]
+    },
+    "expected": {
+      "hits": 1,
+      "misses": 6,
+      "evicted": ["ink", "plate", "paper"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "one slot alternates between two keys",
+    "inputs": {
+      "capacity": 1,
+      "keys": ["room-6", "room-6", "room-8", "room-6", "room-8"]
+    },
+    "expected": {
+      "hits": 1,
+      "misses": 4,
+      "evicted": ["room-6", "room-8", "room-6"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "key comparison is case-sensitive",
+    "inputs": {
+      "capacity": 2,
+      "keys": ["rack-A", "rack-a", "rack-A", "rack-B", "rack-a"]
+    },
+    "expected": {
+      "hits": 1,
+      "misses": 4,
+      "evicted": ["rack-a", "rack-A"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "filling the final slot does not evict",
+    "inputs": {
+      "capacity": 3,
+      "keys": ["n5", "n7", "n9", "n5"]
+    },
+    "expected": {
+      "hits": 1,
+      "misses": 3,
+      "evicted": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "previously evicted keys can be inserted and evicted again",
+    "inputs": {
+      "capacity": 2,
+      "keys": ["route-f", "route-g", "route-j", "route-f", "route-g", "route-j"]
+    },
+    "expected": {
+      "hits": 0,
+      "misses": 6,
+      "evicted": ["route-f", "route-g", "route-j", "route-f"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "zero capacity and empty stream",
+    "inputs": {
+      "capacity": 0,
+      "keys": []
+    },
+    "expected": {
+      "hits": 0,
+      "misses": 0,
+      "evicted": []
+    },
+    "is_public": false
+  }
+]

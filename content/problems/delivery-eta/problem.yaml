@@ -1,0 +1,33 @@
+slug: delivery-eta
+title: "Delivery Arrival Estimate"
+difficulty: easy
+tags: [system-design, food-delivery]
+function:
+  name: delivery_eta
+  parameters:
+    - name: orders_ahead
+      type: int
+      description: "Number of orders the kitchen must finish before the delivery order."
+      example: "3"
+    - name: prep_seconds
+      type: int
+      description: "Seconds for the kitchen to prepare one order."
+      example: "73"
+    - name: pickup_seconds
+      type: int
+      description: "Seconds for the rider to reach the restaurant."
+      example: "225"
+    - name: drop_seconds
+      type: int
+      description: "Seconds from pickup to the delivery address."
+      example: "318"
+  returns:
+    type: int
+    description: "Estimated seconds from now until delivery."
+is_premium: false
+visualization: null
+related: [order-batching]
+notation: [maximum]
+tolerance:
+  rtol: 0
+  atol: 0
