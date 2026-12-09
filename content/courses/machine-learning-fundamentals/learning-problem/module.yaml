@@ -1,0 +1,4 @@
+slug: learning-problem
+title: "The learning problem"
+summary: "Choose a learning setup, define a loss, and use clean data splits to measure generalisation."
+lessons: [what-is-machine-learning, supervised-learning-setup, generalisation-and-overfitting, data-splits-and-cross-validation, features-and-preprocessing, bias-variance-tradeoff]
