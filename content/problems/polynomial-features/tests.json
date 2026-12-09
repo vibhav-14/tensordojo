@@ -1,0 +1,117 @@
+[
+  {
+    "id": "test-1",
+    "name": "signed powers",
+    "inputs": {
+      "x": [-2, 0, 3],
+      "degree": 2
+    },
+    "expected": [
+      [1.0, -2.0, 4.0],
+      [1.0, 0.0, 0.0],
+      [1.0, 3.0, 9.0]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "intercept column",
+    "inputs": {
+      "x": [3.5, -2, 0],
+      "degree": 0
+    },
+    "expected": [
+      [1.0],
+      [1.0],
+      [1.0]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "fractional input",
+    "inputs": {
+      "x": [0.5, 2],
+      "degree": 3
+    },
+    "expected": [
+      [1.0, 0.5, 0.25, 0.125],
+      [1.0, 2.0, 4.0, 8.0]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty input",
+    "inputs": {
+      "x": [],
+      "degree": 4
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "one row",
+    "inputs": {
+      "x": [2],
+      "degree": 4
+    },
+    "expected": [
+      [1.0, 2.0, 4.0, 8.0, 16.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "ascending powers",
+    "inputs": {
+      "x": [3, -2],
+      "degree": 5
+    },
+    "expected": [
+      [1.0, 3.0, 9.0, 27.0, 81.0, 243.0],
+      [1.0, -2.0, 4.0, -8.0, 16.0, -32.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "zero to power zero in the intercept column",
+    "inputs": {
+      "x": [0],
+      "degree": 8
+    },
+    "expected": [
+      [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "largest supported powers",
+    "inputs": {
+      "x": [10, -10],
+      "degree": 10
+    },
+    "expected": [
+      [1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, 10000000.0, 100000000.0, 1000000000.0, 10000000000.0],
+      [1.0, -10.0, 100.0, -1000.0, 10000.0, -100000.0, 1000000.0, -10000000.0, 100000000.0, -1000000000.0, 10000000000.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "repeated inputs",
+    "inputs": {
+      "x": [0.2, 0.2, -0.2],
+      "degree": 2
+    },
+    "expected": [
+      [1.0, 0.2, 0.04000000000000001],
+      [1.0, 0.2, 0.04000000000000001],
+      [1.0, -0.2, 0.04000000000000001]
+    ],
+    "is_public": false
+  }
+]

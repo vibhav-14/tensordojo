@@ -1,0 +1,26 @@
+slug: ridge-closed-form
+title: "Ridge Regression With an Intercept"
+difficulty: medium
+tags: [linear-algebra]
+function:
+  name: ridge_closed_form
+  parameters:
+    - name: X
+      type: "list[list[float]]"
+      description: "A rectangular feature matrix with one sample per row."
+      example: "[[1], [2], [3]]"
+    - name: y
+      type: "list[float]"
+      description: "One target per row."
+      example: "[2, 5, 8]"
+    - name: alpha
+      type: "float"
+      description: "Positive penalty on the slope coefficients."
+      example: "2"
+  returns:
+    type: "dict[str, list[float] | float]"
+    description: "Slope coefficients in weights and an unpenalised intercept."
+is_premium: false
+visualization: null
+related: [mean-squared-error]
+notation: [ml-ridge-penalty, ml-ridge-system]
