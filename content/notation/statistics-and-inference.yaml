@@ -13,13 +13,13 @@
 - slug: lower-quartile
   symbol_latex: 'Q_1'
   reading: "Q one, the first quartile"
-  meaning: 'The 25th percentile: about a quarter of the data lie at or below $Q_1$. The interquartile range is $\operatorname{IQR} = Q_3 - Q_1$.'
+  meaning: 'The 25th percentile (linear-interpolation convention): about a quarter of the data lie at or below $Q_1$. The interquartile range is $\operatorname{IQR} = Q_3 - Q_1$.'
   example_latex: 'Q_1 = 15 \text{ for } 12, 14, 15, 15, 17, 18, 20, 22, 95'
   position: 3
 - slug: upper-quartile
   symbol_latex: 'Q_3'
   reading: "Q three, the third quartile"
-  meaning: 'The 75th percentile: about three quarters of the data lie at or below $Q_3$.'
+  meaning: 'The 75th percentile (linear-interpolation convention): about three quarters of the data lie at or below $Q_3$.'
   example_latex: 'Q_3 = 20 \text{ for } 12, 14, 15, 15, 17, 18, 20, 22, 95'
   position: 4
 - slug: z-score-standardisation
@@ -176,7 +176,7 @@
   symbol_latex: '\text{FDR}'
   reading: "the false discovery rate"
   meaning: 'The expected share of false positives among the results declared significant. Controlling it is less strict than controlling the chance of any false positive.'
-  example_latex: '\text{FDR} = \mathbb{E}\!\left[\frac{\text{false rejections}}{\text{rejections}}\right]'
+  example_latex: '\text{FDR} = \mathbb{E}\!\left[\frac{\text{false rejections}}{\max(\text{rejections},\,1)}\right]'
   position: 30
 - slug: do-operator
   symbol_latex: '\operatorname{do}(X = x)'
@@ -187,6 +187,6 @@
 - slug: causal-arrow
   symbol_latex: 'X \to Y \leftarrow Z'
   reading: "X points to Y, and Z points to Y"
-  meaning: 'An arrow in a causal diagram means "directly influences". Here both $X$ and $Z$ are direct causes of $Y$, which makes $Y$ a collider on this path. A path $X \leftarrow Z \to Y$ (a fork) instead makes $Z$ a common cause of $X$ and $Y$.'
-  example_latex: 'X \leftarrow Z \to Y'
+  meaning: 'An arrow in a causal diagram means "directly influences". Here both $X$ and $Z$ are direct causes of $Y$, which makes $Y$ a collider on this path. In the example, say "$X$ points to $Y$, and $Z$ points to $Y$". A path $X \leftarrow Z \to Y$ (a fork) instead makes $Z$ a common cause of $X$ and $Y$.'
+  example_latex: 'X \to Y \leftarrow Z'
   position: 32

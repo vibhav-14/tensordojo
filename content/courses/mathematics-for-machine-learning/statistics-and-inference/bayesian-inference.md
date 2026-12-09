@@ -52,7 +52,7 @@ explanation: 'Add the observed counts to the prior parameters: $a + k = 1 + 4 = 
 ```check
 question: 'For a $\text{Beta}(9, 5)$ posterior, what is the MAP estimate (the mode), $\frac{a-1}{a+b-2}$?'
 answer: "2/3"
-accept: ["8/12", "0.667", "0.6667", "0.666"]
+accept: ["8/12", "0.667", "0.6667", "0.666", "0.67"]
 explanation: 'With $a = 9$ and $b = 5$, the mode is $\frac{8}{12} = \frac{2}{3} \approx 0.667$. The posterior mean, $\frac{9}{14}$, is a different summary.'
 ```
 
@@ -128,6 +128,6 @@ The two schools put the randomness in different places. A frequentist treats the
 ## Where this shows up
 
 - **Weight decay and $L_1$ penalties** are priors in disguise, which explains what the regularisation strength means.
-- **Smoothed estimates** such as add-one (Laplace) smoothing in naive Bayes text models are posterior means with a beta or Dirichlet prior.
+- **Smoothed estimates** such as add-one (Laplace) smoothing in naive Bayes text models are posterior means with a beta prior (for two classes) or its multi-class generalisation, the Dirichlet.
 - **Bayesian optimisation** and **Thompson sampling** in bandits maintain a posterior over unknowns and act on samples from it.
 - **Calibration of uncertainty:** posterior predictive distributions are the Bayesian answer to "how sure is the model", though approximating them for large networks is an open practical problem.

@@ -13,9 +13,11 @@ Every method so far describes what is in a dataset: averages, intervals, differe
 
 Two variables are **correlated** when knowing one helps predict the other. That can happen because $X$ causes $Y$, because $Y$ causes $X$, or because a third variable $Z$ drives both. Such a $Z$ is a **confounder**.
 
-Here is a simulated case, with the causal story built in. Let $Z$ be a standard normal variable, let $X = Z + \text{noise}$, and let $Y = 2Z + \text{noise}$. So $Z$ causes both, and $X$ has **no effect** on $Y$ whatsoever. In $100{,}000$ simulated rows, the correlation between $X$ and $Y$ is $0.63$ and the regression slope of $Y$ on $X$ is $1.00$ (the theory is $\frac{\operatorname{Cov}(X, Y)}{\operatorname{Var}(X)} = \frac{2}{2} = 1$). A model fitted to this data predicts $\mathbb{E}[Y \mid X = 3] \approx 3$ and would be accurate for predicting $Y$ from $X$ in new data from the same process. Yet it would be badly wrong about what happens if you change $X$.
+Recall that the **covariance** $\operatorname{Cov}(X, Y)$ is the average product of the two deviations of the two variables from their means, and the **correlation** is the covariance divided by the product of the standard deviations, a number between $-1$ and $1$. A **conditional expectation** $\mathbb{E}[Y \mid X = x]$ is the average of $Y$ among cases where $X$ equals $x$.
 
-If $Z$ is measured and added to the regression, the coefficient on $X$ falls to $0.000$ and the coefficient on $Z$ is $2.00$: adjusting for the confounder removes the spurious effect. But adjustment only works for confounders you have measured and modelled correctly.
+Here is a simulated case, with the causal story built in. Let $Z$ be a standard normal variable (a bell-curve variable with mean $0$ and variance $1$), let $X = Z + \varepsilon_1$ and $Y = 2Z + \varepsilon_2$, where $\varepsilon_1, \varepsilon_2$ are independent standard normal noise terms. So $Z$ causes both, and $X$ has **no effect** on $Y$ whatsoever. In $100{,}000$ simulated rows, the correlation between $X$ and $Y$ is $0.63$ and the regression slope of $Y$ on $X$ is $1.00$ (the theory is $\frac{\operatorname{Cov}(X, Y)}{\operatorname{Var}(X)} = \frac{2}{2} = 1$). A model fitted to this data predicts $\mathbb{E}[Y \mid X = 3] \approx 3$ and would be accurate for predicting $Y$ from $X$ in new data from the same process. Yet it would be badly wrong about what happens if you change $X$.
+
+If $Z$ is measured and added to the regression, the coefficient on $X$ falls to about $0$ (in the simulation, $0.0004$) and the coefficient on $Z$ is $2.00$: adjusting for the confounder removes the spurious effect. But adjustment only works for confounders you have measured and modelled correctly.
 
 ## Causal diagrams
 
@@ -42,27 +44,27 @@ explanation: 'Arrows leave $Z$ for both $X$ and $Y$, so $Z$ is their common caus
 
 ## Simpson's paradox
 
-A trend in the whole population can reverse inside every subgroup. Here are two models answering queries, scored for correctness, split by whether a query is easy or hard.
+A trend in the whole population can reverse inside every subgroup. Here are two models scored for correctness on test examples, split into an easy slice and a hard slice.
 
 | | A: correct / total | B: correct / total |
 |---|---|---|
-| easy queries | $81 / 90 = 90.0\%$ | $234 / 270 = 86.7\%$ |
-| hard queries | $192 / 320 = 60.0\%$ | $55 / 100 = 55.0\%$ |
-| **all queries** | $273 / 410 = 66.6\%$ | $289 / 370 = 78.1\%$ |
+| easy test slice | $46 / 50 = 92.0\%$ | $252 / 280 = 90.0\%$ |
+| hard test slice | $165 / 300 = 55.0\%$ | $30 / 60 = 50.0\%$ |
+| **whole test set** | $211 / 350 = 60.3\%$ | $282 / 340 = 82.9\%$ |
 
-A beats B on easy queries and on hard queries, yet B looks better overall by more than eleven points. There is no arithmetic mistake. The two models were tried on different mixes: B saw mostly easy queries ($73\%$ of its sample) while A saw mostly hard ones ($78\%$). Difficulty is a confounder: it affects both which model got the query and whether the answer was right.
+A beats B on the easy slice and on the hard slice, yet B looks better overall by more than twenty-two points. There is no arithmetic mistake. The two models were tried on different mixes: B was scored mostly on easy examples ($82\%$ of its sample) while A was scored mostly on hard ones ($86\%$). Difficulty is a confounder: it affects both which model was scored on the example and whether the answer was right.
 
-When the groups are comparable in everything but the model, compare within groups, or compute each model's accuracy on a common mix. On an even mix of easy and hard, A scores $0.5 \times 0.900 + 0.5 \times 0.600 = 75.0\%$ and B scores $0.5 \times 0.867 + 0.5 \times 0.550 = 70.8\%$. Which comparison is right depends on the causal story, not on the data: the aggregate would be the right number only if the mix itself was part of what is being compared.
+When the groups are comparable in everything but the model, compare within groups, or compute each model's accuracy on a common mix. On an even mix of easy and hard, A scores $0.5 \times 0.92 + 0.5 \times 0.55 = 73.5\%$ and B scores $0.5 \times 0.90 + 0.5 \times 0.50 = 70.0\%$. Which comparison is right depends on the causal story, not on the data: the aggregate would be the right number only if the mix itself was part of what is being compared.
 
 ```check
-question: 'In the table above, model B has the higher overall accuracy but is lower than model A on both easy and hard queries. What explains this?'
+question: 'In the table above, model B has the higher overall accuracy but is lower than model A on both the easy and the hard slice. What explains this?'
 choices:
   - 'The accuracies were computed incorrectly'
-  - 'B was evaluated on a much larger share of easy queries than A, so query difficulty confounds the overall comparison'
+  - 'B was scored on a much larger share of easy examples than A, so example difficulty confounds the overall comparison'
   - 'Model B is better on average, so it must be better on some segment'
   - 'Correlation is always reversed in subgroups'
 answer: 1
-explanation: 'The overall rate is a weighted average of the segment rates, and the weights differ: B''s sample is mostly easy queries, A''s mostly hard ones. A reversal of this kind needs unequal group mixes. It does not mean the arithmetic is wrong, and it does not happen in every dataset.'
+explanation: 'The overall rate is a weighted average of the segment rates, and the weights differ: B''s sample is mostly easy examples, A''s mostly hard ones. A reversal of this kind needs unequal group mixes. It does not mean the arithmetic is wrong, and it does not happen in every dataset.'
 ```
 
 ## Interventions and randomisation

@@ -17,7 +17,7 @@ The randomness is in the interval, not the parameter. Before the data are collec
 
 ## The normal-approximation interval for a mean
 
-Recall that $\bar{x}$ has standard error $\sigma / \sqrt{n}$ and, for moderately large $n$, an approximately normal sampling distribution (the central limit theorem from the probability module). A normal variable lies within $1.96$ standard deviations of its mean $95\%$ of the time, so
+Recall that $\bar{x}$ has standard error $\sigma / \sqrt{n}$ and, for moderately large $n$, an approximately **normal** sampling distribution (the bell-shaped distribution; the standard normal has mean $0$ and variance $1$) (the central limit theorem from the probability module). A normal variable lies within $1.96$ standard deviations of its mean $95\%$ of the time, so
 
 $$\bar{x} \pm z_{\alpha/2}\,\frac{s}{\sqrt{n}}, \qquad z_{0.025} \approx 1.96,\quad z_{0.05} \approx 1.645,\quad z_{0.005} \approx 2.576,$$
 
@@ -65,7 +65,7 @@ $$\hat{p} \pm z_{\alpha/2}\sqrt{\frac{\hat{p}(1-\hat{p})}{n}}.$$
 
 For $87$ correct out of $100$ it gives $(0.804, 0.936)$. It fails near $0$ and $1$ and for small $n$. With $19$ of $20$ correct it gives $(0.854, 1.046)$, a probability above $1$; with $20$ of $20$ its width is exactly $0$, claiming certainty.
 
-The **Wilson** interval inverts the test more carefully:
+The **Wilson** interval collects every $p$ for which $\hat{p}$ lies within $z$ standard errors computed at $p$ itself, rather than at $\hat{p}$. Solving that condition gives:
 
 $$\frac{\hat{p} + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}.$$
 

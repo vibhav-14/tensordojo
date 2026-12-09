@@ -91,7 +91,7 @@ the number of standard deviations from the mean. The standardised column has mea
 
 $$x' = \frac{x - x_{\min}}{x_{\max} - x_{\min}}.$$
 
-On the requests, $14$ becomes $\frac{14 - 12}{83} \approx 0.024$ and $22$ becomes $\approx 0.12$: the ordinary values are squeezed into the bottom $12\%$ of the interval because of the one outlier. Without it, the same two values become $0.2$ and $1.0$. Min-max scaling is easy to interpret but sensitive to extremes; standardisation is the usual default, and a robust variant subtracts the median and divides by the IQR.
+On the requests, $14$ becomes $\frac{14 - 12}{83} \approx 0.024$ and $22$ becomes $\approx 0.12$: the ordinary values are squeezed into the bottom $12\%$ of the interval because of the one outlier. Without it, the same two values become $0.2$ and $1.0$. If a column is constant, $x_{\max} = x_{\min}$ and the formula divides by zero; the usual convention, followed by the practice problem, is to map every value of such a column to $0$. Min-max scaling is easy to interpret but sensitive to extremes; standardisation is the usual default, and a robust variant subtracts the median and divides by the IQR.
 
 ```check
 question: 'A feature has minimum $10$ and maximum $50$. What does min-max scaling give for the value $20$?'

@@ -28,7 +28,7 @@ A baseline classifier has accuracy $0.80$. A new classifier is correct on $88$ o
 
 $$z = \frac{\hat{p} - p_0}{\sqrt{p_0(1 - p_0)/n}} = \frac{0.88 - 0.80}{0.04} = 2.0.$$
 
-For a standard normal, $P(|Z| \ge 2) = 0.0455$. So $p = 0.0455$ (two-sided), which is below $0.05$, and we reject $H_0$. The one-sided p-value for $H_1: p > 0.80$ is half, $0.0228$. The exact binomial test gives $0.0453$, nearly the same. Note how borderline this is: one fewer correct answer would give $z = 1.75$ and $p = 0.080$. A p-value does not separate "real" from "not real"; it is a continuous measure of evidence.
+For a standard normal, $P(|Z| \ge 2) = 0.0455$. So $p = 0.0455$ (two-sided), which is below $0.05$, and we reject $H_0$. The one-sided p-value for $H_1: p > 0.80$ is half, $0.0228$. The exact binomial test (which uses the binomial distribution: the number of correct answers in $n$ independent trials, each correct with probability $p_0$) gives $0.0453$, nearly the same. Note how borderline this is: one fewer correct answer would give $z = 1.75$ and $p = 0.080$. A p-value does not separate "real" from "not real"; it is a continuous measure of evidence.
 
 ```check
 question: 'A model scores $64$ correct out of $100$ and the null hypothesis says the accuracy is $0.50$. What is the z statistic $\frac{\hat{p} - p_0}{\sqrt{p_0(1-p_0)/n}}$?'
@@ -59,7 +59,7 @@ Shuffling $10{,}000$ random relabellings gives about $0.004$, close to the exact
 
 ## Chi-squared tests in outline
 
-For counts in categories, the **chi-squared test** compares observed counts $O$ with the counts $E$ expected under $H_0$, using $\chi^2 = \sum (O - E)^2 / E$. Suppose $100$ users saw page A and $30$ clicked, while $100$ saw page B and $45$ clicked. Under $H_0$ (same click rate), the pooled rate is $0.375$, giving expected clicks of $37.5$ in each group. Then $\chi^2 = 4.8$ with $1$ degree of freedom and $p = 0.028$. This is the same test as the two-proportion $z$ test, since $z^2 = \chi^2$.
+For counts in categories, the **chi-squared test** compares observed counts $O$ with the counts $E$ expected under $H_0$, using $\chi^2 = \sum (O - E)^2 / E$. Suppose $100$ users saw page A and $30$ clicked, while $100$ saw page B and $45$ clicked. Under $H_0$ (same click rate), the pooled rate is $0.375$, giving expected clicks of $37.5$ and expected non-clicks of $62.5$ in each group. Summing $(O - E)^2/E$ over all four cells gives $2 \times \frac{7.5^2}{37.5} + 2 \times \frac{7.5^2}{62.5} = 3 + 1.8$, so $\chi^2 = 4.8$ with $1$ degree of freedom and $p = 0.028$. This is the same test as the two-proportion $z$ test, since $z^2 = \chi^2$.
 
 ## Errors, power and sample size
 
@@ -106,7 +106,7 @@ explanation: 'More data reduces the standard error and makes the effect easier t
 - **It is not the probability that the result is due to chance**, and it does not give the chance that you would replicate it.
 - **It is not the size or importance of the effect.** With enough data a trivial difference gets $p < 0.001$; with little data a large effect gets $p = 0.2$.
 - **$p > \alpha$ does not show that $H_0$ is true.** It may simply mean the test lacked power. Say "no evidence of a difference at this sample size", and look at the interval.
-- **Repeated looks break the guarantee.** If you test $20$ comparisons in which nothing is going on, the chance of at least one $p < 0.05$ is $1 - 0.95^{20} \approx 0.64$. Choosing the test or the subgroup after seeing the data inflates false positives in the same way.
+- **Many comparisons and data-dependent choices break the guarantee.** If you test $20$ comparisons in which nothing is going on, the chance of at least one $p < 0.05$ is $1 - 0.95^{20} \approx 0.64$. Choosing the test or the subgroup after seeing the data inflates false positives in the same way.
 
 ```check
 question: 'A test returns $p = 0.03$. Which reading is correct?'

@@ -4,7 +4,6 @@ title: "Comparing models and running experiments"
 summary: "Decide whether one model is genuinely better than another with paired tests, effect sizes and corrections for multiple comparisons, account for variation across random seeds, and design an online A/B test that cannot fool you."
 estimated_minutes: 24
 prerequisites: [hypothesis-testing, bootstrap]
-problems: [accuracy-score]
 notation: [bonferroni-threshold, effect-size-difference, false-discovery-rate, significance-level, p-value, null-hypothesis]
 ---
 
@@ -18,7 +17,7 @@ If two models are evaluated on the *same* test examples, their results are **pai
 
 Record, for each test example, whether A and B were correct. Only the examples where they **disagree** can separate the models. Let $b$ be the number where A is right and B wrong, and $c$ the number where B is right and A wrong. Examples where both are right or both wrong add nothing to the difference in accuracy, which is $(b - c)/n$.
 
-If the models were equally accurate, a disagreement would be equally likely to favour either, so under $H_0$ the count $b$ among the $b + c$ disagreements is Binomial with success probability $\frac12$. That gives an **exact test**, with p-value the chance of a split at least as lopsided as the one seen. The common approximation compares
+If the models were equally accurate, a disagreement would be equally likely to favour either, so under $H_0$ the count $b$ among the $b + c$ disagreements follows a **binomial** distribution (the number of successes in $b + c$ independent trials) with success probability $\frac12$. That gives an **exact test**, with p-value the chance of a split at least as lopsided as the one seen. The common approximation compares
 
 $$\chi^2 = \frac{(|b - c| - 1)^2}{b + c}$$
 
@@ -67,7 +66,7 @@ Every extra comparison is another chance to see a fluke. If $20$ comparisons hav
 - **Bonferroni:** reject test $i$ if $p_i \le \alpha / m$. It is simple and conservative.
 - **Holm:** sort the p-values, $p_{(1)} \le \dots \le p_{(m)}$, and reject in order while $p_{(i)} \le \alpha / (m - i + 1)$, stopping at the first failure. It is never less powerful than Bonferroni and has the same guarantee.
 
-A weaker goal is to control the **false discovery rate** (FDR), the expected share of false positives among the rejections. The **Benjamini-Hochberg** procedure finds the largest $i$ with $p_{(i)} \le \frac{i}{m}\alpha$ and rejects the $i$ smallest p-values. It is the standard choice when screening many hypotheses (such as many features) where a few false leads are acceptable.
+A weaker goal is to control the **false discovery rate** (FDR), the expected share of false positives among the rejections. The **Benjamini-Hochberg** procedure finds the largest $i$ with $p_{(i)} \le \frac{i}{m}\alpha$ and rejects the $i$ smallest p-values. It is the standard choice when screening many hypotheses (such as many features) where a few false leads are acceptable. Its guarantee assumes the p-values are independent or positively dependent.
 
 **Worked example.** Six comparisons give p-values $0.004, 0.009, 0.013, 0.041, 0.30, 0.72$, with $\alpha = 0.05$.
 
@@ -77,7 +76,7 @@ A weaker goal is to control the **false discovery rate** (FDR), the expected sha
 | Holm | $0.0083,\ 0.010,\ 0.0125,\ \dots$ | $2$ (stops at $0.013 > 0.0125$) |
 | Benjamini-Hochberg | $0.0083,\ 0.0167,\ 0.025,\ 0.033,\ \dots$ | $3$ (since $0.013 \le 0.025$, and $0.041 > 0.033$) |
 
-The three rules get progressively more permissive because they promise progressively less.
+Holm keeps Bonferroni's family-wise guarantee but uses it more efficiently; Benjamini-Hochberg rejects more because it promises less (FDR rather than FWER).
 
 ```check
 question: 'You run $m = 10$ independent comparisons and want a family-wise error rate of $0.05$ using the Bonferroni correction. What per-test significance threshold do you use?'
@@ -116,5 +115,5 @@ explanation: 'Each look has about a $5\%$ chance of a false alarm, and the chanc
 
 - **Benchmark claims:** a leaderboard gap smaller than seed variation or test-set noise is not evidence of a better method; check the paired test or the interval.
 - **Hyperparameter search:** picking the best of $50$ configurations by validation score is a multiple-comparison problem, and the winner's score is optimistic. Confirm it on held-out data.
-- **Accuracy as a metric:** the practice problem implements the quantity on which most of the above comparisons are made.
+- **Accuracy as a metric:** most of the comparisons above are made on accuracy, whose per-example correctness indicators are what the paired tests consume.
 - **Product experimentation:** nearly every ranking, recommendation or interface change at scale goes through an A/B test with a pre-set sample size.

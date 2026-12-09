@@ -121,5 +121,5 @@ Its weakness is that it uses nothing but the data. With $3$ flips and no heads t
 
 - **Training losses:** MSE for regression, binary and categorical cross-entropy for classification, and the next-token loss of language models are all average NLLs. The practice problems implement two of them.
 - **Perplexity** is the exponential of an average NLL.
-- **Logistic regression** is the Bernoulli model with $p = \sigma(w^\top x)$; its gradient has no closed-form root, so the MLE is found by gradient descent.
+- **Logistic regression** is the Bernoulli model with $p = \sigma(w^\top x)$; its gradient has no closed-form root, so the MLE is found iteratively (gradient descent or Newton's method).
 - **Fitting simple distributions** (a Gaussian to a feature, a categorical to label frequencies) is a single formula from this lesson.

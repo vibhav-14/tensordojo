@@ -29,10 +29,10 @@ Repeating $B = 10{,}000$ times with a fixed seed:
 
 | statistic | observed | bootstrap SE | $95\%$ percentile interval |
 |---|---|---|---|
-| median | 17 | 3.00 | $(14, 22)$ |
-| mean | 25.33 | 8.13 | $(15.1, 43.2)$ |
+| median | 17 | 3.46 | $(14, 22)$ |
+| mean | 25.33 | 8.26 | $(15.1, 43.2)$ |
 
-The formula $s/\sqrt{n} = 8.77$ for the mean's standard error is close to the bootstrap's $8.13$, a useful check. The median has no equally simple formula; the bootstrap gives it for free. The interval for the mean is long and stretched to the right, reflecting the single huge value. With only nine points these intervals deserve little trust, which is a theme of the limits section below.
+The formula $s/\sqrt{n} = 8.77$ for the mean's standard error is close to the bootstrap's $8.26$, a useful check. The two differ slightly because the bootstrap resamples from a population whose variance divides by $n$, giving $\sqrt{(n-1)/n}\,s/\sqrt{n} = 8.27$ exactly in the limit of many resamples. The median has no equally simple formula; the bootstrap gives it for free. (Here $B = 400{,}000$ resamples were used to pin the values down. With $B = 10{,}000$ and different seeds the median's SE came out between $3.3$ and $3.6$, since it is driven by the rare resamples that contain few of the middle values; the interval endpoints move too.) The interval for the mean is long and stretched to the right, reflecting the single huge value. With only nine points these intervals deserve little trust, which is a theme of the limits section below.
 
 ```check
 question: 'What is the probability that a given original example does not appear at all in a bootstrap resample of size $n$ (drawn with replacement) when $n$ is large?'
@@ -59,7 +59,7 @@ choices:
   - 'The $5$th and $995$th values'
   - 'The smallest and largest values'
 answer: 0
-explanation: 'A $95\%$ interval leaves $2.5\%$ in each tail, which is $25$ of $1000$ replicates on each side. The extremes (the last choice) would give a near $100\%$ interval, and the other pairs leave $5\%$ and $1\%$ in the tails.'
+explanation: 'A $95\%$ interval leaves $2.5\%$ in each tail, which is $25$ of $1000$ replicates on each side. The extremes (the last choice) would give a near $100\%$ interval, and the other pairs leave $5\%$ and $0.5\%$ in each tail: the $50$th and $950$th values give a $90\%$ interval, and the $5$th and $995$th values a $99\%$ interval.'
 ```
 
 ## Comparing two models: the paired bootstrap

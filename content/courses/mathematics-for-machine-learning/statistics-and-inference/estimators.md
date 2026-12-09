@@ -76,7 +76,7 @@ The reason is general. The sample mean is, by construction, the point closest to
 
 ## Unbiased is not the same as best
 
-Take $n = 5$ values from a normal population with $\sigma^2 = 100$ and compare three divisors for the variance estimate. The numbers below are theory, with a $200{,}000$-sample simulation agreeing within about a percent:
+Take $n = 5$ values from a **normal** (bell-curve) population with $\sigma^2 = 100$ and compare three divisors for the variance estimate. The numbers below are theory, with a $200{,}000$-sample simulation agreeing within about a percent:
 
 | divisor | bias | variance | MSE |
 |---|---|---|---|
@@ -99,7 +99,7 @@ explanation: 'Unbiased is a statement about the average over repeated samples, n
 
 ## Consistency
 
-An estimator $\hat{\theta}_n$ is **consistent** if it converges to $\theta$ in probability as $n$ grows: for any tolerance, the chance of being farther than the tolerance from $\theta$ tends to $0$. For the mean with $\sigma = 10$, the chance that $\bar{x}$ misses $\mu$ by more than $1$ falls from about $0.82$ at $n = 5$ to $0.48$ at $n = 50$ and $0.024$ at $n = 500$. The sample mean is consistent, as is $s^2$ and also the biased $\hat{\sigma}^2_n$, whose bias $-\sigma^2/n$ vanishes. A biased estimator can be consistent, and an unbiased one need not be: $x_1$ alone is unbiased for $\mu$ and never improves.
+An estimator $\hat{\theta}_n$ is **consistent** if it converges to $\theta$ in probability as $n$ grows: for any tolerance, the chance of being farther than the tolerance from $\theta$ tends to $0$. For the mean with $\sigma = 10$, the chance that $\bar{x}$ misses $\mu$ by more than $1$ falls from about $0.82$ at $n = 5$ to $0.48$ at $n = 50$ and $0.025$ at $n = 500$. The sample mean is consistent, as is $s^2$ and also the biased $\hat{\sigma}^2_n$, whose bias $-\sigma^2/n$ vanishes. A biased estimator can be consistent, and an unbiased one need not be: $x_1$ alone is unbiased for $\mu$ and never improves.
 
 ## Comparing estimators
 
