@@ -36,7 +36,7 @@ const unitsToPx = (WIDTH - 2 * PAD) / (X_DOMAIN[1] - X_DOMAIN[0]);
 const REGIME_TEXT: Record<Regime, string> = {
   smooth: "every step moves straight downhill",
   zigzag: "steps overshoot the valley floor but still shrink",
-  bounce: "the point bounces between the same two heights forever",
+  bounce: "the steep coordinate keeps flipping sign at the same size, so the loss stops falling",
   diverge: "each step overshoots further than the last, so the descent diverges",
 };
 

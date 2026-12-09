@@ -1,0 +1,4 @@
+slug: optimisation
+title: "Optimisation"
+summary: "How models are trained and why it works: objectives, constraints and critical points, convexity, gradient descent and its stochastic, momentum and adaptive variants, Newton-type methods, Lagrange multipliers, KKT conditions and duality, and regularisation seen as optimisation."
+lessons: [optimisation-problems, convexity, gradient-descent, stochastic-gradient-descent, momentum, adaptive-optimisers, newton-methods, lagrange-multipliers, kkt-and-duality, regularisation-as-optimisation]

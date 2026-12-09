@@ -1,0 +1,342 @@
+- slug: sample-space
+  symbol_latex: '\Omega'
+  reading: "omega, or the sample space"
+  meaning: 'The set of all outcomes a random experiment can produce. An event is a subset of $\Omega$.'
+  example_latex: '\Omega = \{\text{cat}, \text{dog}, \text{bird}\}'
+  position: 1
+- slug: probability-of-event
+  symbol_latex: 'P(A) \quad\text{or}\quad \Pr(A)'
+  reading: "the probability of A"
+  meaning: 'A number between $0$ and $1$ measuring how likely the event $A$ is. $P(\Omega) = 1$, and probabilities of disjoint events add. Some texts write $\Pr$ or $\mathbb{P}$ for the same thing.'
+  example_latex: 'P(\text{not cat}) = 1 - P(\text{cat})'
+  position: 2
+- slug: conditional-probability
+  symbol_latex: 'P(A \mid B) = \frac{P(A \cap B)}{P(B)}'
+  reading: "the probability of A given B"
+  meaning: 'The probability of $A$ once we know $B$ happened, defined when $P(B) > 0$. It rescales the probabilities inside $B$ so they add to $1$.'
+  example_latex: 'P(V \mid F) = \tfrac{90}{150} = 0.6'
+  position: 3
+- slug: independent-events
+  symbol_latex: 'A \perp B'
+  reading: "A is independent of B"
+  meaning: 'The events satisfy $P(A \cap B) = P(A)\,P(B)$. Knowing that one happened does not change the probability of the other. Random variables are independent when $p(x, y) = p(x)\,p(y)$ for every pair of values.'
+  example_latex: 'P(A \cap B) = P(A)P(B)'
+  position: 4
+- slug: conditionally-independent
+  symbol_latex: 'A \perp B \mid C'
+  reading: "A is independent of B given C"
+  meaning: 'Once $C$ is known, learning $B$ tells nothing more about $A$: $P(A \cap B \mid C) = P(A \mid C)\,P(B \mid C)$.'
+  example_latex: 'P(A \cap B \mid C) = P(A \mid C)P(B \mid C)'
+  position: 5
+- slug: bayes-rule
+  symbol_latex: 'P(H \mid E) = \frac{P(E \mid H)\,P(H)}{P(E)}'
+  reading: "the probability of H given E equals the probability of E given H times the probability of H, over the probability of E"
+  meaning: 'Bayes'' rule turns the probability of the evidence under a hypothesis into the probability of the hypothesis given the evidence. $P(H)$ is the prior, $P(E \mid H)$ the likelihood, $P(E)$ the evidence and $P(H \mid E)$ the posterior.'
+  example_latex: 'P(\text{fraud} \mid \text{flag}) \approx 0.10'
+  position: 6
+- slug: posterior-proportional
+  symbol_latex: 'p(\theta \mid \mathcal{D}) \propto p(\mathcal{D} \mid \theta)\,p(\theta)'
+  reading: "the posterior of theta given the data is proportional to the likelihood times the prior"
+  meaning: 'Bayes'' rule for a parameter $\theta$ and a dataset $\mathcal{D}$, with the constant $p(\mathcal{D})$ left out. Normalising the right-hand side so it sums or integrates to $1$ gives the posterior.'
+  example_latex: 'p(\theta \mid \mathcal{D}) \propto \theta^3(1-\theta)^{17}\,p(\theta)'
+  position: 7
+- slug: random-variable
+  symbol_latex: 'X'
+  reading: "capital X, a random variable"
+  meaning: 'A function $X : \Omega \to \mathbb{R}$ that turns each outcome into a number. Capital letters name random variables; lower-case letters name the values they take, as in the event $\{X = x\}$.'
+  example_latex: 'X = \text{number of correct predictions}'
+  position: 8
+- slug: probability-mass-function
+  symbol_latex: 'p_X(x) = P(X = x)'
+  reading: "p sub X of x"
+  meaning: 'The probability mass function of a discrete random variable: the probability of each value. It is non-negative and sums to $1$. The subscript is dropped when the variable is clear.'
+  example_latex: 'p_X(2) = 0.384'
+  position: 9
+- slug: probability-density-function
+  symbol_latex: 'f_X(x)'
+  reading: "f sub X of x"
+  meaning: 'The probability density function of a continuous random variable. It is non-negative, integrates to $1$, and gives probabilities as areas: $P(a \le X \le b) = \int_a^b f_X(x)\,dx$. A density value is not a probability and can exceed $1$.'
+  example_latex: 'f_X(x) = 3(1-x)^2 \text{ on } [0, 1]'
+  position: 10
+- slug: cumulative-distribution-function
+  symbol_latex: 'F_X(x) = P(X \le x)'
+  reading: "F sub X of x"
+  meaning: 'The cumulative distribution function: the probability that $X$ is at most $x$. It rises from $0$ to $1$ and never decreases, for discrete and continuous variables alike.'
+  example_latex: 'F_X(0.1) = 1 - 0.9^3 = 0.271'
+  position: 11
+- slug: quantile-function
+  symbol_latex: 'F^{-1}(q)'
+  reading: "F inverse of q, the q quantile"
+  meaning: 'The value $x$ at which the CDF reaches $q$, so $F(F^{-1}(q)) = q$ when $F$ is continuous and strictly increasing. $F^{-1}(0.5)$ is the median.'
+  example_latex: 'F^{-1}(0.5) = \text{median}'
+  position: 12
+- slug: distributed-as
+  symbol_latex: 'X \sim P'
+  reading: "X is distributed as P"
+  meaning: 'The random variable $X$ has the distribution $P$, for instance $X \sim \mathcal{N}(0, 1)$. Written $x \sim p$ for a draw, it also means "sample $x$ from $p$".'
+  example_latex: 'X \sim \operatorname{Bern}(0.3)'
+  position: 13
+- slug: expectation
+  symbol_latex: '\mathbb{E}[X]'
+  reading: "the expected value of X"
+  meaning: 'The probability-weighted average of $X$: $\sum_x x\,p_X(x)$ for a discrete variable and $\int x f_X(x)\,dx$ for a continuous one. It is linear: $\mathbb{E}[aX + bY] = a\,\mathbb{E}[X] + b\,\mathbb{E}[Y]$.'
+  example_latex: '\mathbb{E}[X] = 0.5 \cdot 0 + 0.5 \cdot 2 = 1'
+  position: 14
+- slug: expectation-under
+  symbol_latex: '\mathbb{E}_{x \sim p}[f(x)]'
+  reading: "the expectation of f of x, with x drawn from p"
+  meaning: 'The average of $f(x)$ when $x$ is drawn from the distribution $p$. The subscript says which distribution the average is over, which matters when a formula involves several.'
+  example_latex: '\mathbb{E}_{x \sim p}[f(x)] \approx \tfrac{1}{n}\sum_{i=1}^n f(x_i)'
+  position: 15
+- slug: population-mean
+  symbol_latex: '\mu'
+  reading: "mu"
+  meaning: 'The usual name for the mean $\mathbb{E}[X]$ of a random variable, as opposed to $\bar{x}$, the average of a particular dataset.'
+  example_latex: '\mu = \mathbb{E}[X]'
+  position: 16
+- slug: variance
+  symbol_latex: '\operatorname{Var}(X) = \mathbb{E}\big[(X - \mu)^2\big]'
+  reading: "the variance of X"
+  meaning: 'The expected squared distance from the mean, equal to $\mathbb{E}[X^2] - \mathbb{E}[X]^2$. It is never negative, and $\operatorname{Var}(aX + b) = a^2 \operatorname{Var}(X)$.'
+  example_latex: '\operatorname{Var}(X) = 2.7 - 0.7^2 = 2.21'
+  position: 17
+- slug: standard-deviation
+  symbol_latex: '\sigma = \sqrt{\operatorname{Var}(X)}'
+  reading: "sigma, the standard deviation"
+  meaning: 'The square root of the variance, in the same units as $X$. The variance itself is written $\sigma^2$.'
+  example_latex: '\sigma^2 = 2.21 \implies \sigma \approx 1.49'
+  position: 18
+- slug: raw-moment
+  symbol_latex: '\mathbb{E}[X^k]'
+  reading: "the k-th moment of X"
+  meaning: 'The expected $k$-th power of $X$. The first moment is the mean; the second moment gives the variance through $\operatorname{Var}(X) = \mathbb{E}[X^2] - \mathbb{E}[X]^2$.'
+  example_latex: '\mathbb{E}[X^2] = \sum_x x^2\,p_X(x)'
+  position: 19
+- slug: moment-generating-function
+  symbol_latex: 'M_X(t) = \mathbb{E}\big[e^{tX}\big]'
+  reading: "M sub X of t, the moment generating function"
+  meaning: 'A function of $t$ that packages all the moments of $X$: when it exists near $t = 0$, its $k$-th derivative at $0$ is $\mathbb{E}[X^k]$.'
+  example_latex: 'M_X(t) = 1 - p + p\,e^{t} \text{ for } X \sim \operatorname{Bern}(p)'
+  position: 20
+- slug: bernoulli-distribution
+  symbol_latex: '\operatorname{Bern}(p)'
+  reading: "Bernoulli with parameter p"
+  meaning: 'A variable that is $1$ with probability $p$ and $0$ with probability $1 - p$. Mean $p$, variance $p(1-p)$.'
+  example_latex: 'P(X = 1) = p'
+  position: 21
+- slug: binomial-distribution
+  symbol_latex: '\operatorname{Bin}(n, p)'
+  reading: "binomial with n trials and success probability p"
+  meaning: 'The number of successes in $n$ independent trials that each succeed with probability $p$. PMF $\binom{n}{k}p^k(1-p)^{n-k}$, mean $np$, variance $np(1-p)$.'
+  example_latex: 'P(X = k) = \binom{n}{k}p^k(1-p)^{n-k}'
+  position: 22
+- slug: geometric-distribution
+  symbol_latex: '\operatorname{Geom}(p)'
+  reading: "geometric with success probability p"
+  meaning: 'The number of independent trials up to and including the first success, taking values $1, 2, 3, \dots$ with PMF $(1-p)^{k-1}p$. Mean $1/p$, variance $(1-p)/p^2$.'
+  example_latex: 'P(X = k) = (1-p)^{k-1}p'
+  position: 23
+- slug: poisson-distribution
+  symbol_latex: '\operatorname{Pois}(\lambda)'
+  reading: "Poisson with rate lambda"
+  meaning: 'A count of events in a fixed window when events arrive independently at average rate $\lambda$. PMF $\lambda^k e^{-\lambda}/k!$; the mean and the variance are both $\lambda$.'
+  example_latex: 'P(X = 0) = e^{-\lambda}'
+  position: 24
+- slug: categorical-distribution
+  symbol_latex: '\operatorname{Cat}(\boldsymbol{\pi})'
+  reading: "categorical with probability vector pi"
+  meaning: 'One draw from $K$ classes, with $P(X = k) = \pi_k$. The vector $\boldsymbol{\pi}$ has non-negative entries that sum to $1$, so a softmax output is a valid $\boldsymbol{\pi}$.'
+  example_latex: '\boldsymbol{\pi} = (0.5, 0.3, 0.2)'
+  position: 25
+- slug: multinomial-distribution
+  symbol_latex: '\operatorname{Mult}(n, \boldsymbol{\pi})'
+  reading: "multinomial with n draws and probability vector pi"
+  meaning: 'The vector of counts after $n$ independent categorical draws. PMF $\frac{n!}{x_1!\cdots x_K!}\prod_k \pi_k^{x_k}$ for counts that add to $n$.'
+  example_latex: '\operatorname{Mult}(10, (0.5, 0.3, 0.2))'
+  position: 26
+- slug: uniform-distribution
+  symbol_latex: '\mathcal{U}(a, b)'
+  reading: "uniform on the interval from a to b"
+  meaning: 'Constant density $1/(b-a)$ on $[a, b]$ and $0$ elsewhere. Mean $(a+b)/2$, variance $(b-a)^2/12$.'
+  example_latex: 'X \sim \mathcal{U}(-0.1, 0.1)'
+  position: 27
+- slug: normal-distribution
+  symbol_latex: '\mathcal{N}(\mu, \sigma^2)'
+  reading: "normal with mean mu and variance sigma squared"
+  meaning: 'The bell curve with density $\frac{1}{\sigma\sqrt{2\pi}}\exp\!\big(-\frac{(x-\mu)^2}{2\sigma^2}\big)$. The second parameter is the variance, not the standard deviation.'
+  example_latex: 'X \sim \mathcal{N}(0.52, 0.03^2)'
+  position: 28
+- slug: standard-normal-functions
+  symbol_latex: '\phi(z), \quad \Phi(z)'
+  reading: "phi of z and capital phi of z"
+  meaning: 'The density $\phi(z) = e^{-z^2/2}/\sqrt{2\pi}$ and the CDF $\Phi(z) = P(Z \le z)$ of the standard normal $\mathcal{N}(0, 1)$. $\Phi$ has no closed form and is read from software.'
+  example_latex: '\Phi(1.96) \approx 0.975'
+  position: 29
+- slug: exponential-distribution
+  symbol_latex: '\operatorname{Exp}(\lambda)'
+  reading: "exponential with rate lambda"
+  meaning: 'Waiting-time density $\lambda e^{-\lambda x}$ for $x \ge 0$. Mean $1/\lambda$, variance $1/\lambda^2$, CDF $1 - e^{-\lambda x}$. Memoryless.'
+  example_latex: 'P(X > t) = e^{-\lambda t}'
+  position: 30
+- slug: laplace-distribution
+  symbol_latex: '\operatorname{Laplace}(\mu, b)'
+  reading: "Laplace with location mu and scale b"
+  meaning: 'Density $\frac{1}{2b}e^{-|x-\mu|/b}$: a sharp peak at $\mu$ and heavier tails than the normal. Mean $\mu$, variance $2b^2$.'
+  example_latex: 'f(x) = \tfrac{1}{2b}e^{-|x - \mu|/b}'
+  position: 31
+- slug: beta-distribution
+  symbol_latex: '\operatorname{Beta}(\alpha, \beta)'
+  reading: "beta with parameters alpha and beta"
+  meaning: 'A density on $[0, 1]$ proportional to $x^{\alpha-1}(1-x)^{\beta-1}$, used for quantities that are themselves probabilities. Mean $\alpha/(\alpha+\beta)$.'
+  example_latex: '\operatorname{Beta}(1, 3): f(x) = 3(1-x)^2'
+  position: 32
+- slug: gamma-distribution
+  symbol_latex: '\operatorname{Gamma}(k, \theta)'
+  reading: "gamma with shape k and scale theta"
+  meaning: 'A density on $x > 0$ proportional to $x^{k-1}e^{-x/\theta}$, used for positive quantities. Mean $k\theta$, variance $k\theta^2$. Beware: some texts use a rate $1/\theta$ instead of the scale.'
+  example_latex: '\operatorname{Gamma}(1, 1/\lambda) = \operatorname{Exp}(\lambda)'
+  position: 33
+- slug: density-change-of-variables
+  symbol_latex: 'f_Y(y) = f_X\big(g^{-1}(y)\big)\left|\frac{d}{dy}g^{-1}(y)\right|'
+  reading: "the density of Y at y equals the density of X at g inverse of y, times the absolute value of the derivative of g inverse"
+  meaning: 'The density of $Y = g(X)$ when $g$ is strictly monotone and differentiable. The derivative factor accounts for how much $g$ stretches or squeezes the axis.'
+  example_latex: 'Y = e^{X} \implies f_Y(y) = f_X(\ln y)/y'
+  position: 34
+- slug: joint-distribution
+  symbol_latex: 'p(x, y)'
+  reading: "p of x and y"
+  meaning: 'The joint PMF $P(X = x, Y = y)$ or joint density of two random variables. It sums, or integrates, to $1$ over all pairs.'
+  example_latex: 'p(\text{long}, \text{spam}) = 0.20'
+  position: 35
+- slug: marginal-distribution
+  symbol_latex: 'p(x) = \sum_y p(x, y)'
+  reading: "p of x equals the sum over y of p of x and y"
+  meaning: 'The distribution of $X$ alone, found by summing the joint over every value of $Y$, or integrating it out for a continuous $Y$.'
+  example_latex: 'p(x) = \int p(x, y)\,dy'
+  position: 36
+- slug: conditional-distribution
+  symbol_latex: 'p(y \mid x) = \frac{p(x, y)}{p(x)}'
+  reading: "p of y given x"
+  meaning: 'The distribution of $Y$ once $X = x$ is known: a slice of the joint, rescaled so it sums or integrates to $1$.'
+  example_latex: 'p(y \mid x) = p(x, y)/p(x)'
+  position: 37
+- slug: chain-rule-of-distributions
+  symbol_latex: 'p(x_1, \dots, x_n) = \prod_{i=1}^{n} p(x_i \mid x_{<i})'
+  reading: "the joint is the product of each variable given all the earlier ones"
+  meaning: 'Any joint distribution factors into one conditional per variable, where $x_{<i}$ means $x_1, \dots, x_{i-1}$. Autoregressive language models are trained on exactly this factorisation.'
+  example_latex: 'p(x_1, x_2, x_3) = p(x_1)\,p(x_2 \mid x_1)\,p(x_3 \mid x_1, x_2)'
+  position: 38
+- slug: covariance
+  symbol_latex: '\operatorname{Cov}(X, Y)'
+  reading: "the covariance of X and Y"
+  meaning: 'The expected product of the two centred variables, $\mathbb{E}[(X - \mu_X)(Y - \mu_Y)] = \mathbb{E}[XY] - \mathbb{E}[X]\mathbb{E}[Y]$. Positive when they tend to be above their means together.'
+  example_latex: '\operatorname{Cov}(X, X) = \operatorname{Var}(X)'
+  position: 39
+- slug: correlation-coefficient
+  symbol_latex: '\rho_{XY} = \frac{\operatorname{Cov}(X, Y)}{\sigma_X \sigma_Y}'
+  reading: "rho of X and Y, the correlation"
+  meaning: 'The covariance rescaled to lie between $-1$ and $1$. It measures linear association only: $\pm 1$ means an exact linear relation and $0$ means none, which is weaker than independence.'
+  example_latex: '\rho_{XY} \approx 0.44'
+  position: 40
+- slug: covariance-matrix
+  symbol_latex: '\boldsymbol{\Sigma}, \quad \Sigma_{ij} = \operatorname{Cov}(X_i, X_j)'
+  reading: "sigma, the covariance matrix"
+  meaning: 'The matrix of all pairwise covariances of a random vector $\mathbf{X}$. It is symmetric and positive semidefinite, with the variances on its diagonal: $\boldsymbol{\Sigma} = \mathbb{E}[(\mathbf{X} - \boldsymbol{\mu})(\mathbf{X} - \boldsymbol{\mu})^\top]$.'
+  example_latex: '\Sigma_{ii} = \operatorname{Var}(X_i)'
+  position: 41
+- slug: conditional-expectation
+  symbol_latex: '\mathbb{E}[X \mid Y]'
+  reading: "the expected value of X given Y"
+  meaning: 'The average of $X$ among outcomes with a given $Y$. $\mathbb{E}[X \mid Y = y]$ is a number; $\mathbb{E}[X \mid Y]$ is the random variable obtained by plugging in the random $Y$.'
+  example_latex: '\mathbb{E}[X] = \mathbb{E}\big[\mathbb{E}[X \mid Y]\big]'
+  position: 42
+- slug: total-variance
+  symbol_latex: '\operatorname{Var}(X) = \mathbb{E}[\operatorname{Var}(X \mid Y)] + \operatorname{Var}(\mathbb{E}[X \mid Y])'
+  reading: "the law of total variance"
+  meaning: 'Splits the variance of $X$ into the average spread left inside each value of $Y$ and the spread of the conditional means across values of $Y$.'
+  example_latex: '0.2275 = 0.1810 + 0.0465'
+  position: 43
+- slug: variance-of-sum
+  symbol_latex: '\operatorname{Var}(X + Y) = \operatorname{Var}X + \operatorname{Var}Y + 2\operatorname{Cov}(X, Y)'
+  reading: "the variance of X plus Y"
+  meaning: 'Variances add only when the covariance term vanishes, for instance for independent variables. Positive covariance makes the sum more variable; negative covariance makes it less so.'
+  example_latex: '\operatorname{Var}\!\big(\mathbf{a}^\top\mathbf{X}\big) = \mathbf{a}^\top\boldsymbol{\Sigma}\mathbf{a}'
+  position: 44
+- slug: convolution-of-densities
+  symbol_latex: 'f_{X+Y} = f_X * f_Y'
+  reading: "the density of X plus Y is the convolution of f X and f Y"
+  meaning: 'For independent $X$ and $Y$, the density of the sum is $\int f_X(x)\,f_Y(s - x)\,dx$ (a sum over $x$ for a PMF).'
+  example_latex: 'p_{X+Y}(s) = \sum_x p_X(x)\,p_Y(s - x)'
+  position: 45
+- slug: iid
+  symbol_latex: '\text{i.i.d.}'
+  reading: "independent and identically distributed"
+  meaning: 'Random variables that are mutually independent and all have the same distribution. A training set drawn independently from one data source is modelled as i.i.d.'
+  example_latex: 'X_1, \dots, X_n \overset{\text{i.i.d.}}{\sim} P'
+  position: 46
+- slug: multivariate-normal
+  symbol_latex: '\mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})'
+  reading: "multivariate normal with mean vector mu and covariance matrix sigma"
+  meaning: 'The Gaussian over $\mathbb{R}^d$ with density $(2\pi)^{-d/2}|\boldsymbol{\Sigma}|^{-1/2}\exp\!\big(-\tfrac{1}{2}(\mathbf{x}-\boldsymbol{\mu})^\top\boldsymbol{\Sigma}^{-1}(\mathbf{x}-\boldsymbol{\mu})\big)$, for a positive definite $\boldsymbol{\Sigma}$.'
+  example_latex: '\mathbf{x} = \boldsymbol{\mu} + \mathbf{L}\mathbf{z}, \; \mathbf{z} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})'
+  position: 47
+- slug: mahalanobis-distance
+  symbol_latex: '(\mathbf{x} - \boldsymbol{\mu})^\top\boldsymbol{\Sigma}^{-1}(\mathbf{x} - \boldsymbol{\mu})'
+  reading: "the squared Mahalanobis distance from x to mu"
+  meaning: 'The squared distance from $\mathbf{x}$ to the mean, measured in units of the covariance. Its level sets are the ellipses of the Gaussian density.'
+  example_latex: '\boldsymbol{\Sigma} = \mathbf{I} \implies \lVert \mathbf{x} - \boldsymbol{\mu} \rVert_2^2'
+  position: 48
+- slug: sample-mean-of-random-variables
+  symbol_latex: '\bar{X}_n = \frac{1}{n}\sum_{i=1}^{n} X_i'
+  reading: "X bar n"
+  meaning: 'The average of $n$ random variables. It is itself random, with mean $\mu$ and, for i.i.d. terms, variance $\sigma^2/n$.'
+  example_latex: '\operatorname{Var}(\bar{X}_n) = \sigma^2/n'
+  position: 49
+- slug: convergence-in-probability
+  symbol_latex: '\bar{X}_n \xrightarrow{p} \mu'
+  reading: "X bar n converges in probability to mu"
+  meaning: 'For every $\varepsilon > 0$, $P(|\bar{X}_n - \mu| > \varepsilon) \to 0$ as $n \to \infty$. The law of large numbers states this for sample means.'
+  example_latex: 'P(|\bar{X}_n - \mu| > \varepsilon) \to 0'
+  position: 50
+- slug: convergence-in-distribution
+  symbol_latex: '\sqrt{n}(\bar{X}_n - \mu) \xrightarrow{d} \mathcal{N}(0, \sigma^2)'
+  reading: "root n times X bar minus mu converges in distribution to a normal"
+  meaning: 'The CDF of the left side approaches the CDF of the normal at every point. This is the central limit theorem for i.i.d. variables with finite variance $\sigma^2$.'
+  example_latex: '\bar{X}_n \approx \mathcal{N}(\mu, \sigma^2/n)'
+  position: 51
+- slug: markov-inequality
+  symbol_latex: 'P(X \ge a) \le \frac{\mathbb{E}[X]}{a}'
+  reading: "the probability that X is at least a is at most the mean over a"
+  meaning: 'For a non-negative random variable and $a > 0$. It needs no other knowledge of the distribution, so it is often loose.'
+  example_latex: 'P(X \ge 200) \le \tfrac{40}{200} = 0.2'
+  position: 52
+- slug: hoeffding-inequality
+  symbol_latex: 'P(|\bar{X}_n - \mu| \ge t) \le 2e^{-2nt^2}'
+  reading: "Hoeffding's bound"
+  meaning: 'For independent variables with values in $[0, 1]$. The chance that the average misses its mean by $t$ falls exponentially in $n t^2$.'
+  example_latex: 'n \ge \frac{\ln(2/\delta)}{2t^2}'
+  position: 53
+- slug: monte-carlo-estimate
+  symbol_latex: '\hat{\mu} = \frac{1}{n}\sum_{i=1}^{n} f(x_i), \quad x_i \sim p'
+  reading: "mu hat, the Monte Carlo estimate"
+  meaning: 'The average of $f$ over $n$ independent draws from $p$. It is unbiased for $\mathbb{E}_{x \sim p}[f(x)]$ and its standard error shrinks like $1/\sqrt{n}$.'
+  example_latex: '\operatorname{SE} = \sigma_f/\sqrt{n}'
+  position: 54
+- slug: importance-weight
+  symbol_latex: 'w(x) = \frac{p(x)}{q(x)}'
+  reading: "the importance weight, p over q"
+  meaning: 'The ratio of the target density $p$ to the proposal density $q$ at a draw $x \sim q$. Averaging $w(x_i)f(x_i)$ estimates $\mathbb{E}_{x \sim p}[f(x)]$.'
+  example_latex: '\mathbb{E}_p[f] = \mathbb{E}_q[w(x)f(x)]'
+  position: 55
+- slug: unnormalised-density
+  symbol_latex: '\tilde{p}(x) \propto p(x)'
+  reading: "p tilde, the unnormalised density"
+  meaning: 'A function proportional to the density we want, known without its normalising constant $Z = \int \tilde{p}(x)\,dx$, so that $p(x) = \tilde{p}(x)/Z$.'
+  example_latex: '\tilde{p}(\theta) = p(\mathcal{D} \mid \theta)\,p(\theta)'
+  position: 56
+- slug: metropolis-hastings-acceptance
+  symbol_latex: '\alpha = \min\left(1, \frac{\tilde{p}(x'')\,q(x \mid x'')}{\tilde{p}(x)\,q(x'' \mid x)}\right)'
+  reading: "the acceptance probability alpha"
+  meaning: 'The probability of moving from the current state $x$ to the proposal $x'' \sim q(\cdot \mid x)$. The constant $Z$ cancels in the ratio, so $\tilde{p}$ is enough.'
+  example_latex: '\alpha = \min\big(1, \tilde{p}(x'')/\tilde{p}(x)\big) \text{ for a symmetric } q'
+  position: 57

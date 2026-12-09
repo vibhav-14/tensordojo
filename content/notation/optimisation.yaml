@@ -1,0 +1,156 @@
+- slug: minimise-over-set
+  symbol_latex: '\min_{\mathbf{x} \in \mathcal{X}} f(\mathbf{x})'
+  reading: "the minimum of f of x, over x in the set X"
+  meaning: 'The smallest value that the objective $f$ takes on the feasible set $\mathcal{X}$. Writing $\operatorname{arg\,min}$ instead asks for the point where that value is reached.'
+  example_latex: '\min_{x \in [1, 4]} (x - 2)^2 = 0'
+  position: 1
+- slug: optimal-point
+  symbol_latex: '\mathbf{x}^*'
+  reading: "x star"
+  meaning: 'A point at which the objective is optimal, so $f(\mathbf{x}^*)$ is the optimal value. The star marks a solution of the problem, not a variable you can change.'
+  example_latex: 'f(\mathbf{x}^*) \le f(\mathbf{x}) \text{ for all feasible } \mathbf{x}'
+  position: 2
+- slug: subject-to
+  symbol_latex: '\text{s.t.}'
+  reading: "subject to"
+  meaning: 'Introduces the constraints of an optimisation problem: the minimisation runs only over points that satisfy everything written after it.'
+  example_latex: '\min_{x, y} \; x^2 + y^2 \quad \text{s.t.} \quad x + y = 1'
+  position: 3
+- slug: empirical-risk-objective
+  symbol_latex: 'L(\boldsymbol{\theta}) = \frac{1}{n}\sum_{i=1}^{n} \ell_i(\boldsymbol{\theta})'
+  reading: "L of theta equals the average over the n examples of the per-example loss"
+  meaning: 'The training objective: the average of the losses $\ell_i$ that the parameters $\boldsymbol{\theta}$ incur on the $n$ training examples. Minimising it is called empirical risk minimisation.'
+  example_latex: '\ell_i(\theta) = (\theta x_i - y_i)^2'
+  position: 4
+- slug: convexity-inequality
+  symbol_latex: 'f(\lambda\mathbf{x} + (1 - \lambda)\mathbf{y}) \le \lambda f(\mathbf{x}) + (1 - \lambda)f(\mathbf{y})'
+  reading: "f of the blend is at most the blend of the f values"
+  meaning: 'The defining property of a convex function, required for all $\mathbf{x}$, $\mathbf{y}$ and all $\lambda \in [0, 1]$: the graph never rises above the chord joining two of its points.'
+  example_latex: 'f(x) = x^2:\; f(2) = 4 \le \tfrac{1}{2}(0) + \tfrac{1}{2}(16) = 8'
+  position: 5
+- slug: jensen-inequality
+  symbol_latex: '\mathbb{E}[f(X)] \ge f(\mathbb{E}[X])'
+  reading: "the expected value of f of X is at least f of the expected value of X"
+  meaning: 'Jensen''s inequality for a convex $f$ and a random quantity $X$: applying $f$ and then averaging gives at least as much as averaging and then applying $f$. For a concave $f$ the inequality reverses.'
+  example_latex: 'X \in \{0, 4\} \text{ equally likely}: \; 8 \ge 4'
+  position: 6
+- slug: gradient-descent-update
+  symbol_latex: '\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \eta\,\nabla L(\boldsymbol{\theta}_t)'
+  reading: "theta t plus one equals theta t minus eta times the gradient of L at theta t"
+  meaning: 'One step of gradient descent: move the parameters a distance proportional to the gradient, in the opposite direction, so that the loss decreases to first order.'
+  example_latex: '\theta_{t+1} = 3 - 0.25 \cdot 6 = 1.5 \text{ for } L = \theta^2'
+  position: 7
+- slug: learning-rate
+  symbol_latex: '\eta'
+  reading: "eta"
+  meaning: 'The learning rate or step size: the positive number that scales each update. Too small and training crawls; too large and it overshoots or diverges.'
+  example_latex: '\eta = 0.01'
+  position: 8
+- slug: minibatch-gradient
+  symbol_latex: '\hat{\mathbf{g}} = \frac{1}{|B|}\sum_{i \in B}\nabla\ell_i'
+  reading: "g hat equals one over the size of B times the sum of the per-example gradients over B"
+  meaning: 'The mini-batch gradient: the average gradient of the per-example losses over a batch $B$ of examples. It stands in for the full gradient of $L$ at a fraction of the cost. The hat marks an estimate.'
+  example_latex: '|B| = 2:\; \hat{g} = \tfrac{1}{2}(g_1 + g_3)'
+  position: 9
+- slug: unbiased-gradient-estimate
+  symbol_latex: '\mathbb{E}[\hat{\mathbf{g}}] = \nabla L'
+  reading: "the expected value of g hat equals the gradient of L"
+  meaning: 'The mini-batch gradient is unbiased: averaged over all the random batches, it equals the full gradient. Any single batch is off by noise, but it is not off in a systematic direction.'
+  example_latex: '\tfrac{1}{6}(-3 - 13 - 17 - 14 - 18 - 28) = -15.5'
+  position: 10
+- slug: momentum-update
+  symbol_latex: '\mathbf{v}_{t+1} = \mu\mathbf{v}_t + \nabla L(\boldsymbol{\theta}_t)'
+  reading: "v t plus one equals mu times v t plus the gradient"
+  meaning: 'The velocity of gradient descent with momentum: a running total that keeps a fraction $\mu$ of the previous velocity and adds the new gradient. The parameters then move by $-\eta\mathbf{v}_{t+1}$.'
+  example_latex: 'v = 0.9 \cdot 2 + (-1) = 0.8'
+  position: 11
+- slug: momentum-coefficient
+  symbol_latex: '\mu'
+  reading: "mu"
+  meaning: 'The momentum coefficient, between $0$ and $1$ (often $0.9$): how much of the previous velocity survives each step. At $\mu = 0$ the method is plain gradient descent.'
+  example_latex: '\mu = 0.9'
+  position: 12
+- slug: adam-first-moment
+  symbol_latex: 'm_t = \beta_1 m_{t-1} + (1 - \beta_1)\,g_t'
+  reading: "m t equals beta one times m t minus one plus one minus beta one times g t"
+  meaning: 'Adam''s running average of the gradient $g_t$, for one parameter: an exponential moving average that smooths out noise and remembers the direction.'
+  example_latex: 'm_1 = 0.9 \cdot 0 + 0.1 \cdot 4 = 0.4'
+  position: 13
+- slug: adam-second-moment
+  symbol_latex: 'v_t = \beta_2 v_{t-1} + (1 - \beta_2)\,g_t^2'
+  reading: "v t equals beta two times v t minus one plus one minus beta two times g t squared"
+  meaning: 'Adam''s running average of the squared gradient, for one parameter. Its square root measures the typical size of that parameter''s gradient and sets the parameter''s step size.'
+  example_latex: 'v_1 = 0.999 \cdot 0 + 0.001 \cdot 16 = 0.016'
+  position: 14
+- slug: adam-bias-correction
+  symbol_latex: '\hat{m}_t = \frac{m_t}{1 - \beta_1^t}, \quad \hat{v}_t = \frac{v_t}{1 - \beta_2^t}'
+  reading: "m hat t is m t over one minus beta one to the t, and likewise for v hat t"
+  meaning: 'The bias-corrected moments. Both averages start at zero, so after $t$ steps they hold total weight $1 - \beta^t$ instead of $1$; dividing by it rescales the weights to sum to $1$ (exact for constant gradients).'
+  example_latex: '\hat{m}_1 = \frac{0.4}{1 - 0.9} = 4'
+  position: 15
+- slug: adam-decay-rates
+  symbol_latex: '\beta_1, \beta_2'
+  reading: "beta one and beta two"
+  meaning: 'The decay rates of the two moving averages in Adam, close to $1$ (commonly $0.9$ and $0.999$). The closer to $1$, the longer the memory.'
+  example_latex: '\beta_1 = 0.9, \; \beta_2 = 0.999'
+  position: 16
+- slug: adam-epsilon
+  symbol_latex: '\epsilon'
+  reading: "epsilon"
+  meaning: 'A tiny positive constant added to the denominator $\sqrt{\hat{v}_t} + \epsilon$ so that a parameter whose gradients are all zero does not cause a division by zero.'
+  example_latex: '\epsilon = 10^{-8}'
+  position: 17
+- slug: weight-decay-coefficient
+  symbol_latex: '\lambda'
+  reading: "lambda"
+  meaning: 'The strength of a regulariser or of weight decay: how much the penalty on large parameters counts against the loss. $\lambda = 0$ switches it off.'
+  example_latex: '\lambda = 0.01'
+  position: 18
+- slug: newton-update
+  symbol_latex: '\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t - \mathbf{H}^{-1}\nabla L(\boldsymbol{\theta}_t)'
+  reading: "theta t plus one equals theta t minus the inverse Hessian times the gradient"
+  meaning: 'The Newton step: jump to the minimum of the second-order Taylor model of $L$ at $\boldsymbol{\theta}_t$, where $\mathbf{H}$ is the matrix of second derivatives there. In practice one solves $\mathbf{H}\mathbf{s} = -\nabla L$ and sets $\boldsymbol{\theta}_{t+1} = \boldsymbol{\theta}_t + \mathbf{s}$ instead of forming the inverse.'
+  example_latex: 'x_{t+1} = x_t - \frac{x_t^2 - 2}{2x_t}'
+  position: 19
+- slug: lagrangian-function
+  symbol_latex: '\mathcal{L}(\mathbf{x}, \boldsymbol{\lambda}) = f(\mathbf{x}) + \boldsymbol{\lambda}^\top\mathbf{g}(\mathbf{x})'
+  reading: "the Lagrangian of x and lambda equals f of x plus lambda transpose g of x"
+  meaning: 'The objective $f$ plus the equality constraints $\mathbf{g}(\mathbf{x}) = \mathbf{0}$, each weighted by a multiplier $\lambda_i$. Its stationary points in $\mathbf{x}$ and $\boldsymbol{\lambda}$ together are the candidate solutions.'
+  example_latex: '\mathcal{L} = 2x^2 + y^2 + \lambda(x + y - 3)'
+  position: 20
+- slug: nonnegative-multiplier
+  symbol_latex: '\mu_i \ge 0'
+  reading: "mu i is non-negative"
+  meaning: 'The multiplier of an inequality constraint $g_i(\mathbf{x}) \le 0$ may not be negative: a constraint can only push the solution away from the forbidden region, never towards it.'
+  example_latex: '\mathcal{L} = f(\mathbf{x}) + \mu\,g(\mathbf{x}), \quad \mu \ge 0'
+  position: 21
+- slug: complementary-slackness
+  symbol_latex: '\mu_i\,g_i(\mathbf{x}) = 0'
+  reading: "mu i times g i of x equals zero"
+  meaning: 'For each inequality constraint, either the multiplier is zero or the constraint holds with equality. A constraint with slack (strictly satisfied) has no influence on the solution.'
+  example_latex: 'g(\mathbf{x}) < 0 \;\Rightarrow\; \mu = 0'
+  position: 22
+- slug: dual-function
+  symbol_latex: 'q(\boldsymbol{\lambda}, \boldsymbol{\mu}) = \inf_{\mathbf{x}} \mathcal{L}(\mathbf{x}, \boldsymbol{\lambda}, \boldsymbol{\mu})'
+  reading: "q of lambda and mu equals the infimum over x of the Lagrangian"
+  meaning: 'The Lagrangian dual function: the lowest value of the Lagrangian over $\mathbf{x}$ for fixed multipliers. For $\boldsymbol{\mu} \ge \mathbf{0}$ it never exceeds the optimal value of the original problem. Many texts call it $g$; here $g_i$ is reserved for constraints.'
+  example_latex: 'q(\mu) = \inf_x \; x^2 + \mu(1 - x) = \mu - \tfrac{\mu^2}{4}'
+  position: 23
+- slug: l2-penalty
+  symbol_latex: 'L(\boldsymbol{\theta}) + \lambda\|\boldsymbol{\theta}\|_2^2'
+  reading: "the loss plus lambda times the squared two-norm of theta"
+  meaning: 'The loss with an $L_2$ (ridge) penalty. The penalty grows smoothly with the size of the parameters and shrinks them towards zero without making them exactly zero.'
+  example_latex: '\|\boldsymbol{\theta}\|_2^2 = \theta_1^2 + \theta_2^2'
+  position: 24
+- slug: l1-penalty
+  symbol_latex: 'L(\boldsymbol{\theta}) + \lambda\|\boldsymbol{\theta}\|_1'
+  reading: "the loss plus lambda times the one-norm of theta"
+  meaning: 'The loss with an $L_1$ (lasso) penalty. Its corner at zero lets many parameters land exactly on zero, giving sparse solutions.'
+  example_latex: '\|\boldsymbol{\theta}\|_1 = |\theta_1| + |\theta_2|'
+  position: 25
+- slug: soft-threshold-operator
+  symbol_latex: 'S_\lambda(z) = \operatorname{sign}(z)\max(|z| - \lambda, 0)'
+  reading: "soft threshold of z at lambda"
+  meaning: 'Shrink $z$ towards zero by $\lambda$, and set it to exactly zero if $|z| \le \lambda$. It is the solution of the one-variable $L_1$-penalised problem and the building block of proximal gradient methods.'
+  example_latex: 'S_{0.5}(3) = 2.5, \quad S_{0.5}(-0.4) = 0'
+  position: 26
