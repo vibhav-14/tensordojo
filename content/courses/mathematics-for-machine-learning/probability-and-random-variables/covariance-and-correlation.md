@@ -41,7 +41,7 @@ In the example $\operatorname{Var}(X) = 1.55 - 0.95^2 = 0.6475$ and $\operatorna
 
 $$\rho_{XY} = \frac{0.1675}{\sqrt{0.6475 \cdot 0.2275}} \approx 0.44$$
 
-A moderate positive association. The bounds come from the Cauchy-Schwarz inequality: covariance is an inner product between the centred variables $X - \mu_X$ and $Y - \mu_Y$, and the correlation is the **cosine of the angle between them**. That is why $\rho = \pm 1$ exactly when one variable is an exact linear function of the other (with positive or negative slope), and why the practice problem on cosine similarity is the same calculation as correlation once the vectors are centred. Correlation is unchanged by shifting or positively scaling either variable, since $\rho_{aX+b,\,Y} = \rho_{XY}$ for $a > 0$ (and flips sign for $a < 0$).
+A moderate positive association. The bounds come from the Cauchy-Schwarz inequality: covariance is an inner product between the centred variables $X - \mu_X$ and $Y - \mu_Y$, and the correlation is the **cosine of the angle between them**. That is why $\rho = \pm 1$ exactly when one variable is an exact linear function of the other (with positive or negative slope), and why the practice problem on cosine similarity is the same calculation as correlation once each row is centred first (mean subtracted), so that the entries are correlations. Correlation is unchanged by shifting or positively scaling either variable, since $\rho_{aX+b,\,Y} = \rho_{XY}$ for $a > 0$ (and flips sign for $a < 0$).
 
 ## Sample covariance and the covariance matrix
 

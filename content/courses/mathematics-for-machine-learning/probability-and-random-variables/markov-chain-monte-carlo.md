@@ -19,7 +19,7 @@ and MCMC needs nothing more.
 
 ## Markov chains with a target stationary distribution
 
-Recall from the eigenvalue module that a Markov chain with transition probabilities $T(x \to x')$ has a **stationary distribution** $\pi$ if one step leaves it unchanged. We want a chain whose stationary distribution is our target $p$, and which converges to it from any starting point. A convenient sufficient condition is **detailed balance**:
+Recall from the eigenvalue module that a Markov chain with transition probabilities $T(x \to x')$ has a **stationary distribution** $\pi$ if one step leaves it unchanged. We want a chain whose stationary distribution is our target $p$, and which converges to it from any starting point. **Detailed balance** is a convenient sufficient condition for $p$ to be stationary; convergence from any start also needs the chain to be irreducible and aperiodic (see the Markov chains lesson):
 
 $$p(x)\,T(x \to x') = p(x')\,T(x' \to x) \quad\text{for all } x, x'$$
 
@@ -106,6 +106,8 @@ explanation: 'A high acceptance rate with strong autocorrelation means tiny step
 Random-walk proposals ignore the shape of the target. **Langevin dynamics** uses its gradient to drift towards high-probability regions:
 
 $$x_{t+1} = x_t + \frac{\epsilon^2}{2}\,\nabla_x \log\tilde{p}(x_t) + \epsilon\,z_t, \qquad z_t \sim \mathcal{N}(0, \mathbf{I})$$
+
+Here $\nabla_x$ is the gradient: the vector of partial derivatives that points in the direction in which the function increases fastest.
 
 The gradient of $\log\tilde{p}$ equals the gradient of $\log p$, because the constant $Z$ vanishes under differentiation, so again only the unnormalised density is needed. For small $\epsilon$ the iterates are approximately samples from $p$, and the Metropolis correction can remove the discretisation bias. Training energy-based models draws such samples at each step, and score-based and diffusion models learn the gradient $\nabla_x\log p(x)$ and generate data by running a reverse-time version of this walk.
 

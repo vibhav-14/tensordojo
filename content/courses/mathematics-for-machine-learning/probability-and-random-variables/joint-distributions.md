@@ -60,6 +60,8 @@ For continuous variables the joint is a **joint density** $f(x, y) \ge 0$ whose 
 
 $$P\big((X, Y) \in A\big) = \iint_A f(x, y)\,dx\,dy$$
 
+The double integral is the volume under the surface $f$ above the region $A$, computed by integrating over one variable and then the other.
+
 Marginals integrate out the other variable, $f_X(x) = \int f(x, y)\,dy$, and the conditional density is a slice of the surface rescaled to integrate to $1$, $f(y \mid x) = f(x, y)/f_X(x)$.
 
 **Example.** Let $(X, Y)$ be uniform on the triangle $0 \le y \le x \le 1$. The triangle has area $\tfrac12$, so the density is $2$ there and $0$ elsewhere. For a fixed $x$, $y$ runs from $0$ to $x$, so

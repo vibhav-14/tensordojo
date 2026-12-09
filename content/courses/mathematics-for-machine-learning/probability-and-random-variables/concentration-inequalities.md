@@ -32,7 +32,7 @@ $$P\big(|X - \mu| \ge k\sigma\big) \le \frac{1}{k^2}$$
 
 It bounds the probability of straying $k$ standard deviations from the mean for *any* distribution with finite variance. If requests have mean $40$ ms and standard deviation $10$ ms, then at least $8/9 \approx 89\%$ of requests are within $3\sigma$, that is within $[10, 70]$ ms; the bound $1/9$ applies to the rest. For a normal distribution the true fraction beyond $3\sigma$ is $0.27\%$, so Chebyshev is conservative, but it holds when nothing else is known.
 
-Applied to a sample mean, whose variance is $\sigma^2/n$, it gives $P(|\bar{X}_n - \mu| \ge t) \le \sigma^2/(nt^2)$, a complete proof of the weak law of large numbers. The bound decays only like $1/n$, though; much faster decay is available when the variables are bounded.
+Applied to a sample mean, whose variance is $\sigma^2/n$, it gives $P(|\bar{X}_n - \mu| \ge t) \le \sigma^2/(nt^2)$, a complete proof of the weak law of large numbers when the variance is finite. The bound decays only like $1/n$, though; much faster decay is available when the variables are bounded.
 
 ## Hoeffding's inequality
 
@@ -55,7 +55,7 @@ For comparison, the CLT with the worst-case variance $\sigma^2 = 0.25$ (accuracy
 ```check
 question: 'Using $n \ge \ln(2/\delta)/(2t^2)$, how many test examples guarantee, with probability at least $0.95$, that the measured accuracy is within $t = 0.05$ of the true accuracy? Round up.'
 answer: "738"
-accept: ["737.8", "738 examples", "737.78"]
+accept: ["738 examples"]
 explanation: '$\ln(2/0.05) = \ln 40 \approx 3.689$ and $2t^2 = 2 \cdot 0.0025 = 0.005$. So $n \ge 3.689/0.005 \approx 737.8$, which rounds up to $738$.'
 ```
 
@@ -65,7 +65,7 @@ Often we compare many candidates and want a guarantee that holds for all of them
 
 $$P\Big(\bigcup_{k=1}^K A_k\Big) \le \sum_{k=1}^K P(A_k)$$
 
-(inclusion-exclusion with every overlap thrown away: an upper bound, never an equality unless the events are disjoint). If each of $K$ models has a measured accuracy that misses its true accuracy by $t$ with probability at most $2e^{-2nt^2}$, then the probability that *any* of them misses is at most $2Ke^{-2nt^2}$. Requiring this to be at most $\delta$:
+(inclusion-exclusion with every overlap thrown away: an upper bound, with equality only when the overlaps have probability zero). If each of $K$ models has a measured accuracy that misses its true accuracy by $t$ with probability at most $2e^{-2nt^2}$, then the probability that *any* of them misses is at most $2Ke^{-2nt^2}$. Requiring this to be at most $\delta$:
 
 $$n \ge \frac{\ln(2K/\delta)}{2t^2}$$
 
@@ -73,7 +73,7 @@ With $K = 100$ candidate models, $t = 0.02$ and $\delta = 0.05$ the requirement 
 
 ## Generalisation bounds, in outline
 
-The same argument bounds the gap between training and true error. Let $\hat{R}(h)$ be the average loss of a hypothesis $h$ on $n$ training examples and $R(h)$ its true expected loss, both in $[0, 1]$, and let the model be chosen from a *finite* set of $K$ hypotheses fixed before seeing the data. Then, with probability at least $1 - \delta$, for all hypotheses at once,
+The same argument bounds the gap between training and true error. Let $\hat{R}(h)$ be the average loss of a hypothesis $h$ on $n$ i.i.d. training examples and $R(h)$ its true expected loss, both in $[0, 1]$, and let the model be chosen from a *finite* set of $K$ hypotheses fixed before seeing the data. Then, with probability at least $1 - \delta$, for all hypotheses at once,
 
 $$|R(h) - \hat{R}(h)| \le \sqrt{\frac{\ln(2K/\delta)}{2n}}$$
 
@@ -82,7 +82,7 @@ For $K = 100$, $n = 5000$ and $\delta = 0.05$ the gap is at most $0.029$. The me
 ```check
 question: 'You evaluate $K = 50$ models on the same test set of $n$ examples and report the best. Why is the measured accuracy of the best model optimistic, and what does the union bound say?'
 choices:
-  - 'Choosing the maximum selects the model whose error happened to be favourable; the union bound limits the largest deviation among all $K$ by $2Ke^{-2nt^2}$.'
+  - 'Choosing the maximum selects the model whose error happened to be favourable; the union bound limits the probability that any of the $K$ deviates by at least $t$ to $2Ke^{-2nt^2}$.'
   - 'It is not optimistic, because each model alone satisfies Hoeffding''s bound.'
   - 'It is optimistic only if the models were trained on the test set.'
   - 'The union bound shows that the best model is always within $t$ of its true accuracy.'

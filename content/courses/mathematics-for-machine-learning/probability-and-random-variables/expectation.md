@@ -40,7 +40,7 @@ $$\mathbb{E}[g(X)] = \sum_x g(x)\,p_X(x), \qquad \mathbb{E}[g(X)] = \int g(x)\,f
 
 $$\mathbb{E}[R] = 0.2 + 0.5 = 0.7, \qquad \mathbb{E}[R^2] = 1 \cdot 0.2 + 25 \cdot 0.1 = 2.7$$
 
-Notice $\mathbb{E}[R^2] = 2.7$ is not $\mathbb{E}[R]^2 = 0.49$. In general $\mathbb{E}[g(X)] \ne g(\mathbb{E}[X])$ unless $g$ is linear. Confusing the two is one of the most common mistakes in probability.
+Notice $\mathbb{E}[R^2] = 2.7$ is not $\mathbb{E}[R]^2 = 0.49$. In general $\mathbb{E}[g(X)] \ne g(\mathbb{E}[X])$ unless $g$ is affine (of the form $ax + b$). Confusing the two is one of the most common mistakes in probability.
 
 ```check
 question: 'With the reward $R$ above ($0$ w.p. $0.7$, $1$ w.p. $0.2$, $5$ w.p. $0.1$), what is $\mathbb{E}[2R - 3]$?'
@@ -86,9 +86,9 @@ $$\mathbb{E}_{x \sim p}[f(x)] = \sum_x f(x)\,p(x) \quad\text{or}\quad \int f(x)\
 
 Think of it as "draw $x$ from $p$, evaluate $f$, and average over all possible draws". The subscript matters when several distributions appear in one formula. The training objective of a supervised model is usually the **risk**
 
-$$L(\theta) = \mathbb{E}_{(\mathbf{x}, y) \sim \mathcal{D}}\big[\ell(f_\theta(\mathbf{x}), y)\big]$$
+$$L(\theta) = \mathbb{E}_{(\mathbf{x}, y) \sim p_{\text{data}}}\big[\ell(f_\theta(\mathbf{x}), y)\big]$$
 
-the expected loss over the data-generating distribution $\mathcal{D}$. We cannot compute it, because we do not know $\mathcal{D}$. We have a sample $(\mathbf{x}^{(i)}, y^{(i)})$ for $i = 1, \dots, n$ and use the **empirical average**
+the expected loss over the data-generating distribution $p_{\text{data}}$. We cannot compute it, because we do not know $p_{\text{data}}$. We have a sample $(\mathbf{x}^{(i)}, y^{(i)})$ for $i = 1, \dots, n$ and use the **empirical average**
 
 $$\hat{L}(\theta) = \frac{1}{n}\sum_{i=1}^{n}\ell\big(f_\theta(\mathbf{x}^{(i)}), y^{(i)}\big)$$
 

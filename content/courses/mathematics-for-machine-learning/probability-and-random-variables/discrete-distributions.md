@@ -19,7 +19,7 @@ $$P(X = x) = p^x(1-p)^{1-x}, \quad x \in \{0, 1\}$$
 
 Its mean is $p$ and its variance is $p(1-p)$, largest at $p = 1/2$ (the most uncertain case) and $0$ at $p = 0$ or $1$ (no uncertainty). A binary label is a Bernoulli variable, and so is the indicator of any event: $\mathbb{1}[A] \sim \operatorname{Bern}(P(A))$.
 
-**Link to the loss.** A classifier outputs $\hat{p}$, its predicted probability that $y = 1$. If it is a good model of the label, then $y \sim \operatorname{Bern}(\hat{p})$ and the probability it assigns to the observed label is $\hat{p}^{\,y}(1-\hat{p})^{1-y}$. The negative log of that is the **binary cross-entropy** loss:
+**Link to the loss.** A classifier outputs $\hat{p}$, its predicted probability that $y = 1$. The classifier models the label as $y \sim \operatorname{Bern}(\hat{p})$, so the probability it assigns to the observed label is $\hat{p}^{\,y}(1-\hat{p})^{1-y}$. The negative log of that is the **binary cross-entropy** loss:
 
 $$-\log P(y) = -\big[y\ln\hat{p} + (1-y)\ln(1-\hat{p})\big]$$
 

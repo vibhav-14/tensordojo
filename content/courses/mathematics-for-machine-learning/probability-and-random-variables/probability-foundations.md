@@ -4,6 +4,7 @@ title: "Outcomes, events and the rules of probability"
 summary: "Describe a random experiment with a sample space and events, apply the axioms and the complement and inclusion-exclusion rules, count outcomes with permutations and combinations, and contrast frequentist and Bayesian readings of probability."
 estimated_minutes: 19
 prerequisites: [set-operations, summation-and-product-notation]
+labs: [set-operations]
 notation: [sample-space, probability-of-event, factorial, binomial-coefficient]
 ---
 
@@ -58,6 +59,12 @@ $$P(A \cup B) = 0.18 + 0.12 - 0.05 = 0.25$$
 
 A quarter of the rows have at least one gap. Dropping those rows would leave $75$ of the $100$.
 
+The lab below shades the union and intersection of two overlapping sets on a Venn diagram, which is the picture behind inclusion-exclusion.
+
+```lab
+key: set-operations
+```
+
 ```check
 question: 'Events $A$ and $B$ satisfy $P(A) = 0.6$, $P(B) = 0.5$ and $P(A \cup B) = 0.8$. What is $P(A \cap B)$?'
 answer: "0.3"
@@ -109,7 +116,7 @@ The axioms say how probabilities behave, not what they are. Two readings dominat
 - **Frequentist.** $P(A)$ is the long-run fraction of repetitions of the experiment in which $A$ occurs. "This classifier is right with probability $0.8$" means that on a very large stream of similar inputs it is right about $80\%$ of the time. This reading is natural for data that can be sampled repeatedly.
 - **Bayesian.** $P(A)$ is a degree of belief, given what is known. It applies to one-off statements too: "the probability that model A beats model B on next month's data is $0.7$" cannot be repeated a million times, but it can still express how strongly we expect it.
 
-The two readings obey the same axioms and the same calculus, so every rule in this module works under either. They differ in what they let you attach a probability to, which matters in the statistics module. In ML you meet both: test-set accuracy is a frequency, while a prior over model parameters is a belief.
+The two readings obey the same axioms and the same calculus, so every rule in this module works under either. They differ in what they let you attach a probability to, which matters for inference: a frequentist treats model parameters as fixed unknowns, while a Bayesian gives them a probability distribution. In ML you meet both: test-set accuracy is a frequency, while a prior over model parameters is a belief.
 
 ```check
 question: 'Which assignment of probabilities to the outcomes $\{\text{cat}, \text{dog}, \text{bird}\}$ is valid?'

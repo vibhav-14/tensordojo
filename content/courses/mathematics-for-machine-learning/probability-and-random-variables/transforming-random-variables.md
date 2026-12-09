@@ -3,7 +3,7 @@ slug: transforming-random-variables
 title: "Functions of random variables"
 summary: "Derive the distribution of a function of a random variable with the CDF method and the change-of-variables formula, see how densities stretch under multivariate maps, and generate samples from any distribution by inverse transform sampling."
 estimated_minutes: 16
-prerequisites: [continuous-distributions]
+prerequisites: [continuous-distributions, determinants]
 notation: [density-change-of-variables, cumulative-distribution-function, quantile-function]
 ---
 
@@ -65,13 +65,13 @@ explanation: 'The probability of landing in a tiny interval is the same before a
 
 ## Several variables
 
-For vectors the stretch factor becomes a volume factor. If $\mathbf{y} = \mathbf{g}(\mathbf{x})$ is an invertible differentiable map between spaces of the same dimension, its **Jacobian matrix** collects all partial derivatives $\partial g_i/\partial x_j$, and the volume scaling is the absolute value of its determinant. The density transforms as
+For vectors the stretch factor becomes a volume factor. If $\mathbf{y} = \mathbf{g}(\mathbf{x})$ is an invertible differentiable map between spaces of the same dimension, its **Jacobian matrix** collects all partial derivatives $\partial g_i/\partial x_j$ (the many-variable version of the derivative: row $i$ says how output $i$ responds to each input), and the volume scaling is the absolute value of its determinant. The density transforms as
 
 $$f_{\mathbf{Y}}(\mathbf{y}) = f_{\mathbf{X}}\big(\mathbf{g}^{-1}(\mathbf{y})\big)\,\left|\det \mathbf{J}_{\mathbf{g}^{-1}}(\mathbf{y})\right|$$
 
 where $\mathbf{J}_{\mathbf{g}^{-1}}$ is the Jacobian of the inverse map. The one-dimensional formula is the special case of a $1 \times 1$ Jacobian.
 
-The linear case needs only the determinant from the linear-maps module. If $\mathbf{Y} = \mathbf{A}\mathbf{X}$ with $\mathbf{A}$ invertible, then $\mathbf{g}^{-1}(\mathbf{y}) = \mathbf{A}^{-1}\mathbf{y}$ and $f_{\mathbf{Y}}(\mathbf{y}) = f_{\mathbf{X}}(\mathbf{A}^{-1}\mathbf{y})/|\det\mathbf{A}|$. Take $\mathbf{X}$ uniform on the unit square, with density $1$, and $\mathbf{A} = \begin{pmatrix} 2 & 0 \\ 1 & 1 \end{pmatrix}$. Then $\det\mathbf{A} = 2$, and $\mathbf{Y}$ is uniform on a parallelogram of area $2$ with density $1/2$: total probability $1/2 \cdot 2 = 1$, as required. Normalising flows, a family of generative models, stack many invertible maps and track this determinant to keep the density exact.
+The linear case needs only the determinant, from the determinants lesson of the linear systems and maps module. If $\mathbf{Y} = \mathbf{A}\mathbf{X}$ with $\mathbf{A}$ invertible, then $\mathbf{g}^{-1}(\mathbf{y}) = \mathbf{A}^{-1}\mathbf{y}$ and $f_{\mathbf{Y}}(\mathbf{y}) = f_{\mathbf{X}}(\mathbf{A}^{-1}\mathbf{y})/|\det\mathbf{A}|$. Take $\mathbf{X}$ uniform on the unit square, with density $1$, and $\mathbf{A} = \begin{pmatrix} 2 & 0 \\ 1 & 1 \end{pmatrix}$. Then $\det\mathbf{A} = 2$, and $\mathbf{Y}$ is uniform on a parallelogram of area $2$ with density $1/2$: total probability $1/2 \cdot 2 = 1$, as required. Normalising flows, a family of generative models, stack many invertible maps and track this determinant to keep the density exact.
 
 ## Inverse transform sampling
 
@@ -90,10 +90,10 @@ So any distribution whose quantile function we can compute can be sampled from u
 For discrete variables the same idea works with the generalised inverse: sort the values, and return the first one whose cumulative probability reaches $u$. This is how a categorical sample is drawn from a softmax output.
 
 ```check
-question: 'Use inverse transform sampling for $\operatorname{Exp}(\lambda = 0.5)$, with $F^{-1}(u) = -\ln(1-u)/\lambda$. What sample does the uniform draw $u = 0.9$ produce, to two decimal places?'
-answer: "4.61"
-accept: ["4.605", "4.6", "4.60"]
-explanation: '$-\ln(1 - 0.9)/0.5 = \ln(10)/0.5 = 2.3026/0.5 \approx 4.605$.'
+question: 'Use inverse transform sampling for $\operatorname{Exp}(\lambda)$, with $F^{-1}(u) = -\ln(1-u)/\lambda$. What sample does the uniform draw $u = 0.95$ produce when $\lambda = 2$, to two decimal places?'
+answer: "1.50"
+accept: ["1.5", "1.498", "1.4979"]
+explanation: '$-\ln(1 - 0.95)/2 = \ln(20)/2 = 2.9957/2 \approx 1.498$.'
 ```
 
 ## The reparameterisation idea

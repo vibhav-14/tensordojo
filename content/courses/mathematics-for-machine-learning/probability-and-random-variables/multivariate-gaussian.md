@@ -79,7 +79,7 @@ If $\mathbf{X} \sim \mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ and $\ma
 
 $$\mathbf{Y} \sim \mathcal{N}\big(\mathbf{A}\boldsymbol{\mu} + \mathbf{b},\;\; \mathbf{A}\boldsymbol{\Sigma}\mathbf{A}^\top\big)$$
 
-The mean and covariance follow from linearity and the variance rules of the previous lesson; the surprising part is that the result is still exactly Gaussian. With $\mathbf{A} = (1\;\;1)$ in the example, $X_1 + X_2$ is normal with mean $3$ and variance $4 + 3 + 2\cdot 2 = 11$. Sums of independent Gaussians are Gaussian with the means and covariances added. In deep learning, a linear layer applied to a Gaussian input gives a Gaussian output, which is why wide random networks are analysable.
+The mean and covariance follow from linearity and the variance rules of the previous lesson; the surprising part is that the result is still exactly Gaussian. With $\mathbf{A} = (1\;\;1)$ in the example, $X_1 + X_2$ is normal with mean $3$ and variance $4 + 3 + 2\cdot 2 = 11$. Sums of independent Gaussians are Gaussian with the means and covariances added. In deep learning, a linear layer maps a Gaussian input to a Gaussian output; in wide random networks the pre-activations are also approximately Gaussian, by the central limit theorem over many random weights, which makes them analysable.
 
 One more special property: for jointly Gaussian variables, **uncorrelated implies independent**. If $\boldsymbol{\Sigma}_{12} = \mathbf{0}$ the density factors into a product of the two marginals. This fails for general distributions, as the earlier $Y = X^2$ example showed.
 

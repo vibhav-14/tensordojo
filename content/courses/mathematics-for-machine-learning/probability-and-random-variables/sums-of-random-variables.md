@@ -60,7 +60,7 @@ When the terms are correlated with a common correlation $\rho$ and variance $\si
 
 $$\operatorname{Var}(\bar{X}_n) = \sigma^2\left(\rho + \frac{1-\rho}{n}\right)$$
 
-With $\sigma^2 = 1$ and $\rho = 0.3$, averaging $n = 10$ models gives $0.3 + 0.07 = 0.37$ and even $n = 1000$ models only reach $0.307$. Averaging removes the independent part of the error but never the shared part, which is why ensembles work best when their members make *different* mistakes.
+With $\sigma^2 = 1$ and $\rho = 0.3$, averaging $n = 10$ models gives $0.3 + 0.07 = 0.37$ and even $n = 1000$ models only reach $0.3007$, barely above the floor of $0.3$. Averaging removes the independent part of the error but never the shared part, which is why ensembles work best when their members make *different* mistakes.
 
 ```check
 question: 'The average of $n$ i.i.d. variables with $\sigma = 3$ is to have a standard deviation of at most $0.1$. What is the smallest $n$ that works?'

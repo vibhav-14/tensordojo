@@ -82,7 +82,7 @@ Independence is a numerical fact to be *checked*, not a feeling. In the moderati
 Two warnings:
 
 - **Independent is not the same as disjoint.** If $A$ and $B$ are disjoint with positive probabilities, then $P(A \cap B) = 0 \ne P(A)P(B)$. Knowing that one happened tells you the other did not, which is as dependent as it gets.
-- **Pairwise is not mutual.** Several events are *mutually* independent only if the product rule holds for every sub-collection. When ML papers say "i.i.d. examples", they mean the strong, mutual kind.
+- **Pairwise is not mutual.** Several events are *mutually* independent only if the product rule holds for every sub-collection. When ML papers say "i.i.d. examples" (independent and identically distributed), they mean the strong, mutual kind.
 
 ```check
 question: 'Events $A$ and $B$ have $P(A) = 0.5$, $P(B) = 0.4$ and $P(A \cap B) = 0.2$. Which statement is true?'
@@ -107,7 +107,7 @@ $$P(A \cap B \mid C) = P(A \mid C)\,P(B \mid C)$$
 - $P(\text{winner}) = 0.4 \cdot 0.3 + 0.6 \cdot 0.02 = 0.132$
 - $P(\text{free and winner}) = 0.4 \cdot 0.15 + 0.6 \cdot 0.001 = 0.0606$
 
-The product $0.23 \cdot 0.132 = 0.03036$ is about half of $0.0606$. The words are *not* independent overall: seeing "free" raises the chance of spam, which raises the chance of "winner". The dependence flows entirely through the class. This is the assumption behind **naive Bayes** classifiers, which treat all features as conditionally independent given the label. It is rarely exactly true, but it makes the model needs few parameters.
+The product $0.23 \cdot 0.132 = 0.03036$ is about half of $0.0606$. The words are *not* independent overall: seeing "free" raises the chance of spam, which raises the chance of "winner". The dependence flows entirely through the class. This is the assumption behind **naive Bayes** classifiers, which treat all features as conditionally independent given the label. It is rarely exactly true, but it keeps the number of model parameters small.
 
 Conditional independence is neither weaker nor stronger than independence: it can hold when independence fails (as above) and fail when independence holds.
 

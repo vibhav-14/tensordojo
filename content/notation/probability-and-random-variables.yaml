@@ -19,7 +19,7 @@
 - slug: independent-events
   symbol_latex: 'A \perp B'
   reading: "A is independent of B"
-  meaning: 'The events satisfy $P(A \cap B) = P(A)\,P(B)$. Knowing that one happened does not change the probability of the other.'
+  meaning: 'The events satisfy $P(A \cap B) = P(A)\,P(B)$. Knowing that one happened does not change the probability of the other. Random variables are independent when $p(x, y) = p(x)\,p(y)$ for every pair of values.'
   example_latex: 'P(A \cap B) = P(A)P(B)'
   position: 4
 - slug: conditionally-independent

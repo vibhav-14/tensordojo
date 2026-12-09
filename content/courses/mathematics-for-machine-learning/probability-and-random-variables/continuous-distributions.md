@@ -91,7 +91,7 @@ It models positive quantities such as total waiting time, precisions (inverse va
 
 ## Student's t, in outline
 
-The Student's $t$ distribution with $\nu$ degrees of freedom looks like a normal but has heavier tails, with polynomial rather than exponential decay. As $\nu \to \infty$ it approaches the standard normal; at $\nu = 1$ it is the Cauchy distribution, which has no mean. It is used when data may contain outliers and when estimating a mean from few samples, as the statistics module will show.
+The Student's $t$ distribution with $\nu$ degrees of freedom looks like a normal but has heavier tails, with polynomial rather than exponential decay. As $\nu \to \infty$ it approaches the standard normal; at $\nu = 1$ it is the Cauchy distribution, which has no mean. It is used when data may contain outliers and when estimating a mean from few samples, because its heavier tails widen the plausible range of the mean when the variance must itself be estimated from few points.
 
 ## Location-scale families
 
