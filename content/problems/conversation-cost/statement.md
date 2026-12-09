@@ -11,6 +11,8 @@ A chat client resends the conversation each time it asks for a reply. Estimate h
 
 Return a dictionary with two numeric values in USD. Use `without_cache` for full-price input billing and `with_cache` for discounted cached input.
 
+## Rules
+
 1. Each turn sends the system prompt, every earlier user message and reply, and the current user message.
 2. The first turn has no cached prefix. On every later turn, the preceding turn's entire input prompt is the cached prefix. Its generated reply was absent from that prompt, so it enters the current prompt at the full input price.
 3. With caching, charge the prefix at the input price times `1 - cached_discount` and the rest at the full input price. Without caching, charge all input at the full input price.
@@ -37,6 +39,6 @@ There is no earlier prompt to reuse, so the two totals match even at a full disc
 ## Constraints
 
 - There are at most 1,000 turns. `system_tokens` and the counts in each pair are integers from 0 to 10^6. A zero-length message or reply contributes no tokens.
-- An empty conversation costs zero in both modes. No request is made for the system prompt alone.
+- An empty `turns` list costs zero in both modes. Every turn is a request, even when its new user message has zero tokens.
 - Prices are finite numbers from 0 to 10^6 USD per million tokens. The discount is between 0 and 1 inclusive.
 - The judge uses relative tolerance `1e-6` and absolute tolerance `1e-8`.

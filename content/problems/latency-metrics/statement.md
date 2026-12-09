@@ -9,17 +9,19 @@ A chat client timestamps each generated token as it arrives. Use those observati
 
 Return a dictionary of the available measurements, in milliseconds.
 
+Omit `tpot_ms` when exactly one token arrives. Return an empty dictionary when no token arrives.
+
+## Rules
+
 1. `ttft_ms` is time to first token, measured from the send timestamp to the first arrival.
 2. `tpot_ms` is time per output token after the first, measured as the mean of the gaps between consecutive arrivals. Divide the span from first to last arrival by the number of gaps.
 3. `end_to_end_ms` is the time from send to last arrival. This exercise measures the token stream and ignores any time after its last token.
-
-Omit `tpot_ms` when exactly one token arrives. Return an empty dictionary when no token arrives.
 
 ## Examples
 
 ```text
 send_ms = 500, token_times_ms = [540, 565, 601]
-Output: {"ttft_ms": 40, "tpot_ms": 30.5, "end_to_end_ms": 101}
+Output: {"ttft_ms": 40, "end_to_end_ms": 101, "tpot_ms": 30.5}
 ```
 
 The gaps are 25 and 36 ms, so their mean is 30.5 ms.

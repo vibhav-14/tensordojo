@@ -34,5 +34,5 @@ function:
     description: "The unrounded request cost in USD."
 is_premium: false
 visualization: null
-related: [conversation-cost, kv-cache-memory]
+related: [token-bucket, conversation-cost, latency-metrics, kv-cache-memory]
 notation: []

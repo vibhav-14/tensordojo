@@ -58,7 +58,7 @@
   },
   {
     "id": "test-4",
-    "name": "no turns incur no system prompt charge",
+    "name": "an empty conversation costs nothing, not even the system prompt",
     "inputs": {
       "system_tokens": 200,
       "turns": [],
@@ -168,6 +168,25 @@
     "expected": {
       "without_cache": 0.001188,
       "with_cache": 0.0010853999999999998
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a first turn with an empty message still sends the system prompt",
+    "inputs": {
+      "system_tokens": 40,
+      "turns": [
+        [0, 6],
+        [5, 0]
+      ],
+      "input_price": 10,
+      "output_price": 2,
+      "cached_discount": 0.5
+    },
+    "expected": {
+      "without_cache": 0.000922,
+      "with_cache": 0.000722
     },
     "is_public": false
   }

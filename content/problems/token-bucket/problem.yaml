@@ -25,5 +25,5 @@ tolerance:
   atol: 0
 is_premium: false
 visualization: null
-related: [latency-metrics]
+related: [request-cost, conversation-cost, latency-metrics, kv-cache-memory]
 notation: []

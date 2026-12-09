@@ -12,6 +12,8 @@ A chat service charges separately for input and generated tokens. A cached input
 
 Return the total charge in USD as a number.
 
+## Rules
+
 1. Separate the cached tokens from the rest of the prompt.
 2. Charge uncached input at the full input price and cached input at the input price times `1 - cached_discount`.
 3. Charge generated tokens at the output price. Add the charges and apply the per-million conversion.

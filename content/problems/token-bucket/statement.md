@@ -10,9 +10,11 @@ A service admits requests for one API key using a token bucket. A full bucket le
 
 Return one Boolean per timestamp in input order. Use `True` for an admitted request and `False` for a rejected one.
 
+## Rules
+
 1. Start with a full bucket at time zero.
 2. Before each decision, add the credit earned since the previous timestamp and cap the balance at `capacity`. Credit can be fractional.
-3. If the balance is at least one token, admit the request and remove one token. Otherwise reject the request and keep its remaining credit.
+3. If the balance is at least one token, admit the request and remove one token. Otherwise reject the request and leave the balance unchanged.
 4. Process requests with equal timestamps in their input order. No credit accrues between them.
 
 ## Examples

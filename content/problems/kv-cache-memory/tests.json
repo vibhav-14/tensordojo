@@ -49,7 +49,7 @@
   },
   {
     "id": "test-4",
-    "name": "only the supplied KV head count is used",
+    "name": "non-power-of-two context length",
     "inputs": {
       "layers": 18,
       "kv_heads": 3,

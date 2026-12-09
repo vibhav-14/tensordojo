@@ -89,7 +89,7 @@
   },
   {
     "id": "test-9",
-    "name": "one millisecond before and at exact credit",
+    "name": "one millisecond short of a token, then capped at capacity",
     "inputs": {
       "times_ms": [0, 333, 334, 666, 667, 1000],
       "capacity": 1,

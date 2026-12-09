@@ -30,5 +30,5 @@ function:
     description: "Costs in USD under without_cache and with_cache."
 is_premium: false
 visualization: null
-related: [request-cost, kv-cache-memory]
+related: [token-bucket, request-cost, latency-metrics, kv-cache-memory]
 notation: []

@@ -12,6 +12,8 @@ A transformer serving a chat request stores key and value vectors for tokens alr
 
 Return a dictionary with integer fields `bytes_per_token` and `bytes_per_request`.
 
+## Rules
+
 1. For one cached token, every key/value head in every layer stores one key vector and one value vector.
 2. Multiply the number of stored scalars by `dtype_bytes` to get the bytes for one token.
 3. Multiply the per-token result by `context_length` to get the bytes for the request.
