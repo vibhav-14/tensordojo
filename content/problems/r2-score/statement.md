@@ -38,5 +38,6 @@ Squared error is 29, so the predictions perform worse than the mean baseline.
 ## Constraints
 
 - The lists have equal lengths between 1 and 10,000, and all values are finite and between -1,000 and 1,000 inclusive.
+- The browser workspace accepts up to 64 KiB of combined JSON inputs when running custom cases.
 - If the targets vary, their range is at least `1e-6`. A single observation uses the constant-target rule.
 - The relative and absolute tolerances are `1e-6` and `1e-8` respectively.

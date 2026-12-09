@@ -43,6 +43,22 @@ explanation: 'Subtracting the negative gradients increases both parameters. The 
 
 A full-batch step computes the gradient using every training row. A mini-batch step uses a smaller subset, divides by that batch's size and updates immediately. This makes each step cheaper but the direction can fluctuate. Shuffle training rows between epochs when ordering carries no modelling constraint. One epoch visits each training row once. Evaluate validation loss separately.
 
+In NumPy-style pseudocode, the same loop handles both choices. The feature matrix `X` has samples in rows and the target array `y` has one value per sample. For full-batch training set `batch_size = len(y)`. A smaller positive value gives mini-batch training.
+
+```python
+w = np.zeros(X.shape[1])
+b = 0.0
+for epoch in range(epochs):
+    for start in range(0, len(y), batch_size):
+        block = slice(start, start + batch_size)
+        xb, yb = X[block], y[block]
+        residuals = xb @ w + b - yb
+        w -= eta * (2 / len(yb)) * (xb.T @ residuals)
+        b -= eta * 2 * residuals.mean()
+```
+
+The residuals are computed once per batch from the same parameters. Using batches of one on the two-row example, the first update gives slope $0.2$ and intercept $0.2$. At the second row the prediction is $0.8$, so its residual is $-5.2$. The second update gives slope $1.76$ and intercept $0.72$. Compare that trajectory with the one full-batch step above. They use the same data, but the second mini-batch starts from a model already changed by the first.
+
 In the gradient-descent lab, compare a small step with a large one on the same surface. A very small step moves slowly. A large step can overshoot the valley and make the loss grow. If feature scales differ by orders of magnitude, one learning rate may be too large for one slope and too small for another. Fit feature scales on the training split before transforming the other splits, and compare loss curves across learning rates.
 
 ```lab
@@ -50,6 +66,8 @@ key: gradient-descent-path
 ```
 
 Stop at a step budget or when loss improvement or gradient size falls below a stated threshold. To check a converged fit, solve least squares with the same design and intercept. Let $\mathbf Z$ be $\mathbf X$ with a column of ones appended and $\boldsymbol{\theta}$ contain the slopes followed by the intercept. The normal equations are $\mathbf Z^\top\mathbf Z\boldsymbol{\theta}=\mathbf Z^\top\mathbf y$. Full column rank gives unique coefficients. A least-squares solver also handles dependent columns. In that case, different coefficients can give the same fitted values, so compare predictions and loss. The two-point example fits exactly with slope $2$ and intercept $0$.
+
+Run the loop for 1,000 full-batch steps at the same learning rate. The slope is within $10^{-6}$ of $2$, the intercept is within $10^{-6}$ of $0$, and the MSE is below $10^{-12}$. Least squares reaches the exact solution without choosing a learning rate. On larger datasets a mini-batch loop can update using a small piece of the training data at a time.
 
 ```check
 question: 'A mini-batch contains 4 rows from a 100-row training set. What goes in the denominator of its mean squared error?'
