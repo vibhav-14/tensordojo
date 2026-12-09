@@ -55,7 +55,7 @@ Compare with squared error on the same sigmoid output, $L = (a - y)^2$. The chai
 | binary cross-entropy | $a - y = -0.9975$ |
 | squared error | $2(a - 1)\,a(1 - a) \approx -0.0049$ |
 
-The squared-error gradient is two hundred times smaller exactly when the model is confidently wrong, because it is multiplied by the vanishing slope of the saturated sigmoid. Cross-entropy cancels that factor: the more wrong the prediction, the larger the push, which is at most $1$ in size. This is the main reason cross-entropy, not squared error, is the standard loss for classification.
+The squared-error gradient is two hundred times smaller exactly when the model is confidently wrong, because it is multiplied by the vanishing slope of the saturated sigmoid. Cross-entropy cancels that factor: the more wrong the prediction, the larger the push, which is at most $1$ in size. This is a key reason cross-entropy, not squared error, is the standard loss for classification; it is also the negative log-likelihood of the labels under the model's probabilities.
 
 ```check
 question: 'A sigmoid output is $a = 0.8$ and the label is $y = 0$. With binary cross-entropy, what is $\partial L/\partial z$?'

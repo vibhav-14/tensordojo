@@ -87,7 +87,7 @@ with $\frac{\partial L}{\partial \mathbf{y}}$ a $1 \times m$ row and $\frac{\par
 
 $$\nabla_{\mathbf{x}} L = \mathbf{J}^\top\,\nabla_{\mathbf{y}} L$$
 
-This is the form used in practice: **the gradient with respect to a layer's input is the transposed Jacobian applied to the gradient with respect to its output.** The gradient flows backwards through the transposes. For a layer $\mathbf{y} = \mathbf{W}\mathbf{x}$ it gives $\nabla_{\mathbf{x}}L = \mathbf{W}^\top\nabla_{\mathbf{y}}L$.
+This is the form used in practice: **the gradient with respect to a layer's input is the transposed Jacobian applied to the gradient with respect to its output.** The gradient flows backwards through the transposes. For a layer $\mathbf{y} = \mathbf{W}\mathbf{x}$ it gives $\nabla_{\mathbf{x}}L = \mathbf{W}^\top\nabla_{\mathbf{y}}L$. (Row-versus-column conventions are discussed in the matrix calculus lesson later in this module; here $\partial L/\partial\mathbf{y}$ is a row and $\nabla_{\mathbf{y}}L$ its transpose.)
 
 ```check
 question: 'A layer has Jacobian $\mathbf{J} = \begin{pmatrix} 1 & 2 \\ 0 & 3 \end{pmatrix}$ and the gradient with respect to its output is $\nabla_{\mathbf{y}} L = (1, 1)^\top$. What is $\nabla_{\mathbf{x}} L$?'
@@ -138,4 +138,4 @@ explanation: 'Each $h_i$ depends only on $z_i$, so $\partial\mathbf{h}/\partial\
 
 ## Why this is backpropagation
 
-Notice the organisation of the computation. The forward pass stored $\mathbf{z}$ and $\mathbf{h}$. The backward pass started from $\partial L/\partial\hat{y}$ and, at each layer, multiplied the incoming gradient by that layer's transposed Jacobian, never forming a full Jacobian of the whole network. It reuses each intermediate gradient for every parameter that sits earlier in the chain. That reuse is why one backward pass produces the gradient with respect to all parameters for roughly the cost of the forward pass. The lesson on automatic differentiation makes this precise and compares it with the alternative order of multiplication.
+Notice the organisation of the computation. The forward pass stored $\mathbf{z}$ and $\mathbf{h}$. The backward pass started from $\partial L/\partial\hat{y}$ and, at each layer, multiplied the incoming gradient by that layer's transposed Jacobian, never forming a full Jacobian of the whole network. It reuses each intermediate gradient for every parameter that sits earlier in the chain. That reuse is why one backward pass produces the gradient with respect to all parameters for a small constant multiple of the cost of the forward pass. The lesson on automatic differentiation makes this precise and compares it with the alternative order of multiplication.

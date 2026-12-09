@@ -41,7 +41,7 @@ For the bowl, $f(x, y) = c$ means $x^2 + 4y^2 = 2c$. At $c = 8$ this is $\frac{x
 - **The function does not change along a contour**, by definition. Moving along a contour is moving with zero change in value.
 - **Closely spaced contours mean a steep surface.** If the values are evenly spaced, contours packed together mean the value changes a lot over a short distance. Our ellipses are close together along the $y$ axis (steep) and far apart along $x$ (gentle).
 
-Other shapes you will meet. A linear function $\mathbf{w}^\top\mathbf{x} = c$ has parallel straight lines as level sets. The function $x^2 + y^2$ has circles. The function $x^2 - y^2$ has hyperbolas, and its two families of curves (positive and negative $c$) meet at a point where the surface is a saddle: a minimum in one direction and a maximum in another.
+Other shapes you will meet. A linear function $\mathbf{w}^\top\mathbf{x} = c$ has parallel straight lines as level sets. The function $x^2 + y^2$ has circles. The function $x^2 - y^2$ has hyperbolas for $c \ne 0$, and the level set $c = 0$ is the pair of lines $y = \pm x$, crossing at the origin, where the surface is a saddle: a minimum in one direction and a maximum in another.
 
 ```check
 question: 'For the bowl $f(x, y) = \tfrac{1}{2}(x^2 + 4y^2)$, which point lies on the level set $f = 8$?'

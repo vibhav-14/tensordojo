@@ -31,7 +31,7 @@ The partial derivative $f_x$ is the rate of change when moving along the $x$ axi
 
 $$D_{\mathbf{u}} f(\mathbf{x}) = \lim_{h \to 0}\frac{f(\mathbf{x} + h\mathbf{u}) - f(\mathbf{x})}{h}$$
 
-Near $\mathbf{x}$ a differentiable function is well approximated by its linear part, $f(\mathbf{x} + \mathbf{d}) \approx f(\mathbf{x}) + \nabla f(\mathbf{x})^\top\mathbf{d}$. Put $\mathbf{d} = h\mathbf{u}$, subtract $f(\mathbf{x})$ and divide by $h$, and the limit is
+A function is **differentiable** at $\mathbf{x}$ when it is well approximated by its linear part there, meaning the error is $o(\|\mathbf{d}\|)$: smaller than the step itself as the step shrinks. Merely having all partial derivatives is not enough (the function $f = \frac{xy}{x^2+y^2}$ with $f(0,0)=0$ has both partials at the origin but is not even continuous there), while continuous partial derivatives do guarantee differentiability, which covers every function in this course unless stated otherwise. For a differentiable function, $f(\mathbf{x} + \mathbf{d}) \approx f(\mathbf{x}) + \nabla f(\mathbf{x})^\top\mathbf{d}$. Put $\mathbf{d} = h\mathbf{u}$, subtract $f(\mathbf{x})$ and divide by $h$, and the limit is
 
 $$D_{\mathbf{u}} f(\mathbf{x}) = \nabla f(\mathbf{x}) \cdot \mathbf{u}$$
 

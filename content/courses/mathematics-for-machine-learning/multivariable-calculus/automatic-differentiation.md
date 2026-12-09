@@ -82,48 +82,48 @@ explanation: 'A reverse sweep seeded with $\bar{L} = 1$ yields the vector-Jacobi
 
 ## The price: memory
 
-Reverse mode needs the intermediate values of the forward pass (in a network, the **activations**), because local derivatives such as $1 - v_2^2$ and $x_2$ are evaluated there. Their storage grows with depth and batch size, and for large models it is usually the memory bottleneck of training, not the arithmetic. **Checkpointing** reduces memory by storing only some activations and recomputing the rest during the backward pass, at the cost of extra computation. Forward mode needs no such storage, since tangents are used immediately.
+Reverse mode needs the intermediate values of the forward pass (in a network, the **activations**), because local derivatives such as $1 - v_2^2$ and $x_2$ are evaluated there. Their storage grows with depth and batch size, and for large models it is often a major share of the memory used in training. **Checkpointing** reduces memory by storing only some activations and recomputing the rest during the backward pass, at the cost of extra computation. Forward mode needs no such storage, since tangents are used immediately.
 
 ## A tiny implementation
 
-A reverse-mode engine for add, multiply and $\tanh$ fits in a few lines. Each value remembers its parents and the local derivative to each of them:
+The evaluation trace is already a program: a reverse-mode engine can store it as a list. In the sketch below every operation, when it runs, appends a node to a global **tape**, recording its value, its inputs and the local derivative to each. The backward pass needs no graph search, since the tape is already in an order where every node comes after its inputs: it simply walks the tape in reverse.
 
 ```python
 import math
 
-class Value:
+tape = []  # every value, in the order it was computed
+
+
+class Node:
     def __init__(self, data, parents=(), local_grads=()):
         self.data, self.grad = data, 0.0
         self.parents, self.local_grads = parents, local_grads
+        tape.append(self)
 
-    def __add__(self, other):
-        return Value(self.data + other.data, (self, other), (1.0, 1.0))
 
-    def __mul__(self, other):
-        return Value(self.data * other.data, (self, other), (other.data, self.data))
+def add(a, b):
+    return Node(a.data + b.data, (a, b), (1.0, 1.0))
 
-    def tanh(self):
-        t = math.tanh(self.data)
-        return Value(t, (self,), (1.0 - t * t,))
 
-    def backward(self):
-        order, seen = [], set()
+def mul(a, b):
+    return Node(a.data * b.data, (a, b), (b.data, a.data))
 
-        def visit(v):  # parents before children
-            if id(v) not in seen:
-                seen.add(id(v))
-                for p in v.parents:
-                    visit(p)
-                order.append(v)
 
-        visit(self)
-        self.grad = 1.0
-        for v in reversed(order):
-            for p, g in zip(v.parents, v.local_grads):
-                p.grad += v.grad * g
+def tanh(a):
+    t = math.tanh(a.data)
+    return Node(t, (a,), (1.0 - t * t,))
+
+
+def backward(out):
+    for node in tape:
+        node.grad = 0.0
+    out.grad = 1.0
+    for node in reversed(tape):
+        for parent, local in zip(node.parents, node.local_grads):
+            parent.grad += node.grad * local
 ```
 
-Running it on the example, `f = (x1 * x2).tanh() + x1` with `x1 = Value(0.5)` and `x2 = Value(-1.5)`, then `f.backward()`, leaves `x1.grad = 0.10512` and `x2.grad = 0.29829`, the same numbers as the table. The sweep visits nodes in reverse topological order so that a node's adjoint is complete before it is passed on. Calling it on `y = x * x` with `x = Value(3.0)` gives `x.grad = 6.0`: both uses of `x` add their contribution, $3 + 3$.
+Running it on the example, `x1, x2 = Node(0.5), Node(-1.5)`, then `f = add(tanh(mul(x1, x2)), x1)` and `backward(f)`, gives `f.data = -0.13515` and the gradients `x1.grad = 0.105121` and `x2.grad = 0.298293`, the same numbers as the table; the tape holds five nodes (the two inputs and $v_1$, $v_2$, $v_3$). By the time a node is visited in the reverse walk, every node that uses it has already added its contribution, so its adjoint is complete. With `x = Node(3.0)` and `y = mul(x, x)`, `backward(y)` gives `x.grad = 6.0`: both uses of `x` add their contribution, $3 + 3$. (Clear the tape between unrelated computations.)
 
 ## Stop-gradient
 

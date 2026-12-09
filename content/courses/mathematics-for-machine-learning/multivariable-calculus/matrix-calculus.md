@@ -18,7 +18,7 @@ Derivatives of vectors and matrices can be arranged in more than one way, and bo
 - For a **scalar** $L$ and a **matrix** $\mathbf{W}$, the derivative $\frac{\partial L}{\partial\mathbf{W}}$ is a matrix with the shape of $\mathbf{W}$, whose $(i, j)$ entry is $\partial L/\partial W_{ij}$.
 - For a **vector** function the Jacobian has outputs as rows, as in the earlier lessons.
 
-The first two rules make the gradient directly usable in an update $\mathbf{W} \leftarrow \mathbf{W} - \eta\,\partial L/\partial\mathbf{W}$, since the update needs gradient and parameter to have equal shapes. Some textbooks put the derivative of a scalar with respect to a column vector as a row (the other "layout"). The two differ by a transpose, so when you read a formula elsewhere, check which one it uses. We write $\nabla_{\mathbf{x}}$ whenever a column is meant.
+The first two rules make the gradient directly usable in an update $\mathbf{W} \leftarrow \mathbf{W} - \eta\,\partial L/\partial\mathbf{W}$, since the update needs gradient and parameter to have equal shapes. There are two standard **layouts**. In **numerator layout** the derivative of a scalar with respect to a column vector is a row, and the Jacobian has outputs as rows. In **denominator layout** it is a column with the shape of the variable. This course uses both in the usual way for machine learning: the chain-rule lesson writes $\partial L/\partial\mathbf{x}$ as a row (numerator layout, so that Jacobians multiply left to right), while $\nabla_{\mathbf{x}}L$ always denotes the column, and for matrices $\partial L/\partial\mathbf{W}$ has the shape of $\mathbf{W}$ (denominator convention). The two vector forms differ by a transpose, so when you read a formula elsewhere, check which layout it uses. We write $\nabla_{\mathbf{x}}$ whenever a column is meant.
 
 ## Four identities for vectors
 
@@ -39,7 +39,7 @@ choices:
   - '$(3, 3)^\top$'
   - '$(1, 5)^\top$'
 answer: 0
-explanation: 'The identity is $(\mathbf{A} + \mathbf{A}^\top)\mathbf{x}$. Here $\mathbf{A}\mathbf{x} = (3, 3)^\top$ and $\mathbf{A}^\top\mathbf{x} = (1, 5)^\top$, which add to $(4, 8)^\top$. The vector $(6, 6)^\top$ is $2\mathbf{A}\mathbf{x}$, valid only for symmetric $\mathbf{A}$. The other two are single terms of that sum, $\mathbf{A}\mathbf{x}$ and $\mathbf{A}^	op\mathbf{x}$.'
+explanation: 'The identity is $(\mathbf{A} + \mathbf{A}^\top)\mathbf{x}$. Here $\mathbf{A}\mathbf{x} = (3, 3)^\top$ and $\mathbf{A}^\top\mathbf{x} = (1, 5)^\top$, which add to $(4, 8)^\top$. The vector $(6, 6)^\top$ is $2\mathbf{A}\mathbf{x}$, valid only for symmetric $\mathbf{A}$. The other two are single terms of that sum, $\mathbf{A}\mathbf{x}$ and $\mathbf{A}^\top\mathbf{x}$.'
 ```
 
 ### Worked example: the least-squares gradient
@@ -81,7 +81,7 @@ For a batch of $N$ examples stored as the rows of $\mathbf{X} \in \mathbb{R}^{N 
 
 $$\frac{\partial L}{\partial\mathbf{W}} = \sum_{k=1}^{N}\boldsymbol{\delta}^{(k)}\,\mathbf{x}^{(k)\top} = \boldsymbol{\Delta}^\top\mathbf{X}$$
 
-The shape is $(m \times N)(N \times n) = m \times n$. This single product is how every deep-learning library computes a dense layer's weight gradient for a whole batch.
+The shape is $(m \times N)(N \times n) = m \times n$. This single product is how deep-learning libraries compute a dense layer's weight gradient for a whole batch, up to a transpose depending on how $\mathbf{W}$ is stored.
 
 ```check
 question: 'A dense layer has weights $\mathbf{W} \in \mathbb{R}^{4 \times 6}$, and a batch of $N = 10$ examples gives a residual matrix $\boldsymbol{\Delta} \in \mathbb{R}^{10 \times 4}$ and an input matrix $\mathbf{X} \in \mathbb{R}^{10 \times 6}$. Which expression gives $\partial L/\partial\mathbf{W}$ with the right shape?'
@@ -91,7 +91,7 @@ choices:
   - '$\mathbf{X}^\top\boldsymbol{\Delta}$, of shape $6 \times 4$'
   - '$\boldsymbol{\Delta}\mathbf{X}$, which is undefined'
 answer: 0
-explanation: 'The gradient must have the shape of $\mathbf{W}$, which is $4 \times 6$. Only $\boldsymbol{\Delta}^\top\mathbf{X}$, $(4 \times 10)(10 \times 6)$, has that shape. $\mathbf{X}^\top\boldsymbol{\Delta}$ gives the transpose, $6 \times 4$, which would be correct only for a convention where weights are stored as $n \times m$.'
+explanation: 'The gradient must have the shape of $\mathbf{W}$, which is $4 \times 6$. Only $\boldsymbol{\Delta}^\top\mathbf{X}$, $(4 \times 10)(10 \times 6)$, has that shape. $\mathbf{X}^\top\boldsymbol{\Delta}$ gives the transpose, $6 \times 4$, which is the transpose, and would be the right shape only if the weights were stored as $n \times m$.'
 ```
 
 ## Differentials and the trace trick
@@ -116,4 +116,4 @@ Many wrong gradient formulas can be rejected without computing anything, by comp
 2. Every matrix product in your formula must have matching inner dimensions.
 3. If two formulas differ by a transpose, only one has the right shape for a non-square $\mathbf{W}$. (When $\mathbf{W}$ is square, shapes cannot tell them apart, so test non-square cases too.)
 
-Shape checks cannot catch a wrong factor of two or a wrong sign, so also compare against a finite difference on a few random entries before trusting a derivation. That combination, shapes plus a numerical gradient, catches the large majority of mistakes made in hand-derived gradients.
+Shape checks cannot catch a wrong factor of two or a wrong sign, so also compare against a finite difference on a few random entries before trusting a derivation. That combination, shapes plus a numerical gradient, catches most mistakes made in hand-derived gradients.

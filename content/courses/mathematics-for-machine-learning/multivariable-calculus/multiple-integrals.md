@@ -60,7 +60,7 @@ The most important polar computation in probability is the Gaussian integral. Le
 
 $$I^2 = \iint_{\mathbb{R}^2}e^{-(x^2 + y^2)}\,dA = \int_0^{2\pi}\int_0^\infty e^{-r^2}\,r\,dr\,d\theta = 2\pi\cdot\frac{1}{2} = \pi$$
 
-so $I = \sqrt{\pi}$. This is where the normalising constant $\frac{1}{\sqrt{2\pi}}$ of the normal density comes from: no formula for an antiderivative of $e^{-x^2}$ exists, but its integral over the whole line is found by squaring it and going to two dimensions. A numerical sum confirms $I^2 \approx 3.14159$.
+so $I = \sqrt{\pi}$. This is where the normalising constant $\frac{1}{\sqrt{2\pi}}$ of the normal density comes from: $e^{-x^2}$ has no elementary antiderivative, but its integral over the whole line is found by squaring it and going to two dimensions. A numerical sum confirms $I^2 \approx 3.14159$.
 
 ```check
 question: 'When converting $\iint f\,dx\,dy$ to polar coordinates $(r, \theta)$, which area element replaces $dx\,dy$?'
@@ -110,7 +110,7 @@ $$p_Y(\mathbf{0}) = p_X(\mathbf{0})\cdot\frac{1}{2} = \frac{1}{2\pi}\cdot\frac{1
 
 In log form, $\ln p_Y(\mathbf{y}) = \ln p_X(\mathbf{x}) - \ln|\det\mathbf{A}|$ with $\mathbf{x} = \mathbf{T}^{-1}(\mathbf{y})$, here $-2.531$ at the origin.
 
-**Normalising flows** use exactly this formula. They build a complicated density by pushing a simple one (a Gaussian) through a stack of invertible maps, and the log-density of a point is the Gaussian log-density of its pre-image minus the sum of the log-determinants of the maps. This is practical only when the determinant is cheap, which is why flow layers are designed to have triangular Jacobians, like the lower-triangular $\mathbf{A}$ above, whose determinant is the product of its diagonal entries.
+**Normalising flows** use exactly this formula. They build a complicated density by pushing a simple one (a Gaussian) through a stack of invertible maps, and the log-density of a point is the Gaussian log-density of its pre-image minus the sum of the log-determinants of the maps. This is practical only when the determinant is cheap, which is why many flow layers are designed to have triangular Jacobians, like the lower-triangular $\mathbf{A}$ above, whose determinant is the product of its diagonal entries.
 
 ```check
 question: 'Let $\mathbf{X}$ be uniformly distributed on the unit square $[0, 1]^2$, so its density is $1$ there. What is the density of $\mathbf{Y} = 3\mathbf{X}$ at a point inside the square $[0, 3]^2$?'

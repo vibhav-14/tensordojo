@@ -80,7 +80,7 @@ where $\mathbf{e}_i$ is the vector with a $1$ in place $i$ and zeros elsewhere. 
 
 | $h$ | $10^{-1}$ | $10^{-3}$ | $10^{-5}$ | $10^{-8}$ | $10^{-11}$ |
 |---|---|---|---|---|---|
-| error of the central difference | $2 \times 10^{-2}$ | $2 \times 10^{-6}$ | $2 \times 10^{-10}$ | $1 \times 10^{-8}$ | $5 \times 10^{-7}$ |
+| error of the central difference | $2.00 \times 10^{-2}$ | $2.00 \times 10^{-6}$ | $1.95 \times 10^{-10}$ | $-1.43 \times 10^{-8}$ | $4.96 \times 10^{-7}$ |
 
 The error first falls like $h^2$, then rises again once $h$ is so small that the two function values agree in nearly all their digits and rounding error in the subtraction dominates. In double precision, an $h$ around $10^{-5}$ to $10^{-6}$ is a good compromise for central differences. The same check works for every gradient in this module, and the lesson on automatic differentiation returns to it.
 

@@ -95,7 +95,7 @@
   example_latex: 'd\,\operatorname{tr}(\mathbf{A}\mathbf{W}) = \operatorname{tr}(\mathbf{A}\, d\mathbf{W})'
   position: 16
 - slug: logit-gradient
-  symbol_latex: '\frac{\partial \mathcal{L}}{\partial \mathbf{z}} = \mathbf{p} - \mathbf{y}'
+  symbol_latex: '\frac{\partial L}{\partial \mathbf{z}} = \mathbf{p} - \mathbf{y}'
   reading: "the gradient of the loss with respect to the logits is p minus y"
   meaning: 'For softmax probabilities $\mathbf{p}$ and a one-hot label $\mathbf{y}$, the cross-entropy loss has this gradient with respect to the logits $\mathbf{z}$. The same form holds for a sigmoid with binary cross-entropy.'
   example_latex: '\mathbf{p} = (0.7, 0.2, 0.1),\; \mathbf{y} = (1, 0, 0) \Rightarrow \mathbf{p} - \mathbf{y} = (-0.3, 0.2, 0.1)'
@@ -109,7 +109,7 @@
 - slug: vjp
   symbol_latex: '\mathbf{v}^\top\mathbf{J}'
   reading: "the vector-Jacobian product"
-  meaning: 'A row vector $\mathbf{v}^\top$ from the output space multiplied into the Jacobian. Reverse-mode autodiff computes it without forming $\mathbf{J}$; with $\mathbf{v} = \nabla_{\mathbf{y}} L$ it gives the gradient with respect to the inputs.'
+  meaning: 'A row vector $\mathbf{v}^\top$ from the output space multiplied into the Jacobian. Reverse-mode autodiff computes it without forming $\mathbf{J}$; with $\mathbf{v} = \nabla_{\mathbf{y}} L$ it gives $(\nabla_{\mathbf{x}} L)^\top$, the gradient with respect to the inputs as a row.'
   example_latex: '\mathbf{v}^\top\mathbf{J} \in \mathbb{R}^{1 \times n}, \; \mathbf{v} \in \mathbb{R}^m'
   position: 19
 - slug: adjoint

@@ -97,7 +97,7 @@ $$\frac{\partial \mathbf{a}}{\partial \mathbf{x}} = \operatorname{diag}\big(\sig
 
 which scales row $i$ of $\mathbf{W}$ by the slope of unit $i$. A finite-difference Jacobian, computed column by column, agrees to six digits. The second unit's slope factor is about twenty times smaller than the first's because that unit is **saturated** ($z = 4.5$ sits on the flat part of the sigmoid): wiggling the input barely changes its output. This is the Jacobian view of the vanishing gradient seen in one variable.
 
-The practice problem asks for the sigmoid of an array; its derivative is the diagonal of the Jacobian above.
+The practice problem computes the sigmoid itself; its slope $\sigma(1 - \sigma)$ is what fills the diagonal of the Jacobian above.
 
 ## The determinant of a square Jacobian
 
