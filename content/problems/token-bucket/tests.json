@@ -1,0 +1,101 @@
+[
+  {
+    "id": "test-1",
+    "name": "burst followed by a partial refill",
+    "inputs": {
+      "times_ms": [0, 0, 250, 500],
+      "capacity": 2,
+      "refill_per_second": 2
+    },
+    "expected": [true, true, false, true],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "long gaps refill only to capacity",
+    "inputs": {
+      "times_ms": [1200, 4200, 4200, 4200],
+      "capacity": 2,
+      "refill_per_second": 1
+    },
+    "expected": [true, true, true, false],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "empty bucket with zero capacity",
+    "inputs": {
+      "times_ms": [0, 1000, 10000],
+      "capacity": 0,
+      "refill_per_second": 9
+    },
+    "expected": [false, false, false],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "simultaneous arrivals consume in input order",
+    "inputs": {
+      "times_ms": [7, 7, 7, 1007, 1007],
+      "capacity": 2,
+      "refill_per_second": 1
+    },
+    "expected": [true, true, false, true, false],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "no requests",
+    "inputs": {
+      "times_ms": [],
+      "capacity": 6,
+      "refill_per_second": 4
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "discarding fractional credit after a rejection delays admission",
+    "inputs": {
+      "times_ms": [0, 200, 400, 600, 800, 1000],
+      "capacity": 1,
+      "refill_per_second": 1
+    },
+    "expected": [true, false, false, false, false, true],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "zero refill spends only the initial capacity",
+    "inputs": {
+      "times_ms": [0, 0, 0, 100000],
+      "capacity": 2,
+      "refill_per_second": 0
+    },
+    "expected": [true, true, false, false],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "first arrival drains a full bucket even after a long gap",
+    "inputs": {
+      "times_ms": [1000000, 1000000, 1000001],
+      "capacity": 1,
+      "refill_per_second": 1
+    },
+    "expected": [true, false, false],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "one millisecond short of a token, then capped at capacity",
+    "inputs": {
+      "times_ms": [0, 333, 334, 666, 667, 1000],
+      "capacity": 1,
+      "refill_per_second": 3
+    },
+    "expected": [true, false, true, false, false, true],
+    "is_public": false
+  }
+]
