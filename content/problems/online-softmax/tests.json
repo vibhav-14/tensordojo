@@ -1,0 +1,114 @@
+[
+  {
+    "id": "test-1",
+    "name": "uniform probabilities span chunks",
+    "inputs": {
+      "chunks": [
+        [0, 0],
+        [0]
+      ]
+    },
+    "expected": [0.3333333333333333, 0.3333333333333333, 0.3333333333333333],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "second chunk raises the running maximum",
+    "inputs": {
+      "chunks": [
+        [0],
+        [1]
+      ]
+    },
+    "expected": [0.2689414213699951, 0.7310585786300049],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "empty chunks surround a singleton",
+    "inputs": {
+      "chunks": [
+        [],
+        [9000],
+        []
+      ]
+    },
+    "expected": [1.0],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no chunks to normalise",
+    "inputs": {
+      "chunks": []
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "all chunks are empty",
+    "inputs": {
+      "chunks": [
+        [],
+        [],
+        []
+      ]
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "failing to rescale the old denominator accumulates weights on different scales",
+    "inputs": {
+      "chunks": [
+        [-4, 0],
+        [1, 0],
+        [3, -6],
+        [3]
+      ]
+    },
+    "expected": [0.0004078284944908528, 0.02226668133000292, 0.06052711523943522, 0.022266681330002924, 0.4472382500106271, 5.519358481388091e-05, 0.4472382500106271],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "exponentiating unshifted logits overflows",
+    "inputs": {
+      "chunks": [
+        [9200, 9199],
+        [],
+        [9202, -9100]
+      ]
+    },
+    "expected": [0.11419519938459449, 0.042010066134066056, 0.8437947344813395, 0.0],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "normalising each chunk separately gives each chunk its own mass of one",
+    "inputs": {
+      "chunks": [
+        [2, 4],
+        [4, 4, 4],
+        [-6]
+      ]
+    },
+    "expected": [0.032726197079633625, 0.24181570612607323, 0.24181570612607323, 0.24181570612607323, 0.24181570612607323, 1.0978416073589403e-05],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "starting the running maximum at zero underflows all-negative logits",
+    "inputs": {
+      "chunks": [
+        [-10000, -9999],
+        [-9998],
+        [-10000, -9995]
+      ]
+    },
+    "expected": [0.0062297340121823695, 0.016934172761448592, 0.046031854097431844, 0.00622973401218237, 0.9245745051167549],
+    "is_public": false
+  }
+]

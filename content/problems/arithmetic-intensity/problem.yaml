@@ -1,0 +1,38 @@
+slug: arithmetic-intensity
+title: "Matmul Arithmetic Intensity"
+difficulty: easy
+tags: [ai-infra, linear-algebra]
+function:
+  name: arithmetic_intensity
+  parameters:
+    - name: m
+      type: "int"
+      description: "Number of rows of the left matrix."
+      example: "3"
+    - name: k
+      type: "int"
+      description: "Shared inner dimension of the input matrices."
+      example: "4"
+    - name: n
+      type: "int"
+      description: "Number of columns of the right matrix."
+      example: "4"
+    - name: dtype_bytes
+      type: "int"
+      description: "Number of bytes per scalar in all three matrices."
+      example: "1"
+    - name: peak_flops_per_second
+      type: "int"
+      description: "Peak compute throughput in floating-point operations per second."
+      example: "4800"
+    - name: bandwidth_bytes_per_second
+      type: "int"
+      description: "Peak memory bandwidth in bytes per second."
+      example: "1200"
+  returns:
+    type: "dict[str, float | str]"
+    description: "Arithmetic intensity in FLOPs per byte and the roofline bottleneck."
+is_premium: false
+visualization: null
+related: [decode-time-lower-bound, matrix-transpose]
+notation: [matrix-product]

@@ -1,0 +1,29 @@
+slug: replicas-needed
+title: "Replicas for Peak Goodput"
+difficulty: easy
+tags: [ai-infra, system-design]
+function:
+  name: replicas_needed
+  parameters:
+    - name: peak_request_rate
+      type: "int"
+      description: "Peak offered requests per second."
+      example: "120"
+    - name: goodput_per_replica
+      type: "int"
+      description: "Successful requests per second per replica within the latency objective."
+      example: "40"
+    - name: headroom_factor
+      type: "float"
+      description: "Multiplier applied to the forecast peak request rate."
+      example: "1.25"
+  returns:
+    type: "int"
+    description: "The smallest number of replicas meeting demand with headroom."
+tolerance:
+  rtol: 0
+  atol: 0
+is_premium: false
+visualization: null
+related: [decode-time-lower-bound, latency-metrics, request-cost]
+notation: []
