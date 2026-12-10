@@ -3,8 +3,8 @@ slug: bias-variance-tradeoff
 title: "The bias-variance trade-off"
 summary: "Separate systematic error, training-set sensitivity and outcome noise under squared loss."
 estimated_minutes: 25
-prerequisites: [generalisation-and-overfitting]
-notation: [ml-bias-variance-decomposition]
+prerequisites: [generalisation-and-overfitting, mathematics-for-machine-learning/estimators]
+notation: [expectation, variance, ml-bias-variance-decomposition]
 ---
 
 An indoor grower predicts the water used by a planter during a day. Suppose you refit the same learning procedure on several independent training datasets and evaluate all the fitted models at the same temperature and light level. Do the predictions tend to miss in one direction? How far apart are they from fit to fit? How much can actual water use vary even with those input readings fixed? Under squared loss, those three questions account for the expected prediction error.
