@@ -183,9 +183,69 @@ Keep one open PR in this lane, so with lanes A and B you have at most three open
 
 Several of these slugs also appear as ideas in `docs/syllabus/inference-engineering.md`, `production-ai-systems.md`, `ml-engineering-and-mlops.md` and `system-design-fundamentals.md`. They are yours now, and those courses will link to your problems when their lessons are written.
 
-### C4. After C1 to C3: problems for your own courses, built early
+### C4. After C1 to C3 and C5: problems for your own courses, built early
 
 The new-problem ideas in your Deep Learning Foundations, Transformers and Language Models and Reinforcement Learning syllabi (about 55 problems) may be built ahead of their lessons, one module's worth per PR. When you write those lessons later, link to the problems that already exist.
+
+### C5. Maths practice problems (`53` problems; added 2026-12-10)
+
+The maths course is complete, but its practice problems were never built. They are yours now. Each lesson in `docs/syllabus/mathematics-for-machine-learning.md` names the problem idea it wants; the slugs are below. When one of your problems merges, also add its slug to the `problems:` list of the maths lesson that names it. That one-line front-matter edit in the maths course is allowed for this lane only. Use one PR per maths module's worth of problems, on a branch named `content/pb-maths-<module>`. Use topic tags (`linear-algebra`, `probability`, `optimization`, `calculus`, `statistics`, `information-theory`) plus `maths`. Difficulty is your call, following the catalogue's style.
+
+| Slug | What the function does (from the maths syllabus) |
+|---|---|
+| `unique-labels` | return the sorted set of distinct class labels in a dataset and its size |
+| `points-in-region` | count the points satisfying a linear inequality |
+| `mask-combine` | combine boolean feature masks with and, or and not |
+| `hyperparameter-grid` | enumerate every combination from lists of options |
+| `compose-pipeline` | apply a list of element-wise functions in order |
+| `row-argmax` | row-wise argmax with lowest-index tie-breaking |
+| `truth-table` | enumerate a formula's truth table over n variables |
+| `linear-combination` | compute a weighted sum of vectors |
+| `l2-normalize-rows` | normalise each row to unit length, guarding zero rows |
+| `matvec` | matrix-vector product without NumPy's matmul |
+| `matmul-naive` | triple-loop matrix product with shape checking |
+| `trace-and-frobenius` | compute both for a square matrix |
+| `einsum-batched-matmul` | implement a batched matrix product from an einsum spec |
+| `rref` | reduced row echelon form with partial pivoting and a tolerance |
+| `rotate-points` | rotate 2D points by an angle with a rotation matrix |
+| `determinant-by-elimination` | determinant via row reduction, tracking swaps |
+| `inverse-2x2` | inverse of a 2x2 matrix or an error for a singular one |
+| `triangular-solve` | forward substitution for a lower-triangular system |
+| `affine-layer` | compute $\mathbf{X}\mathbf{W}^\top + \mathbf{b}$ for a batch |
+| `matrix-rank` | rank via elimination with a numerical tolerance |
+| `is-orthogonal` | check $\mathbf{Q}^\top\mathbf{Q} \approx \mathbf{I}$ within a tolerance |
+| `project-onto-line` | project rows of a matrix onto a direction |
+| `gram-schmidt` | orthonormalise columns, skipping dependent ones |
+| `eigen-2x2` | eigenvalues of a 2x2 matrix, real or complex |
+| `power-iteration` | dominant eigenpair to a tolerance |
+| `stationary-distribution` | stationary vector of a small transition matrix |
+| `rank-k-approx` | best rank-k approximation and its Frobenius error |
+| `pca-project` | project centred data onto the top k components |
+| `cholesky` | Cholesky factor or an error when not positive definite |
+| `condition-number` | spectral condition number via singular values |
+| `finite-difference` | central-difference derivative estimate |
+| `taylor-exp` | Taylor approximation of exp to n terms and its error |
+| `trapezoid-integral` | trapezoid-rule integral of sampled values |
+| `ema` | exponential moving average with optional bias correction |
+| `scalar-autodiff` | a tiny reverse-mode autodiff for add, multiply and tanh |
+| `momentum-step` | one SGD-with-momentum update |
+| `adam-step` | one Adam update with bias correction |
+| `newton-root` | Newton's method for a scalar root with a tolerance |
+| `soft-threshold` | element-wise soft-thresholding operator |
+| `n-choose-k` | exact binomial coefficients without overflow |
+| `posterior-update` | posterior over discrete hypotheses after a sequence of observations |
+| `inverse-cdf-sample` | map uniform samples to exponential samples |
+| `marginals-from-joint` | row and column marginals and a conditional from a joint table |
+| `importance-sampling-estimate` | weighted estimate of an expectation from proposal samples |
+| `metropolis-step` | one Metropolis step for a 1D target with a fixed random draw |
+| `wilson-interval` | Wilson score interval for an accuracy estimate |
+| `bootstrap-ci` | percentile bootstrap interval with a seeded generator |
+| `permutation-test` | two-sample permutation p-value with a seeded generator |
+| `entropy` | entropy of each row of a probability matrix, handling zeros |
+| `kl-divergence` | KL between discrete distributions with zero handling |
+| `mutual-information` | mutual information from a joint count table |
+| `perplexity` | perplexity from per-token log-probabilities |
+| `wasserstein-1d` | 1D earth mover's distance between two equal-size samples |
 
 ## Mistakes the reviews keep finding: check these before every PR
 
