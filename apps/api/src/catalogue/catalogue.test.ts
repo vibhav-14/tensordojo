@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { loadProblemsFromDisk, type LoadedProblem } from "../content/loader.js";
 import { syncProblems } from "../content/sync.js";
+import { tagName } from "../content/tag-name.js";
 import { problem, solved, testCase, user, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import type { AppEnv, SessionUser } from "../env.js";
@@ -69,11 +70,6 @@ function expectedList(filter: Filter, solvedSlugs: ReadonlySet<string> = new Set
   };
 }
 
-/** The documented tag naming rule: "linear-algebra" -> "Linear algebra". */
-const tagName = (slug: string) => {
-  const words = slug.replace(/-/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
 
 /** Every tag the given problems use, with how many use it, sorted by name. */
 function expectedTags(problems: LoadedProblem[]): TagDto[] {

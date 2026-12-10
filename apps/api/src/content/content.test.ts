@@ -16,6 +16,7 @@ import {
   type ProblemFiles,
 } from "./loader.js";
 import { syncProblems } from "./sync.js";
+import { tagName } from "./tag-name.js";
 
 const VALID_FIXTURE = fileURLToPath(new URL("./__fixtures__/valid", import.meta.url));
 
@@ -403,6 +404,18 @@ describe("syncing edits", () => {
 
   // Catches: a problem removed from content being deleted (taking submissions with it), or
   // staying visible in the catalogue; and a returning problem staying hidden.
+  // Catches: a tag keeping a stale name after the naming rule changes, because its problems
+  // are unchanged and so never re-synced.
+  it("renames an existing tag whose stored name no longer follows the naming rule", async () => {
+    await seed();
+    const [first] = await t.db.select().from(tag).limit(1);
+    await t.db.update(tag).set({ name: "stale name" }).where(eq(tag.id, first!.id));
+    await seed();
+    const [after] = await t.db.select().from(tag).where(eq(tag.id, first!.id));
+    expect(after!.name).not.toBe("stale name");
+    expect(after!.name).toBe(tagName(first!.slug));
+  });
+
   it("archives a removed problem, keeps its submissions, and restores it when it returns", async () => {
     await seed();
     const [beta] = await t.db.select().from(problem).where(eq(problem.slug, "beta"));

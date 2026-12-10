@@ -70,7 +70,7 @@ content/problems/<slug>/
 
 `type` and `example` are human-readable strings (for example `"list[list[float]]"` and `"[[1, 2], [3, 4]]"`), not machine types.
 
-Common tags: `activation-functions`, `linear-algebra`, `loss-functions`, `optimization`, `probability`, `metrics`, `neural-networks`, `data-processing`. Reuse an existing tag before inventing a new one.
+Common tags: `activation-functions`, `linear-algebra`, `loss-functions`, `optimization`, `probability`, `metrics`, `neural-networks`, `data-processing`. Reuse an existing tag before inventing a new one. The site shows a tag's name by splitting the slug on hyphens and capitalising the first word, with known acronyms in capitals (`linear-algebra` is shown as "Linear algebra", `llm-serving` as "LLM serving"). The acronym list is in `apps/api/src/content/tag-name.ts`.
 
 The file is ordinary YAML, but the tools read a deliberately small subset of it so they need no third-party packages: block mappings, block lists (`- name: x`), one-line lists of scalars (`[a, b]`), and scalars. Put any string containing `:`, `#`, brackets or quotes in double quotes. The validator rejects anything outside the subset with a line number.
 

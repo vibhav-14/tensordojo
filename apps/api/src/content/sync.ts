@@ -3,6 +3,7 @@
 // is archived, because submissions, stars, plan items and lesson progress keep referencing it.
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
+import { tagName } from "./tag-name.js";
 import {
   course,
   lab,
@@ -53,12 +54,6 @@ export interface ContentSyncSummary {
 
 // Arbitrary constant naming the content-sync advisory lock.
 const SYNC_LOCK_KEY = 7_300_118_265;
-
-/** "linear-algebra" -> "Linear algebra". */
-function tagName(slug: string): string {
-  const words = slug.replace(/-/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 /** JSON equality as Postgres jsonb sees it: object key order is irrelevant and -0 equals 0. */
 function jsonEqual(a: JsonValue, b: JsonValue): boolean {
@@ -346,6 +341,13 @@ async function writeProblems(tx: Db, problems: LoadedProblem[]): Promise<SyncSum
   await tx
     .delete(tag)
     .where(sql`not exists (select 1 from ${problemTag} where ${problemTag.tagId} = ${tag.id})`);
+
+  // Keep every tag's name in step with the naming rule, including tags whose problems did not
+  // change this run, so a rule change (such as a new acronym) reaches existing tags.
+  for (const t of await tx.select({ id: tag.id, slug: tag.slug, name: tag.name }).from(tag)) {
+    const name = tagName(t.slug);
+    if (name !== t.name) await tx.update(tag).set({ name }).where(eq(tag.id, t.id));
+  }
   return summary;
 }
 
