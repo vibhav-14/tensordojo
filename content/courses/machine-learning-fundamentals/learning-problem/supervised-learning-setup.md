@@ -3,9 +3,9 @@ slug: supervised-learning-setup
 title: "Hypotheses, losses and risk"
 summary: "Use a per-example loss to compare predictors and distinguish empirical risk from population risk."
 estimated_minutes: 20
-prerequisites: [what-is-machine-learning, mathematics-for-machine-learning/indicator-functions]
+prerequisites: [what-is-machine-learning, mathematics-for-machine-learning/indicator-functions, mathematics-for-machine-learning/expectation]
 problems: [mean-squared-error, accuracy-score]
-notation: [ml-hypothesis-class, ml-prediction-loss, ml-expected-risk, ml-empirical-risk, indicator-function]
+notation: [ml-hypothesis-class, ml-prediction-loss, indicator-function, expectation, ml-expected-risk, ml-empirical-risk]
 ---
 
 A parcel room wants to estimate how many minutes a driver will wait at its loading bay. Let $\mathbf{x}$ describe the situation at arrival and $y$ be the recorded wait. A candidate function $f$ returns the estimate $\hat{y}=f(\mathbf{x})$. With a model, historical rows and a penalty for mistakes, you can make the choice of $f$ precise.

@@ -3,7 +3,7 @@ slug: features-and-preprocessing
 title: "Features and preprocessing"
 summary: "Turn raw fields into model inputs and learn every preprocessing statistic on training data."
 estimated_minutes: 25
-prerequisites: [data-splits-and-cross-validation]
+prerequisites: [data-splits-and-cross-validation, mathematics-for-machine-learning/descriptive-statistics]
 problems: [min-max-normalize]
 notation: [ml-min-max-scaling, ml-feature-standardisation, sample-mean]
 ---

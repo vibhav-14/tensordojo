@@ -46,7 +46,7 @@ Return to the bakery. Imagine that two calendar signals are already centred and 
 | 3 | 1 | 1.2 | 11.0 | 11.6 |
 | 4 | 2 | 1.9 | 14.0 | 13.7 |
 
-Both target means are $8$, so all four fits below have intercept $8$. The predictor using slope $3$ on feature one and zero on feature two fits the original targets exactly. After the revision, slope $3$ on feature two and zero on feature one fits exactly. Least squares moves the full weight between two columns because their difference anticipates the small revision.
+Both target means are $8$, so all four fits below have intercept $8$. The predictor using slope $3$ on feature one and zero on feature two fits the original targets exactly. After the revision, slope $3$ on feature two and zero on feature one fits exactly. Least squares moves the full weight from feature one to feature two because the revised, centred targets lie exactly along the second column and the two columns differ only slightly.
 
 To compute the ridge fits, note that the slope system before adding the penalty has diagonal entries $10$ and $10.1$, and both off-diagonal entries are $10$. Add one to each diagonal for $\lambda=1$. The right-hand side is $[30,30]^\top$ for the original targets and $[30,30.3]^\top$ for the revised targets. A linear solve gives the rounded results below.
 
