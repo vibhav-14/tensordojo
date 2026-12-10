@@ -140,7 +140,8 @@ export type ProblemDetailDto = FunctionProblemDetailDto | ProgramProblemDetailDt
 
 /**
  * POST run body. Omit `testCases` to run the problem's public cases (custom inputs are for
- * function problems only). `language` defaults to `python` and must be one the problem offers.
+ * function problems only). `language` must be one the problem offers; it defaults to the
+ * problem's first language (`python` for a function problem).
  */
 export interface RunRequestDto {
   code: string;
@@ -178,7 +179,7 @@ export interface RunResultDto {
 
 export interface SubmitRequestDto {
   code: string;
-  /** Defaults to `python`; must be one of the problem's languages. */
+  /** One of the problem's languages; defaults to its first. */
   language?: ProgrammingLanguage;
 }
 
