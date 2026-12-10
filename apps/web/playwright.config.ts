@@ -51,7 +51,9 @@ export default defineConfig({
       },
     },
     {
-      command: "pnpm db:migrate && pnpm db:seed && pnpm exec tsx src/index.ts",
+      // The e2e contest runs around the moment the suite starts (see scripts/e2e-contest.ts).
+      command:
+        "pnpm db:migrate && pnpm db:seed && pnpm exec tsx scripts/e2e-contest.ts && pnpm exec tsx src/index.ts",
       cwd: "../api",
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       timeout: 120_000,
