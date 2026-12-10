@@ -6,7 +6,7 @@ estimated_minutes: 25
 prerequisites: [logistic-regression]
 problems: [stable-softmax, accuracy-score]
 labs: [softmax-temperature]
-notation: [softmax-function, argmax, cross-entropy-loss]
+notation: [softmax-function, argmax, cross-entropy-loss, logit-gradient]
 ---
 
 A community repair workshop routes each request to one bench: mechanical, electrical or fabric. Each request has one label, and the benches have different strengths. A set of feature weights can give mechanical a high score for words such as gear and electrical a high score for socket. The model needs one distribution over the three destinations so that each routing decision uses the same probability scale.
@@ -41,7 +41,7 @@ explanation: 'All three scores increase by $5$, so the common factor cancels. Th
 Represent the observed class by a **one-hot vector** $\mathbf y$. Its correct class entry is one, and every other entry is zero. The categorical cross-entropy of a row is
 
 $$
-\mathcal L=-\sum_{k=1}^K y_k\log p_k.
+\mathcal{L}_{\mathrm{CE}}=-\sum_{k=1}^K y_k\log p_k.
 $$
 
 Only the correct class contributes directly. If the electrical bench was correct in our example, the loss is $-\log(1/2)=\log 2\approx 0.6931$. If the fabric bench was correct, the loss is $\log 6\approx 1.7918$. Softmax assigns that bench less probability, increasing the loss even though the top prediction is electrical in both cases.

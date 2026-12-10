@@ -26,5 +26,5 @@ function:
     description: "One predicted label per query."
 is_premium: false
 visualization: null
-related: [cosine-similarity-matrix, accuracy-score]
+related: [cosine-similarity-matrix, accuracy-score, multinomial-naive-bayes]
 notation: [norm-l2, ml-knn-neighbourhood]

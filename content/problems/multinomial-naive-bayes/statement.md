@@ -9,7 +9,7 @@ $$
 =\frac{N_{yj}+\alpha}{\sum_{r=1}^V N_{yr}+V\alpha}.
 $$
 
-For a query with word counts $x_j$, compute the score $s_y=\log p(y)+\sum_{j=1}^V x_j\log\theta_{yj}$ using natural logarithms. Return the log-posterior $s_y-\log\bigl(\sum_c e^{s_c}\bigr)$, where $c$ runs over all observed classes. Use a stable log-sum-exp calculation by subtracting the largest class score before exponentiating.
+For a query with word counts $x_j$, compute the score $s_y=\log p(y)+\sum_{j=1}^V x_j\log\theta_{yj}$ using natural logarithms. Return the log-posterior $s_y-\log\bigl(\sum_c e^{s_c}\bigr)$, where $c$ runs over all observed classes. Use a stable log-sum-exp calculation by subtracting the largest class score before exponentiating. An all-zero query has the class priors as its posterior. If training has one observed class, every query row contains a single zero.
 
 ## Input
 
@@ -20,7 +20,7 @@ For a query with word counts $x_j$, compute the score $s_y=\log p(y)+\sum_{j=1}^
 
 ## Output
 
-Return a matrix as a list of rows, in query order. Columns correspond to sorted distinct training labels in increasing order. Each row contains the natural logs of the posterior probabilities. An empty query list gives `[]`. An all-zero query has the class priors as its posterior. If training has one observed class, every query row contains a single zero.
+Return a matrix as a list of rows, in query order. Columns correspond to sorted distinct training labels in increasing order. Each row contains the natural logs of the posterior probabilities. An empty query list gives `[]`.
 
 ## Examples
 

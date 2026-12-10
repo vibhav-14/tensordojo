@@ -26,5 +26,5 @@ function:
     description: "Natural-log class posterior probabilities, one row per query and one column per observed class in increasing label order."
 is_premium: false
 visualization: null
-related: [stable-softmax, binary-cross-entropy]
+related: [stable-softmax, accuracy-score, knn-predict]
 notation: [ml-naive-bayes-score]

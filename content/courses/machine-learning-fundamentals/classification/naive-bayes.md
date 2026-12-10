@@ -5,7 +5,7 @@ summary: "Combine class priors and feature likelihoods, smooth rare counts and c
 estimated_minutes: 20
 prerequisites: [softmax-regression, mathematics-for-machine-learning/bayes-rule]
 problems: [multinomial-naive-bayes]
-notation: [bayes-rule, conditionally-independent, ml-naive-bayes-score]
+notation: [bayes-rule, conditionally-independent, posterior-proportional, ml-naive-bayes-score]
 ---
 
 A marina wants to route maintenance notes to either its dock crew or its engine crew. Words such as cleat and seal offer clues. A generative classifier models how likely each kind of note is and how each kind tends to generate words. It uses those models to infer who should receive a new note. Logistic and softmax regression instead learn class probabilities directly from the input features. These approaches answer the same routing question by fitting different quantities.
@@ -20,7 +20,7 @@ $$
 
 The prior $p(y)$ describes how often the class occurs before seeing the input. The likelihood $p(\mathbf x\mid y)$ describes how probable the observation is in that class, using a density for continuous observations. The denominator is the same across candidate classes. It normalises their individual scores so they sum to one.
 
-The naive assumption is independence **conditional on the class**. Under this model, $p(\mathbf x\mid y)=\prod_j p(x_j\mid y)$, where $x_j$ is one observed feature or token draw. Thus $p(y\mid\mathbf x)\propto p(y)\prod_j p(x_j\mid y)$. Features can still be associated in the overall population. For example, the words mooring and tide could both be frequent in dock notes and rare in engine notes, producing an association when the class is hidden.
+The naive assumption is independence **conditional on the class**. For distinct features $j$ and $k$, this gives $x_j \perp x_k \mid y$. The model assumes joint independence within each class, so $p(\mathbf x\mid y)=\prod_j p(x_j\mid y)$, where $x_j$ is one observed feature or token draw. Thus $p(y\mid\mathbf x)\propto p(y)\prod_j p(x_j\mid y)$. Features can still be associated in the overall population. For example, the words mooring and tide could both be frequent in dock notes and rare in engine notes, producing an association when the class is hidden.
 
 The independence assumption can fail within a class. The phrase fuel pump makes fuel and pump likely to occur together even among engine notes. Counting them as independent may overstate the evidence. The model can still rank classes well in some settings, but inspect held-out probabilities before using them as confidence estimates. One simple check is to gather notes scored near ninety percent for engine and measure how often the engine team actually owns them.
 

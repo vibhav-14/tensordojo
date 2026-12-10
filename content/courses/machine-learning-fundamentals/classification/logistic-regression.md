@@ -5,7 +5,7 @@ summary: "Fit binary probabilities, derive the cross-entropy gradient and interp
 estimated_minutes: 25
 prerequisites: [regression-metrics, mathematics-for-machine-learning/gradients-of-ml-functions, mathematics-for-machine-learning/maximum-likelihood]
 problems: [sigmoid, binary-cross-entropy]
-notation: [ml-log-odds, sigmoid-function, binary-cross-entropy-loss, norm-l2]
+notation: [ml-log-odds, sigmoid-function, binary-cross-entropy-loss, logit-gradient, norm-l2]
 ---
 
 A ceramics studio wants to flag tiles likely to crack during firing. It measures two features before firing: moisture and thickness. On previous tiles it also knows the outcome, coded as one for a crack and zero otherwise. A model could issue a warning for every tile, but that would waste inspection time. A probability lets the studio rank tiles and choose a threshold that matches its capacity.
@@ -40,7 +40,7 @@ For one observed label $y$ and prediction $\hat p$, the Bernoulli likelihood is 
 For $n$ training rows, let $y_i$ be the observed label and $\hat p_i$ the probability for row $i$. The mean negative log-likelihood is the **binary cross-entropy**:
 
 $$
-\mathcal L=-\frac{1}{n}\sum_{i=1}^n
+\mathcal{L}_{\mathrm{BCE}}=-\frac{1}{n}\sum_{i=1}^n
 \left[y_i\log\hat p_i+(1-y_i)\log(1-\hat p_i)\right].
 $$
 
@@ -59,9 +59,9 @@ Compute the loss from scores in an implementation. Exponentiating an extreme sco
 Let $\mathbf X$ have one training example per row, let $\hat{\mathbf p}$ contain the probabilities and let $\mathbf y$ contain the labels. For each row, the sigmoid derivative has a factor $\hat p_i(1-\hat p_i)$. The derivative of cross-entropy with respect to $\hat p_i$ is $(\hat p_i-y_i)/[\hat p_i(1-\hat p_i)]$ before dividing by $n$. The product cancels, leaving a score derivative of $\hat p_i-y_i$ for the row loss. Multiply these row errors by feature values and average to obtain the weight gradient:
 
 $$
-\nabla_{\mathbf w}\mathcal L=\frac{1}{n}\mathbf X^\top(\hat{\mathbf p}-\mathbf y),
+\nabla_{\mathbf w}\mathcal{L}_{\mathrm{BCE}}=\frac{1}{n}\mathbf X^\top(\hat{\mathbf p}-\mathbf y),
 \qquad
-\frac{\partial\mathcal L}{\partial b}=\frac{1}{n}\sum_i(\hat p_i-y_i).
+\frac{\partial\mathcal{L}_{\mathrm{BCE}}}{\partial b}=\frac{1}{n}\sum_i(\hat p_i-y_i).
 $$
 
 Take one feature with training values $(-2,0,1)$ and labels $(0,1,1)$. At weight and intercept zero, every probability is $0.5$ and the mean loss is $\log 2\approx 0.6931$. The row errors are $(0.5,-0.5,-0.5)$. Their feature-weighted average is $(-1+0-0.5)/3=-0.5$, and their plain average is $-1/6$. Gradient descent subtracts these gradients times the learning rate. With rate $0.6$ the weight becomes $0.3$ and the intercept becomes $0.1$.
@@ -72,7 +72,7 @@ The new scores are $(-0.5,0.1,0.4)$, with probabilities approximately $(0.3775,0
 question: 'For a row with $y=0$, $\hat p=0.8$ and feature value $2$, what does the row add to the slope gradient before averaging?'
 choices: ['$-1.6$', '$0.8$', '$1.6$']
 answer: 2
-explanation: 'Multiply the row error $0.8-0$ by the feature value $2$. The result is positive. An update subtracts the gradient, and $0.8$ is just the row error without the feature factor.'
+explanation: 'Multiply the row error $0.8-0$ by the feature value $2$. The gradient contribution is $1.6$. Its negative, $-1.6$, points in the descent direction. The value $0.8$ is just the row error without the feature factor.'
 ```
 
 ## Set a boundary and control the weights
