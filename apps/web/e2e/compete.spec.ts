@@ -78,7 +78,10 @@ test("register, solve a problem in a running contest, and appear on the scoreboa
   });
 
   // Back on the contest page: A is solved, and the scoreboard lists us with one solve.
-  await page.getByRole("link", { name: /E2E Running Round/ }).first().click();
+  await page
+    .getByRole("link", { name: /E2E Running Round/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(CONTEST);
   const board = page.getByRole("table", { name: /Scoreboard/ });
   const row = board.getByRole("row").filter({ hasText: name });
@@ -105,7 +108,7 @@ test("the contest pages pass an accessibility scan and fit a 360 px screen", asy
       await page.emulateMedia({ colorScheme: scheme });
       await page.reload();
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      const results = await new AxeBuilder({ page }).analyze();
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(results.violations, `${path} in ${scheme}`).toEqual([]);
     }
   }

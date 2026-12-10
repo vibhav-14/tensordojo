@@ -62,7 +62,7 @@ export function ScoreboardTable({
   viewerUsername: string | null;
 }) {
   return (
-    <Table>
+    <Table scrollLabel="Scoreboard, scrolls sideways">
       <caption className="sr-only">
         Scoreboard: rank, entrant, problems solved, penalty minutes and each problem&apos;s result
       </caption>
