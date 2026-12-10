@@ -4,6 +4,30 @@
 
 The ordered to-do list for the collaborator. Work from the top. When you finish an item, tick it in your PR description; the maintainer updates this file as items merge. The rules are unchanged: [`collaborating.md`](collaborating.md) has the general ones, and [`collab-system-design.md`](collab-system-design.md) has the system design track.
 
+## Do these next (updated 2026-12-10)
+
+Your four PRs so far are all merged. The **maths course is now complete on `main`** (13 modules, 126 lessons). Your next items, in order:
+
+| Lane | Item | Branch |
+|---|---|---|
+| A | **A2.** Follow-up to PR #3: the extra `nearest-drivers` hidden test and the surge test rename | `content/sd-ride-hailing-1-fixes` |
+| A | **A3.** Finish wave 1: `order-batching`, `delivery-eta`, `lru-cache`, `percentile-latency` | `content/sd-wave1-rest` |
+| B | **B1.5.** Link the deferred maths prerequisites in MLF modules 1–2. They all exist now (see below). | `content/mlf-m01-m02-links` |
+| B | **B2.** MLF module 3: classification, with its 7 new problems (`knn-predict`, `multinomial-naive-bayes`, `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals`) | `content/mlf-m03-classification` |
+
+You can fold A2 into the A3 PR if you prefer, and B1.5 into the B2 PR. Then carry on down the queue: A4 is the wave 2 simulations, and B3 is evaluation.
+
+### B1.5 details: maths prerequisites and symbols that now exist
+
+- **Prerequisites to add back:**
+  - `mathematics-for-machine-learning/expectation` in `supervised-learning-setup.md`;
+  - `descriptive-statistics` in `features-and-preprocessing.md`;
+  - `estimators` in `bias-variance-tradeoff.md`;
+  - `gradient-descent` and `regularisation-as-optimisation` in the regression lessons, if they aren't linked already.
+- **Symbols:** where module 1 glossed $\mathbb{E}$ and $\operatorname{Var}$ inline, list the notation slugs `expectation` and `variance` in the lesson front matter, so they show in "Symbols used here". The gloss can stay, but keep each lesson's list to symbols its body really uses.
+- **From the PR #4 review (optional):** in `regularised-regression.md` (around line 206), change "because their difference anticipates the small revision" to "because the revised targets lie exactly along the second column, and the two columns differ only slightly."
+- From now on, before you write "Deferred prerequisites" in a PR, check `content/courses/mathematics-for-machine-learning/`. The maths course is complete, so maths prerequisites should never need deferring again.
+
 ## How to run two lanes at once
 
 You have two independent lanes. Keep **one open PR per lane**, so at most two at a time:
@@ -17,7 +41,7 @@ While one lane's PR waits for review, work in the other lane. **Never merge your
 
 ## Lane A: system design
 
-### A1. Fix PR #2 (LLM-serving)
+### A1. Fix PR #2 (LLM-serving): ✅ done, merged
 
 This is small; do it first. Review: [PR #2 comment](https://github.com/vibhav-14/tensordojo/pull/2#issuecomment-7560918533).
 - [ ] **Should-fix:**
@@ -68,7 +92,7 @@ After that, wave 4 (cloud infrastructure) and wave 5 (more consumer apps) go one
 
 ## Lane B: courses
 
-### B1. Machine Learning Fundamentals, module 2: Regression
+### B1. Machine Learning Fundamentals, module 2: Regression: ✅ done, merged
 
 Branch `content/mlf-m02-regression`.
 - [ ] Lessons: every lesson in `docs/syllabus/machine-learning-fundamentals.md` under "Module 2: Regression" (module slug `regression`).
