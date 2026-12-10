@@ -1,0 +1,29 @@
+slug: order-batching
+title: "Order Batching by Restaurant"
+difficulty: medium
+tags: [system-design, food-delivery]
+function:
+  name: order_batching
+  parameters:
+    - name: orders
+      type: "list[list[str | int]]"
+      description: "Rows of [order ID, restaurant ID, ready time in seconds], in any order."
+      example: '[["D3", "fern", 14], ["C1", "bay", 15], ["D1", "fern", 10]]'
+    - name: window_seconds
+      type: int
+      description: "Maximum time in seconds a batch stays open after its first order."
+      example: "4"
+    - name: bag_capacity
+      type: int
+      description: "Maximum number of orders in one batch."
+      example: "2"
+  returns:
+    type: "list[dict]"
+    description: "Batches in dispatch order, each with restaurant_id, dispatch_at_seconds and order_ids."
+is_premium: false
+visualization: null
+related: [delivery-eta]
+notation: []
+tolerance:
+  rtol: 0
+  atol: 0

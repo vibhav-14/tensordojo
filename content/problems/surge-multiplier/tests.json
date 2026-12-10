@@ -205,7 +205,7 @@
   },
   {
     "id": "test-11",
-    "name": "Old surge can remain above the new cap during smoothing",
+    "name": "skipping the final clamp leaves 5 above the lowered cap of 4",
     "inputs": {
       "zones": [
         {

@@ -1,0 +1,326 @@
+[
+  {
+    "id": "test-1",
+    "name": "an order can fill the bag at its deadline",
+    "inputs": {
+      "orders": [
+        ["D3", "fern", 14],
+        ["C1", "bay", 15],
+        ["D1", "fern", 10]
+      ],
+      "window_seconds": 4,
+      "bag_capacity": 2
+    },
+    "expected": [
+      {
+        "restaurant_id": "fern",
+        "dispatch_at_seconds": 14,
+        "order_ids": ["D1", "D3"]
+      },
+      {
+        "restaurant_id": "bay",
+        "dispatch_at_seconds": 19,
+        "order_ids": ["C1"]
+      }
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "zero window groups only simultaneous orders",
+    "inputs": {
+      "orders": [
+        ["S3", "owls", 5],
+        ["S2", "owls", 4],
+        ["S1", "owls", 4],
+        ["S0", "pine", 4]
+      ],
+      "window_seconds": 0,
+      "bag_capacity": 3
+    },
+    "expected": [
+      {
+        "restaurant_id": "owls",
+        "dispatch_at_seconds": 4,
+        "order_ids": ["S1", "S2"]
+      },
+      {
+        "restaurant_id": "pine",
+        "dispatch_at_seconds": 4,
+        "order_ids": ["S0"]
+      },
+      {
+        "restaurant_id": "owls",
+        "dispatch_at_seconds": 5,
+        "order_ids": ["S3"]
+      }
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a full bag leaves before the deadline",
+    "inputs": {
+      "orders": [
+        ["F7", "moss", 23],
+        ["F6", "moss", 22],
+        ["F8", "moss", 29]
+      ],
+      "window_seconds": 6,
+      "bag_capacity": 2
+    },
+    "expected": [
+      {
+        "restaurant_id": "moss",
+        "dispatch_at_seconds": 23,
+        "order_ids": ["F6", "F7"]
+      },
+      {
+        "restaurant_id": "moss",
+        "dispatch_at_seconds": 35,
+        "order_ids": ["F8"]
+      }
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "processing expiry before ready events splits a batch at the deadline",
+    "inputs": {
+      "orders": [
+        ["R3", "east", 34],
+        ["R2", "east", 34],
+        ["R1", "east", 30],
+        ["R4", "east", 34]
+      ],
+      "window_seconds": 4,
+      "bag_capacity": 3
+    },
+    "expected": [
+      {
+        "restaurant_id": "east",
+        "dispatch_at_seconds": 34,
+        "order_ids": ["R1", "R2", "R3"]
+      },
+      {
+        "restaurant_id": "east",
+        "dispatch_at_seconds": 38,
+        "order_ids": ["R4"]
+      }
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "empty stream dispatches no batches",
+    "inputs": {
+      "orders": [],
+      "window_seconds": 8,
+      "bag_capacity": 3
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "moving the deadline for each order keeps a batch open too long",
+    "inputs": {
+      "orders": [
+        ["M0", "lime", 40],
+        ["M1", "lime", 44],
+        ["M2", "lime", 47],
+        ["M3", "lime", 48]
+      ],
+      "window_seconds": 5,
+      "bag_capacity": 5
+    },
+    "expected": [
+      {
+        "restaurant_id": "lime",
+        "dispatch_at_seconds": 45,
+        "order_ids": ["M0", "M1"]
+      },
+      {
+        "restaurant_id": "lime",
+        "dispatch_at_seconds": 52,
+        "order_ids": ["M2", "M3"]
+      }
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "simultaneous full bags use restaurant ID then first order ID",
+    "inputs": {
+      "orders": [
+        ["H4", "west", 18],
+        ["H3", "ash", 18],
+        ["H2", "ash", 18],
+        ["H1", "ash", 18],
+        ["H0", "ash", 18]
+      ],
+      "window_seconds": 5,
+      "bag_capacity": 2
+    },
+    "expected": [
+      {
+        "restaurant_id": "ash",
+        "dispatch_at_seconds": 18,
+        "order_ids": ["H0", "H1"]
+      },
+      {
+        "restaurant_id": "ash",
+        "dispatch_at_seconds": 18,
+        "order_ids": ["H2", "H3"]
+      },
+      {
+        "restaurant_id": "west",
+        "dispatch_at_seconds": 23,
+        "order_ids": ["H4"]
+      }
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "late ready order opens a new batch after idle time",
+    "inputs": {
+      "orders": [
+        ["A1", "reed", 2],
+        ["A2", "reed", 14],
+        ["B1", "fern", 9]
+      ],
+      "window_seconds": 3,
+      "bag_capacity": 4
+    },
+    "expected": [
+      {
+        "restaurant_id": "reed",
+        "dispatch_at_seconds": 5,
+        "order_ids": ["A1"]
+      },
+      {
+        "restaurant_id": "fern",
+        "dispatch_at_seconds": 12,
+        "order_ids": ["B1"]
+      },
+      {
+        "restaurant_id": "reed",
+        "dispatch_at_seconds": 17,
+        "order_ids": ["A2"]
+      }
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "capacity one dispatches immediately with case-sensitive ties",
+    "inputs": {
+      "orders": [
+        ["K0", "wren", 0],
+        ["k0", "Wren", 0],
+        ["K1", "Wren", 0],
+        ["K2", "wren", 2]
+      ],
+      "window_seconds": 86400,
+      "bag_capacity": 1
+    },
+    "expected": [
+      {
+        "restaurant_id": "Wren",
+        "dispatch_at_seconds": 0,
+        "order_ids": ["K1"]
+      },
+      {
+        "restaurant_id": "Wren",
+        "dispatch_at_seconds": 0,
+        "order_ids": ["k0"]
+      },
+      {
+        "restaurant_id": "wren",
+        "dispatch_at_seconds": 0,
+        "order_ids": ["K0"]
+      },
+      {
+        "restaurant_id": "wren",
+        "dispatch_at_seconds": 2,
+        "order_ids": ["K2"]
+      }
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "readiness overrides lexical ID order within a batch",
+    "inputs": {
+      "orders": [
+        ["B0", "oak", 8],
+        ["A0", "oak", 10],
+        ["C0", "oak", 6]
+      ],
+      "window_seconds": 10,
+      "bag_capacity": 3
+    },
+    "expected": [
+      {
+        "restaurant_id": "oak",
+        "dispatch_at_seconds": 10,
+        "order_ids": ["C0", "B0", "A0"]
+      }
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "an earlier opening can dispatch later at the daily boundary",
+    "inputs": {
+      "orders": [
+        ["A4", "ivy", 86399],
+        ["B2", "fern", 86400],
+        ["B1", "fern", 86400]
+      ],
+      "window_seconds": 86400,
+      "bag_capacity": 2
+    },
+    "expected": [
+      {
+        "restaurant_id": "fern",
+        "dispatch_at_seconds": 86400,
+        "order_ids": ["B1", "B2"]
+      },
+      {
+        "restaurant_id": "ivy",
+        "dispatch_at_seconds": 172799,
+        "order_ids": ["A4"]
+      }
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "simultaneous dispatch ties are sorted by first order ID after simulation",
+    "inputs": {
+      "orders": [
+        ["A2", "reed", 5],
+        ["Z2", "reed", 5],
+        ["A1", "reed", 5],
+        ["Z1", "reed", 2]
+      ],
+      "window_seconds": 3,
+      "bag_capacity": 2
+    },
+    "expected": [
+      {
+        "restaurant_id": "reed",
+        "dispatch_at_seconds": 5,
+        "order_ids": ["A2", "Z2"]
+      },
+      {
+        "restaurant_id": "reed",
+        "dispatch_at_seconds": 5,
+        "order_ids": ["Z1", "A1"]
+      }
+    ],
+    "is_public": false
+  }
+]

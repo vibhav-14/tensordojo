@@ -325,5 +325,37 @@
     },
     "expected": [3, 20, 17],
     "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "searching one extra ring still misses a closer driver two rings out",
+    "inputs": {
+      "drivers": [
+        {
+          "id": 1,
+          "x": 9,
+          "y": 9,
+          "available": true
+        },
+        {
+          "id": 2,
+          "x": 19,
+          "y": 19,
+          "available": true
+        },
+        {
+          "id": 3,
+          "x": -11,
+          "y": 0,
+          "available": true
+        }
+      ],
+      "rider_x": 0,
+      "rider_y": 0,
+      "cell_size": 10,
+      "k": 1
+    },
+    "expected": [3],
+    "is_public": false
   }
 ]

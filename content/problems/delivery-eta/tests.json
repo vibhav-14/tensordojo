@@ -1,0 +1,122 @@
+[
+  {
+    "id": "test-1",
+    "name": "kitchen finishes after the rider arrives",
+    "inputs": {
+      "orders_ahead": 3,
+      "prep_seconds": 73,
+      "pickup_seconds": 225,
+      "drop_seconds": 318
+    },
+    "expected": 610,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "rider arrives after the kitchen finishes",
+    "inputs": {
+      "orders_ahead": 1,
+      "prep_seconds": 88,
+      "pickup_seconds": 256,
+      "drop_seconds": 147
+    },
+    "expected": 403,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "food and rider arrive at the same second",
+    "inputs": {
+      "orders_ahead": 2,
+      "prep_seconds": 91,
+      "pickup_seconds": 273,
+      "drop_seconds": 64
+    },
+    "expected": 337,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "forgetting to prepare the delivery order",
+    "inputs": {
+      "orders_ahead": 0,
+      "prep_seconds": 154,
+      "pickup_seconds": 11,
+      "drop_seconds": 35
+    },
+    "expected": 189,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "adding pickup and preparation double-counts concurrent work",
+    "inputs": {
+      "orders_ahead": 4,
+      "prep_seconds": 52,
+      "pickup_seconds": 191,
+      "drop_seconds": 143
+    },
+    "expected": 403,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "instant preparation ignores a nonempty queue",
+    "inputs": {
+      "orders_ahead": 8,
+      "prep_seconds": 0,
+      "pickup_seconds": 248,
+      "drop_seconds": 21
+    },
+    "expected": 269,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "the rider can already be at the restaurant",
+    "inputs": {
+      "orders_ahead": 3,
+      "prep_seconds": 57,
+      "pickup_seconds": 0,
+      "drop_seconds": 89
+    },
+    "expected": 317,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "the delivery stop can be at the pickup point",
+    "inputs": {
+      "orders_ahead": 2,
+      "prep_seconds": 62,
+      "pickup_seconds": 231,
+      "drop_seconds": 0
+    },
+    "expected": 231,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "all durations can be zero",
+    "inputs": {
+      "orders_ahead": 0,
+      "prep_seconds": 0,
+      "pickup_seconds": 0,
+      "drop_seconds": 0
+    },
+    "expected": 0,
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "large durations produce exact totals",
+    "inputs": {
+      "orders_ahead": 1000000,
+      "prep_seconds": 999997,
+      "pickup_seconds": 999983,
+      "drop_seconds": 999979
+    },
+    "expected": 999998999976,
+    "is_public": false
+  }
+]
