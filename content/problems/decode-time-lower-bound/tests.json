@@ -1,0 +1,92 @@
+[
+  {
+    "id": "test-1",
+    "name": "streaming billions of weight bytes",
+    "inputs": {
+      "weight_bytes": 4800000000,
+      "bandwidth_bytes_per_second": 600000000000
+    },
+    "expected": 8.0,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "fractional millisecond",
+    "inputs": {
+      "weight_bytes": 300000000,
+      "bandwidth_bytes_per_second": 900000000000
+    },
+    "expected": 0.3333333333333333,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one full second of reads",
+    "inputs": {
+      "weight_bytes": 3300000000,
+      "bandwidth_bytes_per_second": 3300000000
+    },
+    "expected": 1000.0,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no bytes produces zero read time",
+    "inputs": {
+      "weight_bytes": 0,
+      "bandwidth_bytes_per_second": 35
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "omitting the seconds-to-milliseconds conversion returns a value 1,000 times smaller",
+    "inputs": {
+      "weight_bytes": 9000000000,
+      "bandwidth_bytes_per_second": 480000000000
+    },
+    "expected": 18.75,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "integer division before conversion loses a sub-second transfer",
+    "inputs": {
+      "weight_bytes": 7,
+      "bandwidth_bytes_per_second": 25
+    },
+    "expected": 280.0,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "subnanosecond lower bound is still positive",
+    "inputs": {
+      "weight_bytes": 1,
+      "bandwidth_bytes_per_second": 1000000000000000
+    },
+    "expected": 1e-12,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "decimal bytes need no GiB conversion",
+    "inputs": {
+      "weight_bytes": 3221225472,
+      "bandwidth_bytes_per_second": 800000000000
+    },
+    "expected": 4.02653184,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "largest allowed model at a very low transfer rate",
+    "inputs": {
+      "weight_bytes": 1000000000000000,
+      "bandwidth_bytes_per_second": 1
+    },
+    "expected": 1e+18,
+    "is_public": false
+  }
+]

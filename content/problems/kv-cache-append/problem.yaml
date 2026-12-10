@@ -1,0 +1,34 @@
+slug: kv-cache-append
+title: "Append to a KV Cache"
+difficulty: medium
+tags: [ai-infra, system-design, linear-algebra]
+function:
+  name: kv_cache_append
+  parameters:
+    - name: cached_keys
+      type: "list[list[float]]"
+      description: "Prior keys, one row per previous token."
+      example: "[]"
+    - name: cached_values
+      type: "list[list[float]]"
+      description: "Prior values in the same token order as the keys."
+      example: "[]"
+    - name: query
+      type: "list[float]"
+      description: "Query vector for the new token."
+      example: "[4, -3]"
+    - name: new_key
+      type: "list[float]"
+      description: "Key vector for the new token."
+      example: "[2, 1]"
+    - name: new_value
+      type: "list[float]"
+      description: "Value vector for the new token."
+      example: "[3, -5, 7]"
+  returns:
+    type: "list[float]"
+    description: "Attention output for the new token with one component per value coordinate."
+is_premium: false
+visualization: null
+related: [kv-cache-memory, stable-softmax, online-softmax]
+notation: [dot-product, maximum, exponential, summation]
