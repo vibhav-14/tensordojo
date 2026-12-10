@@ -28,9 +28,10 @@ type OutcomeInput = WithoutSeq<FinishedOutcome>;
  * Runs and submits code for one problem. Pressing Run again aborts the run in flight; a
  * submit aborts any run in flight, and neither a run nor another submit can start until it
  * finishes, so its graded result is never replaced by a late run. An accepted submit marks
- * the problem solved and refreshes every cached view of it.
+ * the problem solved and refreshes every cached view of it. `submitter`, when given, replaces
+ * the problem's own submit endpoint (a contest submits through its own); keep it stable.
  */
-export function useExecution(slug: string) {
+export function useExecution(slug: string, submitter?: (code: string) => Promise<SubmitResultDto>) {
   const queryClient = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome>({ status: "idle", seq: 0 });
   const [running, setRunning] = useState(false);
@@ -85,7 +86,7 @@ export function useExecution(slug: string) {
       runController.current?.abort();
       setSubmitting(true);
       try {
-        const result = await submitCode(slug, code);
+        const result = await (submitter ? submitter(code) : submitCode(slug, code));
         finish({ status: "result", mode: "submit", result });
         void queryClient.invalidateQueries({ queryKey: submissionsKey(slug) });
         if (result.verdict === "accepted") {
@@ -102,7 +103,7 @@ export function useExecution(slug: string) {
         setSubmitting(false);
       }
     },
-    [fail, finish, queryClient, slug],
+    [fail, finish, queryClient, slug, submitter],
   );
 
   useEffect(() => () => runController.current?.abort(), []);

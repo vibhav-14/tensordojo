@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,7 +19,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { problemDetailKey, submissionsKey } from "./queries";
 import { codeStorageKey } from "./use-saved-code";
-import { Workspace } from "./workspace";
+import { type SubmitTarget, Workspace } from "./workspace";
 
 // These tests take about a second alone but can exceed vitest's 5 s default when several
 // suites run at once on a loaded machine, so each test gets more room.
@@ -163,7 +164,11 @@ function answer({ run, submit }: { run?: RunResultDto; submit?: SubmitResultDto 
  * session unresolved (its request never answers), like the moment before it loads; `"error"`
  * makes the session request fail, as when the API is briefly unreachable.
  */
-function renderWorkspace({ user = ADA as SessionUser | null | "loading" | "error" } = {}) {
+function renderWorkspace({
+  user = ADA as SessionUser | null | "loading" | "error",
+  submitTarget = undefined as SubmitTarget | undefined,
+  banner = undefined as ReactNode,
+} = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   });
@@ -182,7 +187,7 @@ function renderWorkspace({ user = ADA as SessionUser | null | "loading" | "error
     <QueryClientProvider client={client}>
       <TooltipProvider>
         <ToastProvider>
-          <Workspace slug="sigmoid" />
+          <Workspace slug="sigmoid" submitTarget={submitTarget} banner={banner} />
         </ToastProvider>
       </TooltipProvider>
     </QueryClientProvider>,
@@ -664,6 +669,38 @@ describe("Workspace", () => {
           true,
         ),
       );
+    });
+  });
+
+  describe("submit target", () => {
+    const accepted: SubmitResultDto = { ...runResult(), submissionId: "s1", firstSolve: false };
+
+    // Catches: a contest submission sent to the problem's own endpoint, where it would not
+    // count for the contest.
+    it("sends Submit to the target instead of the problem's endpoint", async () => {
+      const submit = vi.fn(async () => accepted);
+      const { user } = renderWorkspace({
+        submitTarget: { submit, blockedReason: null },
+        banner: <p>Contest bar</p>,
+      });
+      expect(screen.getByText("Contest bar")).toBeVisible();
+      await user.click(submitButton());
+      expect(await screen.findByRole("img", { name: "Verdict: Accepted" })).toBeVisible();
+      expect(submit).toHaveBeenCalledWith(STARTER);
+      expect(executions()).toEqual([]);
+    });
+
+    // Catches: a submission attempted outside the contest window by click or by shortcut.
+    it("keeps Submit off, button and shortcut, while the target is blocked", async () => {
+      const submit = vi.fn(async () => accepted);
+      const { user } = renderWorkspace({
+        submitTarget: { submit, blockedReason: "The contest has ended." },
+      });
+      expect(submitButton()).toBeDisabled();
+      (await editorBox()).focus();
+      await user.keyboard("{Control>}{Shift>}{Enter}{/Shift}{/Control}");
+      expect(submit).not.toHaveBeenCalled();
+      expect(runButton()).toBeEnabled();
     });
   });
 

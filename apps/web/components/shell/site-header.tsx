@@ -9,6 +9,7 @@ import { UserMenu } from "./user-menu";
 // first; the footer links every section, so nothing is out of reach on a narrow screen.
 const NAV_LINKS = [
   { href: "/problems", label: "Problems", shownFrom: "inline-flex" },
+  { href: "/compete", label: "Compete", shownFrom: "hidden lg:inline-flex" },
   { href: "/learn", label: "Learn", shownFrom: "hidden sm:inline-flex" },
   { href: "/roadmaps", label: "Roadmaps", shownFrom: "hidden sm:inline-flex" },
   { href: "/labs", label: "Labs", shownFrom: "hidden md:inline-flex" },
