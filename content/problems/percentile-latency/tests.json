@@ -64,10 +64,10 @@
     "id": "test-6",
     "name": "duplicate observations still occupy separate ranks",
     "inputs": {
-      "samples_ms": [42, 17, 6, 17, 42, 17, 21, 17, 17]
+      "samples_ms": [21, 6, 6, 42, 6, 6, 17, 6, 6]
     },
     "expected": {
-      "p50": 17,
+      "p50": 6,
       "p95": 42,
       "p99": 42
     },

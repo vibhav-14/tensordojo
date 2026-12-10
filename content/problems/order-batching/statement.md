@@ -8,13 +8,13 @@ At a neighbourhood pickup counter, a rider can carry several ready orders from o
 
 ## Rules
 
-Keep a separate open batch for each restaurant.
+Keep a separate open batch for each restaurant. Restaurants never share a batch. Compare order and restaurant IDs lexicographically and case-sensitively, by character code.
 
-1. At each timestamp, process newly ready orders before any deadline at that timestamp. For ready orders at the same restaurant and timestamp, process order IDs in ascending lexicographic order. Restaurants never share a batch.
+1. At each timestamp, process newly ready orders before any deadline at that timestamp. For ready orders at the same restaurant and timestamp, process order IDs in ascending order.
 2. If a restaurant has no open batch when its next order is ready, open one. Set its deadline to that order's ready time plus `window_seconds`. Adding another order leaves the deadline unchanged.
 3. Add each ready order to its restaurant's open batch. If adding it fills the bag, dispatch the batch at that order's ready time. The next order opens a new batch, even at the same timestamp.
 4. After processing all ready orders at a timestamp, dispatch any still-open batches whose deadline is that timestamp. Advance time as needed to dispatch partial batches, including after the last input order.
-5. Sort the resulting batches by dispatch timestamp, then by restaurant ID, then by the first order ID in the batch. Compare IDs lexicographically and case-sensitively. This sort breaks ties in the returned list only.
+5. Sort the resulting batches by dispatch timestamp, then by restaurant ID, then by the first order ID in the batch. This sort breaks ties in the returned list only.
 
 ## Output
 

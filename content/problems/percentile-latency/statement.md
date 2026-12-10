@@ -3,7 +3,7 @@ A report service tracks how long each request takes. Its dashboard uses the 50th
 ## Formula
 
 1. Sort the observations from shortest to longest, keeping duplicates as separate observations.
-2. For each requested percentile, multiply the sample count by the percentile percentage and round the resulting position up to a whole number. An already whole position stays the same.
+2. Calculate `rank = ceil(p / 100 * n)`, where `p` is 50, 95, or 99 and `n` is the number of observations. The ceiling rounds up to a whole number and leaves an already whole position as it is.
 3. Read the observation at that position, counting the first observation as position 1. The result is one of the observed values.
 
 ## Input

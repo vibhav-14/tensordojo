@@ -14,7 +14,8 @@ function:
     description: "Nearest-rank latency values keyed by p50, p95, and p99, or an empty dictionary if there are no observations."
 is_premium: false
 visualization: null
-related: [lru-cache]
+related: [lru-cache, latency-metrics]
+notation: []
 tolerance:
   rtol: 0
   atol: 0
