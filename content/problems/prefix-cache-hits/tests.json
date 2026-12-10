@@ -1,0 +1,178 @@
+[
+  {
+    "id": "test-1",
+    "name": "a longer cached prefix stays behind a hole",
+    "inputs": {
+      "arrival_ms": [0, 2, 3, 7],
+      "prompts": [
+        [1, 8, 3, 9, 4],
+        [1, 8, 3, 9, 5, 6],
+        [1, 8, 0, 0],
+        [1, 8, 3, 9, 5, 6]
+      ],
+      "block_size": 2,
+      "max_blocks": 3
+    },
+    "expected": [0, 4, 2, 2],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "return original order after chronological processing",
+    "inputs": {
+      "arrival_ms": [8, 1, 1],
+      "prompts": [
+        [5, 7, 10],
+        [5, 7, 4, 6],
+        [5, 7, 4, 6]
+      ],
+      "block_size": 2,
+      "max_blocks": 2
+    },
+    "expected": [2, 0, 4],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a disabled cache never hits",
+    "inputs": {
+      "arrival_ms": [1, 2, 2],
+      "prompts": [
+        [2, 7],
+        [2, 7],
+        [2, 7]
+      ],
+      "block_size": 2,
+      "max_blocks": 0
+    },
+    "expected": [0, 0, 0],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no prompts leave the cache idle",
+    "inputs": {
+      "arrival_ms": [],
+      "prompts": [],
+      "block_size": 3,
+      "max_blocks": 5
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "one simultaneous arrival can warm the next",
+    "inputs": {
+      "arrival_ms": [40, 40, 40],
+      "prompts": [
+        [2, 3],
+        [2, 3, 9, 7],
+        [2, 3]
+      ],
+      "block_size": 2,
+      "max_blocks": 3
+    },
+    "expected": [0, 2, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "a cached suffix cannot act as a different prompt's opening block",
+    "inputs": {
+      "arrival_ms": [1, 2, 3],
+      "prompts": [
+        [1, 9, 7, 2],
+        [7, 2, 8, 4],
+        [7, 2, 8, 4]
+      ],
+      "block_size": 2,
+      "max_blocks": 4
+    },
+    "expected": [0, 0, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "FIFO eviction loses a block made recent by a hit",
+    "inputs": {
+      "arrival_ms": [0, 1, 2, 3, 4, 5],
+      "prompts": [
+        [4],
+        [6],
+        [4],
+        [8],
+        [4],
+        [6]
+      ],
+      "block_size": 1,
+      "max_blocks": 2
+    },
+    "expected": [0, 0, 1, 0, 1, 0],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "a partial tail is never cached or counted",
+    "inputs": {
+      "arrival_ms": [0, 1, 2, 3],
+      "prompts": [
+        [4],
+        [],
+        [4],
+        [4, 8, 9]
+      ],
+      "block_size": 2,
+      "max_blocks": 2
+    },
+    "expected": [0, 0, 0, 0],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "a repeated block within one cold prompt does not hit itself",
+    "inputs": {
+      "arrival_ms": [0, 1],
+      "prompts": [
+        [7, 2, 7, 2],
+        [7, 2, 7, 2]
+      ],
+      "block_size": 2,
+      "max_blocks": 4
+    },
+    "expected": [0, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a repeated prompt can outgrow its cache",
+    "inputs": {
+      "arrival_ms": [0, 0, 1],
+      "prompts": [
+        [3, 9, 2],
+        [3, 9, 2],
+        [3, 9, 2]
+      ],
+      "block_size": 1,
+      "max_blocks": 2
+    },
+    "expected": [0, 0, 0],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "empty prompts neither insert nor evict a full block",
+    "inputs": {
+      "arrival_ms": [4, 5, 6],
+      "prompts": [
+        [6, 1],
+        [],
+        [6, 1]
+      ],
+      "block_size": 2,
+      "max_blocks": 1
+    },
+    "expected": [0, 0, 2],
+    "is_public": false
+  }
+]

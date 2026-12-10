@@ -1,0 +1,168 @@
+[
+  {
+    "id": "test-1",
+    "name": "inclusive targets over a fractional-second window length",
+    "inputs": {
+      "latencies_ms": [
+        [30, 12],
+        [36, 9],
+        [24, 12]
+      ],
+      "ttft_target_ms": 30,
+      "tpot_target_ms": 12,
+      "window_ms": 2500
+    },
+    "expected": {
+      "fraction": 0.6666666666666666,
+      "goodput_per_second": 0.8
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "a different target fails for each request",
+    "inputs": {
+      "latencies_ms": [
+        [11, 20],
+        [32, 8]
+      ],
+      "ttft_target_ms": 30,
+      "tpot_target_ms": 15,
+      "window_ms": 750
+    },
+    "expected": {
+      "fraction": 0.0,
+      "goodput_per_second": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "no traffic produces zero fraction and zero rate",
+    "inputs": {
+      "latencies_ms": [],
+      "ttft_target_ms": 75,
+      "tpot_target_ms": 11,
+      "window_ms": 60000
+    },
+    "expected": {
+      "fraction": 0.0,
+      "goodput_per_second": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "using either target counts requests that miss the other",
+    "inputs": {
+      "latencies_ms": [
+        [12, 16],
+        [21, 8],
+        [13, 8]
+      ],
+      "ttft_target_ms": 20,
+      "tpot_target_ms": 10,
+      "window_ms": 500
+    },
+    "expected": {
+      "fraction": 0.3333333333333333,
+      "goodput_per_second": 2.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "each target is inclusive independently",
+    "inputs": {
+      "latencies_ms": [
+        [9, 5],
+        [10, 4],
+        [10, 5],
+        [11, 5]
+      ],
+      "ttft_target_ms": 10,
+      "tpot_target_ms": 5,
+      "window_ms": 1000
+    },
+    "expected": {
+      "fraction": 0.75,
+      "goodput_per_second": 3.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "integer conversion discards millisecond timing fractions",
+    "inputs": {
+      "latencies_ms": [
+        [1.125, 0.4],
+        [1.126, 0.4],
+        [1.125, 0.401]
+      ],
+      "ttft_target_ms": 1.125,
+      "tpot_target_ms": 0.4,
+      "window_ms": 800
+    },
+    "expected": {
+      "fraction": 0.3333333333333333,
+      "goodput_per_second": 1.25
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "one millisecond can imply a high per-second rate",
+    "inputs": {
+      "latencies_ms": [
+        [2, 4],
+        [3, 2]
+      ],
+      "ttft_target_ms": 3,
+      "tpot_target_ms": 4,
+      "window_ms": 1
+    },
+    "expected": {
+      "fraction": 1.0,
+      "goodput_per_second": 2000.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "zero targets still accept exact-zero measurements",
+    "inputs": {
+      "latencies_ms": [
+        [0, 0],
+        [0, 0.001],
+        [0.001, 0]
+      ],
+      "ttft_target_ms": 0,
+      "tpot_target_ms": 0,
+      "window_ms": 250
+    },
+    "expected": {
+      "fraction": 0.3333333333333333,
+      "goodput_per_second": 4.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "all good over a long observation window",
+    "inputs": {
+      "latencies_ms": [
+        [1, 4],
+        [8, 1],
+        [7, 4]
+      ],
+      "ttft_target_ms": 8,
+      "tpot_target_ms": 4,
+      "window_ms": 1000000000
+    },
+    "expected": {
+      "fraction": 1.0,
+      "goodput_per_second": 3e-06
+    },
+    "is_public": false
+  }
+]
