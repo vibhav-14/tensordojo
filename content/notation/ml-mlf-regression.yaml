@@ -1,0 +1,31 @@
+- slug: ml-mse-gradient-update
+  symbol_latex: '\mathbf{w}\leftarrow\mathbf{w}-\eta\nabla_{\mathbf{w}}\operatorname{MSE}'
+  reading: "subtract the learning rate times the MSE gradient from the weights"
+  meaning: 'The learning rate $\eta$ sets the step size and $\nabla_{\mathbf{w}}\operatorname{MSE}$ points towards the steepest local increase in mean squared error.'
+  position: 1
+- slug: ml-basis-features
+  symbol_latex: '\boldsymbol{\phi}(\mathbf{x})'
+  reading: "phi of x, the transformed feature vector"
+  meaning: 'Apply predetermined basis functions to the input $\mathbf{x}$ and collect the results into a vector to use as model inputs.'
+  example_latex: '\boldsymbol{\phi}(x)=(1,x,x^2)^\top'
+  position: 2
+- slug: ml-ridge-penalty
+  symbol_latex: '\lambda\|\mathbf{w}\|_2^2'
+  reading: "lambda times the sum of squared weights"
+  meaning: 'Ridge regression adds this penalty to its residual loss. Here $\lambda$ controls the penalty strength and $\mathbf{w}$ contains the slopes.'
+  position: 3
+- slug: ml-ridge-system
+  symbol_latex: '(\mathbf{X}_c^\top\mathbf{X}_c+\lambda\mathbf{I})\mathbf{w}=\mathbf{X}_c^\top\mathbf{y}_c'
+  reading: "the ridge system for centred features and targets"
+  meaning: 'Solve this system for the slopes. $\mathbf{X}_c$ and $\mathbf{y}_c$ are centred, and $\mathbf{I}$ is an identity matrix with one row per feature.'
+  position: 4
+- slug: ml-r-squared
+  symbol_latex: 'R^2=1-\frac{\sum_i(y_i-\hat y_i)^2}{\sum_i(y_i-\bar y)^2}'
+  reading: "R squared, the coefficient of determination"
+  meaning: 'The fraction by which squared error is reduced relative to predicting the observed sample mean $\bar y$. It can be negative when squared error increases. The formula requires variation in the observed targets.'
+  position: 5
+- slug: ml-regression-error-measures
+  symbol_latex: '\operatorname{RMSE},\ \operatorname{MAE}'
+  reading: "root mean squared error and mean absolute error"
+  meaning: 'RMSE takes the square root after averaging squared residuals. MAE averages their absolute magnitudes. Both have the units of the target.'
+  position: 6

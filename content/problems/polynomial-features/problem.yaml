@@ -1,0 +1,22 @@
+slug: polynomial-features
+title: "Polynomial Features"
+difficulty: easy
+tags: [data-processing]
+function:
+  name: polynomial_features
+  parameters:
+    - name: x
+      type: "list[float]"
+      description: "One input per sample."
+      example: "[-2, 0, 3]"
+    - name: degree
+      type: "int"
+      description: "Highest degree to include."
+      example: "2"
+  returns:
+    type: "list[list[float]]"
+    description: "One row of ascending powers per input."
+is_premium: false
+visualization: null
+related: [linear-regression-gd-step, ridge-closed-form]
+notation: [ml-basis-features]

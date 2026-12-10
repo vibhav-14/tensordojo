@@ -1,0 +1,4 @@
+slug: probability-and-random-variables
+title: "Probability and random variables"
+summary: "Model uncertainty precisely: events and conditional probability, Bayes' rule, random variables and their standard distributions, expectation and variance, joint and multivariate Gaussian distributions, limit theorems, concentration bounds and sampling by Monte Carlo and MCMC."
+lessons: [probability-foundations, conditional-probability, bayes-rule, random-variables, expectation, variance-and-moments, discrete-distributions, continuous-distributions, transforming-random-variables, joint-distributions, covariance-and-correlation, conditional-expectation, sums-of-random-variables, multivariate-gaussian, limit-theorems, concentration-inequalities, monte-carlo, markov-chain-monte-carlo]

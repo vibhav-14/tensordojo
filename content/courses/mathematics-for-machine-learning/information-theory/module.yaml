@@ -1,0 +1,4 @@
+slug: information-theory
+title: "Information theory"
+summary: "Measure surprise, uncertainty and the gap between distributions: entropy, cross-entropy, KL divergence, mutual information, perplexity and the other divergences, tied to the losses and evaluation numbers of modern models."
+lessons: [entropy, joint-and-conditional-entropy, cross-entropy, kl-divergence, mutual-information, perplexity-and-compression, divergences-between-distributions]

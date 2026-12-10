@@ -1,0 +1,22 @@
+slug: latency-metrics
+title: "Streaming Latency Metrics"
+difficulty: easy
+tags: [system-design, llm-serving]
+function:
+  name: latency_metrics
+  parameters:
+    - name: send_ms
+      type: "int"
+      description: "Timestamp when the request was sent, in milliseconds."
+      example: "500"
+    - name: token_times_ms
+      type: "list[int]"
+      description: "Nondecreasing arrival timestamps of generated tokens, in milliseconds."
+      example: "[540, 565, 601]"
+  returns:
+    type: "dict[str, int | float]"
+    description: "Available latency measurements keyed by ttft_ms, tpot_ms and end_to_end_ms."
+is_premium: false
+visualization: null
+related: [token-bucket, request-cost, conversation-cost, kv-cache-memory]
+notation: []

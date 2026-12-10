@@ -1,0 +1,128 @@
+[
+  {
+    "id": "test-1",
+    "name": "partially cached prompt",
+    "inputs": {
+      "input_tokens": 1600,
+      "output_tokens": 300,
+      "cached_input_tokens": 600,
+      "input_price": 4,
+      "output_price": 10,
+      "cached_discount": 0.75
+    },
+    "expected": 0.0076,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "cache saves nothing without a discount",
+    "inputs": {
+      "input_tokens": 5000,
+      "output_tokens": 200,
+      "cached_input_tokens": 5000,
+      "input_price": 2,
+      "output_price": 15,
+      "cached_discount": 0
+    },
+    "expected": 0.013,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "cache fully waives cached input charges",
+    "inputs": {
+      "input_tokens": 4000,
+      "output_tokens": 600,
+      "cached_input_tokens": 4000,
+      "input_price": 3,
+      "output_price": 8,
+      "cached_discount": 1
+    },
+    "expected": 0.0048,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty request costs zero",
+    "inputs": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cached_input_tokens": 0,
+      "input_price": 1.25,
+      "output_price": 7.5,
+      "cached_discount": 0.5
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "a cache hit is part of input, not extra input",
+    "inputs": {
+      "input_tokens": 2300,
+      "output_tokens": 0,
+      "cached_input_tokens": 1700,
+      "input_price": 3.6,
+      "output_price": 8,
+      "cached_discount": 0.25
+    },
+    "expected": 0.00675,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "generated tokens are never discounted",
+    "inputs": {
+      "input_tokens": 0,
+      "output_tokens": 760,
+      "cached_input_tokens": 0,
+      "input_price": 2.1,
+      "output_price": 4.25,
+      "cached_discount": 1
+    },
+    "expected": 0.00323,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "different fractional prices",
+    "inputs": {
+      "input_tokens": 17,
+      "output_tokens": 39,
+      "cached_input_tokens": 8,
+      "input_price": 0.37,
+      "output_price": 1.29,
+      "cached_discount": 0.13
+    },
+    "expected": 5.6215200000000003e-05,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "uncached prompt still pays full input price",
+    "inputs": {
+      "input_tokens": 833,
+      "output_tokens": 0,
+      "cached_input_tokens": 0,
+      "input_price": 5.9,
+      "output_price": 12,
+      "cached_discount": 1
+    },
+    "expected": 0.004914700000000001,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "large counts avoid early rounding",
+    "inputs": {
+      "input_tokens": 1000000000,
+      "output_tokens": 98765,
+      "cached_input_tokens": 999999997,
+      "input_price": 29.125,
+      "output_price": 61.75,
+      "cached_discount": 0.999
+    },
+    "expected": 35.22382603762503,
+    "is_public": false
+  }
+]
