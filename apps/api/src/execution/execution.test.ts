@@ -2,6 +2,7 @@ import type {
   JudgeCaseStatus,
   JudgeExecuteRequest,
   JudgeExecuteResponse,
+  JudgeFunctionExecuteRequest,
   JudgeVerdict,
   RunResultDto,
   SubmissionSummaryDto,
@@ -46,9 +47,14 @@ function statusFor(verdict: JudgeVerdict): JudgeCaseStatus {
   return "error";
 }
 
+/** A judge case's input as the user would see it: its inputs, or `{ stdin }` for a program. */
+const inputsOf = (c: JudgeExecuteRequest["cases"][number]) =>
+  "inputs" in c ? c.inputs : { stdin: c.stdin };
+
 /**
- * A judge result for `req`. Every case echoes its inputs in `actual`, `stdout` and `error`, the
- * worst case for leaking hidden data, so redaction tests catch any field passed through.
+ * A judge result for `req`. Every case echoes its inputs (a program case: its stdin) in
+ * `actual`, `stdout` and `error`, and its expected value in `expected`, the worst case for
+ * leaking hidden data, so redaction tests catch any field passed through.
  */
 function judgeResult(
   req: JudgeExecuteRequest,
@@ -59,12 +65,12 @@ function judgeResult(
   const cases = req.cases.map((c) => ({
     id: c.id,
     status,
-    actual: c.inputs.x ?? null,
-    expected: "expected" in c ? c.expected! : 0.5,
-    stdout: `printing ${JSON.stringify(c.inputs)}`,
+    actual: "stdin" in c ? c.stdin : (c.inputs.x ?? null),
+    expected: "expected_stdout" in c ? c.expected_stdout : "expected" in c ? c.expected! : 0.5,
+    stdout: `printing ${JSON.stringify(inputsOf(c))}`,
     error:
       status === "failed" || status === "error"
-        ? `ValueError: bad input ${JSON.stringify(c.inputs)}`
+        ? `ValueError: bad input ${JSON.stringify(inputsOf(c))}`
         : null,
     runtime_ms: 3,
   }));
@@ -168,6 +174,7 @@ describe("POST /problems/:slug/run", () => {
     expect(res.status).toBe(200);
     expect(requests).toEqual([
       {
+        kind: "function",
         language: "python",
         code: SIGMOID_CODE,
         function_name: "sigmoid",
@@ -205,8 +212,9 @@ describe("POST /problems/:slug/run", () => {
       { id: "custom-1", inputs: { x: 1.5 } },
       { id: "custom-2", inputs: { x: [2, 3] } },
     ]);
-    expect(requests[0]!.reference_code).toBe(row.referenceSolution);
-    expect(requests[0]!.function_name).toBe("sigmoid");
+    const sent = requests[0] as JudgeFunctionExecuteRequest;
+    expect(sent.reference_code).toBe(row.referenceSolution);
+    expect(sent.function_name).toBe("sigmoid");
     const result = await dataOf<RunResultDto>(res);
     expect(result.cases.map((c) => [c.id, c.name, c.inputs, c.hidden])).toEqual([
       ["mine", "Custom case 1", { x: 1.5 }, false],
@@ -313,7 +321,7 @@ describe("POST /problems/:slug/submit", () => {
       .filter((n) => n.length >= 4 && !publicJson.includes(n));
     expect(needles.length).toBeGreaterThanOrEqual(hidden.length * 2);
     respond = (req) =>
-      judgeResult(req, "wrong_answer", `LEAK ${JSON.stringify(req.cases.map((c) => c.inputs))}`);
+      judgeResult(req, "wrong_answer", `LEAK ${JSON.stringify(req.cases.map(inputsOf))}`);
 
     const result = await dataOf<SubmitResultDto>(await submit(cookie));
 
@@ -733,6 +741,7 @@ describe("GET /problems/:slug/submissions", () => {
     expect(list.map((s) => s.runtimeMs)).toEqual(Array.from({ length: 20 }, (_, i) => 24 - i));
     expect(list[0]).toEqual({
       id: expect.any(String),
+      language: "python",
       verdict: "wrong_answer",
       passed: 1,
       total: 9,

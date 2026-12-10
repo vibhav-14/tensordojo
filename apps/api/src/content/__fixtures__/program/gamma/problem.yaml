@@ -1,0 +1,10 @@
+slug: gamma
+title: "Double It"
+difficulty: easy
+kind: program
+tags: [competitive-programming]
+languages: [python, cpp]
+checker: tokens
+is_premium: false
+visualization: null
+related: []

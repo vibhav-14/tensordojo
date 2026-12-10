@@ -1,0 +1,13 @@
+slug: sum-of-pairs
+title: "Sum of Pairs"
+difficulty: easy
+kind: program
+tags: [competitive-programming]
+languages: [python, cpp]
+limits:
+  time_ms: 2000
+  memory_mb: 256
+checker: tokens
+is_premium: false
+visualization: null
+related: [count-distinct-lines]

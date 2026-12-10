@@ -7,9 +7,11 @@ import type {
   JudgeCase,
   JudgeExecuteRequest,
   JudgeExecuteResponse,
+  JudgeProgramCase,
+  ProgrammingLanguage,
   RunResultDto,
 } from "@tensordojo/shared";
-import type { JsonValue } from "../db/schema/index.js";
+import type { JsonValue, ProgramSpec } from "../db/schema/index.js";
 import { JUDGE_LIMITS } from "./judge-client.js";
 
 /** The judge's `stderr` when the trusted reference solution failed on the given inputs. */
@@ -24,11 +26,14 @@ export const INTERNAL_ERROR_MESSAGE = "Something went wrong running your code. P
 export const MAX_STDERR_BYTES = 10 * 1024;
 const TRUNCATION_NOTE = "\n... (truncated)";
 
-export interface ProblemForJudge {
-  functionName: string;
-  referenceSolution: string;
-  rtol: number;
-  atol: number;
+/** What the judge needs of a problem, by kind. */
+export type ProblemForJudge =
+  | { kind: "function"; functionName: string; referenceSolution: string; rtol: number; atol: number }
+  | { kind: "program"; program: ProgramSpec; rtol: number; atol: number };
+
+/** The languages a problem can be solved in; the first is the default. */
+export function problemLanguages(problem: ProblemForJudge): ProgrammingLanguage[] {
+  return problem.kind === "program" ? problem.program.languages : ["python"];
 }
 
 export interface StoredCase {
@@ -44,9 +49,13 @@ export interface CustomCase {
   inputs: Record<string, JsonValue>;
 }
 
-/** One case of a run: what the judge gets and how its result is labelled for the user. */
+/**
+ * One case of a run: what the judge gets and how its result is labelled for the user.
+ * `inputs` is what a visible case shows: the keyword arguments, or `{ stdin }` for a program.
+ */
 export interface PlannedCase {
-  judge: JudgeCase;
+  judge: JudgeCase | JudgeProgramCase;
+  inputs: Record<string, JsonValue>;
   id: string;
   name: string;
 }
@@ -54,24 +63,30 @@ export interface PlannedCase {
 /**
  * Stored cases split into the ones shown in full and the hidden ones. Hidden cases get a
  * placeholder id and name ("hidden-N", "Hidden test N"); their case key stays in `judge.id`,
- * which never reaches a DTO. Each list keeps the order it is given in.
+ * which never reaches a DTO. Each list keeps the order it is given in. A program problem's
+ * stored case (`inputs: { stdin }`, `expected` the stdout text) becomes a stdin/stdout case.
  */
-export function planStoredCases(cases: StoredCase[]): {
+export function planStoredCases(
+  cases: StoredCase[],
+  kind: ProblemForJudge["kind"] = "function",
+): {
   visible: PlannedCase[];
   hidden: PlannedCase[];
 } {
-  const judge = (c: StoredCase): JudgeCase => ({
-    id: c.caseKey,
-    inputs: c.inputs,
-    expected: c.expected,
-  });
+  const judge = (c: StoredCase): JudgeCase | JudgeProgramCase =>
+    kind === "program"
+      ? { id: c.caseKey, stdin: String(c.inputs.stdin), expected_stdout: String(c.expected) }
+      : { id: c.caseKey, inputs: c.inputs, expected: c.expected };
   return {
     visible: cases
       .filter((c) => c.isPublic)
-      .map((c) => ({ judge: judge(c), id: c.caseKey, name: c.name })),
-    hidden: cases
-      .filter((c) => !c.isPublic)
-      .map((c, i) => ({ judge: judge(c), id: `hidden-${i + 1}`, name: `Hidden test ${i + 1}` })),
+      .map((c) => ({ judge: judge(c), inputs: c.inputs, id: c.caseKey, name: c.name })),
+    hidden: cases.filter((c) => !c.isPublic).map((c, i) => ({
+      judge: judge(c),
+      inputs: c.inputs,
+      id: `hidden-${i + 1}`,
+      name: `Hidden test ${i + 1}`,
+    })),
   };
 }
 
@@ -84,23 +99,41 @@ export function planCustomCases(cases: CustomCase[]): PlannedCase[] {
     const judgeId = `custom-${i + 1}`;
     return {
       judge: { id: judgeId, inputs: c.inputs },
+      inputs: c.inputs,
       id: c.id ?? judgeId,
       name: `Custom case ${i + 1}`,
     };
   });
 }
 
+/**
+ * The judge request for `planned` cases of `problem`. `language` is used for program problems
+ * (the caller has checked it against problemLanguages); function problems are always Python.
+ */
 export function buildJudgeRequest(
   problem: ProblemForJudge,
   code: string,
   planned: PlannedCase[],
+  language: ProgrammingLanguage = "python",
 ): JudgeExecuteRequest {
+  if (problem.kind === "program") {
+    return {
+      kind: "program",
+      language,
+      code,
+      cases: planned.map((p) => p.judge as JudgeProgramCase),
+      checker: problem.program.checker,
+      tolerance: { rtol: problem.rtol, atol: problem.atol },
+      limits: { time_ms: problem.program.timeMs, memory_mb: problem.program.memoryMb },
+    };
+  }
   const needsReference = planned.some((p) => !("expected" in p.judge));
   return {
+    kind: "function",
     language: "python",
     code,
     function_name: problem.functionName,
-    cases: planned.map((p) => p.judge),
+    cases: planned.map((p) => p.judge as JudgeCase),
     ...(needsReference ? { reference_code: problem.referenceSolution } : {}),
     tolerance: { rtol: problem.rtol, atol: problem.atol },
     limits: JUDGE_LIMITS,
@@ -129,7 +162,7 @@ function notRunCase(p: PlannedCase): CaseResultDto {
     id: p.id,
     name: p.name,
     status: "not_run",
-    inputs: p.judge.inputs,
+    inputs: p.inputs,
     actual: null,
     expected: null,
     stdout: "",
@@ -144,7 +177,7 @@ function caseResult(p: PlannedCase, r: JudgeExecuteResponse["cases"][number]): C
     id: p.id,
     name: p.name,
     status: r.status,
-    inputs: p.judge.inputs,
+    inputs: p.inputs,
     actual: r.actual,
     expected: r.expected,
     stdout: r.stdout,
@@ -273,7 +306,22 @@ export function toSubmitResult(
  * shown from a sandbox that never held a hidden input. Only its compile error is used.
  */
 export const COMPILE_PROBE: PlannedCase[] = [
-  { judge: { id: "compile-check", inputs: {}, expected: null }, id: "compile-check", name: "" },
+  {
+    judge: { id: "compile-check", inputs: {}, expected: null },
+    inputs: {},
+    id: "compile-check",
+    name: "",
+  },
+];
+
+/** COMPILE_PROBE for a program problem: one run on empty stdin. */
+export const PROGRAM_COMPILE_PROBE: PlannedCase[] = [
+  {
+    judge: { id: "compile-check", stdin: "", expected_stdout: "" },
+    inputs: { stdin: "" },
+    id: "compile-check",
+    name: "",
+  },
 ];
 
 /** The probe's run as an empty visible run when it ended the submission, else null. */

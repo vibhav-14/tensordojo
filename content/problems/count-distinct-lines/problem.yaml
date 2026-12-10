@@ -1,0 +1,10 @@
+slug: count-distinct-lines
+title: "Count Distinct Lines"
+difficulty: easy
+kind: program
+tags: [competitive-programming]
+languages: [python, cpp]
+checker: exact
+is_premium: false
+visualization: null
+related: [sum-of-pairs]
