@@ -1,0 +1,4 @@
+slug: regression
+title: "Regression"
+summary: "Fit numeric predictions, control their complexity and evaluate them on unseen data."
+lessons: [linear-regression-gradient-descent, basis-functions, regularised-regression, regression-metrics]

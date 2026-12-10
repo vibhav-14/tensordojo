@@ -1,0 +1,92 @@
+[
+  {
+    "id": "test-1",
+    "name": "imperfect predictions",
+    "inputs": {
+      "y_true": [1, 2, 3],
+      "y_pred": [1, 2, 2]
+    },
+    "expected": 0.5,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "worse than the mean",
+    "inputs": {
+      "y_true": [1, 2, 3],
+      "y_pred": [5, 5, 5]
+    },
+    "expected": -13.5,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "constant targets and exact predictions",
+    "inputs": {
+      "y_true": [7, 7],
+      "y_pred": [7, 7]
+    },
+    "expected": 1.0,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "a near match is not an exact fit on constant targets",
+    "inputs": {
+      "y_true": [0.1, 0.1, 0.1],
+      "y_pred": [0.1, 0.1, 0.10000001]
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "one match",
+    "inputs": {
+      "y_true": [2],
+      "y_pred": [2]
+    },
+    "expected": 1.0,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "one mismatch",
+    "inputs": {
+      "y_true": [2],
+      "y_pred": [3]
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "predicting the mean",
+    "inputs": {
+      "y_true": [1, 2, 3],
+      "y_pred": [2, 2, 2]
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "nonconstant perfect fit",
+    "inputs": {
+      "y_true": [2, 1, -3],
+      "y_pred": [2, 1, -3]
+    },
+    "expected": 1.0,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "nearly constant targets still use the formula",
+    "inputs": {
+      "y_true": [1, 1.000001, 1.000002],
+      "y_pred": [1, 1, 1]
+    },
+    "expected": -1.4999999998889773,
+    "is_public": false
+  }
+]
