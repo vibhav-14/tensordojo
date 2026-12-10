@@ -70,7 +70,6 @@ function expectedList(filter: Filter, solvedSlugs: ReadonlySet<string> = new Set
   };
 }
 
-
 /** Every tag the given problems use, with how many use it, sorted by name. */
 function expectedTags(problems: LoadedProblem[]): TagDto[] {
   const counts = new Map<string, number>();
