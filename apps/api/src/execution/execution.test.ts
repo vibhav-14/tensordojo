@@ -711,6 +711,133 @@ describe("POST /problems/:slug/submit", () => {
   });
 });
 
+describe("program problems", () => {
+  const SLUG = "sum-of-pairs";
+  const CODE = "print(3)\n";
+
+  async function programCases() {
+    const [row] = await db.select().from(problem).where(eq(problem.slug, SLUG));
+    const cases = await db
+      .select()
+      .from(testCase)
+      .where(eq(testCase.problemId, row!.id))
+      .orderBy(asc(testCase.position));
+    return cases.map((c) => ({
+      key: c.caseKey,
+      isPublic: c.isPublic,
+      stdin: String(c.inputs.stdin),
+      stdout: String((c.expected as { stdout: string }).stdout),
+    }));
+  }
+  const submitProgram = (cookie: string, body: unknown) =>
+    client.post(`/api/problems/${SLUG}/submit`, body, { cookie });
+
+  // Catches: a program run sent as a function request, the problem's checker or per-test
+  // limits dropped, hidden cases or a reference solution sent on a plain run.
+  it("runs the public cases as a program request in the problem's first language", async () => {
+    const { cookie } = await newUser();
+    const publicCases = (await programCases()).filter((c) => c.isPublic);
+
+    const res = await run(cookie, { code: CODE }, SLUG);
+
+    expect(res.status).toBe(200);
+    expect(requests).toEqual([
+      {
+        kind: "program",
+        language: "python",
+        code: CODE,
+        cases: publicCases.map((c) => ({ id: c.key, stdin: c.stdin, expected_stdout: c.stdout })),
+        checker: "tokens",
+        tolerance: { rtol: 1e-6, atol: 1e-8 },
+        limits: { time_ms: 2000, memory_mb: 256 },
+      },
+    ]);
+    // A public case shows its stdin, the expected stdout and the program's output.
+    const result = await dataOf<RunResultDto>(res);
+    expect(result.cases[0]).toMatchObject({
+      id: publicCases[0]!.key,
+      inputs: { stdin: publicCases[0]!.stdin },
+      expected: publicCases[0]!.stdout,
+      actual: publicCases[0]!.stdin,
+      hidden: false,
+    });
+  });
+
+  it("passes the chosen language to the judge", async () => {
+    const { cookie } = await newUser();
+    const res = await run(cookie, { code: "int main() {}\n", language: "cpp" }, SLUG);
+    expect(res.status).toBe(200);
+    expect(requests[0]).toMatchObject({ kind: "program", language: "cpp" });
+  });
+
+  // Catches: a language the problem does not offer reaching the judge (C++ for a function
+  // problem would run Python code paths with C++ source), or an unknown one being accepted.
+  it.each([
+    ["sum-of-pairs", "java", /language: /],
+    ["sigmoid", "cpp", /language: cpp is not offered for this problem \(choose python\)/],
+  ])("refuses %s in %s without calling the judge", async (slug, language, message) => {
+    const { cookie } = await newUser();
+    for (const res of [
+      await run(cookie, { code: CODE, language }, slug),
+      await client.post(`/api/problems/${slug}/submit`, { code: CODE, language }, { cookie }),
+    ]) {
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { message: string }).message).toMatch(message);
+    }
+    expect(requests).toHaveLength(0);
+  });
+
+  it("refuses custom inputs on a program problem", async () => {
+    const { cookie } = await newUser();
+    const res = await run(
+      cookie,
+      { code: CODE, testCases: [{ inputs: { stdin: "1\n1 1\n" } }] },
+      SLUG,
+    );
+    expect(res.status).toBe(400);
+    expect(requests).toHaveLength(0);
+  });
+
+  // Catches: hidden stdin or expected stdout leaving the API through any field of a submit
+  // result, or hidden cases sharing a judge call with the public ones.
+  it("submits in two judge calls and shows hidden cases as a status only", async () => {
+    const { cookie, id } = await newUser();
+    const cases = await programCases();
+    const hidden = cases.filter((c) => !c.isPublic);
+    const publicText = JSON.stringify(cases.filter((c) => c.isPublic));
+    const needles = hidden
+      .flatMap((c) => [JSON.stringify(c.stdin), JSON.stringify(c.stdout)])
+      .filter((n) => n.length >= 6 && !publicText.includes(n));
+    expect(needles.length).toBeGreaterThanOrEqual(hidden.length);
+    respond = (req) => judgeResult(req, "wrong_answer", `LEAK ${JSON.stringify(req.cases)}`);
+
+    const res = await submitProgram(cookie, { code: CODE, language: "cpp" });
+    const result = await dataOf<SubmitResultDto>(res);
+
+    expect(requests.map((r) => r.cases.length)).toEqual([3, 6]);
+    expect(requests.every((r) => r.kind === "program" && r.language === "cpp")).toBe(true);
+    const serialized = JSON.stringify(result);
+    for (const needle of needles) expect(serialized).not.toContain(needle);
+    expect(result.cases.filter((c) => c.hidden)).toHaveLength(6);
+    for (const c of result.cases.filter((c) => c.hidden)) {
+      expect(c).toMatchObject({
+        inputs: null,
+        actual: null,
+        expected: null,
+        stdout: "",
+        error: null,
+      });
+      expect(c.status).toBe("failed");
+    }
+    const [stored] = await db.select().from(submission).where(eq(submission.userId, id));
+    expect(stored).toMatchObject({ language: "cpp", verdict: "wrong_answer", total: 9 });
+    const list = await dataOf<SubmissionSummaryDto[]>(
+      await client.get(`/api/problems/${SLUG}/submissions`, cookie),
+    );
+    expect(list[0]).toMatchObject({ language: "cpp", verdict: "wrong_answer" });
+  });
+});
+
 describe("GET /problems/:slug/submissions", () => {
   // Catches: other users' submissions shown, an unbounded list, or the wrong order.
   it("lists the caller's 20 newest submissions for the problem, newest first", async () => {

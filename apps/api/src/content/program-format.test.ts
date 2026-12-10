@@ -72,7 +72,7 @@ describe("a valid program problem", () => {
       key: "test-1",
       name: "case 1",
       inputs: { stdin: "1\n" },
-      expected: "2\n",
+      expected: { stdout: "2\n" },
       isPublic: true,
       position: 0,
     });
@@ -108,7 +108,7 @@ describe("a valid program problem", () => {
         .from(testCase)
         .where(eq(testCase.problemId, row!.id))
         .orderBy(asc(testCase.position));
-      expect(cases[3]).toEqual({ inputs: { stdin: "-4\n" }, expected: "-8\n" });
+      expect(cases[3]).toEqual({ inputs: { stdin: "-4\n" }, expected: { stdout: "-8\n" } });
       const [alpha] = await t.db.select().from(problem).where(eq(problem.slug, "alpha"));
       expect(alpha).toMatchObject({ kind: "function", program: null });
     } finally {

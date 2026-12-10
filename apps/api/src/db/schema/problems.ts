@@ -113,7 +113,8 @@ export const problemTag = pgTable(
 
 /**
  * A problem's test cases. A function problem's `inputs` are keyword arguments and `expected` the
- * return value; a program problem's `inputs` are `{ stdin }` and `expected` the stdout text.
+ * return value; a program problem's `inputs` are `{ stdin }` and `expected` is `{ stdout }`
+ * (an object: a bare JSON string does not survive every Postgres driver as jsonb).
  */
 export const testCase = pgTable(
   "test_case",

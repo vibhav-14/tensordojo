@@ -70,7 +70,6 @@ function expectedList(filter: Filter, solvedSlugs: ReadonlySet<string> = new Set
   };
 }
 
-
 /** Every tag the given problems use, with how many use it, sorted by name. */
 function expectedTags(problems: LoadedProblem[]): TagDto[] {
   const counts = new Map<string, number>();
@@ -517,6 +516,7 @@ describe("secrecy", () => {
         p.statementMd,
         p.starterCode,
         p.functionMetadata,
+        p.program, // a program problem's starters, languages and limits
         ...own.filter((c) => c.isPublic).map((c) => c.inputs),
       ]);
       const kinds = {

@@ -28,7 +28,13 @@ const TRUNCATION_NOTE = "\n... (truncated)";
 
 /** What the judge needs of a problem, by kind. */
 export type ProblemForJudge =
-  | { kind: "function"; functionName: string; referenceSolution: string; rtol: number; atol: number }
+  | {
+      kind: "function";
+      functionName: string;
+      referenceSolution: string;
+      rtol: number;
+      atol: number;
+    }
   | { kind: "program"; program: ProgramSpec; rtol: number; atol: number };
 
 /** The languages a problem can be solved in; the first is the default. */
@@ -64,7 +70,7 @@ export interface PlannedCase {
  * Stored cases split into the ones shown in full and the hidden ones. Hidden cases get a
  * placeholder id and name ("hidden-N", "Hidden test N"); their case key stays in `judge.id`,
  * which never reaches a DTO. Each list keeps the order it is given in. A program problem's
- * stored case (`inputs: { stdin }`, `expected` the stdout text) becomes a stdin/stdout case.
+ * stored case (`inputs: { stdin }`, `expected: { stdout }`) becomes a stdin/stdout case.
  */
 export function planStoredCases(
   cases: StoredCase[],
@@ -75,18 +81,24 @@ export function planStoredCases(
 } {
   const judge = (c: StoredCase): JudgeCase | JudgeProgramCase =>
     kind === "program"
-      ? { id: c.caseKey, stdin: String(c.inputs.stdin), expected_stdout: String(c.expected) }
+      ? {
+          id: c.caseKey,
+          stdin: String(c.inputs.stdin),
+          expected_stdout: String((c.expected as { stdout: JsonValue }).stdout),
+        }
       : { id: c.caseKey, inputs: c.inputs, expected: c.expected };
   return {
     visible: cases
       .filter((c) => c.isPublic)
       .map((c) => ({ judge: judge(c), inputs: c.inputs, id: c.caseKey, name: c.name })),
-    hidden: cases.filter((c) => !c.isPublic).map((c, i) => ({
-      judge: judge(c),
-      inputs: c.inputs,
-      id: `hidden-${i + 1}`,
-      name: `Hidden test ${i + 1}`,
-    })),
+    hidden: cases
+      .filter((c) => !c.isPublic)
+      .map((c, i) => ({
+        judge: judge(c),
+        inputs: c.inputs,
+        id: `hidden-${i + 1}`,
+        name: `Hidden test ${i + 1}`,
+      })),
   };
 }
 

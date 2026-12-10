@@ -151,7 +151,7 @@ export interface LoadedProblem {
   notationSlugs: string[];
   /** sha256 of the problem's source files, used to skip unchanged problems on sync. */
   contentHash: string;
-  /** For a program problem each case's inputs are `{ stdin }` and its expected value the stdout. */
+  /** For a program problem each case's inputs are `{ stdin }` and its expected value `{ stdout }`. */
   testCases: LoadedTestCase[];
 }
 
@@ -554,7 +554,7 @@ function parseProgramProblem(
         key: c.id,
         name: c.name,
         inputs: { stdin: c.stdin },
-        expected: c.expected_stdout,
+        expected: { stdout: c.expected_stdout },
         isPublic: c.is_public,
         position,
       })),

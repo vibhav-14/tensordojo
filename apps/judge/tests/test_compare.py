@@ -136,3 +136,22 @@ def test_an_unknown_checker_is_refused():
     # Catches: a typo in a checker name silently falling back to some comparison.
     with pytest.raises(ValueError):
         outputs_match("1", "1", "regex", 1e-6, 1e-6)
+
+
+def _content_lib():
+    """content/tools/content_lib.py, the content tools' copy of the checkers."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[3] / "content" / "tools" / "content_lib.py"
+    spec = importlib.util.spec_from_file_location("tensordojo_content_lib", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(("checker", "actual", "expected", "matches"), CHECKER_CASES)
+def test_the_content_tools_grade_output_like_the_judge(checker, actual, expected, matches):
+    # Catches: the content tools' copy drifting, so validate.py accepts a reference solution
+    # whose output the judge would reject (or the reverse).
+    assert _content_lib().outputs_match(actual, expected, checker, 1e-6, 1e-6) is matches
