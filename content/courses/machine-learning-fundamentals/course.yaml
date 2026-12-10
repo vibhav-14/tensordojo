@@ -3,4 +3,4 @@ title: "Machine Learning Fundamentals"
 summary: "Frame learning problems, fit models, and measure how well their predictions hold up on new data."
 section: learn
 position: 2
-modules: [learning-problem, regression]
+modules: [learning-problem, regression, classification]

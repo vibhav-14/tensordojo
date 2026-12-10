@@ -1,0 +1,30 @@
+slug: knn-predict
+title: "k-Nearest Neighbours Classification"
+difficulty: medium
+tags: [classification, linear-algebra]
+function:
+  name: knn_predict
+  parameters:
+    - name: train_points
+      type: "list[list[float]]"
+      description: "Training feature vectors in their original row order."
+      example: "[[0, 0], [2, 0], [0, 3], [3, 1]]"
+    - name: train_labels
+      type: "list[int]"
+      description: "One class label per training row."
+      example: "[4, 8, 4, 8]"
+    - name: queries
+      type: "list[list[float]]"
+      description: "Query feature vectors in prediction order."
+      example: "[[1, 0], [0, 3]]"
+    - name: k
+      type: "int"
+      description: "Number of training rows that vote for each query."
+      example: "3"
+  returns:
+    type: "list[int]"
+    description: "One predicted label per query."
+is_premium: false
+visualization: null
+related: [cosine-similarity-matrix, accuracy-score, multinomial-naive-bayes]
+notation: [norm-l2, ml-knn-neighbourhood]

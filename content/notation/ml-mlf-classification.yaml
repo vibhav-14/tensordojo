@@ -1,0 +1,15 @@
+- slug: ml-log-odds
+  symbol_latex: '\log\frac{p}{1-p}'
+  reading: "log of the odds"
+  meaning: 'Take the logarithm of the ratio of an event probability $p$ to its complement $1-p$. Logistic regression models this quantity as a linear score.'
+  position: 1
+- slug: ml-knn-neighbourhood
+  symbol_latex: '\mathcal{N}_k(\mathbf{x})'
+  reading: "the k nearest neighbours of x"
+  meaning: 'The indices of the $k$ training examples closest to query $\mathbf{x}$ under the chosen distance and tie-breaking rule.'
+  position: 2
+- slug: ml-naive-bayes-score
+  symbol_latex: 's_y=\log p(y)+\sum_j x_j\log\theta_{yj}'
+  reading: "the multinomial naive Bayes log score for class y"
+  meaning: 'Start with the log class prior and add the log token probability for each occurrence of a token. Here $x_j$ is the query count and $\theta_{yj}$ is the class token probability.'
+  position: 3
