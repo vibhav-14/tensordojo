@@ -145,10 +145,19 @@ async function insertContest(slugs: string[], start: number, end: number) {
   return { slug, id: row!.id };
 }
 
-async function newUser(name = "Ada Learner", c = client) {
-  const { cookie } = await c.signUp(undefined, { name });
+let usernameCounter = 0;
+
+/** A signed-in user with a unique username starting with `handle` (registering needs one). */
+async function newUser(handle = "ada", c = client, { withUsername = true } = {}) {
+  const { cookie } = await c.signUp(undefined, { name: `Real Name of ${handle}` });
   const me = (await (await c.get("/api/me", cookie)).json()) as { data: { id: string } };
-  return { cookie, id: me.data.id };
+  usernameCounter += 1;
+  const username = `${handle}-${usernameCounter}`;
+  if (withUsername) {
+    const res = await c.patch("/api/me/username", { username }, cookie);
+    expect(res.status, await res.clone().text()).toBe(200);
+  }
+  return { cookie, id: me.data.id, username };
 }
 
 async function dataOf<T>(res: Response): Promise<T> {
@@ -267,6 +276,17 @@ describe("registration", () => {
     expect(await refused.json()).toMatchObject({ message: "This contest has ended" });
   });
 
+  // Catches: an entrant without a username registering, whose real name would then be the
+  // only thing a scoreboard could show.
+  it("asks for a username before registering", async () => {
+    const c = await insertContest(["sigmoid"], 10, 70);
+    const { cookie } = await newUser("nameless", client, { withUsername: false });
+    const refused = await register(c.slug, cookie);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ message: "Choose a username first" });
+    expect((await detail(c.slug, cookie)).registration).toBeNull();
+  });
+
   // Catches: registering for a contest that does not exist or was archived.
   it("answers 404 for an unknown or archived contest", async () => {
     const { cookie } = await newUser();
@@ -353,7 +373,7 @@ describe("contest submit", () => {
       buildApp({ run: GENEROUS_LIMITS.run, submit: { max: 1, windowMs: MINUTE_MS } }),
     );
     const c = await insertContest(["sigmoid"], 0, 60);
-    const { cookie } = await newUser("Ada Learner", limited);
+    const { cookie } = await newUser("ada", limited);
     await register(c.slug, cookie, limited);
     now = at(1);
     const normal = await limited.post(
@@ -372,9 +392,9 @@ describe("contest submit", () => {
 });
 
 describe("contest detail and list", () => {
-  // Catches: problem slugs (and so statements) handed out before the start, or solve counts
-  // and the viewer's status missing once it runs.
-  it("shows labels and titles only before the start, and progress once running", async () => {
+  // Catches: problem titles or slugs (and so statements) handed out before the start, or
+  // solve counts and the viewer's status missing once it runs.
+  it("shows only labels before the start, and titles and progress once running", async () => {
     const c = await insertContest(["sigmoid", "mean-squared-error"], 0, 60);
     const { cookie } = await newUser();
     now = at(-1);
@@ -382,9 +402,10 @@ describe("contest detail and list", () => {
     const before = await detail(c.slug, cookie);
     expect(before).toMatchObject({ status: "upcoming", serverTime: at(-1).toISOString() });
     expect(before.problems).toEqual([
-      expect.objectContaining({ label: "A", title: "Sigmoid Activation", slug: null }),
-      expect.objectContaining({ label: "B", title: "Mean Squared Error", slug: null }),
+      expect.objectContaining({ label: "A", title: null, slug: null }),
+      expect.objectContaining({ label: "B", title: null, slug: null }),
     ]);
+    expect(JSON.stringify(before)).not.toMatch(/Sigmoid|Squared|sigmoid/);
 
     now = at(3);
     await contestSubmit(c.slug, "A", cookie);
@@ -431,12 +452,12 @@ describe("scoreboard", () => {
   // minutes from the contest start), or ranking entrants wrongly.
   it("ranks entrants by ICPC rules from their contest attempts", async () => {
     const c = await insertContest(["sigmoid", "mean-squared-error"], 0, 120);
-    const ada = await newUser("Ada");
-    const bob = await newUser("Bob");
+    const ada = await newUser("ada");
+    const bob = await newUser("bob");
     now = at(-10);
     await register(c.slug, ada.cookie);
     await register(c.slug, bob.cookie);
-    await newUser("Cy").then((cy) => register(c.slug, cy.cookie));
+    await newUser("cy").then((cy) => register(c.slug, cy.cookie));
 
     const attempt = async (
       who: { cookie: string },
@@ -458,9 +479,14 @@ describe("scoreboard", () => {
     now = at(41);
     const board = await scoreboard(c.slug);
     expect(board.labels).toEqual(["A", "B"]);
-    expect(board.rows.map((r) => [r.rank, r.name, r.solved, r.penalty])).toEqual([
-      [1, "Bob", 2, 70],
-      [2, "Ada", 1, 32],
+    // Usernames only: no entrant's real name is ever on the board.
+    expect(Object.keys(board.rows[0]!).sort()).toEqual(
+      ["cells", "penalty", "rank", "solved", "username"].sort(),
+    );
+    expect(JSON.stringify(board)).not.toMatch(/Real Name/);
+    expect(board.rows.map((r) => [r.rank, r.username, r.solved, r.penalty])).toEqual([
+      [1, bob.username, 2, 70],
+      [2, ada.username, 1, 32],
     ]);
     expect(board.rows[1]!.cells).toEqual([
       { label: "A", attempts: 2, solved: true, minutes: 12 },
@@ -472,7 +498,7 @@ describe("scoreboard", () => {
   // cannot be answered with 304 Not Modified.
   it("serves a cached scoreboard for a few seconds, with an ETag", async () => {
     const c = await insertContest(["sigmoid"], 0, 60);
-    const ada = await newUser("Ada");
+    const ada = await newUser("ada");
     await register(c.slug, ada.cookie);
     now = at(1);
     const first = await client.get(`/api/contests/${c.slug}/scoreboard`);
@@ -485,6 +511,9 @@ describe("scoreboard", () => {
       headers: { "if-none-match": tag! },
     });
     expect(notModified.status).toBe(304);
+    expect(notModified.headers.get("cache-control")).toBe(
+      `public, max-age=${SCOREBOARD_MAX_AGE_SECONDS}`,
+    );
 
     // An attempt stored behind the route's back shows only once the cache expires.
     const { submissionId } = await dataOf<SubmitResultDto>(
@@ -502,18 +531,20 @@ describe("scoreboard", () => {
     now = new Date(at(1).getTime() + SCOREBOARD_MAX_AGE_SECONDS * 1000 - 1);
     expect((await scoreboard(c.slug)).rows).toEqual([]);
     now = new Date(at(1).getTime() + SCOREBOARD_MAX_AGE_SECONDS * 1000);
-    expect((await scoreboard(c.slug)).rows.map((r) => r.name)).toEqual(["Ada"]);
+    expect((await scoreboard(c.slug)).rows.map((r) => r.username)).toEqual([ada.username]);
   });
 
   // Catches: a submitter not seeing their own attempt right after submitting, because the
   // cached board outlives it.
   it("drops the cached scoreboard when an attempt is recorded", async () => {
     const c = await insertContest(["sigmoid"], 0, 60);
-    const ada = await newUser("Ada");
+    const ada = await newUser("ada");
     await register(c.slug, ada.cookie);
     now = at(1);
     expect((await scoreboard(c.slug)).rows).toEqual([]);
     await contestSubmit(c.slug, "A", ada.cookie);
-    expect((await scoreboard(c.slug)).rows.map((r) => [r.name, r.solved])).toEqual([["Ada", 1]]);
+    expect((await scoreboard(c.slug)).rows.map((r) => [r.username, r.solved])).toEqual([
+      [ada.username, 1],
+    ]);
   });
 });

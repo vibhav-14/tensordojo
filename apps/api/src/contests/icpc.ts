@@ -22,8 +22,7 @@ export interface IcpcAttempt {
 
 export interface IcpcEntrant {
   userId: string;
-  username: string | null;
-  name: string;
+  username: string;
 }
 
 export interface IcpcStanding {
@@ -69,12 +68,10 @@ function cellFor(label: string, attempts: IcpcAttempt[], startsAt: Date): Scoreb
 const penaltyOf = (cell: ScoreboardCellDto) =>
   cell.solved ? cell.minutes! + WRONG_ATTEMPT_PENALTY_MINUTES * (cell.attempts - 1) : 0;
 
-const displayName = (e: IcpcEntrant) => e.username ?? e.name;
-
 /**
  * Standings for every entrant with at least one attempt, best first. Entrants equal on solved
  * and penalty share a rank and the next rank skips ("1, 2, 2, 4"); among them the order is by
- * display name, then user id, so it is stable between polls.
+ * username, then user id, so it is stable between polls.
  */
 export function icpcStandings({ startsAt, labels, entrants, attempts }: IcpcInput): IcpcStanding[] {
   const known = new Set(labels);
@@ -108,7 +105,7 @@ export function icpcStandings({ startsAt, labels, entrants, attempts }: IcpcInpu
     (a, b) =>
       b.solved - a.solved ||
       a.penalty - b.penalty ||
-      compareText(displayName(a.entrant), displayName(b.entrant)) ||
+      compareText(a.entrant.username, b.entrant.username) ||
       compareText(a.entrant.userId, b.entrant.userId),
   );
   standings.forEach((s, i) => {

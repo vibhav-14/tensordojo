@@ -35,7 +35,8 @@ export type ContestProblemViewerStatus = "solved" | "attempted" | "none";
 export interface ContestProblemDto {
   /** A to Z. */
   label: string;
-  title: string;
+  /** Null until the contest starts: a title before then gives the problem away. */
+  title: string | null;
   points: number | null;
   /** The problem's slug, to open it; null until the contest starts. */
   slug: string | null;
@@ -54,7 +55,7 @@ export interface ContestDetailDto extends ContestSummaryDto {
   summaryMd: string;
   serverTime: string;
   registration: ContestRegistrationDto | null;
-  /** In contest order. Before the start only labels, titles and points are filled in. */
+  /** In contest order. Before the start only labels and points are filled in. */
   problems: ContestProblemDto[];
 }
 
@@ -71,8 +72,8 @@ export interface ScoreboardCellDto {
 export interface ScoreboardRowDto {
   /** Standard competition ranking: entrants equal on solved and penalty share a rank. */
   rank: number;
-  username: string | null;
-  name: string;
+  /** Entrants appear by username only; registering needs one. */
+  username: string;
   solved: number;
   /** Penalty minutes: for each solved problem, its minutes plus 20 per earlier wrong attempt. */
   penalty: number;

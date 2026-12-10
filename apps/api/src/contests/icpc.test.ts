@@ -16,11 +16,7 @@ const attempt = (
   return { userId, label, verdict, submittedAt: new Date(START.getTime() + (m! * 60 + s!) * 1000) };
 };
 
-const entrant = (userId: string, username: string | null = userId): IcpcEntrant => ({
-  userId,
-  username,
-  name: `Name of ${userId}`,
-});
+const entrant = (userId: string): IcpcEntrant => ({ userId, username: userId });
 
 function standings(attempts: IcpcAttempt[], users = ["ada", "bob", "cy", "dee"]) {
   return icpcStandings({

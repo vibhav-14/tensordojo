@@ -1,6 +1,6 @@
 // Database reads and writes for contests. Each query selects only the columns the routes need.
 import type { SubmissionVerdict } from "@tensordojo/shared";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import {
   contest,
@@ -162,15 +162,26 @@ export async function listContestAttempts(db: Db, contestId: string): Promise<Co
 
 export interface EntrantRow {
   userId: string;
-  username: string | null;
-  name: string;
+  username: string;
 }
 
-/** Everyone registered for the contest. */
+/**
+ * Everyone registered for the contest, by username. Registering needs a username, so the
+ * filter only drops a registration whose username is gone; real names are never read.
+ */
 export async function listEntrants(db: Db, contestId: string): Promise<EntrantRow[]> {
   return db
-    .select({ userId: user.id, username: user.username, name: user.name })
+    .select({ userId: user.id, username: sql<string>`${user.username}` })
     .from(contestRegistration)
     .innerJoin(user, eq(user.id, contestRegistration.userId))
-    .where(eq(contestRegistration.contestId, contestId));
+    .where(and(eq(contestRegistration.contestId, contestId), isNotNull(user.username)));
+}
+
+/** Who stored a submission, or null when there is no such submission. */
+export async function findSubmissionOwner(db: Db, submissionId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ userId: submission.userId })
+    .from(submission)
+    .where(eq(submission.id, submissionId));
+  return row?.userId ?? null;
 }

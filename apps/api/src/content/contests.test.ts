@@ -122,7 +122,11 @@ describe("rejecting malformed contests", () => {
       (s) => s.replace("ends_at: 2027-01-31T20:00:00Z", "ends_at: 2027-02-07T18:00:01Z"),
       /ends_at: a contest may last at most 7 days/,
     ],
-    ["an unknown format", (s) => s.replace("format: icpc", "format: ioi"), /format: must be one of icpc/],
+    [
+      "an unknown format",
+      (s) => s.replace("format: icpc", "format: ioi"),
+      /format: must be one of icpc/,
+    ],
     [
       "rated as a string",
       (s) => s.replace("rated: true", 'rated: "yes"'),
@@ -258,7 +262,9 @@ describe("syncing contests", () => {
     expect(await snapshot()).toEqual(before);
 
     const id = (await storedContest("fixture-round")).row.id;
-    await editContest((s) => s.replace(/problems:\n[\s\S]*$/, "problems:\n  - label: A\n    slug: beta\n"));
+    await editContest((s) =>
+      s.replace(/problems:\n[\s\S]*$/, "problems:\n  - label: A\n    slug: beta\n"),
+    );
     expect((await seed()).contests).toEqual({ created: 0, updated: 1, unchanged: 0, archived: 0 });
     const edited = await storedContest("fixture-round");
     expect(edited.row.id).toBe(id);
