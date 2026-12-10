@@ -1,8 +1,8 @@
-In autoregressive attention, a key-value cache keeps the projections of past tokens available for the next decode step. Compute one attention head’s output for a new token using the cached rows and the key-value pair for this same token.
+In autoregressive attention, a key-value cache keeps the projections of past tokens available for the next decode step. Compute one attention head's output for a new token using the cached rows and the key-value pair for this same token.
 
 ## Formula
 
-1. Form the keys and values available to this token by adding `new_key` and `new_value` after all the cached rows. Include the new pair when the cache is empty as well.
+1. Form the keys and values available to this token by adding `new_key` and `new_value` after all the cached rows. With an empty cache, the new value receives all the weight.
 2. For each available token $i$, score its key $k_i$ with the query $q$ as $s_i=(q\cdot k_i)/\sqrt{d}$, where the dot product multiplies corresponding coordinates and sums them, and $d$ is the key and query width.
 3. Let $M=\max_i s_i$. Give token $i$ probability $p_i = e^{s_i-M} / \sum_j e^{s_j-M}$, where the sum runs over all rows including the new token.
 4. Return the weighted sum of values, $\sum_i p_i v_i$, with one component per value coordinate.
@@ -15,7 +15,7 @@ In autoregressive attention, a key-value cache keeps the projections of past tok
 
 ## Output
 
-Return a one-dimensional list of `v` numbers representing the attention output. With an empty cache, the new value receives all the weight.
+Return a one-dimensional list of `v` numbers representing the attention output.
 
 ## Examples
 

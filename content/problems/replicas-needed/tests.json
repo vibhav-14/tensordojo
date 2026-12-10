@@ -100,7 +100,7 @@
   },
   {
     "id": "test-10",
-    "name": "a large fleet size must not overflow a signed 32-bit integer",
+    "name": "large fleet stays exact",
     "inputs": {
       "peak_request_rate": 813570124,
       "goodput_per_replica": 1,

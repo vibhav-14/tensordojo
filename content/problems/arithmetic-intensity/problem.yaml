@@ -34,5 +34,5 @@ function:
     description: "Arithmetic intensity in FLOPs per byte and the roofline bottleneck."
 is_premium: false
 visualization: null
-related: [decode-time-lower-bound, matrix-transpose]
+related: [decode-time-lower-bound, kv-cache-memory]
 notation: [matrix-product]

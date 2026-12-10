@@ -4,7 +4,7 @@ A serving team wants enough replicas to handle a forecast peak, with room for a 
 
 1. Multiply `peak_request_rate` by `headroom_factor` to get the padded request rate. A factor of `1.25` adds 25% capacity to the forecast.
 2. Divide by `goodput_per_replica`. Every replica contributes the same goodput and their capacities add.
-3. Round up once at the end. An exact multiple uses exactly that many replicas. Use the factor's decimal value as written, so binary floating-point representation error cannot add a replica at an integer boundary.
+3. Round up once at the end. An exact multiple uses exactly that many replicas. Use the factor's exact decimal value to avoid adding a replica at an integer boundary. In Python, `Fraction(str(headroom_factor))` recovers that decimal value as an exact fraction. A zero peak needs zero replicas.
 
 ## Input
 
@@ -14,7 +14,7 @@ A serving team wants enough replicas to handle a forecast peak, with room for a 
 
 ## Output
 
-Return the minimum replica count as an integer. The fleet may have zero replicas when the peak rate is zero.
+Return the minimum replica count as an integer.
 
 ## Examples
 

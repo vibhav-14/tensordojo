@@ -2,10 +2,10 @@ A matrix product can spend more time moving data than multiplying it. Estimate i
 
 ## Formula
 
-1. Multiply an $(m \times k)$ matrix by a $(k \times n)$ matrix. Use the usual roofline count `2 * m * k * n`, which counts a multiply and an add per inner-loop term even when hardware fuses them.
+1. Form the product $\mathbf{A}\mathbf{B}$, where $\mathbf{A}$ is $m \times k$ and $\mathbf{B}$ is $k \times n$. Use the usual roofline count `2 * m * k * n`, which counts a multiply and an add per inner-loop term even when hardware fuses them.
 2. Assume each input is read once and the result is written once. Count `dtype_bytes * (m * k + k * n + m * n)` bytes, using the same scalar width in both inputs and the result.
 3. Divide the operation count by the byte count to get FLOPs per byte. The device's balance point is `peak_flops_per_second / bandwidth_bytes_per_second`, in the same units.
-4. Return `"memory"` below the balance point, `"compute"` above it, and `"balanced"` on exact equality. Compare the unrounded ratios.
+4. Return `"memory"` below the balance point, `"compute"` above it, and `"balanced"` on exact equality. Classify the bottleneck with exact integer arithmetic. Compare `2 * m * k * n * bandwidth_bytes_per_second` with `bytes * peak_flops_per_second`, where `bytes` is the count from step 2. Floating-point division can round distinct ratios to the same value.
 
 ## Input
 
@@ -56,4 +56,4 @@ This product costs 1,024 FLOPs and 192 bytes. Its intensity of about 5.33 FLOPs 
 - All inputs are integers. `1 <= m, k, n <= 1_000_000`.
 - `dtype_bytes` is one of `1`, `2`, `4`, `8`.
 - Both device rates are between `1` and `10^15`, inclusive.
-- There is no rounding before classifying the bottleneck. Float outputs use relative tolerance `1e-6` and absolute tolerance `1e-8`.
+- The `flops_per_byte` output uses relative tolerance `1e-6` and absolute tolerance `1e-8`.

@@ -4,7 +4,7 @@ During autoregressive decoding, an accelerator generates one token and feeds it 
 
 1. Assume each step reads exactly `weight_bytes` and emits one token for one request.
 2. Divide `weight_bytes` by `bandwidth_bytes_per_second` to get seconds per output token.
-3. Multiply by 1,000 to return milliseconds. Ignore KV-cache traffic, other memory traffic, compute time and all scheduling overhead.
+3. Multiply by 1,000 to return milliseconds. Keep fractional milliseconds without rounding. Ignore KV-cache traffic, other memory traffic, compute time and all scheduling overhead.
 
 ## Input
 
@@ -13,7 +13,7 @@ During autoregressive decoding, an accelerator generates one token and feeds it 
 
 ## Output
 
-Return a single float in milliseconds per output token. Keep fractional milliseconds without rounding.
+Return a single float in milliseconds per output token.
 
 ## Examples
 
