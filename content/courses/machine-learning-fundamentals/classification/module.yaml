@@ -1,0 +1,4 @@
+slug: classification
+title: "Classification"
+summary: "Predict discrete outcomes with probabilities, decision boundaries and neighbourhoods."
+lessons: [logistic-regression, softmax-regression, nearest-neighbours, naive-bayes]

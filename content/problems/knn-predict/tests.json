@@ -1,0 +1,184 @@
+[
+  {
+    "id": "test-1",
+    "name": "predict each query from its own neighbourhood",
+    "inputs": {
+      "train_points": [
+        [0, 0],
+        [2, 0],
+        [0, 3],
+        [3, 1]
+      ],
+      "train_labels": [4, 8, 4, 8],
+      "queries": [
+        [1, 0],
+        [0, 3]
+      ],
+      "k": 3
+    },
+    "expected": [8, 4],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "vote ties choose the smallest label",
+    "inputs": {
+      "train_points": [
+        [-1],
+        [1],
+        [2]
+      ],
+      "train_labels": [9, 2, 4],
+      "queries": [
+        [0],
+        [1.5]
+      ],
+      "k": 2
+    },
+    "expected": [2, 2],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "sorting tied distances by label selects the wrong row",
+    "inputs": {
+      "train_points": [
+        [-1],
+        [1],
+        [2]
+      ],
+      "train_labels": [9, 2, 4],
+      "queries": [
+        [0]
+      ],
+      "k": 1
+    },
+    "expected": [9],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "breaking a vote tie by the nearest label loses to the lower label",
+    "inputs": {
+      "train_points": [
+        [0],
+        [1],
+        [7]
+      ],
+      "train_labels": [7, -3, -3],
+      "queries": [
+        [0]
+      ],
+      "k": 2
+    },
+    "expected": [-3],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "removing duplicate training vectors changes the vote",
+    "inputs": {
+      "train_points": [
+        [0],
+        [0],
+        [1],
+        [2]
+      ],
+      "train_labels": [8, 8, 1, 1],
+      "queries": [
+        [0]
+      ],
+      "k": 3
+    },
+    "expected": [8],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "Manhattan distance puts the wrong row first",
+    "inputs": {
+      "train_points": [
+        [3, 3],
+        [5, 0]
+      ],
+      "train_labels": [4, 2],
+      "queries": [
+        [0, 0]
+      ],
+      "k": 1
+    },
+    "expected": [4],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "picking the nearest row ignores the other voters",
+    "inputs": {
+      "train_points": [
+        [0],
+        [100],
+        [200]
+      ],
+      "train_labels": [8, -2, -2],
+      "queries": [
+        [0],
+        [95]
+      ],
+      "k": 3
+    },
+    "expected": [-2, -2],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "truncate the tied distance group at exactly k rows",
+    "inputs": {
+      "train_points": [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+        [0, -1]
+      ],
+      "train_labels": [9, 9, 2, 2, 2],
+      "queries": [
+        [0, 0]
+      ],
+      "k": 2
+    },
+    "expected": [9],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "an empty query batch returns an empty list",
+    "inputs": {
+      "train_points": [
+        [0, 0]
+      ],
+      "train_labels": [6],
+      "queries": [],
+      "k": 1
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "large distances do not overflow a 32-bit squared sum",
+    "inputs": {
+      "train_points": [
+        [1000000],
+        [96000],
+        [80000]
+      ],
+      "train_labels": [1, 2, 3],
+      "queries": [
+        [0]
+      ],
+      "k": 1
+    },
+    "expected": [3],
+    "is_public": false
+  }
+]
