@@ -6,19 +6,22 @@ The ordered to-do list for the collaborator. Work from the top. When you finish 
 
 ## Do these next (updated 2026-12-10)
 
-Your four PRs so far are all merged. The **maths course is now complete on `main`** (13 modules, 126 lessons). Your next items, in order:
+Six PRs merged so far (#1–#6): ML Fundamentals modules 1–2, all of system design wave 1, and the maths prerequisite links. **Your current job: open these three PRs now, one per lane, in parallel.**
 
-| Lane | Item | Branch |
-|---|---|---|
-| A | **A2.** Follow-up to PR #3: the extra `nearest-drivers` hidden test and the surge test rename | `content/sd-ride-hailing-1-fixes` |
-| A | **A3.** Finish wave 1: `order-batching`, `delivery-eta`, `lru-cache`, `percentile-latency` | `content/sd-wave1-rest` |
-| B | **B1.5.** Link the deferred maths prerequisites in MLF modules 1–2. They all exist now (see below). | `content/mlf-m01-m02-links` |
-| C | **C1.** The first 5 AI-infrastructure problems: `decode-time-lower-bound`, `arithmetic-intensity`, `replicas-needed`, `online-softmax`, `kv-cache-append` | `content/pb-ai-infra-1` |
-| B | **B2.** MLF module 3: classification, with its 7 new problems (`knn-predict`, `multinomial-naive-bayes`, `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals`) | `content/mlf-m03-classification` |
+| Lane | Job | Branch | Size |
+|---|---|---|---|
+| A | **A4a.** Wave 2 LLM-serving simulations: `continuous-batching`, `prefix-cache-hits`, `replica-router`, `goodput` | `content/sd-llm-serving-2` | 4 problems |
+| B | **B2.** MLF module 3, classification: every lesson in the syllabus's "Module 3: Classification", plus its 7 new problems (`knn-predict`, `multinomial-naive-bayes`, `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals`). This module is big, so split it into two PRs if you like: lessons 1–4 with their problems, then the rest. | `content/mlf-m03-classification` | lessons + 7 problems |
+| C | **C1.** The first 5 AI-infrastructure problems: `decode-time-lower-bound`, `arithmetic-intensity`, `replicas-needed`, `online-softmax`, `kv-cache-append` | `content/pb-ai-infra-1` | 5 problems |
 
-You can fold A2 into the A3 PR if you prefer, and B1.5 into the B2 PR. Then carry on down the queue: A4 is the wave 2 simulations, and B3 is evaluation.
+When each one merges, take the next job in the same lane:
+- **A:** A4b `content/sd-apps-2`, then A4c `content/sd-infra-2`, then the study plan, then wave 3.
+- **B:** B3, MLF module 4 (evaluation), then modules 5 and 6, then Deep Learning Foundations.
+- **C:** C1 part 2, the remaining 7 AI-infrastructure problems; then C2, production ML; C3, databases; and C5, the maths problems.
 
-### B1.5 details: maths prerequisites and symbols that now exist
+Labs: the maintainer is now building the labs your lessons list under "Labs needed". When one lands, the maintainer adds the embed to your lesson. Keep listing "Labs needed" in your PRs.
+
+### B1.5 details (done, merged in PR #6): maths prerequisites and symbols that now exist
 
 - **Prerequisites to add back:**
   - `mathematics-for-machine-learning/expectation` in `supervised-learning-setup.md`;
