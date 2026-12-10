@@ -17,10 +17,11 @@ import secrets
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from judge import harness
-from judge.compare import NONFINITE_KEY, values_match
+from judge import harness, program_harness
+from judge.compare import NONFINITE_KEY, outputs_match, values_match
 from judge.config import Settings
-from judge.models import CaseResult, ExecuteRequest, ExecuteResponse, Verdict
+from judge.models import (CaseResult, ExecuteRequest, ExecuteResponse, FunctionExecuteRequest, ProgramExecuteRequest,
+                          Verdict)
 from judge.sandbox import RunLimits, Sandbox, SandboxResult
 
 log = logging.getLogger(__name__)
@@ -35,6 +36,16 @@ TRUNCATION_NOTE = "\n[truncated]"
 REFERENCE_FAILED = "reference solution failed"
 INTERNAL_ERROR = "internal error: the submission could not be judged"
 HARNESS_STATUSES = {"ok", "compile_error", "load_error", "harness_error"}
+# The program harness has no import step, so it never writes load_error.
+PROGRAM_HARNESS_STATUSES = {"ok", "compile_error", "harness_error"}
+# Process start-up allowed per case on top of its time limit, in the run's overall deadline.
+PROGRAM_CASE_OVERHEAD_MS = 250
+# The compile step's share of a C++ run's deadline: the harness's compile timeout plus slack.
+COMPILE_BUDGET_MS = program_harness.COMPILE_TIMEOUT_S * 1000 + 2_000
+# Container memory on top of a program's own limit, for the harness that supervises it.
+HARNESS_MEMORY_MB = 64
+# g++ on a typical solution needs a few hundred MB; a C++ run's container gets at least this.
+COMPILE_MEMORY_MB = 512
 CASE_STATUSES = {"ok", "error", "not_run"}
 DOC_FIELDS = {"status", "error", "error_type", "cases"}
 CASE_FIELDS = {"id", "status", "actual", "stdout", "error", "error_type", "runtime_ms"}
@@ -60,7 +71,7 @@ class RunOutcome:
         return self.result.stderr.decode("utf-8", "replace")
 
 
-def clamp_limits(request: ExecuteRequest, settings: Settings) -> RunLimits:
+def clamp_limits(request: FunctionExecuteRequest, settings: Settings) -> RunLimits:
     return RunLimits(
         time_ms=min(request.limits.time_ms, settings.max_time_ms),
         memory_mb=max(MIN_MEMORY_MB, min(request.limits.memory_mb, settings.max_memory_mb)),
@@ -83,8 +94,12 @@ def _reject_constant(name: str) -> None:
     raise MalformedOutput(f"non-standard JSON constant {name}")
 
 
-def parse_result_document(stdout: bytes, nonce: str, case_ids: list[str]) -> dict[str, Any] | None:
+def parse_result_document(stdout: bytes, nonce: str, case_ids: list[str],
+                          program: bool = False) -> dict[str, Any] | None:
     """Return the validated harness document, None if absent; raise MalformedOutput.
+
+    `program` checks it against the program harness's contract: no load_error, and each
+    case's `actual` is the program's stdout text.
 
     Takes the last framed block: the harness writes it as its final act, so any
     earlier lookalike printed by user code is ignored.
@@ -102,12 +117,13 @@ def parse_result_document(stdout: bytes, nonce: str, case_ids: list[str]) -> dic
         doc = json.loads(stdout[body_start:stop], parse_constant=_reject_constant)
     except (ValueError, RecursionError) as exc:  # JSONDecodeError, int digit limit, nesting depth
         raise MalformedOutput(f"result document is not valid JSON: {type(exc).__name__}") from None
-    _validate_document(doc, case_ids)
+    _validate_document(doc, case_ids, program)
     return doc
 
 
-def _validate_document(doc: Any, case_ids: list[str]) -> None:
-    if not isinstance(doc, dict) or set(doc) != DOC_FIELDS or doc["status"] not in HARNESS_STATUSES:
+def _validate_document(doc: Any, case_ids: list[str], program: bool = False) -> None:
+    statuses = PROGRAM_HARNESS_STATUSES if program else HARNESS_STATUSES
+    if not isinstance(doc, dict) or set(doc) != DOC_FIELDS or doc["status"] not in statuses:
         raise MalformedOutput("result document has an unexpected shape")
     if not _optional_text(doc["error"]) or not _optional_text(doc["error_type"]) or not isinstance(doc["cases"], list):
         raise MalformedOutput("result document has fields of the wrong type")
@@ -121,6 +137,10 @@ def _validate_document(doc: Any, case_ids: list[str]) -> None:
         if not (isinstance(case["stdout"], str) and _is_text(case["stdout"]) and _optional_text(case["error"])
                 and _optional_text(case["error_type"]) and type(case["runtime_ms"]) is int
                 and case["runtime_ms"] >= 0 and _is_sendable_json(case["actual"])):
+            raise MalformedOutput("result case has fields of the wrong type")
+        # A program case that ran has its stdout text as `actual`; one that did not has none.
+        ran_ok = case["status"] == "ok"
+        if program and not (isinstance(case["actual"], str) if ran_ok else case["actual"] is None):
             raise MalformedOutput("result case has fields of the wrong type")
     _validate_status_pattern(doc["status"], [case["status"] for case in doc["cases"]])
 
@@ -233,14 +253,18 @@ def _bound_case(case: dict[str, Any], limits: RunLimits) -> None:
 def execute(request: ExecuteRequest, sandbox: Sandbox, settings: Settings) -> ExecuteResponse:
     """Judge one request. Never raises: an unexpected failure is a logged internal_error."""
     try:
+        if isinstance(request, ProgramExecuteRequest):
+            return _execute_program(request, sandbox, settings)
         return _execute(request, sandbox, settings)
     except Exception:  # noqa: BLE001 - the caller must always get a verdict
         log.exception("execute failed unexpectedly")
+        if isinstance(request, ProgramExecuteRequest):
+            return _program_response(request, "internal_error", None, INTERNAL_ERROR, 0)
         given = {c.id: c.expected for c in request.cases if c.has_expected}
         return _response(request, given, "internal_error", None, INTERNAL_ERROR, 0)
 
 
-def _execute(request: ExecuteRequest, sandbox: Sandbox, settings: Settings) -> ExecuteResponse:
+def _execute(request: FunctionExecuteRequest, sandbox: Sandbox, settings: Settings) -> ExecuteResponse:
     limits = clamp_limits(request, settings)
     expected: dict[str, Any] = {c.id: c.expected for c in request.cases if c.has_expected}
 
@@ -286,7 +310,7 @@ def _kill_reason(result: SandboxResult) -> str:
     return "no result"
 
 
-def _grade(request: ExecuteRequest, expected: dict[str, Any], outcome: RunOutcome,
+def _grade(request: FunctionExecuteRequest, expected: dict[str, Any], outcome: RunOutcome,
            limits: RunLimits) -> ExecuteResponse:
     result, doc = outcome.result, outcome.doc
     if outcome.kind == "infra":
@@ -309,7 +333,7 @@ def _grade(request: ExecuteRequest, expected: dict[str, Any], outcome: RunOutcom
     harness_cases = doc["cases"] if doc and doc["status"] == "ok" else None
     # Per-case runtimes are the harness's word; their sum never exceeds what the service measured.
     runtime_ms = min(sum(c["runtime_ms"] for c in harness_cases), result.wall_ms) if harness_cases else result.wall_ms
-    verdict = _verdict(outcome, harness_cases, limits)
+    verdict = _verdict(outcome, harness_cases, limits.time_ms)
     return _response(request, expected, verdict, harness_cases, stderr, runtime_ms)
 
 
@@ -331,7 +355,7 @@ def _user_visible_stderr(doc: dict[str, Any] | None, raw: str) -> str:
     return ""
 
 
-def _verdict(outcome: RunOutcome, harness_cases: list[dict[str, Any]] | None, limits: RunLimits) -> Verdict | None:
+def _verdict(outcome: RunOutcome, harness_cases: list[dict[str, Any]] | None, time_limit_ms: int) -> Verdict | None:
     """The verdict decided by how the run ended, or None to decide from the comparisons.
 
     time_limit_exceeded needs the service to have killed the run, or a harness time-limit
@@ -344,7 +368,7 @@ def _verdict(outcome: RunOutcome, harness_cases: list[dict[str, Any]] | None, li
         error_types.add(doc["error_type"])
     if doc and doc["status"] == "compile_error":
         return "compile_error"
-    time_spent = result.wall_ms >= limits.time_ms
+    time_spent = result.wall_ms >= time_limit_ms
     if result.timed_out or (harness.TIME_LIMIT_ERROR in error_types and time_spent):
         return "time_limit_exceeded"
     if result.oom_killed or "MemoryError" in error_types:
@@ -356,7 +380,7 @@ def _verdict(outcome: RunOutcome, harness_cases: list[dict[str, Any]] | None, li
     return None
 
 
-def _response(request: ExecuteRequest, expected: dict[str, Any], verdict: Verdict | None,
+def _response(request: FunctionExecuteRequest, expected: dict[str, Any], verdict: Verdict | None,
               harness_cases: list[dict[str, Any]] | None, stderr: str, runtime_ms: int) -> ExecuteResponse:
     by_id = {c["id"]: c for c in harness_cases or []}
     tolerance = request.tolerance
@@ -396,3 +420,139 @@ def _truncate(text: str, limit: int) -> str:
     if len(data) <= limit:
         return data.decode("utf-8", "ignore")  # unencodable characters (lone surrogates) replaced
     return data[:limit].decode("utf-8", "ignore") + TRUNCATION_NOTE
+
+
+# --- Program problems ------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ProgramPlan:
+    """A program request's limits after clamping: per case, for the whole run, and the sandbox's."""
+    case_time_ms: int
+    case_memory_mb: int
+    total_time_ms: int
+    run: RunLimits
+
+
+def plan_program(request: ProgramExecuteRequest, settings: Settings) -> ProgramPlan:
+    """Clamp the per-case limits to the service maximums and size the run around them.
+
+    The cases share one time budget, capped at JUDGE_MAX_TIME_MS, so a request with many
+    cases cannot hold a sandbox slot for long. The sandbox's own deadline adds process
+    start-up per case and, for C++, the compile step; its memory adds room for the harness
+    and, for C++, the compiler. The program itself is held to the per-case memory limit.
+    """
+    native = request.language == "cpp"
+    case_time_ms = min(request.limits.time_ms, settings.max_time_ms)
+    case_memory_mb = max(MIN_MEMORY_MB, min(request.limits.memory_mb, settings.max_memory_mb))
+    total_time_ms = min(case_time_ms * len(request.cases), settings.max_time_ms)
+    run_ms = total_time_ms + PROGRAM_CASE_OVERHEAD_MS * len(request.cases) + (COMPILE_BUDGET_MS if native else 0)
+    memory_mb = max(case_memory_mb + HARNESS_MEMORY_MB, COMPILE_MEMORY_MB if native else 0)
+    return ProgramPlan(case_time_ms, case_memory_mb, total_time_ms,
+                       RunLimits(time_ms=run_ms, memory_mb=memory_mb, harness="program", native=native))
+
+
+def build_program_payload(request: ProgramExecuteRequest, plan: ProgramPlan, nonce: str) -> bytes:
+    """The only bytes that enter a program sandbox: code, language, case ids and stdin, limits."""
+    return json.dumps({
+        "nonce": nonce,
+        "language": request.language,
+        "code": request.code,
+        "cases": [{"id": case.id, "stdin": case.stdin} for case in request.cases],
+        "case_time_ms": plan.case_time_ms,
+        "case_memory_mb": plan.case_memory_mb,
+        "total_time_ms": plan.total_time_ms,
+    }).encode()
+
+
+def _execute_program(request: ProgramExecuteRequest, sandbox: Sandbox, settings: Settings) -> ExecuteResponse:
+    plan = plan_program(request, settings)
+    nonce = secrets.token_hex(16)
+    result = sandbox.run(build_program_payload(request, plan, nonce), plan.run)
+    outcome = _program_outcome(result, nonce, [case.id for case in request.cases], plan)
+    response = _grade_program(request, outcome, plan)
+    log.info("execute kind=program language=%s verdict=%s passed=%d total=%d runtime_ms=%d", request.language,
+             response.verdict, response.passed, response.total, response.runtime_ms)
+    return response
+
+
+def _program_outcome(result: SandboxResult, nonce: str, case_ids: list[str], plan: ProgramPlan) -> RunOutcome:
+    if result.infra_error:
+        return RunOutcome("infra", result, detail=result.infra_error)
+    try:
+        doc = parse_result_document(result.stdout, nonce, case_ids, program=True)
+    except MalformedOutput as exc:
+        return RunOutcome("malformed", result, detail=str(exc))
+    if doc is None:
+        return RunOutcome("exited", result, detail=f"exit code {result.exit_code}")
+    if doc["status"] == "harness_error":
+        return RunOutcome("malformed", result, detail=f"harness error: {doc['error']}")
+    for case in doc["cases"]:
+        _bound_program_case(case, plan.case_time_ms)
+    return RunOutcome("completed", result, doc)
+
+
+def _bound_program_case(case: dict[str, Any], case_time_ms: int) -> None:
+    """Re-apply the caps the harness should have applied (the document is untrusted)."""
+    case["runtime_ms"] = min(case["runtime_ms"], case_time_ms)
+    case["stdout"] = _truncate(case["stdout"], TEXT_LIMIT)
+    if case["error"] is not None:
+        case["error"] = _truncate(case["error"], TEXT_LIMIT)
+    limit = program_harness.CASE_OUTPUT_LIMIT
+    if case["actual"] is not None and len(case["actual"].encode("utf-8")) > limit:
+        case.update(status="error", actual=None, error_type=program_harness.OUTPUT_LIMIT_ERROR,
+                    error=f"{program_harness.OUTPUT_LIMIT_ERROR}: output is larger than {limit} bytes")
+
+
+def _grade_program(request: ProgramExecuteRequest, outcome: RunOutcome, plan: ProgramPlan) -> ExecuteResponse:
+    result, doc = outcome.result, outcome.doc
+    if outcome.kind == "infra":
+        log.error("sandbox failure: %s; stderr: %s", outcome.detail, outcome.stderr)
+        return _program_response(request, "internal_error", None, INTERNAL_ERROR, result.wall_ms)
+    if outcome.stderr:
+        # The harness's own stderr; the program's stderr travels per case in the document.
+        log.info("program run stderr withheld from the response: %s", _truncate(outcome.stderr, TEXT_LIMIT))
+
+    killed = result.timed_out or result.oom_killed
+    notes = []
+    if outcome.kind == "exited" and not killed:
+        notes.append(f"the program run ended ({outcome.detail}) before reporting results")
+    elif outcome.kind == "malformed" and not killed:
+        log.warning("program run produced a malformed result document: %s", outcome.detail)
+        notes.append("the program run produced a corrupt result report")
+    if doc and doc["status"] == "compile_error":
+        notes.append(doc["error"] or "")
+
+    harness_cases = doc["cases"] if doc and doc["status"] == "ok" else None
+    runtime_ms = min(sum(c["runtime_ms"] for c in harness_cases), result.wall_ms) if harness_cases else result.wall_ms
+    verdict = _verdict(outcome, harness_cases, plan.case_time_ms)
+    return _program_response(request, verdict, harness_cases, "\n".join(filter(None, notes)), runtime_ms)
+
+
+def _program_response(request: ProgramExecuteRequest, verdict: Verdict | None,
+                      harness_cases: list[dict[str, Any]] | None, stderr: str, runtime_ms: int) -> ExecuteResponse:
+    by_id = {c["id"]: c for c in harness_cases or []}
+    cases = []
+    for case in request.cases:
+        ran = by_id.get(case.id)
+        status = "not_run"
+        if ran and ran["status"] == "ok":
+            matched = outputs_match(ran["actual"], case.expected_stdout, request.checker,
+                                    request.tolerance.rtol, request.tolerance.atol)
+            status = "passed" if matched else "failed"
+        elif ran and ran["status"] == "error":
+            status = "error"
+        cases.append(CaseResult(
+            id=case.id,
+            status=status,
+            actual=ran["actual"] if ran else None,
+            expected=case.expected_stdout,
+            stdout=ran["stdout"] if ran else "",
+            error=ran["error"] if ran else None,
+            runtime_ms=ran["runtime_ms"] if ran else 0,
+        ))
+    passed = sum(c.status == "passed" for c in cases)
+    if verdict is None:
+        verdict = "accepted" if passed == len(cases) else "wrong_answer"
+    return ExecuteResponse(verdict=verdict, passed=passed, total=len(cases), runtime_ms=runtime_ms, cases=cases,
+                           stderr=_truncate(stderr, TEXT_LIMIT))

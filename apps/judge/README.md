@@ -1,6 +1,6 @@
 # TensorDojo judge
 
-An internal HTTP service that grades submissions. The API sends it a user's Python function and a list of test cases. The judge runs the function against every case in a sandbox, compares results outside the sandbox, and returns a verdict.
+An internal HTTP service that grades submissions. The API sends it either a user's Python function and a list of test cases (a _function_ request), or a whole program in Python or C++ and a list of stdin/stdout cases (a _program_ request, see [Program requests](#program-requests)). The judge runs the code against every case in a sandbox, compares results outside the sandbox, and returns a verdict.
 
 It runs untrusted code by design. Read the threat model before you deploy it.
 
@@ -17,7 +17,7 @@ It runs untrusted code by design. Read the threat model before you deploy it.
 
 ### What the Docker sandbox defends against
 
-Each run gets a new container from `tensordojo-runner:py312` (Python 3.12, numpy, the harness, a non-root user, nothing else), launched with:
+Each run gets a new container from `tensordojo-runner:py312` (Python 3.12, numpy, g++, the two harnesses, a non-root user, nothing else), launched with:
 
 | Flag                                                     | Stops                                                                       |
 | -------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -29,6 +29,8 @@ Each run gets a new container from `tensordojo-runner:py312` (Python 3.12, numpy
 | `--ulimit nofile=256`, `--log-driver none`               | file-descriptor exhaustion, container logs filling the host disk            |
 | no mounts, no `-e`, `--pull never`                       | reading host files or service secrets, pulling an unexpected image          |
 | service deadline + `docker kill`, `timeout` in-container | runaway code; the in-container `timeout` still stops it if the service dies |
+
+A C++ program run also gets `--tmpfs /work:rw,exec,nosuid,size=64m` and `--env TMPDIR=/work`, the only place its compiled binary can execute from; `/tmp` stays `noexec` and Python runs get neither.
 
 Every container has a unique `tensordojo-run-<instance>-*` name and is always removed with `docker rm -f`, also on timeouts, OOM kills and request cancellation. The service reads at most 2 MB from a container and treats everything it reads as hostile: user code can write a forged result document, so every field is validated and the caps (10 KB per case stdout and error, 256 KB per return value, 10 KB stderr) are applied again in the service. A corrupt document from user code is that user's `runtime_error`, and so is one whose case statuses the harness cannot produce (a `not_run` case before a case that ran, a run that stops after a case that did not fail, or a compile/load failure that also reports case results). Comparison never happens in the container, and expected values never enter it.
 
@@ -140,6 +142,28 @@ Response (always 200 once the request is valid, including `internal_error`):
 ```
 
 Other statuses: `401 {"error":"unauthorized"}`, `413 {"error":"body_too_large"}`, `422 {"error":"invalid_request","detail":[...]}`, `503 {"error":"busy"}`. TypeScript types are in [`packages/shared/src/judge.ts`](../../packages/shared/src/judge.ts).
+
+### Program requests
+
+A program request carries `"kind": "program"` (a request without `kind` is a function request), the language, the code, cases of `stdin` and `expected_stdout`, a checker and per-case limits:
+
+```json
+{
+  "kind": "program",
+  "language": "cpp",
+  "code": "#include <iostream>\nint main() { long long a, b; std::cin >> a >> b; std::cout << a + b << '\\n'; }\n",
+  "cases": [{ "id": "test-1", "stdin": "1 2\n", "expected_stdout": "3\n" }],
+  "checker": "tokens",
+  "tolerance": { "rtol": 1e-6, "atol": 1e-8 },
+  "limits": { "time_ms": 2000, "memory_mb": 256 }
+}
+```
+
+The program harness (`judge/program_harness.py`) writes the code to a fresh directory, compiles C++ once with `g++ -O2 -std=c++17` (10 s, at most a 16 MB binary; diagnostics capped at 10 KB with sandbox paths and control characters removed) or checks Python's syntax with `compile()`, then runs the program once per case as a child process: `python -I -B -X utf8 main.py` or the binary, the case's stdin on its stdin. Each run has the case's wall-time limit, an address-space limit of the case's memory (`RLIMIT_AS`), a CPU-time backstop, a 16 MB file-size limit and no core dumps; stdout is kept up to 320 KB (more kills the program), stderr up to 10 KB. A run stops after a case that hits its time or output limit. All cases share one time budget, capped at `JUDGE_MAX_TIME_MS`.
+
+User code never runs inside the program harness's process. Each child gets only its three pipes (no inherited descriptors, no nonce), and on Linux the harness makes itself non-dumpable, so a child running as the same user cannot open the harness's memory or descriptors through `/proc`. The service still treats the document exactly as it treats the function harness's: every field is validated and capped again, the per-case runtime is capped at the case's limit, `time_limit_exceeded` needs the measured wall time to reach the case's limit, an `ok` case must carry its stdout text and any other case none, and `expected_stdout` never enters the sandbox. Each case's `actual` is the program's stdout, `expected` the expected stdout, and `stdout` the program's stderr; top-level `stderr` carries only the compile error or the judge's notes.
+
+Program verdicts: `compile_error` (C++ diagnostics, or a Python syntax error), `time_limit_exceeded` (a case passed its limit), `memory_limit_exceeded` (a failed case reached 90% of its memory limit, or printed `MemoryError` or `std::bad_alloc`; or the container was OOM-killed), `runtime_error` (a non-zero exit or a signal, more than 320 KB of output, a corrupt report), then `wrong_answer` or `accepted` from the comparisons. Checkers: `exact` (equal after normalising line endings and trailing whitespace), `tokens` (equal whitespace-separated tokens), `float` (tokens; two numeric tokens match when `|a - e| <= atol + rtol * |e|`, two integers exactly; `nan` and `inf` are words). On `local-unsafe` there is no memory limit on Windows, and C++ needs `g++` on the PATH.
 
 ### Verdicts
 

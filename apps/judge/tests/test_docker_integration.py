@@ -160,3 +160,79 @@ def f():
     expected = {"uid": 10001, "caps": "0000000000000000"}
     body, _ = execute(client, code, [{"id": "c1", "inputs": {}, "expected": expected}])
     assert body["cases"][0]["actual"] == expected
+
+
+# --- Program problems in the real sandbox: Python and C++ (g++ ships in the runner image) -----
+
+SUM_CASES = [{"id": "t1", "stdin": "1 2\n", "expected_stdout": "3\n"},
+             {"id": "t2", "stdin": "40 2\n", "expected_stdout": "42\n"}]
+CPP_SUM = "#include <iostream>\nint main() { long long a, b; std::cin >> a >> b; std::cout << a + b << '\\n'; }\n"
+
+
+def execute_program(client, code, language, cases=None, time_ms=2_000, memory_mb=256):
+    body = {"kind": "program", "language": language, "code": code, "cases": cases or SUM_CASES,
+            "checker": "tokens", "limits": {"time_ms": time_ms, "memory_mb": memory_mb}}
+    start = time.monotonic()
+    response = client.post("/execute", json=body, headers={"X-Judge-Secret": TEST_SECRET})
+    assert response.status_code == 200, response.text
+    return response.json(), time.monotonic() - start
+
+
+@pytest.mark.parametrize(("language", "code"), [
+    ("python", "a, b = map(int, input().split())\nprint(a + b)\n"),
+    ("cpp", CPP_SUM),
+])
+def test_program_solutions_are_accepted_in_the_sandbox(client, language, code):
+    # Catches: the runner image missing g++ or the program harness, or a C++ binary that
+    # cannot execute from its scratch directory.
+    body, _ = execute_program(client, code, language)
+    assert body["verdict"] == "accepted", body
+
+
+def test_cpp_compile_errors_come_back_sanitised(client):
+    # Catches: compile failures graded as runtime errors, or diagnostics naming sandbox paths.
+    body, _ = execute_program(client, "int main() { return undeclared; }\n", "cpp")
+    assert body["verdict"] == "compile_error"
+    assert "undeclared" in body["stderr"]
+    assert "/work" not in body["stderr"]
+
+
+@pytest.mark.parametrize(("language", "code"), [
+    ("python", "while True:\n    pass\n"),
+    ("cpp", "int main() { volatile unsigned long n = 0; for (;;) ++n; }\n"),
+])
+def test_program_time_limits_are_per_case(client, language, code):
+    # Catches: a looping program outliving its per-case limit or holding the sandbox.
+    body, elapsed = execute_program(client, code, language, time_ms=1_000)
+    assert body["verdict"] == "time_limit_exceeded"
+    assert [c["status"] for c in body["cases"]] == ["error", "not_run"]
+    assert elapsed < 1 + 15 + MARGIN_S  # compile budget plus container start
+
+
+@pytest.mark.parametrize(("language", "code"), [
+    ("python", "junk = bytearray(400 * 1024 * 1024)\nprint(3)\n"),
+    ("cpp", "#include <vector>\n#include <cstdio>\nint main() { std::vector<char> v(400u << 20, 1); "
+            "std::printf(\"%d\\n\", v[12345]); }\n"),
+])
+def test_program_memory_limits_are_per_case(client, language, code):
+    # Catches: a program allocating past its own limit (the container has room for the
+    # compiler) succeeding, or the failure not mapped to its verdict.
+    body, _ = execute_program(client, code, language, memory_mb=128)
+    assert body["verdict"] == "memory_limit_exceeded", body
+
+
+def test_a_program_child_cannot_read_the_harness_through_proc(client):
+    # Catches: the harness staying dumpable, which would let a same-user child open its file
+    # descriptors (the result channel) or memory (other cases' stdin, the nonce).
+    code = """
+import os
+ppid = os.getppid()
+try:
+    os.listdir(f"/proc/{ppid}/fd")
+    print("fd readable")
+except OSError:
+    print("fd blocked")
+"""
+    body, _ = execute_program(client, code, "python",
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "fd blocked\n"}])
+    assert body["verdict"] == "accepted", body["cases"][0]

@@ -13,7 +13,7 @@ import pytest
 
 from judge.executor import execute
 from judge.harness import TIME_LIMIT_ERROR, begin_marker, end_marker
-from judge.models import ExecuteRequest
+from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
 
 TIME_MS = 1_000
@@ -21,7 +21,7 @@ TIME_MS = 1_000
 
 def request(n_cases=3):
     cases = [{"id": f"c{i}", "inputs": {}, "expected": 1} for i in range(1, n_cases + 1)]
-    return ExecuteRequest.model_validate({"language": "python", "code": "def f():\n    return 1\n",
+    return FunctionExecuteRequest.model_validate({"language": "python", "code": "def f():\n    return 1\n",
                                          "function_name": "f", "cases": cases,
                                          "limits": {"time_ms": TIME_MS, "memory_mb": 256}})
 

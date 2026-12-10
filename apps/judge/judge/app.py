@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from judge import executor
 from judge.config import Settings
-from judge.models import MAX_BODY_BYTES, ExecuteRequest
+from judge.models import EXECUTE_REQUEST, MAX_BODY_BYTES
 from judge.sandbox import Sandbox, make_sandbox
 
 log = logging.getLogger(__name__)
@@ -113,7 +113,7 @@ def create_app(settings: Settings, sandbox: Sandbox | None = None) -> FastAPI:
         if body is None:
             return _error(413, "body_too_large", limit_bytes=MAX_BODY_BYTES)
         try:
-            parsed = ExecuteRequest.model_validate_json(body)
+            parsed = EXECUTE_REQUEST.validate_json(body)
         except ValidationError as exc:
             return _error(422, "invalid_request",
                           detail=exc.errors(include_url=False, include_input=False, include_context=False))

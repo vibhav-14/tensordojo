@@ -93,3 +93,46 @@ def test_integers_compare_exactly_and_never_overflow(actual, expected, match):
     # Catches: a user returning 10**400 crashing the comparator (HTTP 500), or
     # large ints passing because float64 rounds them together.
     assert values_match(actual, expected, RTOL, ATOL) is match
+
+
+# --- Program stdout checkers ---------------------------------------------------------------
+
+from judge.compare import outputs_match  # noqa: E402
+
+# (checker, actual, expected, matches): each row is a real way an answer is printed.
+CHECKER_CASES = [
+    ("exact", "3\n", "3\n", True),
+    ("exact", "3", "3\n", True),  # no final newline
+    ("exact", "3  \r\n4\t\r\n\r\n", "3\n4\n", True),  # CRLF and trailing whitespace
+    ("exact", "a\rb", "a\nb", True),  # old-Mac line endings
+    ("exact", "3 4\n", "3  4\n", False),  # inner whitespace is part of the answer
+    ("exact", "\n3\n", "3\n", False),  # a leading blank line is too
+    ("exact", "4\n", "3\n", False),
+    ("tokens", "3   4\n\n", "3 4\n", True),
+    ("tokens", "3\n4", "3 4", True),
+    ("tokens", "3 4 5", "3 4", False),
+    ("tokens", "3.0", "3", False),  # tokens compare as text
+    ("float", "0.3333334", "0.333333", True),  # within atol + rtol * |e|
+    ("float", "0.34", "0.333333", False),
+    ("float", "1e3 2", "1000.0 2", True),
+    ("float", "3.0", "3", True),
+    ("float", "12345678901234567891", "12345678901234567890", False),  # two ints compare exactly
+    ("float", "nan", "nan", True),  # words compare as text...
+    ("float", "nan", "0.5", False),  # ...and are never close to a number
+    ("float", "inf", "1e400", False),
+    ("float", "yes 0.5", "yes 0.5000001", True),
+    ("float", "1 2", "1 2 3", False),
+    ("float", "-0.0", "0", True),
+]
+
+
+@pytest.mark.parametrize(("checker", "actual", "expected", "matches"), CHECKER_CASES)
+def test_program_checkers(checker, actual, expected, matches):
+    # Catches: a correct program rejected over line endings or spacing, or a wrong one accepted.
+    assert outputs_match(actual, expected, checker, 1e-6, 1e-6) is matches
+
+
+def test_an_unknown_checker_is_refused():
+    # Catches: a typo in a checker name silently falling back to some comparison.
+    with pytest.raises(ValueError):
+        outputs_match("1", "1", "regex", 1e-6, 1e-6)
