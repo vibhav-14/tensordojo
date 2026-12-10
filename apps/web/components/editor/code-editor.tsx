@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { ProgrammingLanguage } from "@tensordojo/shared";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Tab indents inside the editor; this is the documented way out (CodeMirror's tab-focus mode). */
@@ -15,6 +16,8 @@ export interface CodeEditorProps {
   /** Ctrl/Cmd+Shift+Enter. */
   onSubmit?: () => void;
   ariaLabel: string;
+  /** Syntax mode; defaults to Python. */
+  language?: ProgrammingLanguage;
 }
 
 function EditorSkeleton() {
@@ -30,7 +33,7 @@ function EditorSkeleton() {
 }
 
 /**
- * Python code editor (CodeMirror 6). Client-only: CodeMirror needs the DOM, so it is
+ * Python or C++ code editor (CodeMirror 6). Client-only: CodeMirror needs the DOM, so it is
  * code-split and never server-rendered. It fills its parent and scrolls internally; give
  * the parent a height. Tab indents; screen readers announce EDITOR_EXIT_HINT as the way out.
  */

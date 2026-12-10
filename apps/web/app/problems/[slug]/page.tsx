@@ -28,7 +28,10 @@ export async function generateMetadata({
   const problem = await loadProblem((await params).slug);
   return {
     title: problem.title,
-    description: `Implement ${problem.functionName} in Python and check it against the tests in your browser.`,
+    description:
+      problem.kind === "program"
+        ? "Write a program that reads stdin and writes stdout, and check it against the tests in your browser."
+        : `Implement ${problem.functionName} in Python and check it against the tests in your browser.`,
   };
 }
 

@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
 import type { ExecutionMode, FriendlyError } from "./errors";
-import { findMismatch, formatValue } from "./format";
+import { findMismatch, formatValue, outputText, stdinOf } from "./format";
 import type { Outcome } from "./use-execution";
 import { VERDICTS, formatRuntime, needsDetailLabel } from "./verdicts";
 
@@ -151,6 +151,33 @@ function ActualValue({ expected, actual }: { expected: unknown; actual: unknown 
   );
 }
 
+/** A program case: stdin, expected and actual stdout as plain text, and the program's stderr. */
+function ProgramCaseDetail({ testCase }: { testCase: CaseResultDto }) {
+  const showComparison = testCase.status === "passed" || testCase.status === "failed";
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="flex items-center gap-1.5 text-xs text-fg-muted">
+        <StatusIcon status={testCase.status} />
+        <span>
+          {testCase.name} · {STATUS_ICON[testCase.status].label} ·{" "}
+          {formatRuntime(testCase.runtimeMs)}
+        </span>
+      </p>
+      <OutputBlock label="Input (stdin)" text={outputText(stdinOf(testCase.inputs))} />
+      {showComparison ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <OutputBlock label="Expected output" text={outputText(testCase.expected)} />
+          <OutputBlock label="Your output" text={outputText(testCase.actual)} />
+        </div>
+      ) : null}
+      {testCase.stdout ? <OutputBlock label="Standard error" text={testCase.stdout} /> : null}
+      {testCase.error ? (
+        <OutputBlock label="Error" text={testCase.error} className="text-error" />
+      ) : null}
+    </div>
+  );
+}
+
 function CaseDetail({ testCase }: { testCase: CaseResultDto }) {
   const showComparison = testCase.status === "passed" || testCase.status === "failed";
   return (
@@ -181,7 +208,8 @@ function CaseDetail({ testCase }: { testCase: CaseResultDto }) {
   );
 }
 
-function CaseList({ cases }: { cases: CaseResultDto[] }) {
+function CaseList({ cases, program }: { cases: CaseResultDto[]; program: boolean }) {
+  const Detail = program ? ProgramCaseDetail : CaseDetail;
   const visible = cases.filter((c) => !c.hidden);
   const hidden = cases.filter((c) => c.hidden);
   const firstFailing = visible.find((c) => c.status !== "passed") ?? visible[0];
@@ -204,7 +232,7 @@ function CaseList({ cases }: { cases: CaseResultDto[] }) {
           </TabsList>
           {visible.map((testCase) => (
             <TabsContent key={testCase.id} value={testCase.id} className="pt-3">
-              <CaseDetail testCase={testCase} />
+              <Detail testCase={testCase} />
             </TabsContent>
           ))}
         </Tabs>
@@ -223,16 +251,25 @@ function CaseList({ cases }: { cases: CaseResultDto[] }) {
   );
 }
 
+/** "Failed on test N": the first test, hidden ones included, that did not pass. */
+function firstFailure(cases: CaseResultDto[]): number | null {
+  const index = cases.findIndex((c) => c.status !== "passed");
+  return index < 0 ? null : index + 1;
+}
+
 function Banner({
   mode,
   result,
   onRetry,
+  program,
 }: {
   mode: "run" | "submit";
   result: RunResultDto | SubmitResultDto;
   onRetry: () => void;
+  program: boolean;
 }) {
   const { verdict } = result;
+  const failedOn = program && verdict !== "internal_error" ? firstFailure(result.cases) : null;
   const accepted = verdict === "accepted";
   const firstSolve = mode === "submit" && "firstSolve" in result && result.firstSolve;
   return (
@@ -265,6 +302,7 @@ function Banner({
         <span className="text-sm text-fg-muted tabular-nums">
           {result.passed} / {result.total} passed · {formatRuntime(result.runtimeMs)}
         </span>
+        {failedOn ? <span className="text-sm text-fg-muted">Failed on test {failedOn}</span> : null}
         {firstSolve ? <Badge tone="accent">First solve!</Badge> : null}
       </div>
       {accepted && mode === "submit" ? (
@@ -327,6 +365,8 @@ function ErrorNotice({
 }
 
 interface ResultsPanelProps {
+  /** A program problem: cases show stdin and stdout text, and the first failing test. */
+  program?: boolean;
   outcome: Outcome;
   /** What is in flight, or null when nothing is. */
   busyLabel: string | null;
@@ -335,7 +375,13 @@ interface ResultsPanelProps {
 }
 
 /** The latest run or submit: a verdict banner, then each case. */
-export function ResultsPanel({ outcome, busyLabel, onRetry, signInHref }: ResultsPanelProps) {
+export function ResultsPanel({
+  program = false,
+  outcome,
+  busyLabel,
+  onRetry,
+  signInHref,
+}: ResultsPanelProps) {
   if (outcome.status === "idle") {
     return busyLabel ? (
       <div className="flex items-center gap-2 py-6 text-sm text-fg-muted">
@@ -365,8 +411,8 @@ export function ResultsPanel({ outcome, busyLabel, onRetry, signInHref }: Result
       ) : (
         // Keyed by run, so case selection starts fresh with each result.
         <div key={outcome.seq} className="flex flex-col gap-4">
-          <Banner mode={outcome.mode} result={outcome.result} onRetry={onRetry} />
-          <CaseList cases={outcome.result.cases} />
+          <Banner mode={outcome.mode} result={outcome.result} onRetry={onRetry} program={program} />
+          <CaseList cases={outcome.result.cases} program={program} />
         </div>
       )}
     </div>

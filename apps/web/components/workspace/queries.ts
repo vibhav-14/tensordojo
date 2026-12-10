@@ -1,4 +1,5 @@
 import type {
+  ProgrammingLanguage,
   ProblemDetailDto,
   RunRequestDto,
   RunResultDto,
@@ -54,9 +55,14 @@ export function runCode(
   return apiFetch<RunResultDto>(`${problemPath(slug)}/run`, { method: "POST", body, signal });
 }
 
-export function submitCode(slug: string, code: string): Promise<SubmitResultDto> {
+/** `language` is sent only for program problems; the API defaults to the problem's first. */
+export function submitCode(
+  slug: string,
+  code: string,
+  language?: ProgrammingLanguage,
+): Promise<SubmitResultDto> {
   return apiFetch<SubmitResultDto>(`${problemPath(slug)}/submit`, {
     method: "POST",
-    body: { code },
+    body: language ? { code, language } : { code },
   });
 }
