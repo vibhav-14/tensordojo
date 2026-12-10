@@ -13,6 +13,7 @@ Your four PRs so far are all merged. The **maths course is now complete on `main
 | A | **A2.** Follow-up to PR #3: the extra `nearest-drivers` hidden test and the surge test rename | `content/sd-ride-hailing-1-fixes` |
 | A | **A3.** Finish wave 1: `order-batching`, `delivery-eta`, `lru-cache`, `percentile-latency` | `content/sd-wave1-rest` |
 | B | **B1.5.** Link the deferred maths prerequisites in MLF modules 1–2. They all exist now (see below). | `content/mlf-m01-m02-links` |
+| C | **C1.** The first 5 AI-infrastructure problems: `decode-time-lower-bound`, `arithmetic-intensity`, `replicas-needed`, `online-softmax`, `kv-cache-append` | `content/pb-ai-infra-1` |
 | B | **B2.** MLF module 3: classification, with its 7 new problems (`knn-predict`, `multinomial-naive-bayes`, `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals`) | `content/mlf-m03-classification` |
 
 You can fold A2 into the A3 PR if you prefer, and B1.5 into the B2 PR. Then carry on down the queue: A4 is the wave 2 simulations, and B3 is evaluation.
@@ -30,12 +31,13 @@ You can fold A2 into the A3 PR if you prefer, and B1.5 into the B2 PR. Then carr
 
 ## How to run two lanes at once
 
-You have two independent lanes. Keep **one open PR per lane**, so at most two at a time:
+You have three independent lanes. Keep **one open PR per lane**, so at most three at a time:
 
 | Lane | What | Branch prefix |
 |---|---|---|
 | **A: system design** | `system-design` problems, then simulators | `content/sd-` |
 | **B: courses** | Machine Learning Fundamentals, then the next courses | `content/mlf-`, then `content/dlf-` … |
+| **C: problem bank** | AI infrastructure, production ML and database problems | `content/pb-` |
 
 While one lane's PR waits for review, work in the other lane. **Never merge your own PR.** Open it as a draft, wait for the maintainer's review comment, fix, then mark it ready. The maintainer merges.
 
@@ -112,6 +114,79 @@ One module per PR, in order:
 
 Start at module 1 (`content/dlf-m01-…`), and continue through the course order in `collaborating.md` section 3.
 
+## Lane C: problem bank for AI infrastructure, production ML and databases (new, 2026-12-10)
+
+A third lane of practice problems only. Each one is a deterministic Python function, graded by the existing judge. The specs below are already designed, so you can start straight away. **Every slug in these three tables is yours.** One PR per track, up to 5 problems each, on a branch named `content/pb-<track>-<n>`, for example `content/pb-ai-infra-1`.
+
+Keep one open PR in this lane, so with lanes A and B you have at most three open at once. Use the same quality bar as the system design track: see `collab-system-design.md` sections 1 and 4, and the "mistakes" list below.
+
+**Tags:** each problem gets one track tag, `ai-infra`, `production-ml` or `databases`, plus any existing topic tags that fit (`metrics`, `linear-algebra`, `probability` and so on). The AI-infra problems also get `system-design` when they are about serving.
+
+### C1. AI infrastructure (`ai-infra`, 12 problems)
+
+| Slug | Difficulty | What the function does |
+|---|---|---|
+| `decode-time-lower-bound` | easy | The minimum time per output token from model weight bytes and memory bandwidth (decoding is bandwidth-bound). |
+| `arithmetic-intensity` | easy | FLOPs per byte for an (m, k) × (k, n) matmul at a given dtype, and whether it is compute- or memory-bound on a GPU with given peak FLOPs and bandwidth. |
+| `replicas-needed` | easy | Replicas for a peak request rate, from per-replica goodput and a headroom factor. |
+| `kv-cache-append` | medium | The attention output for one new token, given cached keys and values (NumPy). |
+| `online-softmax` | medium | Single-pass softmax with a running maximum and sum over streamed chunks. It must match the two-pass result. |
+| `tiled-matmul` | medium | Blocked matrix multiplication with a tile-size parameter; also return the count of tile loads. |
+| `quantize-dequantize` | medium | Symmetric per-channel int8 quantisation and reconstruction, and the reconstruction error per channel. |
+| `speculative-accept` | medium | The number of draft tokens accepted under speculative decoding, from draft and target probabilities and given uniform draws. |
+| `block-table-alloc` | hard | **sim**. Allocate and free fixed-size KV-cache blocks for a request trace (a paged allocator). Return each request's block table and any rejections. |
+| `longest-cached-prefix` | medium | The longest cached prefix length for each token list, given previously cached sequences (a trie). |
+| `ring-allreduce-time` | easy | Estimated ring all-reduce time from message size, device count, bandwidth and latency. |
+| `batched-lora` | medium | Apply a different LoRA adapter (A, B, scale) to each row of a batch (NumPy). |
+
+### C2. Production ML (`production-ml`, 12 problems)
+
+| Slug | Difficulty | What the function does |
+|---|---|---|
+| `chunk-text` | medium | Split a token list into overlapping chunks whose boundaries fall at sentence ends where possible (rules given). |
+| `fit-context` | easy | Choose retrieved snippets by score to fit a token budget, with tie-breaks given. |
+| `recall-at-k` | easy | Recall@k of approximate nearest-neighbour results against exact neighbours. |
+| `reciprocal-rank-fusion` | easy | Fuse several ranked lists with reciprocal rank fusion (constant k given). |
+| `product-quantize` | medium | Encode vectors with given sub-space codebooks, and decode them back (NumPy). |
+| `cascade-route` | medium | The cost and accuracy of a two-model cascade at a confidence threshold, from per-example confidences and correctness. |
+| `self-host-breakeven` | easy | The monthly token volume at which a GPU fleet becomes cheaper than per-token API pricing. |
+| `cohens-kappa` | easy | Inter-annotator agreement from two label lists. |
+| `population-stability-index` | easy | PSI between two binned distributions, with an epsilon for empty bins. |
+| `group-metrics` | medium | Accuracy and true-positive rate per group, and the largest gap between groups. |
+| `redact-emails` | medium | Mask email addresses and phone numbers in text by stated patterns. Return the redacted text and a count of each kind. |
+| `schema-check` | easy | Report the rows that violate type and range rules for a feature table. |
+
+### C3. Databases (`databases`, 20 problems)
+
+| Slug | Difficulty | What the function does |
+|---|---|---|
+| `btree-page-split` | medium | Insert keys into B+ tree leaf pages of capacity m. Return the leaf pages and separator keys after every split. |
+| `wal-replay` | medium | Replay a write-ahead log of begin, write, commit and abort records after a crash. Return the committed key-value state. |
+| `mvcc-visibility` | hard | **sim**. Under snapshot isolation, return which version of each row every transaction sees, from begin and commit timestamps and the version chains. |
+| `isolation-anomaly` | medium | Classify a schedule of reads and writes as having a lost update, dirty read, non-repeatable read or write skew, or none. |
+| `deadlock-detect` | medium | Build the wait-for graph from lock requests. Return the cycles and the victim (the youngest transaction, ties by id). |
+| `strict-2pl-schedule` | hard | **sim**. Simulate strict two-phase locking over operation requests. Return grants, waits and the commit order. |
+| `hash-join` | easy | An inner equi-join of two tables using a hash table on the smaller side. Return the rows in the stated order. |
+| `sort-merge-join` | medium | A sort-merge equi-join that handles duplicate keys on both sides. |
+| `query-plan-cost` | medium | Choose a sequential scan or an index scan from table statistics, predicate selectivity and stated cost constants. Return the plan and its cost. |
+| `cardinality-estimate` | medium | Estimate the rows a predicate returns from an equi-depth histogram, using a stated rule for partial buckets. |
+| `connection-pool-sim` | medium | **sim**. A database connection pool with a maximum size and an acquire timeout over timestamped requests. Return each request's wait or timeout. |
+| `replication-lag` | easy | Lag per replica in log positions and seconds, from primary and replica positions and timestamps. |
+| `resharding-moves` | medium | Keys that move when going from n to n+1 shards, under modulo hashing and under a consistent-hash ring (hash given). |
+| `bloom-filter` | easy | Insert and query keys in a Bloom filter with the given hash functions. Report false positives against a ground-truth set. |
+| `log-kv-compact` | easy | Compact a log of puts and deletes into the live entries, keeping the newest value for each key. |
+| `sstable-merge` | medium | Merge sorted runs, keeping the newest value per key and dropping tombstones at the last level. |
+| `keyset-page` | easy | The next page of rows after a cursor, sorted by two keys (keyset pagination). |
+| `binary-record-lookup` | medium | Binary search over fixed-width sorted records in a byte buffer. |
+| `partition-map-route` | easy | Find the partition and server for each key from a range-partition map. |
+| `crc-verify` | easy | Detect corrupted blocks by comparing stored checksums with ones computed by a stated simple checksum. |
+
+Several of these slugs also appear as ideas in `docs/syllabus/inference-engineering.md`, `production-ai-systems.md`, `ml-engineering-and-mlops.md` and `system-design-fundamentals.md`. They are yours now, and those courses will link to your problems when their lessons are written.
+
+### C4. After C1 to C3: problems for your own courses, built early
+
+The new-problem ideas in your Deep Learning Foundations, Transformers and Language Models and Reinforcement Learning syllabi (about 55 problems) may be built ahead of their lessons, one module's worth per PR. When you write those lessons later, link to the problems that already exist.
+
 ## Mistakes the reviews keep finding: check these before every PR
 
 1. **The statement contradicts the solution** somewhere small, such as an edge-case sentence. Re-read every "no…" or "never…" sentence against `solution.py`.
@@ -125,6 +200,6 @@ Start at module 1 (`content/dlf-m01-…`), and continue through the course order
 
 ## A starting prompt for your agent
 
-> Read docs/collaborating.md, docs/collab-system-design.md and docs/collab-next.md. Work the queue in docs/collab-next.md from the top, running lane A and lane B in parallel with at most one open PR per lane. For each item: branch from a fresh main, do the work, run validate.py, the content tests, lint and typecheck, check the "mistakes the reviews keep finding" list, commit with no AI attribution, push, and open a DRAFT PR with the checklist filled in. Never merge your own PR. When a review comment arrives, fix every blocker and should-fix item on the same branch, then mark the PR ready. While one lane waits for review, continue in the other lane.
+> Read docs/collaborating.md, docs/collab-system-design.md and docs/collab-next.md. Work the queue in docs/collab-next.md from the top, running lanes A, B and C in parallel with at most one open PR per lane. For each item: branch from a fresh main, do the work, run validate.py, the content tests, lint and typecheck, check the "mistakes the reviews keep finding" list, commit with no AI attribution, push, and open a DRAFT PR with the checklist filled in. Never merge your own PR. When a review comment arrives, fix every blocker and should-fix item on the same branch, then mark the PR ready. While one lane waits for review, continue in the other lane.
 
 <!-- prettier-ignore-end -->

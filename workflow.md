@@ -243,6 +243,10 @@ Hardware is optional: every course runs in simulation (open simulators and recor
 
 **Sequencing.** After the C2 platform merges: (a) a small format slice adds `readings` and the Library page, and a `robotics` section value; (b) a syllabus extension slice writes `docs/syllabus/` files for the four new robotics courses in the same per-lesson format, naming the simulation each lesson uses; (c) a simulation engine slice builds the runtime, the `sim.yaml` format, the `sim` directive, Pyodide controllers and headless judge grading, proved with three sims (2-link arm, 1-D Kalman filter, quadrotor attitude PID); (d) reading curation runs per course alongside content batches; (e) robotics content batches, each shipping its lessons' sims, run after the maths course's foundations they depend on (linear algebra, probability, calculus).
 
+## Phase D: Tensor Competes (planned)
+
+A Compete tab for timed programming contests with a locked, monitored editor and no AI assistance. The full plan, covering formats, judge extensions, layered anti-cheat, ratings and phases D1–D6, is in [`docs/plan-tensor-competes.md`](docs/plan-tensor-competes.md).
+
 ## Later phases
 
 Phase D (SQL and GPU tracks, assessments, GitHub sync, hardening) follows the same lifecycle, planned wave by wave when Phase C is underway. Billing and an AI tutor are out of scope: TensorDojo is free.
