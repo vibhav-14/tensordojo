@@ -10,6 +10,7 @@ import { z } from "zod";
 import type { FunctionMetadata, JsonValue } from "../db/schema/index.js";
 import {
   type LoadedContest,
+  linkedProblems,
   loadContestsFromDisk,
   type ProblemLinks,
   unlinkedContestIssues,
@@ -530,17 +531,27 @@ function problemLinks(
   return {
     studyPlans: studyPlans.map((plan) => ({
       slug: plan.slug,
-      problemSlugs: plan.sections.flatMap((section) => section.problemSlugs),
+      problemSlugs: [
+        ...linkedProblems(plan.description),
+        ...plan.sections.flatMap((section) => [
+          ...section.problemSlugs,
+          ...linkedProblems(section.description),
+        ]),
+      ],
     })),
     lessons: study.courses.flatMap((course) =>
       course.modules.flatMap((module) =>
         module.lessons.map((lesson) => ({
           label: `courses/${course.slug}/${module.slug}/${lesson.slug}.md`,
-          problemSlugs: lesson.problemSlugs,
+          problemSlugs: [...lesson.problemSlugs, ...linkedProblems(lesson.bodyMd)],
         })),
       ),
     ),
-    problems: problems.map((p) => ({ slug: p.slug, relatedSlugs: p.relatedSlugs })),
+    problems: problems.map((p) => ({
+      slug: p.slug,
+      relatedSlugs: p.relatedSlugs,
+      statementLinks: linkedProblems(p.statementMd),
+    })),
   };
 }
 

@@ -47,6 +47,8 @@ UTC_TIME_RE = re.compile(r"^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]
 UTC_TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 UTC_TIME_EXAMPLE = "2027-01-31T18:00:00Z"
 LABEL_RE = re.compile(r"^[A-Z]$")
+# A Markdown link to a problem page, as lesson bodies, statements and plan descriptions write it.
+PROBLEM_LINK_RE = re.compile(r"\]\(/problems/([a-z0-9]+(?:-[a-z0-9]+)*)")
 
 
 def parse_utc_time(value: Any) -> datetime | None:
@@ -79,19 +81,25 @@ def read_yaml(path: Path) -> Any:
         return None
 
 
-def lesson_front_matter(path: Path) -> Any:
-    """A lesson's front matter, or None when it cannot be read; its own checks report why."""
+def read_lesson(path: Path) -> tuple[Any, str]:
+    """A lesson's front matter (None when unreadable; its own checks report why) and body."""
     try:
         lines = path.read_text(encoding="utf-8").split("\n")
     except (OSError, UnicodeDecodeError):
-        return None
+        return None, ""
     end = next((i for i in range(1, len(lines)) if lines[i] == FRONT_MATTER_FENCE), None)
     if not lines or lines[0] != FRONT_MATTER_FENCE or end is None:
-        return None
+        return None, ""
+    body = "\n".join(lines[end + 1 :])
     try:
-        return parse_yaml("\n".join(lines[1:end]))
+        return parse_yaml("\n".join(lines[1:end])), body
     except ContentError:
-        return None
+        return None, body
+
+
+def linked_problems(text: Any) -> list[str]:
+    """Problem slugs a Markdown text links to with ](/problems/<slug>."""
+    return PROBLEM_LINK_RE.findall(text) if isinstance(text, str) else []
 
 
 def string_list(value: Any) -> list[str]:
@@ -99,7 +107,8 @@ def string_list(value: Any) -> list[str]:
 
 
 def problem_referencers(root: Path) -> dict[str, list[str]]:
-    """The files that link to each problem: study plans, lesson practice lists, `related`."""
+    """The files that link to each problem: study plans (their lists and descriptions), lessons
+    (practice lists and bodies), other problems' `related` and problem statements."""
     refs: dict[str, list[str]] = {}
 
     def add(slugs: list[str], label: str) -> None:
@@ -108,21 +117,34 @@ def problem_referencers(root: Path) -> dict[str, list[str]]:
 
     for plan in visible(root / "study-plans"):
         data = read_yaml(plan) if plan.suffix == YAML_SUFFIX else None
+        label = f"study-plans/{plan.name}"
+        if isinstance(data, dict):
+            add(linked_problems(data.get("description")), label)
         sections = data.get("sections") if isinstance(data, dict) else None
         for section in sections if isinstance(sections, list) else []:
             if isinstance(section, dict):
-                add(string_list(section.get("problems")), f"study-plans/{plan.name}")
+                add(string_list(section.get("problems")), label)
+                add(linked_problems(section.get("description")), label)
     for course in visible(root / COURSES_DIR):
         for module in visible(course) if course.is_dir() else []:
             for lesson in visible(module) if module.is_dir() else []:
-                meta = lesson_front_matter(lesson) if lesson.suffix == LESSON_SUFFIX else None
+                if lesson.suffix != LESSON_SUFFIX:
+                    continue
+                meta, body = read_lesson(lesson)
+                label = f"{COURSES_DIR}/{course.name}/{module.name}/{lesson.name}"
                 if isinstance(meta, dict):
-                    label = f"{COURSES_DIR}/{course.name}/{module.name}/{lesson.name}"
                     add(string_list(meta.get("problems")), label)
+                add(linked_problems(body), label)
     for folder in visible(root / "problems"):
         meta = read_yaml(folder / "problem.yaml") if folder.is_dir() else None
         if isinstance(meta, dict):
             add(string_list(meta.get("related")), f"problems/{folder.name}/problem.yaml")
+        statement = folder / "statement.md"
+        if statement.is_file():
+            try:
+                add(linked_problems(statement.read_text(encoding="utf-8")), f"problems/{folder.name}/statement.md")
+            except UnicodeDecodeError:
+                pass
     return {slug: sorted(set(labels)) for slug, labels in refs.items()}
 
 

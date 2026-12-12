@@ -200,17 +200,27 @@ export async function loadContestsFromDisk(
   return contests;
 }
 
+// A Markdown link to a problem page, as lesson bodies, statements and plan descriptions write it.
+const PROBLEM_LINK_RE = /\]\(\/problems\/([a-z0-9]+(?:-[a-z0-9]+)*)/g;
+
+/** Problem slugs a Markdown text links to with ](/problems/<slug>. */
+export function linkedProblems(text: string | null): string[] {
+  return text === null ? [] : [...text.matchAll(PROBLEM_LINK_RE)].map((m) => m[1]!);
+}
+
 /** Where each problem is linked from, the way problem_referencers in contest_content.py reads it. */
 export interface ProblemLinks {
+  /** Each plan's listed problems and the problems its descriptions link to. */
   studyPlans: { slug: string; problemSlugs: string[] }[];
-  /** `courses/<course>/<module>/<lesson>.md` with that lesson's practice problems. */
+  /** `courses/<course>/<module>/<lesson>.md` with its practice problems and body links. */
   lessons: { label: string; problemSlugs: string[] }[];
-  problems: { slug: string; relatedSlugs: string[] }[];
+  problems: { slug: string; relatedSlugs: string[]; statementLinks: string[] }[];
 }
 
 /**
  * A contest still to start hides its problems, so nothing may link to them until then: no
- * study plan, lesson practice list or other problem's `related`. Checked against the loaded
+ * study plan, lesson practice list or other problem's `related`, and no Markdown link to
+ * `/problems/<slug>` in a plan description, lesson body or problem statement. Checked against the loaded
  * content once everything else is valid; `now` is the time of the check.
  */
 export function unlinkedContestIssues(
@@ -226,7 +236,10 @@ export function unlinkedContestIssues(
     add(plan.problemSlugs, `study-plans/${plan.slug}${YAML_SUFFIX}`);
   }
   for (const lesson of links.lessons) add(lesson.problemSlugs, lesson.label);
-  for (const p of links.problems) add(p.relatedSlugs, `problems/${p.slug}/problem.yaml`);
+  for (const p of links.problems) {
+    add(p.relatedSlugs, `problems/${p.slug}/problem.yaml`);
+    add(p.statementLinks, `problems/${p.slug}/statement.md`);
+  }
   return contests
     .filter((contest) => contest.startsAt > now)
     .flatMap((contest) =>

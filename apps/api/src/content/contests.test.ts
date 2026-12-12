@@ -31,6 +31,11 @@ afterEach(async () => {
 const seed = async () => syncContent(t.db, await loadContentFromDisk(root));
 const contestPath = (file = CONTEST) => path.join(root, "contests", file);
 
+async function edit(file: string, change: (text: string) => string) {
+  const target = path.join(root, file);
+  await writeFile(target, change(await readFile(target, "utf8")));
+}
+
 async function editProblem(slug: string, change: (text: string) => string) {
   const file = path.join(root, "problems", slug, "problem.yaml");
   await writeFile(file, change(await readFile(file, "utf8")));
@@ -221,6 +226,59 @@ describe("rejecting malformed contests", () => {
     },
     60_000,
   );
+
+  // Catches: a hidden problem reachable through a Markdown link in prose, which the list
+  // fields above do not cover.
+  it("rejects Markdown links to a problem of a contest still to start, in both validators", async () => {
+    // A future contest with beta alone, and no list or related field linking to beta.
+    await editContest((s) =>
+      s
+        .replace(/2026-01-31/g, "2099-01-31")
+        .replace(/problems:\n[\s\S]*$/, "problems:\n  - label: A\n    slug: beta\n"),
+    );
+    await edit("problems/alpha/problem.yaml", (s) => s.replace(/^related: .*$/m, "related: []"));
+    await edit("courses/fixture-course/more/third-lesson.md", (s) =>
+      s.replace("problems: [beta]\n", "").concat("\nThen try [beta](/problems/beta).\n"),
+    );
+    await edit("problems/alpha/statement.md", (s) =>
+      s.replace(
+        "Add one to every element.",
+        "Add one to every element, like [beta](/problems/beta).",
+      ),
+    );
+    await writeFile(
+      path.join(root, "study-plans", "starter-plan.yaml"),
+      [
+        "slug: starter-plan",
+        'title: "Starter Plan"',
+        'description: "Start here, then see [beta](/problems/beta#examples)."',
+        "position: 1",
+        "sections:",
+        '  - title: "First steps"',
+        "    problems: [alpha]",
+        "",
+      ].join("\n"),
+    );
+    const labels = [
+      "courses/fixture-course/more/third-lesson.md",
+      "problems/alpha/statement.md",
+      "study-plans/starter-plan.yaml",
+    ];
+    const messages = labels.map(
+      (label) =>
+        `problems.0.slug: problem "beta" is in a contest that has not started, so ${label} may not link to it`,
+    );
+    const error = (await loadContentFromDisk(root).catch((e: unknown) => e)) as ContentError;
+    expect(error).toBeInstanceOf(ContentError);
+    expect(error.issues).toEqual(messages.map((message) => ({ problem: TARGET, message })));
+    const py = await validatePy(root);
+    expect(py.stdout.match(/^FAIL .*$/gm)).toEqual([`FAIL ${TARGET}`]);
+    const pyMessages = py.stdout
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("  - "))
+      .map((line) => line.slice(4));
+    expect(pyMessages).toEqual(messages);
+  }, 60_000);
 
   // Catches: one problem in two contests, which would hide and reveal it on two schedules.
   it("rejects a problem that is already in another contest, in both validators", async () => {
