@@ -1,0 +1,122 @@
+[
+  {
+    "id": "test-1",
+    "name": "shrink the first residual stump",
+    "inputs": {
+      "values": [1, 2, 3, 4],
+      "targets": [2, 4, 8, 10],
+      "predictions": [6, 6, 6, 6],
+      "learning_rate": 0.5
+    },
+    "expected": [4.5, 4.5, 7.5, 7.5],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "constant feature uses the overall mean residual",
+    "inputs": {
+      "values": [7, 7],
+      "targets": [6, 3],
+      "predictions": [2, 5],
+      "learning_rate": 0.25
+    },
+    "expected": [2.25, 5.25],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a full step with two singleton leaves",
+    "inputs": {
+      "values": [1, 4],
+      "targets": [9, 2],
+      "predictions": [3, 6],
+      "learning_rate": 1.0
+    },
+    "expected": [9.0, 2.0],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "fitting targets instead of residuals chooses a different stump",
+    "inputs": {
+      "values": [1, 2, 3, 4],
+      "targets": [3, 3, 7, 7],
+      "predictions": [0, 4, 8, 8],
+      "learning_rate": 0.5
+    },
+    "expected": [1.5, 3.5, 7.5, 7.5],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "a tied best score selects the earlier split",
+    "inputs": {
+      "values": [1, 2, 3],
+      "targets": [0, 6, 0],
+      "predictions": [0, 0, 0],
+      "learning_rate": 1.0
+    },
+    "expected": [0.0, 3.0, 3.0],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "equal feature values stay together",
+    "inputs": {
+      "values": [1, 1, 4, 4],
+      "targets": [1, 9, 9, 9],
+      "predictions": [0, 0, 0, 0],
+      "learning_rate": 0.5
+    },
+    "expected": [2.5, 2.5, 4.5, 4.5],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "outputs follow the original row order",
+    "inputs": {
+      "values": [9, 1, 7, 3],
+      "targets": [4, 8, 2, 6],
+      "predictions": [5, 1, 4, 0],
+      "learning_rate": 0.25
+    },
+    "expected": [4.625, 2.625, 3.625, 1.625],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "a zero learning rate preserves all old predictions",
+    "inputs": {
+      "values": [4, 7, 9],
+      "targets": [0, 0, 0],
+      "predictions": [1, -3, 6],
+      "learning_rate": 0
+    },
+    "expected": [1.0, -3.0, 6.0],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "empty batch",
+    "inputs": {
+      "values": [],
+      "targets": [],
+      "predictions": [],
+      "learning_rate": 0.5
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "use mean residual in each leaf even at unequal sizes",
+    "inputs": {
+      "values": [1, 2, 3, 4, 5],
+      "targets": [10, 2, 3, 4, 5],
+      "predictions": [0, 0, 0, 0, 0],
+      "learning_rate": 0.7
+    },
+    "expected": [7.0, 2.4499999999999997, 2.4499999999999997, 2.4499999999999997, 2.4499999999999997],
+    "is_public": false
+  }
+]

@@ -1,0 +1,126 @@
+[
+  {
+    "id": "test-1",
+    "name": "symmetric best gains choose the earlier threshold",
+    "inputs": {
+      "values": [1, 2, 4, 6, 8, 9],
+      "labels": [0, 0, 1, 0, 1, 1]
+    },
+    "expected": {
+      "threshold": 3.0,
+      "gain": 0.25
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "constant values have no candidate",
+    "inputs": {
+      "values": [6, 6],
+      "labels": [3, 7]
+    },
+    "expected": {},
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a clean split separates both classes",
+    "inputs": {
+      "values": [9, 2, 11, 1],
+      "labels": [5, 3, 5, 3]
+    },
+    "expected": {
+      "threshold": 5.5,
+      "gain": 0.5
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "a pure parent still selects the first available midpoint",
+    "inputs": {
+      "values": [8, -4, 5, 5],
+      "labels": [7, 7, 7, 7]
+    },
+    "expected": {
+      "threshold": 0.5,
+      "gain": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "splitting within a repeated feature value would fabricate a pure child",
+    "inputs": {
+      "values": [1, 2, 2, 2, 4],
+      "labels": [0, 0, 1, 1, 1]
+    },
+    "expected": {
+      "threshold": 1.5,
+      "gain": 0.18
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "unweighted child impurities favour a tiny leaf",
+    "inputs": {
+      "values": [1, 2, 3, 4, 5, 6, 7],
+      "labels": [0, 1, 0, 1, 0, 1, 1]
+    },
+    "expected": {
+      "threshold": 5.5,
+      "gain": 0.1469387755102041
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "sorting features without their labels changes the winning cut",
+    "inputs": {
+      "values": [12, 1, 8, 2, 7],
+      "labels": [-3, 5, -3, 5, -3]
+    },
+    "expected": {
+      "threshold": 4.5,
+      "gain": 0.48
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "all three classes contribute to the sum of squared counts",
+    "inputs": {
+      "values": [3, 4, 5, 13, 14, 15],
+      "labels": [4, 4, 4, 8, 8, 9]
+    },
+    "expected": {
+      "threshold": 9.0,
+      "gain": 0.3888888888888889
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "one observation gives no candidate",
+    "inputs": {
+      "values": [-4],
+      "labels": [5]
+    },
+    "expected": {},
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "odd gap retains a half-integer midpoint",
+    "inputs": {
+      "values": [-10, -5, 2, 7],
+      "labels": [0, 0, 1, 1]
+    },
+    "expected": {
+      "threshold": -1.5,
+      "gain": 0.5
+    },
+    "is_public": false
+  }
+]

@@ -1,0 +1,18 @@
+slug: majority-vote
+title: "Plurality Vote Across Classifiers"
+difficulty: easy
+tags: [classification, ensembles]
+function:
+  name: majority_vote
+  parameters:
+    - name: predictions
+      type: "list[list[int]]"
+      description: "One row per classifier and one column per query."
+      example: "[[8, 3], [5, 2], [8, 7]]"
+  returns:
+    type: "list[int]"
+    description: "A list with one winning integer label per query in the original column order."
+is_premium: false
+visualization: null
+related: [knn-predict, best-split, accuracy-score]
+notation: []

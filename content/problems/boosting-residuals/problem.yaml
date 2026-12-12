@@ -1,0 +1,30 @@
+slug: boosting-residuals
+title: "One Round of Gradient Boosting"
+difficulty: medium
+tags: [regression, ensembles]
+function:
+  name: boosting_residuals
+  parameters:
+    - name: values
+      type: "list[int]"
+      description: "The numerical feature for each row."
+      example: "[1, 2, 3, 4]"
+    - name: targets
+      type: "list[int]"
+      description: "The observed regression targets."
+      example: "[2, 4, 8, 10]"
+    - name: predictions
+      type: "list[int]"
+      description: "The current numerical predictions in the same order."
+      example: "[6, 6, 6, 6]"
+    - name: learning_rate
+      type: "float"
+      description: "The fraction of the fitted correction to add."
+      example: "0.5"
+  returns:
+    type: "list[float]"
+    description: "A list of updated predictions in original row order."
+is_premium: false
+visualization: null
+related: [best-split, mean-squared-error]
+notation: [ml-boosting-update]
