@@ -6,8 +6,10 @@
 // than in a contest_id column on submission: the submit pipeline (apps/api/src/execution)
 // writes submission rows and stays unaware of contests, and the scoreboard reads only the
 // attempts made through a contest's own submit route.
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
   pgEnum,
@@ -43,8 +45,11 @@ export const contest = pgTable(
     createdAt: timestamptz("created_at").notNull().defaultNow(),
     updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
-  // The hidden-problem check looks up contests that have not started yet.
-  (t) => [index("contest_starts_at_idx").on(t.startsAt)],
+  (t) => [
+    // The hidden-problem check looks up contests that have not started yet.
+    index("contest_starts_at_idx").on(t.startsAt),
+    check("contest_window", sql`${t.endsAt} > ${t.startsAt}`),
+  ],
 );
 
 // Problems are archived, never deleted, so a contest problem restricts like a plan item does.
@@ -65,7 +70,11 @@ export const contestProblem = pgTable(
   (t) => [
     primaryKey({ columns: [t.contestId, t.problemId] }),
     unique("contest_problem_contest_id_label_unique").on(t.contestId, t.label),
+    unique("contest_problem_contest_id_position_unique").on(t.contestId, t.position),
     index("contest_problem_problem_id_idx").on(t.problemId),
+    check("contest_problem_label", sql`${t.label} ~ '^[A-Z]$'`),
+    check("contest_problem_points", sql`${t.points} >= 1`),
+    check("contest_problem_position", sql`${t.position} >= 0`),
   ],
 );
 

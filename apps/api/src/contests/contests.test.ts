@@ -315,6 +315,25 @@ describe("hidden problems of upcoming contests", () => {
   }
 });
 
+describe("contest constraints", () => {
+  // Catches: a row written around the validators (a script, a bad migration) storing a window
+  // or a problem entry the scoring and hiding logic do not expect.
+  it("refuses a window that ends before it starts, and bad problem entries", async () => {
+    const c = await insertContest(["sigmoid"], 0, 60);
+    await expect(
+      db
+        .update(contest)
+        .set({ endsAt: at(-1) })
+        .where(eq(contest.id, c.id)),
+    ).rejects.toThrow();
+    const [relu] = await db.select().from(problem).where(eq(problem.slug, "leaky-relu"));
+    const entry = { contestId: c.id, problemId: relu!.id, label: "B", position: 1 };
+    for (const bad of [{ label: "b" }, { points: 0 }, { position: -1 }, { position: 0 }]) {
+      await expect(db.insert(contestProblem).values({ ...entry, ...bad })).rejects.toThrow();
+    }
+  });
+});
+
 describe("registration", () => {
   // Catches: anonymous registration, double registration changing the time, or registering
   // after the end.

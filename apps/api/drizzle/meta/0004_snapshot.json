@@ -1,5 +1,5 @@
 {
-  "id": "9bb935a0-42b6-41db-9538-3e6b83ebad0c",
+  "id": "0177e806-6867-4fec-a826-8e58471b3d87",
   "prevId": "24acbfd6-794e-42f8-88c2-c08e342e1232",
   "version": "7",
   "dialect": "postgresql",
@@ -498,7 +498,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "contest_window": {
+          "name": "contest_window",
+          "value": "\"contest\".\"ends_at\" > \"contest\".\"starts_at\""
+        }
+      },
       "isRLSEnabled": false
     },
     "public.contest_problem": {
@@ -598,10 +603,31 @@
             "contest_id",
             "label"
           ]
+        },
+        "contest_problem_contest_id_position_unique": {
+          "name": "contest_problem_contest_id_position_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "contest_id",
+            "position"
+          ]
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "contest_problem_label": {
+          "name": "contest_problem_label",
+          "value": "\"contest_problem\".\"label\" ~ '^[A-Z]$'"
+        },
+        "contest_problem_points": {
+          "name": "contest_problem_points",
+          "value": "\"contest_problem\".\"points\" >= 1"
+        },
+        "contest_problem_position": {
+          "name": "contest_problem_position",
+          "value": "\"contest_problem\".\"position\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.contest_registration": {

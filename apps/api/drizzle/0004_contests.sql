@@ -12,7 +12,8 @@ CREATE TABLE "contest" (
 	"is_archived" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "contest_slug_unique" UNIQUE("slug")
+	CONSTRAINT "contest_slug_unique" UNIQUE("slug"),
+	CONSTRAINT "contest_window" CHECK ("contest"."ends_at" > "contest"."starts_at")
 );
 --> statement-breakpoint
 CREATE TABLE "contest_problem" (
@@ -22,7 +23,11 @@ CREATE TABLE "contest_problem" (
 	"position" integer NOT NULL,
 	"points" integer,
 	CONSTRAINT "contest_problem_contest_id_problem_id_pk" PRIMARY KEY("contest_id","problem_id"),
-	CONSTRAINT "contest_problem_contest_id_label_unique" UNIQUE("contest_id","label")
+	CONSTRAINT "contest_problem_contest_id_label_unique" UNIQUE("contest_id","label"),
+	CONSTRAINT "contest_problem_contest_id_position_unique" UNIQUE("contest_id","position"),
+	CONSTRAINT "contest_problem_label" CHECK ("contest_problem"."label" ~ '^[A-Z]$'),
+	CONSTRAINT "contest_problem_points" CHECK ("contest_problem"."points" >= 1),
+	CONSTRAINT "contest_problem_position" CHECK ("contest_problem"."position" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "contest_registration" (

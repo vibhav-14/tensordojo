@@ -528,7 +528,12 @@ problems:
 Rules and behaviour:
 
 - No unknown keys at the top level or in a problem. `contests/` holds only `<slug>.yaml` files (hidden files are ignored).
-- **A problem in a contest that has not started is hidden** from the public catalogue, its detail page, run and submit, until the contest starts. Once it starts the problem is public again. Do not put a problem in a future contest if a study plan, lesson or the problem of the day points readers at it.
+- **Contest problems must be new.** A problem in a contest that has not started is hidden everywhere: the catalogue, its detail page, run and submit, stars and notes, study plans, lesson practice lists, `related` links and the problem of the day. It becomes public when the contest starts and stays public for good, even if a later contest lists it. (The sample `warm-up-round-1` reuses practice problems only because it is already over.) So:
+  - a problem slug may appear in at most one contest file;
+  - while a contest is still to start, no study plan, lesson `problems` list or other problem's `related` may link to its problems (both validators check this against the current time);
+  - a seed refuses a contest still to start whose problems already have submissions or solves, rather than hide them from the people who practised them.
+- **Unpublished problems need a private store first.** Everything in this repository is public, including `content/problems/`, so a contest with original problems that must stay secret until it starts cannot use this tree yet. It waits for the private content store in open question 3 of [the Tensor Competes plan](../docs/plan-tensor-competes.md).
+- The problem of the day is picked from the visible problems, so the day's pick can change when a contest starts and its problems join the set.
 - The scoreboard counts only submissions made through the contest page while it runs. Penalty time per solved problem is the whole minutes from the start to the first accepted submission plus 20 minutes for each earlier wrong attempt; compile errors are not wrong attempts, and attempts after the first accepted one are ignored.
 - `validate.py` (through `tools/contest_content.py`) and the API's seed loader (`apps/api/src/content/contest-loader.ts`) apply the same rules with the same messages, and the API tests run both on the same broken files.
 - A contest is matched to the database by `slug`. Editing a contest replaces its problem list on the next seed; removing the file archives it (registrations and attempts are kept) and restoring the file brings it back. A seed refuses to archive every live contest at once unless you pass `--allow-empty-contests`.
