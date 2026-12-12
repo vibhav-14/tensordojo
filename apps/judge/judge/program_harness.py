@@ -364,16 +364,19 @@ def run_payload(payload: dict[str, Any], workdir: str) -> dict[str, Any]:
     case_s = payload["case_time_ms"] / 1000
     memory_mb = payload["case_memory_mb"]
     cpu_s = int(case_s) + 1
-    deadline = time.monotonic() + payload["total_time_ms"] / 1000
+    # The shared budget is charged with the programs' own run times only, not the harness's
+    # work between cases (killing and reaping, which can be slow after a large allocation).
+    budget_s = payload["total_time_ms"] / 1000
     results: list[dict[str, Any]] = []
     total_size = 0
     for case in cases:
-        timeout_s = min(case_s, deadline - time.monotonic())
+        timeout_s = min(case_s, budget_s)
         if timeout_s <= 0:
             results.append(_case_result(case["id"], "error", **_error(TIME_LIMIT_ERROR, "time limit exceeded")))
             break
         run = run_child(argv, workdir, case["stdin"].encode("utf-8"), timeout_s, CASE_OUTPUT_LIMIT,
                         memory_mb=memory_mb, cpu_s=cpu_s)
+        budget_s -= run.wall_ms / 1000
         result = _case_outcome(case["id"], run, memory_mb)
         total_size += len(encode(result))
         if total_size > TOTAL_OUTPUT_LIMIT:

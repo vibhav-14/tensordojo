@@ -30,7 +30,7 @@ Each run gets a new container from `tensordojo-runner:py312` (Python 3.12, numpy
 | no mounts, no `-e`, `--pull never`                       | reading host files or service secrets, pulling an unexpected image          |
 | service deadline + `docker kill`, `timeout` in-container | runaway code; the in-container `timeout` still stops it if the service dies |
 
-A C++ program run also gets `--tmpfs /work:rw,exec,nosuid,size=64m` and `--env TMPDIR=/work`, the only place its compiled binary can execute from; `/tmp` stays `noexec` and Python runs get neither.
+A C++ program run also gets `--tmpfs /work:rw,exec,nosuid,size=64m,mode=1777` and `--env TMPDIR=/work`, the only place its compiled binary can execute from; `/tmp` stays `noexec` and Python runs get neither.
 
 Every container has a unique `tensordojo-run-<instance>-*` name and is always removed with `docker rm -f`, also on timeouts, OOM kills and request cancellation. The service reads at most 2 MB from a container and treats everything it reads as hostile: user code can write a forged result document, so every field is validated and the caps (10 KB per case stdout and error, 256 KB per return value, 10 KB stderr) are applied again in the service. A corrupt document from user code is that user's `runtime_error`, and so is one whose case statuses the harness cannot produce (a `not_run` case before a case that ran, a run that stops after a case that did not fail, or a compile/load failure that also reports case results). Comparison never happens in the container, and expected values never enter it.
 

@@ -221,18 +221,65 @@ def test_program_memory_limits_are_per_case(client, language, code):
     assert body["verdict"] == "memory_limit_exceeded", body
 
 
-def test_a_program_child_cannot_read_the_harness_through_proc(client):
-    # Catches: the harness staying dumpable, which would let a same-user child open its file
-    # descriptors (the result channel) or memory (other cases' stdin, the nonce).
-    code = """
-import os
-ppid = os.getppid()
-try:
-    os.listdir(f"/proc/{ppid}/fd")
-    print("fd readable")
-except OSError:
-    print("fd blocked")
+PROC_PROBE = """
+import os, signal
+results = []
+for path, flags in (("/proc/1/fd/1", os.O_RDONLY), ("/proc/1/fd/1", os.O_WRONLY), ("/proc/1/mem", os.O_RDONLY)):
+    try:
+        fd = os.open(path, flags)
+        if flags == os.O_WRONLY:
+            os.write(fd, b"<<<TENSORDOJO-RESULT forged>>>")
+        results.append("open")
+    except OSError:
+        results.append("blocked")
+for sig in (signal.SIGSTOP, signal.SIGKILL):
+    try:
+        os.kill(1, sig)  # the kernel ignores both when sent to PID 1 from inside
+    except OSError:
+        pass
+print(" ".join(results))
 """
-    body, _ = execute_program(client, code, "python",
-                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "fd blocked\n"}])
-    assert body["verdict"] == "accepted", body["cases"][0]
+
+
+def test_a_program_cannot_reach_the_harness_or_its_report(client):
+    # Catches (B1): the report channel or the harness's memory being reachable from a child
+    # (the harness is PID 1, non-dumpable, and the only holder of the container's stdout), or
+    # a child stopping or killing the harness to write after it.
+    body, _ = execute_program(client, PROC_PROBE, "python",
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "blocked blocked blocked\n"},
+                                     {"id": "t2", "stdin": "", "expected_stdout": "blocked blocked blocked\n"}])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+SETSID_PROBE = """
+import os, sys, time
+if sys.stdin.read().strip() == "spawn":
+    if os.fork() == 0:
+        os.setsid()
+        if os.fork() == 0:
+            time.sleep(60)  # a detached grandchild, outside the case's process group
+        os._exit(0)
+    time.sleep(0.2)
+    print("spawned")
+else:
+    others = [p for p in os.listdir("/proc") if p.isdigit() and int(p) not in (1, os.getpid())]
+    print(len(others))
+"""
+
+
+def test_a_detached_grandchild_does_not_survive_into_the_next_case(client):
+    # Catches (B1): a setsid grandchild escaping the per-case kill and running alongside later
+    # cases or the writing of the report.
+    cases = [{"id": "t1", "stdin": "spawn\n", "expected_stdout": "spawned\n"},
+             {"id": "t2", "stdin": "count\n", "expected_stdout": "0\n"}]
+    body, _ = execute_program(client, SETSID_PROBE, "python", cases=cases)
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+def test_a_deep_recursion_gets_the_stack_it_needs(client):
+    # Catches (S4): a correct deep DFS crashing on the default 8 MB stack.
+    code = ("#include <cstdio>\nint depth(int n) { volatile char pad[64]; pad[0] = 0; "
+            "return n == 0 ? pad[0] : 1 + depth(n - 1); }\nint main() { std::printf(\"%d\\n\", depth(1000000)); }\n")
+    body, _ = execute_program(client, code, "cpp",
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "1000000\n"}])
+    assert body["verdict"] == "accepted", body
