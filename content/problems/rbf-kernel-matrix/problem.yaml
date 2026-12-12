@@ -1,0 +1,26 @@
+slug: rbf-kernel-matrix
+title: "RBF Kernel Matrix"
+difficulty: medium
+tags: [classification, linear-algebra]
+function:
+  name: rbf_kernel_matrix
+  parameters:
+    - name: left
+      type: "list[list[float]]"
+      description: "Vectors indexing the output rows."
+      example: "[[0], [1]]"
+    - name: right
+      type: "list[list[float]]"
+      description: "Vectors indexing the output columns."
+      example: "[[0], [2]]"
+    - name: gamma
+      type: "float"
+      description: "A nonnegative inverse scale for squared distances."
+      example: "0.5"
+  returns:
+    type: "list[list[float]]"
+    description: "A matrix with `len(left)` rows and `len(right)` columns, represented by a list of rows."
+is_premium: false
+visualization: null
+related: [hinge-loss, cosine-similarity-matrix]
+notation: [ml-rbf-kernel, norm-l2]

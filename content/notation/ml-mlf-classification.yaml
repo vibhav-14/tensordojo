@@ -13,3 +13,63 @@
   reading: "the multinomial naive Bayes log score for class y"
   meaning: 'Start with the log class prior and add the log token probability for each occurrence of a token. Here $x_j$ is the query count and $\theta_{yj}$ is the class token probability.'
   position: 3
+- slug: ml-margin-width
+  symbol_latex: '\frac{2}{\|\mathbf{w}\|_2}'
+  reading: "the width of the margin strip"
+  meaning: 'The distance between the planes with scores $-1$ and $+1$ for a nonzero linear weight vector $\mathbf w$.'
+  position: 4
+- slug: ml-svm-slack
+  symbol_latex: '\xi_i'
+  reading: "slack for training row i"
+  meaning: 'The nonnegative allowance for a margin violation. At an optimum with positive slack cost it equals the hinge loss of row $i$.'
+  position: 5
+- slug: ml-svm-cost
+  symbol_latex: 'C'
+  reading: "the slack penalty coefficient"
+  meaning: 'A positive multiplier on total slack in the soft-margin support vector machine. Large values make violations more expensive.'
+  position: 6
+- slug: ml-hinge-loss
+  symbol_latex: '\max(0,1-yf(\mathbf x))'
+  reading: "the hinge loss"
+  meaning: 'The positive part of one minus the signed margin, for a label $y$ equal to $-1$ or $+1$ and decision score $f(\mathbf x)$.'
+  position: 7
+- slug: ml-kernel
+  symbol_latex: 'k(\mathbf x,\mathbf z)=\langle\phi(\mathbf x),\phi(\mathbf z)\rangle'
+  reading: "the kernel of x and z"
+  meaning: 'The inner product in the feature space defined by the map $\phi$, evaluated using the two inputs.'
+  position: 8
+- slug: ml-gram-matrix
+  symbol_latex: 'K_{ij}=k(\mathbf x_i,\mathbf x_j)'
+  reading: "entry i j of the kernel Gram matrix"
+  meaning: 'The square matrix of pairwise kernel evaluations on a single collection of inputs. A valid real kernel gives a symmetric positive semidefinite matrix.'
+  position: 9
+- slug: ml-rbf-kernel
+  symbol_latex: '\exp(-\gamma\|\mathbf x-\mathbf z\|_2^2)'
+  reading: "the Gaussian radial basis function kernel"
+  meaning: 'A similarity that decreases exponentially with squared distance. Increasing $\gamma$ makes that decline faster.'
+  position: 10
+- slug: ml-gini-impurity
+  symbol_latex: 'G=1-\sum_k p_k^2'
+  reading: "Gini impurity"
+  meaning: 'The chance that two independent draws from the class proportions in a node have different labels.'
+  position: 11
+- slug: ml-information-gain
+  symbol_latex: '\operatorname{IG}=H(\text{parent})-\sum_c\frac{n_c}{n}H(\text{child }c)'
+  reading: "information gain"
+  meaning: 'The decrease in entropy after splitting a node with $n$ rows into children of sizes $n_c$.'
+  position: 12
+- slug: ml-ensemble-average
+  symbol_latex: '\hat f(\mathbf x)=\frac1B\sum_{b=1}^B\hat f_b(\mathbf x)'
+  reading: "the mean ensemble prediction"
+  meaning: 'The average of $B$ numerical predictions at the same input.'
+  position: 13
+- slug: ml-boosting-update
+  symbol_latex: 'F_m(\mathbf x)=F_{m-1}(\mathbf x)+\nu h_m(\mathbf x)'
+  reading: "one additive boosting update"
+  meaning: 'Add the fitted correction $h_m$ scaled by the learning rate $\nu$ to the previous score.'
+  position: 14
+- slug: ml-pseudo-residual
+  symbol_latex: 'r_{im}=-\left.\frac{\partial\ell(y_i,F)}{\partial F}\right|_{F=F_{m-1}(\mathbf x_i)}'
+  reading: "the pseudo-residual for row i in round m"
+  meaning: 'The negative loss derivative with respect to the current score, used as a target for a gradient boosting learner.'
+  position: 15

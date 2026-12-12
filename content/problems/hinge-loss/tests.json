@@ -1,0 +1,192 @@
+[
+  {
+    "id": "test-1",
+    "name": "zero contribution at the hinge",
+    "inputs": {
+      "features": [
+        [2],
+        [1],
+        [0]
+      ],
+      "labels": [1, 1, 1],
+      "weights": [1],
+      "intercept": 0
+    },
+    "expected": {
+      "loss": 0.3333333333333333,
+      "weight_gradient": [0.0],
+      "intercept_gradient": -0.3333333333333333
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "opposite signs cancel the intercept slope",
+    "inputs": {
+      "features": [
+        [1, 2],
+        [1, -2]
+      ],
+      "labels": [-1, 1],
+      "weights": [0, 0],
+      "intercept": 0
+    },
+    "expected": {
+      "loss": 1.0,
+      "weight_gradient": [0.0, 2.0],
+      "intercept_gradient": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "every example clears the margin",
+    "inputs": {
+      "features": [
+        [-3],
+        [5]
+      ],
+      "labels": [-1, 1],
+      "weights": [2],
+      "intercept": 0
+    },
+    "expected": {
+      "loss": 0.0,
+      "weight_gradient": [0.0],
+      "intercept_gradient": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "including equality in the active set changes both gradients",
+    "inputs": {
+      "features": [
+        [3, 1],
+        [-2, 6]
+      ],
+      "labels": [1, -1],
+      "weights": [0, -1],
+      "intercept": 2
+    },
+    "expected": {
+      "loss": 0.0,
+      "weight_gradient": [0.0, 0.0],
+      "intercept_gradient": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "averaging just the active rows overstates the loss",
+    "inputs": {
+      "features": [
+        [4],
+        [3],
+        [-2]
+      ],
+      "labels": [1, 1, 1],
+      "weights": [1],
+      "intercept": 0
+    },
+    "expected": {
+      "loss": 1.0,
+      "weight_gradient": [0.6666666666666666],
+      "intercept_gradient": -0.3333333333333333
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "ignoring the intercept changes which rows pay",
+    "inputs": {
+      "features": [
+        [3],
+        [-1],
+        [2]
+      ],
+      "labels": [-1, 1, 1],
+      "weights": [1],
+      "intercept": -4
+    },
+    "expected": {
+      "loss": 3.0,
+      "weight_gradient": [-0.3333333333333333],
+      "intercept_gradient": -0.6666666666666666
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "negative labels reverse the slope on a misclassified row",
+    "inputs": {
+      "features": [
+        [8, 3]
+      ],
+      "labels": [-1],
+      "weights": [2, -1],
+      "intercept": 4
+    },
+    "expected": {
+      "loss": 18.0,
+      "weight_gradient": [8.0, 3.0],
+      "intercept_gradient": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "a penalty on the weights would charge a separated sample",
+    "inputs": {
+      "features": [
+        [-2, 4]
+      ],
+      "labels": [-1],
+      "weights": [7, -2],
+      "intercept": 0
+    },
+    "expected": {
+      "loss": 0.0,
+      "weight_gradient": [0.0, 0.0],
+      "intercept_gradient": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "integer dot products exceed the signed 32-bit range",
+    "inputs": {
+      "features": [
+        [10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000]
+      ],
+      "labels": [-1],
+      "weights": [10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000],
+      "intercept": 0
+    },
+    "expected": {
+      "loss": 3200000001.0,
+      "weight_gradient": [10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0],
+      "intercept_gradient": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "feature slopes follow columns even when the batch is rectangular",
+    "inputs": {
+      "features": [
+        [1, 4, -2],
+        [2, -1, 6]
+      ],
+      "labels": [-1, 1],
+      "weights": [0, 0, 0],
+      "intercept": 0
+    },
+    "expected": {
+      "loss": 1.0,
+      "weight_gradient": [-0.5, 2.5, -4.0],
+      "intercept_gradient": 0.0
+    },
+    "is_public": false
+  }
+]

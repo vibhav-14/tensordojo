@@ -1,0 +1,30 @@
+slug: hinge-loss
+title: "Mean Hinge Loss and Subgradient"
+difficulty: medium
+tags: [classification, optimisation]
+function:
+  name: hinge_loss
+  parameters:
+    - name: features
+      type: "list[list[int]]"
+      description: "One training vector per row."
+      example: "[[2], [1], [0]]"
+    - name: labels
+      type: "list[int]"
+      description: "One signed class label per row."
+      example: "[1, 1, 1]"
+    - name: weights
+      type: "list[int]"
+      description: "One weight per feature column."
+      example: "[1]"
+    - name: intercept
+      type: "int"
+      description: "The constant added to every linear score."
+      example: "0"
+  returns:
+    type: "dict[str, float | list[float]]"
+    description: "A dictionary with the mean `loss`, the list `weight_gradient` in feature order and the scalar `intercept_gradient`."
+is_premium: false
+visualization: null
+related: [binary-cross-entropy, rbf-kernel-matrix]
+notation: [ml-hinge-loss]
