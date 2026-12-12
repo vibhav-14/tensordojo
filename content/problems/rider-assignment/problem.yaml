@@ -1,0 +1,22 @@
+slug: rider-assignment
+title: "Assign Delivery Riders"
+difficulty: hard
+tags: [system-design, food-delivery]
+function:
+  name: rider_assignment
+  parameters:
+    - name: riders
+      type: "list[list[int]]"
+      description: "Starting positions as [x, y] in rider ID order starting at zero."
+      example: "[[0, 0], [9, 0]]"
+    - name: batches
+      type: "list[list[int]]"
+      description: "Orders grouped as [ready_min, restaurant_x, restaurant_y, drop_x, drop_y] in batch ID order starting at zero."
+      example: "[[1, 1, 0, 4, 0], [1, 2, 0, 5, 0], [7, 4, 0, 5, 0]]"
+  returns:
+    type: "dict[str, list[int] | list[float]]"
+    description: "Return delivery minutes by batch and busy fractions by rider."
+is_premium: false
+visualization: null
+related: [order-batching, delivery-eta]
+notation: []
