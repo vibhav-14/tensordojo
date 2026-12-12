@@ -77,7 +77,10 @@ export interface JudgeProgramCase {
 
 /** Per-case limits of a program request: every run of the program gets this much. */
 export interface JudgeProgramLimits {
-  /** Wall time per case, clamped to JUDGE_MAX_TIME_MS. All cases share one budget of the same cap. */
+  /**
+   * Wall time per case, clamped to JUDGE_MAX_TIME_MS. All cases share one budget, capped at
+   * JUDGE_MAX_TIME_MS and at 20 s, so both calls of a submit fit in the API's deadline.
+   */
   time_ms: number;
   /** Memory per case, clamped to [64, JUDGE_MAX_MEMORY_MB]. */
   memory_mb: number;
