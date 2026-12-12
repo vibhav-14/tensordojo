@@ -123,6 +123,15 @@ CHECKER_CASES = [
     ("float", "yes 0.5", "yes 0.5000001", True),
     ("float", "1 2", "1 2 3", False),
     ("float", "-0.0", "0", True),
+    ("float", "7" * 5000, "7" * 5000, True),  # past int()'s 4300-digit limit (S1)
+    ("float", "7" * 5000, "7" * 4999 + "8", False),
+    ("float", "+0007", "7", True),  # integers compare by value, written any way
+    ("float", "-0", "0", True),
+    ("float", "1" * 400 + ".5", "1" * 400 + ".5", True),  # equal text, though both overflow
+    ("float", "1" * 400 + ".5", "1" * 400 + ".6", False),
+    ("tokens", "3\u00a04", "3 4", False),  # only ASCII whitespace separates tokens (N3)
+    ("exact", "3\u00a0\n", "3\n", False),  # and only ASCII whitespace trails a line
+    ("float", "\uff13", "3", False),  # a fullwidth digit is not a number
 ]
 
 

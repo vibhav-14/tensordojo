@@ -141,10 +141,10 @@ class ProgramExecuteRequest(_Strict):
         return self
 
 
-def _request_kind(value: Any) -> str:
-    if isinstance(value, dict):
-        return value.get("kind", "function")
-    return getattr(value, "kind", "function")
+def _request_kind(value: Any) -> str | None:
+    """The request's tag; None (a 422) for a `kind` that is not a string, such as a list."""
+    kind = value.get("kind", "function") if isinstance(value, dict) else getattr(value, "kind", "function")
+    return kind if isinstance(kind, str) else None
 
 
 ExecuteRequest = Annotated[

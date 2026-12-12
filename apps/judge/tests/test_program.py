@@ -315,6 +315,9 @@ def test_the_endpoint_runs_a_program_request(client):
     {"cases": [{"id": "t1", "stdin": "x" * (256 * 1024 + 1), "expected_stdout": "3"}]},
     {"cases": SUM_CASES[:1] * 2},  # duplicate ids
     {"function_name": "f"},  # a function-problem field
+    {"kind": ["program"]},  # an unhashable kind must be a 422, not a crash
+    {"kind": {"a": 1}},
+    {"kind": "script"},
 ])
 def test_the_endpoint_rejects_a_malformed_program_request(client, change):
     # Catches: unvalidated program fields reaching the sandbox or the comparison.
