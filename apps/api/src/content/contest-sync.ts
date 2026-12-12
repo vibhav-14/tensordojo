@@ -1,10 +1,11 @@
 // Writes loaded contests into the database inside syncContent's transaction. Contests are
 // matched by slug and never deleted: one that leaves the content tree is archived, because
 // registrations and attempts keep referencing it.
-import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
-import { contest, contestProblem, problem } from "../db/schema/index.js";
-import type { LoadedContest } from "./contest-loader.js";
+import { contest, contestProblem, problem, solved, submission } from "../db/schema/index.js";
+import { CONTESTS_DIR, type LoadedContest } from "./contest-loader.js";
+import { ContentError } from "./format.js";
 import type { RowCounts } from "./study-sync.js";
 
 /** Problem ids by slug for every problem the contests list; throws if one is missing. */
@@ -24,13 +25,66 @@ async function problemIdsFor(tx: Db, contests: LoadedContest[]): Promise<Map<str
 }
 
 /**
+ * Refuses a contest still to start at `now` whose problems someone has already submitted or
+ * solved: it would hide practice problems from the people who worked on them. Contest problems
+ * must be new.
+ */
+async function refuseToHidePractisedProblems(
+  tx: Db,
+  contests: LoadedContest[],
+  problemIds: Map<string, string>,
+  now: Date,
+): Promise<void> {
+  const upcoming = contests.filter((c) => c.startsAt > now);
+  const ids = [...new Set(upcoming.flatMap((c) => c.problems.map((p) => problemIds.get(p.slug)!)))];
+  if (ids.length === 0) return;
+  const practised = new Set(
+    (
+      await tx
+        .select({ id: problem.id })
+        .from(problem)
+        .where(
+          and(
+            inArray(problem.id, ids),
+            or(
+              sql`exists (select 1 from ${submission} where ${submission.problemId} = ${problem.id})`,
+              sql`exists (select 1 from ${solved} where ${solved.problemId} = ${problem.id})`,
+            ),
+          ),
+        )
+    ).map((r) => r.id),
+  );
+  const issues = upcoming.flatMap((c) =>
+    c.problems.flatMap((p, i) =>
+      practised.has(problemIds.get(p.slug)!)
+        ? [
+            {
+              problem: `${CONTESTS_DIR}/${c.slug}.yaml`,
+              message:
+                `problems.${i}.slug: problem "${p.slug}" already has submissions, so a contest ` +
+                "that has not started would hide it from people who practised it; use a new problem",
+            },
+          ]
+        : [],
+    ),
+  );
+  if (issues.length > 0) throw new ContentError(issues);
+}
+
+/**
  * Upserts contests by slug. A contest whose content hash is unchanged (and that is not
  * archived) is not touched; any other has its row rewritten and its problem list replaced.
- * Contests missing from `contests` are archived.
+ * Contests missing from `contests` are archived. Throws a ContentError, writing nothing, for a
+ * contest still to start at `now` that would hide a practised problem.
  */
-export async function writeContests(tx: Db, contests: LoadedContest[]): Promise<RowCounts> {
+export async function writeContests(
+  tx: Db,
+  contests: LoadedContest[],
+  now: Date = new Date(),
+): Promise<RowCounts> {
   const summary: RowCounts = { created: 0, updated: 0, unchanged: 0, archived: 0 };
   const problemIds = await problemIdsFor(tx, contests);
+  await refuseToHidePractisedProblems(tx, contests, problemIds, now);
   const existing = new Map(
     (
       await tx

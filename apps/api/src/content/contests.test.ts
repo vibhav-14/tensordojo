@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { asc, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { contest, contestProblem, problem } from "../db/index.js";
+import { contest, contestProblem, problem, submission, user } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import { parseUtcTime } from "./contest-loader.js";
 import { ContentError, loadContentFromDisk } from "./loader.js";
@@ -30,6 +30,11 @@ afterEach(async () => {
 
 const seed = async () => syncContent(t.db, await loadContentFromDisk(root));
 const contestPath = (file = CONTEST) => path.join(root, "contests", file);
+
+async function editProblem(slug: string, change: (text: string) => string) {
+  const file = path.join(root, "problems", slug, "problem.yaml");
+  await writeFile(file, change(await readFile(file, "utf8")));
+}
 
 async function editContest(change: (text: string) => string, file = CONTEST) {
   await writeFile(contestPath(file), change(await readFile(contestPath(file), "utf8")));
@@ -294,6 +299,46 @@ describe("syncing contests", () => {
     const edited = await storedContest("fixture-round");
     expect(edited.row.id).toBe(id);
     expect(edited.problems).toEqual([{ label: "A", slug: "beta", points: null }]);
+  });
+
+  // Catches: a new contest silently hiding a problem people already practise, instead of the
+  // seed stopping and saying why.
+  it("refuses a contest still to start whose problem already has submissions", async () => {
+    await seed();
+    const before = await snapshot();
+    const [alpha] = await t.db.select().from(problem).where(eq(problem.slug, "alpha"));
+    await t.db.insert(user).values({ id: "u1", name: "U", email: "u1@example.com" });
+    await t.db.insert(submission).values({
+      userId: "u1",
+      problemId: alpha!.id,
+      code: "x",
+      verdict: "wrong_answer",
+      passed: 0,
+      total: 1,
+    });
+    // Move the fixture contest to the future, and drop the plan and lesson links that the
+    // validators would otherwise reject first.
+    await editContest((s) => s.replace(/2026-01-31/g, "2099-01-31"));
+    await rm(path.join(root, "study-plans"), { recursive: true });
+    await rm(path.join(root, "courses"), { recursive: true });
+    await rm(path.join(root, "roadmaps"), { recursive: true });
+    await editProblem("alpha", (s) => s.replace(/^related: .*$/m, "related: []"));
+
+    const error = await syncContent(t.db, await loadContentFromDisk(root), {
+      allowEmptyStudyPlans: true,
+      allowEmptyCourses: true,
+      allowEmptyRoadmaps: true,
+    }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ContentError);
+    expect((error as ContentError).issues).toEqual([
+      {
+        problem: TARGET,
+        message: expect.stringMatching(
+          /^problems\.0\.slug: problem "alpha" already has submissions/,
+        ),
+      },
+    ]);
+    expect(await snapshot()).toEqual(before);
   });
 
   // Catches: a contest that leaves the content tree being deleted (taking its registrations
