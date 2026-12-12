@@ -1,0 +1,29 @@
+slug: driver-dispatch
+title: "Ride-Hailing Dispatch"
+difficulty: hard
+tags: [system-design, ride-hailing]
+function:
+  name: driver_dispatch
+  parameters:
+    - name: drivers
+      type: "list[list[int]]"
+      description: "Starting grid positions as [x, y], in driver ID order starting at zero."
+      example: "[[0, 0]]"
+    - name: requests
+      type: "list[list[int]]"
+      description: "Trips as [arrival_min, pickup_x, pickup_y, drop_x, drop_y] in request ID order starting at zero."
+      example: "[[1, 4, 0, 5, 0], [3, 1, 0, 3, 0]]"
+    - name: tick
+      type: "int"
+      description: "Minutes between dispatch rounds."
+      example: "4"
+  returns:
+    type: "list[int]"
+    description: "Return waits from request arrival to pickup, in request ID order."
+is_premium: false
+visualization: null
+related: [nearest-drivers, trip-eta, surge-multiplier]
+notation: []
+tolerance:
+  rtol: 0
+  atol: 0

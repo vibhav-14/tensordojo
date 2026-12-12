@@ -1,0 +1,243 @@
+[
+  {
+    "id": "test-1",
+    "name": "two ready batches followed by a pickup at a previous drop-off",
+    "inputs": {
+      "riders": [
+        [0, 0],
+        [9, 0]
+      ],
+      "batches": [
+        [1, 1, 0, 4, 0],
+        [1, 2, 0, 5, 0],
+        [7, 4, 0, 5, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [5, 11, 8],
+      "utilisation": [0.45454545454545453, 0.9090909090909091]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "initial idle time is part of the observation window",
+    "inputs": {
+      "riders": [
+        [0, 0],
+        [8, 0]
+      ],
+      "batches": [
+        [4, 2, 0, 3, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [7],
+      "utilisation": [0.42857142857142855, 0.0]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one rider works through a backlog in ready order",
+    "inputs": {
+      "riders": [
+        [1, 3]
+      ],
+      "batches": [
+        [3, 5, 0, 6, 0],
+        [0, 1, 3, 5, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [8, 7],
+      "utilisation": [1.0]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no ready batches leave every rider idle",
+    "inputs": {
+      "riders": [
+        [1, -8],
+        [3, 2]
+      ],
+      "batches": []
+    },
+    "expected": {
+      "delivery_minutes": [],
+      "utilisation": [0.0, 0.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "assigning before releases skips the closer rider finishing now",
+    "inputs": {
+      "riders": [
+        [0, 0],
+        [9, 0]
+      ],
+      "batches": [
+        [0, 0, 0, 4, 0],
+        [4, 4, 0, 5, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [4, 5],
+      "utilisation": [1.0, 0.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "releasing just one rider at a simultaneous finish misses the closer one",
+    "inputs": {
+      "riders": [
+        [0, 0],
+        [10, 0]
+      ],
+      "batches": [
+        [0, 0, 0, 3, 0],
+        [0, 10, 0, 7, 0],
+        [1, 7, 0, 8, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [3, 3, 4],
+      "utilisation": [0.75, 1.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "reserving a busy rider delays dispatch despite an idle alternative",
+    "inputs": {
+      "riders": [
+        [0, 0],
+        [25, 0]
+      ],
+      "batches": [
+        [0, 0, 0, 3, 0],
+        [2, 3, 0, 5, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [3, 26],
+      "utilisation": [0.11538461538461539, 0.9230769230769231]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "breaking a pickup tie by idle duration overlooks the lower rider ID",
+    "inputs": {
+      "riders": [
+        [0, 0],
+        [8, 0]
+      ],
+      "batches": [
+        [0, 0, 0, 2, 0],
+        [4, 5, 0, 6, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [2, 8],
+      "utilisation": [0.75, 0.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "choosing the closest batch first skips the oldest waiting batch",
+    "inputs": {
+      "riders": [
+        [0, 0]
+      ],
+      "batches": [
+        [0, 0, 0, 3, 0],
+        [1, 10, 0, 9, 0],
+        [2, 3, 0, 6, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [3, 11, 20],
+      "utilisation": [1.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "counting only the loaded leg omits travel to the restaurant",
+    "inputs": {
+      "riders": [
+        [-5, -2]
+      ],
+      "batches": [
+        [7, 2, -1, 2, 5]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [21],
+      "utilisation": [0.6666666666666666]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "ending each observation window at that rider's last delivery inflates utilisation",
+    "inputs": {
+      "riders": [
+        [0, 1],
+        [5, 2]
+      ],
+      "batches": [
+        [0, 0, 1, 0, 3],
+        [0, 5, 2, 16, 2]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [2, 11],
+      "utilisation": [0.18181818181818182, 1.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "returning results in chronological order swaps the two delivery timestamps",
+    "inputs": {
+      "riders": [
+        [0, 1]
+      ],
+      "batches": [
+        [85003, 7, 2, 8, 3],
+        [123, 0, 1, 2, 0]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [85012, 126],
+      "utilisation": [0.00014115654260574978]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "equal ready times give the first batch first choice of rider",
+    "inputs": {
+      "riders": [
+        [0, 0],
+        [10, 0]
+      ],
+      "batches": [
+        [1, 4, 0, 4, 1],
+        [1, 1, 0, 1, 2]
+      ]
+    },
+    "expected": {
+      "delivery_minutes": [6, 12],
+      "utilisation": [0.4166666666666667, 0.9166666666666666]
+    },
+    "is_public": false
+  }
+]
