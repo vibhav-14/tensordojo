@@ -193,7 +193,7 @@ Files: `problem.yaml`, `statement.md`, `solution.py`, `tests.json`, plus one sta
 |---|---|---|
 | `kind` | yes | `program` (omitted or `function` means a function problem) |
 | `languages` | yes | non-empty list of `python` and `cpp`, each at most once; the first is the editor's default |
-| `limits` | no | `{time_ms, memory_mb}` per test: integers, `time_ms` from 100 to 10000 (default 2000), `memory_mb` from 64 to 512 (default 256) |
+| `limits` | no | `{time_ms, memory_mb}` per test: integers, `time_ms` from 500 to 10000 (default 2000; it includes starting the interpreter or program), `memory_mb` from 64 to 512 (default 256) |
 | `checker` | yes | `exact` (equal after normalising line endings and trailing whitespace), `tokens` (equal whitespace-separated tokens) or `float` (tokens, with numbers compared within `tolerance`) |
 | `tolerance` | no | `{rtol, atol}` as above, allowed only with `checker: float`; two integer tokens always compare exactly |
 
@@ -226,6 +226,14 @@ Tag program problems `competitive-programming`. The statement keeps the same sec
   "is_public": true
 }
 ```
+
+A submission is judged in two calls, one for the public cases and one for the hidden ones, and each call must fit the judge's caps. For each group (public, hidden) the validators check:
+
+- the number of cases times `limits.time_ms` is at most 20000 ms;
+- the group's `stdin` and `expected_stdout`, written as JSON strings, total at most 1048576 bytes;
+- its `expected_stdout` alone, as JSON strings, totals at most 524288 bytes (the judge reports at most 1 MB of output per call).
+
+A program's stack may grow up to its memory limit, so a deep recursion is fine as long as stack and heap together stay inside `memory_mb`.
 
 Starters read the input and print nothing, so they cannot pass. `validate.py` runs `solution.py` on every case (its output must pass the checker) and `starter.py` on the first case (it must not). It checks that `starter.cpp` exists and is formatted, but does not compile it.
 

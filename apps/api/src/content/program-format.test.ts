@@ -173,13 +173,19 @@ describe("rejecting a broken program problem", () => {
       "a time limit out of range",
       () => editYaml((s) => s.replace("checker:", "limits:\n  time_ms: 50\nchecker:")),
       GAMMA,
-      /problem\.yaml: limits\.time_ms must be an integer from 100 to 10000/,
+      /problem\.yaml: limits\.time_ms must be an integer from 500 to 10000/,
+    ],
+    [
+      "a time limit too short for an interpreter to start",
+      () => editYaml((s) => s.replace("checker:", "limits:\n  time_ms: 200\nchecker:")),
+      GAMMA,
+      /problem\.yaml: limits\.time_ms must be an integer from 500 to 10000/,
     ],
     [
       "a time limit written as a float",
       () => editYaml((s) => s.replace("checker:", "limits:\n  time_ms: 2000.0\nchecker:")),
       GAMMA,
-      /problem\.yaml: limits\.time_ms must be an integer from 100 to 10000/,
+      /problem\.yaml: limits\.time_ms must be an integer from 500 to 10000/,
     ],
     [
       "a memory limit out of range",
@@ -291,6 +297,46 @@ describe("rejecting a broken program problem", () => {
         }),
       GAMMA,
       /tests\.json: test-1 is_public must be true or false/,
+    ],
+    [
+      "more test time in one judge call than the judge allows",
+      () => editYaml((s) => s.replace("checker:", "limits:\n  time_ms: 5000\nchecker:")),
+      GAMMA,
+      /tests\.json: 5 hidden cases \* limits\.time_ms 5000 = 25000 ms, more than the 20000 ms one judge call may take/,
+    ],
+    [
+      "more stdin and expected output in one judge call than a request may carry",
+      () =>
+        editCases((cases) =>
+          cases.concat(
+            Array.from({ length: 20 }, (_, i) => ({
+              id: `big-${i}`,
+              name: "big",
+              stdin: "1".repeat(60_000),
+              expected_stdout: "2".repeat(1_000),
+              is_public: false,
+            })),
+          ),
+        ),
+      GAMMA,
+      /tests\.json: the hidden cases hold \d+ bytes of stdin and expected_stdout as JSON, more than 1048576 for one judge call/,
+    ],
+    [
+      "more expected output in one judge call than the judge reports",
+      () =>
+        editCases((cases) =>
+          cases.concat(
+            Array.from({ length: 10 }, (_, i) => ({
+              id: `wide-${i}`,
+              name: "wide",
+              stdin: "1\n",
+              expected_stdout: "\n".repeat(30_000), // escaped as \\n: two bytes each
+              is_public: true,
+            })),
+          ),
+        ),
+      GAMMA,
+      /tests\.json: the public cases expect \d+ bytes of output as JSON, more than 524288 for one judge call/,
     ],
     [
       "too few hidden cases",

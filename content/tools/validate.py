@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import inspect
+import json
 import math
 import sys
 from pathlib import Path
@@ -72,9 +73,14 @@ CASE_KEYS = ("id", "name", "inputs", "expected", "is_public")
 PROGRAM_CASE_KEYS = ("id", "name", "stdin", "expected_stdout", "is_public")
 LANGUAGES = tuple(STARTER_FILES)
 # Per-case limits of a program problem: (default, minimum, maximum).
-TIME_LIMIT_MS = (2_000, 100, 10_000)
+TIME_LIMIT_MS = (2_000, 500, 10_000)
 MEMORY_LIMIT_MB = (256, 64, 512)
 MAX_STREAM_BYTES = 64 * 1024
+# What one judge call (the public cases, or the hidden ones) may hold; the judge caps a program
+# run's cases at 20 s in total, its request body at 2 MB and its report at 1 MB.
+CALL_TIME_MS = 20_000
+CALL_STREAM_BYTES = 1024 * 1024
+CALL_EXPECTED_BYTES = 512 * 1024
 STATEMENT_SECTIONS = ("## Input", "## Output", "## Examples", "## Constraints")
 STUDY_PLANS_DIR = "study-plans"
 STUDY_PLAN_SUFFIX = ".yaml"
@@ -347,6 +353,9 @@ def validate_program(c: Checker, problem: Path, meta: dict, all_slugs: set[str],
         return c.errors + [f"tests.json: {exc}"]
     if not check_program_cases(c, cases) or c.errors:
         return c.errors
+    check_call_budgets(c, cases, meta.get("limits", {}).get("time_ms", TIME_LIMIT_MS[0]))
+    if c.errors:
+        return c.errors
 
     checker = meta["checker"]
     rtol, atol = tolerance_of(meta)
@@ -400,6 +409,29 @@ def check_limits(c: Checker, limits: Any) -> None:
             value = limits[key]
             c.check(type(value) is int and low <= value <= high,
                     f"problem.yaml: limits.{key} must be an integer from {low} to {high}")
+
+
+def json_bytes(text: str) -> int:
+    """Bytes of `text` as a JSON string in a request, the way JSON.stringify writes it."""
+    return len(json.dumps(text, ensure_ascii=False).encode("utf-8"))
+
+
+def check_call_budgets(c: Checker, cases: list[dict], time_ms: int) -> None:
+    """Each judge call (public cases, then hidden ones) fits the judge's time and size caps."""
+    for group, is_public in (("public", True), ("hidden", False)):
+        chosen = [case for case in cases if case["is_public"] is is_public]
+        total_ms = len(chosen) * time_ms
+        c.check(total_ms <= CALL_TIME_MS,
+                f"tests.json: {len(chosen)} {group} cases * limits.time_ms {time_ms} = {total_ms} ms, "
+                f"more than the {CALL_TIME_MS} ms one judge call may take")
+        expected = sum(json_bytes(case["expected_stdout"]) for case in chosen)
+        streams = expected + sum(json_bytes(case["stdin"]) for case in chosen)
+        c.check(streams <= CALL_STREAM_BYTES,
+                f"tests.json: the {group} cases hold {streams} bytes of stdin and expected_stdout as JSON, "
+                f"more than {CALL_STREAM_BYTES} for one judge call")
+        c.check(expected <= CALL_EXPECTED_BYTES,
+                f"tests.json: the {group} cases expect {expected} bytes of output as JSON, "
+                f"more than {CALL_EXPECTED_BYTES} for one judge call")
 
 
 def program_case_label(case: dict, i: int) -> str:

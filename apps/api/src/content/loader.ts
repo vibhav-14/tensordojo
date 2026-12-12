@@ -52,9 +52,14 @@ const LANGUAGES: readonly ProgrammingLanguage[] = ["python", "cpp"];
 const CHECKERS: readonly OutputChecker[] = ["exact", "tokens", "float"];
 const PROGRAM_ONLY_KEYS = ["languages", "limits", "checker"] as const;
 /** Per-test limits of a program problem. */
-const TIME_LIMIT_MS = { default: 2_000, min: 100, max: 10_000 };
+const TIME_LIMIT_MS = { default: 2_000, min: 500, max: 10_000 };
 const MEMORY_LIMIT_MB = { default: 256, min: 64, max: 512 };
 const MAX_STREAM_BYTES = 64 * 1024;
+// What one judge call (the public cases, or the hidden ones) may hold; the judge caps a program
+// run's cases at 20 s in total, its request body at 2 MB and its report at 1 MB.
+const CALL_TIME_MS = 20_000;
+const CALL_STREAM_BYTES = 1024 * 1024;
+const CALL_EXPECTED_BYTES = 512 * 1024;
 const PROGRAM_CASE_KEYS = ["id", "name", "stdin", "expected_stdout", "is_public"];
 
 const kebab = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be kebab-case");
@@ -299,6 +304,44 @@ function programMetaIssues(meta: Record<string, unknown>, exact: Record<string, 
   return issues;
 }
 
+const jsonBytes = (text: string) => Buffer.byteLength(JSON.stringify(text), "utf8");
+
+/**
+ * Each judge call (public cases, then hidden ones) fits the judge's time and size caps; word for
+ * word as validate.py's check_call_budgets reports it.
+ */
+function callBudgetIssues(cases: ProgramCase[], timeMs: number): string[] {
+  const issues: string[] = [];
+  for (const [group, isPublic] of [
+    ["public", true],
+    ["hidden", false],
+  ] as const) {
+    const chosen = cases.filter((c) => c.is_public === isPublic);
+    const totalMs = chosen.length * timeMs;
+    if (totalMs > CALL_TIME_MS) {
+      issues.push(
+        `tests.json: ${chosen.length} ${group} cases * limits.time_ms ${timeMs} = ${totalMs} ms, ` +
+          `more than the ${CALL_TIME_MS} ms one judge call may take`,
+      );
+    }
+    const expected = chosen.reduce((n, c) => n + jsonBytes(c.expected_stdout), 0);
+    const streams = expected + chosen.reduce((n, c) => n + jsonBytes(c.stdin), 0);
+    if (streams > CALL_STREAM_BYTES) {
+      issues.push(
+        `tests.json: the ${group} cases hold ${streams} bytes of stdin and expected_stdout as JSON, ` +
+          `more than ${CALL_STREAM_BYTES} for one judge call`,
+      );
+    }
+    if (expected > CALL_EXPECTED_BYTES) {
+      issues.push(
+        `tests.json: the ${group} cases expect ${expected} bytes of output as JSON, ` +
+          `more than ${CALL_EXPECTED_BYTES} for one judge call`,
+      );
+    }
+  }
+  return issues;
+}
+
 interface ProgramCase {
   id: string;
   name: string;
@@ -519,6 +562,9 @@ function parseProgramProblem(
   const common = commonMetaIssues(m, folder);
   if (common.errors.length > 0) return { errors: common.errors };
   const limits = (exact.limits ?? {}) as Record<string, bigint | undefined>;
+  const timeMs = Number(limits.time_ms ?? TIME_LIMIT_MS.default);
+  const budget = callBudgetIssues(rawTests as ProgramCase[], timeMs);
+  if (budget.length > 0) return { errors: budget };
   const tolerance = { ...DEFAULT_TOLERANCE, ...m.tolerance };
   const programLanguages = languages as ProgrammingLanguage[];
   const cases = rawTests as ProgramCase[];
@@ -536,7 +582,7 @@ function parseProgramProblem(
       functionMetadata: null,
       program: {
         languages: programLanguages,
-        timeMs: Number(limits.time_ms ?? TIME_LIMIT_MS.default),
+        timeMs,
         memoryMb: Number(limits.memory_mb ?? MEMORY_LIMIT_MB.default),
         checker: rawMeta.checker as OutputChecker,
         starters: Object.fromEntries(
