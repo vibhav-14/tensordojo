@@ -12,8 +12,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from content_lib import Checker, check_keys
+from content_lib import Checker, ContentError, check_keys, parse_yaml
 from study_content import (
+    COURSES_DIR,
+    FRONT_MATTER_FENCE,
+    LESSON_SUFFIX,
     YAML_SUFFIX,
     Issues,
     check_markdown_fields,
@@ -68,7 +71,72 @@ def check_window(c: Checker, meta: dict) -> None:
         c.check(end - start <= timedelta(days=MAX_CONTEST_DAYS), f"ends_at: a contest may last at most {MAX_CONTEST_DAYS} days")
 
 
-def check_problems(c: Checker, problems: Any, problem_slugs: set[str]) -> None:
+def read_yaml(path: Path) -> Any:
+    """The YAML in `path`, or None when it cannot be read; its own checks report why."""
+    try:
+        return parse_yaml(path.read_text(encoding="utf-8"))
+    except (ContentError, OSError, UnicodeDecodeError):
+        return None
+
+
+def lesson_front_matter(path: Path) -> Any:
+    """A lesson's front matter, or None when it cannot be read; its own checks report why."""
+    try:
+        lines = path.read_text(encoding="utf-8").split("\n")
+    except (OSError, UnicodeDecodeError):
+        return None
+    end = next((i for i in range(1, len(lines)) if lines[i] == FRONT_MATTER_FENCE), None)
+    if not lines or lines[0] != FRONT_MATTER_FENCE or end is None:
+        return None
+    try:
+        return parse_yaml("\n".join(lines[1:end]))
+    except ContentError:
+        return None
+
+
+def string_list(value: Any) -> list[str]:
+    return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
+
+
+def problem_referencers(root: Path) -> dict[str, list[str]]:
+    """The files that link to each problem: study plans, lesson practice lists, `related`."""
+    refs: dict[str, list[str]] = {}
+
+    def add(slugs: list[str], label: str) -> None:
+        for slug in slugs:
+            refs.setdefault(slug, []).append(label)
+
+    for plan in visible(root / "study-plans"):
+        data = read_yaml(plan) if plan.suffix == YAML_SUFFIX else None
+        sections = data.get("sections") if isinstance(data, dict) else None
+        for section in sections if isinstance(sections, list) else []:
+            if isinstance(section, dict):
+                add(string_list(section.get("problems")), f"study-plans/{plan.name}")
+    for course in visible(root / COURSES_DIR):
+        for module in visible(course) if course.is_dir() else []:
+            for lesson in visible(module) if module.is_dir() else []:
+                meta = lesson_front_matter(lesson) if lesson.suffix == LESSON_SUFFIX else None
+                if isinstance(meta, dict):
+                    label = f"{COURSES_DIR}/{course.name}/{module.name}/{lesson.name}"
+                    add(string_list(meta.get("problems")), label)
+    for folder in visible(root / "problems"):
+        meta = read_yaml(folder / "problem.yaml") if folder.is_dir() else None
+        if isinstance(meta, dict):
+            add(string_list(meta.get("related")), f"problems/{folder.name}/problem.yaml")
+    return {slug: sorted(set(labels)) for slug, labels in refs.items()}
+
+
+def check_unlinked(c: Checker, problems: Any, starts: datetime | None, now: datetime, refs: dict[str, list[str]]) -> None:
+    """A contest still to start hides its problems, so nothing may link to them until then."""
+    if starts is None or starts <= now or not isinstance(problems, list):
+        return
+    for i, entry in enumerate(problems):
+        slug = entry.get("slug") if isinstance(entry, dict) else None
+        for label in refs.get(slug, []) if isinstance(slug, str) else []:
+            c.check(False, f'problems.{i}.slug: problem "{slug}" is in a contest that has not started, so {label} may not link to it')
+
+
+def check_problems(c: Checker, problems: Any, problem_slugs: set[str], file: str, contest_of: dict[str, str]) -> None:
     if not c.check(isinstance(problems, list), "problems: must be a list"):
         return
     c.check(bool(problems), "problems: needs at least one problem")
@@ -86,17 +154,23 @@ def check_problems(c: Checker, problems: Any, problem_slugs: set[str]) -> None:
         slug = entry.get("slug")
         if c.check(isinstance(slug, str) and bool(slug), f"{at}.slug: must be a non-empty string"):
             if c.check(slug in problem_slugs, f'{at}.slug: unknown problem slug "{slug}"'):
-                c.check(slug not in slugs, f'{at}.slug: problem "{slug}" appears more than once in the contest')
+                if c.check(slug not in slugs, f'{at}.slug: problem "{slug}" appears more than once in the contest'):
+                    other = contest_of.setdefault(slug, file)
+                    c.check(other == file, f'{at}.slug: problem "{slug}" is already in {other}')
                 slugs.add(slug)
         if "points" in entry:
             c.check(is_int(entry["points"]) and entry["points"] >= 1, f"{at}.points: must be a positive integer")
 
 
-def validate_contests(root: Path, problem_slugs: set[str]) -> dict[str, list[str]]:
+def validate_contests(root: Path, problem_slugs: set[str], now: datetime | None = None) -> dict[str, list[str]]:
     """Every contest file's errors by label (empty for a valid file), sorted by file name."""
     out = Issues()
+    now = now or datetime.now(timezone.utc)
+    refs = problem_referencers(root)
+    contest_of: dict[str, str] = {}
     for entry in visible(root / CONTESTS_DIR):
-        c = out.at(f"{CONTESTS_DIR}/{entry.name}")
+        label = f"{CONTESTS_DIR}/{entry.name}"
+        c = out.at(label)
         if not c.check(entry.is_file() and entry.suffix == YAML_SUFFIX, "not a <slug>.yaml file"):
             continue
         meta = parse_mapping_file(c, entry)
@@ -109,5 +183,6 @@ def validate_contests(root: Path, problem_slugs: set[str]) -> dict[str, list[str
         check_window(c, meta)
         c.check(meta.get("format") in CONTEST_FORMATS, f"format: must be one of {', '.join(CONTEST_FORMATS)}")
         c.check(isinstance(meta.get("rated"), bool), "rated: must be true or false")
-        check_problems(c, meta.get("problems"), problem_slugs)
+        check_problems(c, meta.get("problems"), problem_slugs, label, contest_of)
+        check_unlinked(c, meta.get("problems"), parse_utc_time(meta.get("starts_at")), now, refs)
     return {label: checker.errors for label, checker in out.by_label.items()}

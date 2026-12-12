@@ -8,7 +8,12 @@ import { fileURLToPath } from "node:url";
 import { LineCounter, parseDocument, parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type { FunctionMetadata, JsonValue } from "../db/schema/index.js";
-import { type LoadedContest, loadContestsFromDisk } from "./contest-loader.js";
+import {
+  type LoadedContest,
+  loadContestsFromDisk,
+  type ProblemLinks,
+  unlinkedContestIssues,
+} from "./contest-loader.js";
 import { ContentError, type ContentIssue, subsetErrors, SYNC_FORMAT_VERSION } from "./format.js";
 import {
   loadStudyContentFromDisk,
@@ -516,6 +521,29 @@ function unknownProblemNotation(
   );
 }
 
+/** Every link to a problem in the loaded content, for unlinkedContestIssues. */
+function problemLinks(
+  problems: LoadedProblem[],
+  studyPlans: LoadedStudyPlan[],
+  study: LoadedStudyContent,
+): ProblemLinks {
+  return {
+    studyPlans: studyPlans.map((plan) => ({
+      slug: plan.slug,
+      problemSlugs: plan.sections.flatMap((section) => section.problemSlugs),
+    })),
+    lessons: study.courses.flatMap((course) =>
+      course.modules.flatMap((module) =>
+        module.lessons.map((lesson) => ({
+          label: `courses/${course.slug}/${module.slug}/${lesson.slug}.md`,
+          problemSlugs: lesson.problemSlugs,
+        })),
+      ),
+    ),
+    problems: problems.map((p) => ({ slug: p.slug, relatedSlugs: p.relatedSlugs })),
+  };
+}
+
 /**
  * Loads problems, study plans, the study section and contests together, so a seed reports
  * every issue in all of them before writing anything. Throws one ContentError holding all of
@@ -541,6 +569,19 @@ export async function loadContentFromDisk(
   }
   if (problems.status === "fulfilled" && study.status === "fulfilled") {
     issues.push(...unknownProblemNotation(problems.value, study.value));
+  }
+  if (issues.length === 0) {
+    issues.push(
+      ...unlinkedContestIssues(
+        (contests as PromiseFulfilledResult<LoadedContest[]>).value,
+        problemLinks(
+          (problems as PromiseFulfilledResult<LoadedProblem[]>).value,
+          (studyPlans as PromiseFulfilledResult<LoadedStudyPlan[]>).value,
+          (study as PromiseFulfilledResult<LoadedStudyContent>).value,
+        ),
+        new Date(),
+      ),
+    );
   }
   if (issues.length > 0) throw new ContentError(issues);
   return {

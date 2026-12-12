@@ -3,7 +3,7 @@
 // runs both on the same broken files. Everything is validated before anything is returned.
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { ContentError, SYNC_FORMAT_VERSION } from "./format.js";
+import { ContentError, type ContentIssue, SYNC_FORMAT_VERSION } from "./format.js";
 import {
   type Checker,
   checkKeys,
@@ -97,7 +97,13 @@ function checkWindow(c: Checker, meta: Mapping): void {
   }
 }
 
-function checkProblems(c: Checker, problems: unknown, problemSlugs: ReadonlySet<string>): void {
+function checkProblems(
+  c: Checker,
+  problems: unknown,
+  problemSlugs: ReadonlySet<string>,
+  file: string,
+  contestOf: Map<string, string>,
+): void {
   if (!c.check(Array.isArray(problems), "problems: must be a list")) return;
   const entries = problems as unknown[];
   c.check(entries.length > 0, "problems: needs at least one problem");
@@ -120,7 +126,13 @@ function checkProblems(c: Checker, problems: unknown, problemSlugs: ReadonlySet<
     if (c.check(slugOk, `${at}.slug: must be a non-empty string`)) {
       const s = slug as string;
       if (c.check(problemSlugs.has(s), `${at}.slug: unknown problem slug "${s}"`)) {
-        c.check(!slugs.has(s), `${at}.slug: problem "${s}" appears more than once in the contest`);
+        const once = !slugs.has(s);
+        if (c.check(once, `${at}.slug: problem "${s}" appears more than once in the contest`)) {
+          // A problem belongs to one contest: two would hide and reveal it on two schedules.
+          if (!contestOf.has(s)) contestOf.set(s, file);
+          const other = contestOf.get(s)!;
+          c.check(other === file, `${at}.slug: problem "${s}" is already in ${other}`);
+        }
         slugs.add(s);
       }
     }
@@ -160,9 +172,11 @@ export async function loadContestsFromDisk(
 ): Promise<LoadedContest[]> {
   const out = new Issues();
   const contests: LoadedContest[] = [];
+  const contestOf = new Map<string, string>();
   const dir = path.join(contentDir, CONTESTS_DIR);
   for (const entry of await visible(dir)) {
-    const c = out.at(`${CONTESTS_DIR}/${entry.name}`);
+    const label = `${CONTESTS_DIR}/${entry.name}`;
+    const c = out.at(label);
     const isYaml = entry.kind === "file" && entry.name.endsWith(YAML_SUFFIX);
     if (!c.check(isYaml, "not a <slug>.yaml file")) continue;
     const parsed = await parseMappingFile(c, path.join(dir, entry.name));
@@ -178,10 +192,51 @@ export async function loadContestsFromDisk(
       `format: must be one of ${CONTEST_FORMATS.join(", ")}`,
     );
     c.check(typeof meta.rated === "boolean", "rated: must be true or false");
-    checkProblems(c, meta.problems, problemSlugs);
+    checkProblems(c, meta.problems, problemSlugs, label, contestOf);
     if (c.errors.length === 0) contests.push(buildContest(meta, source));
   }
   const issues = out.list();
   if (issues.length > 0) throw new ContentError(issues);
   return contests;
+}
+
+/** Where each problem is linked from, the way problem_referencers in contest_content.py reads it. */
+export interface ProblemLinks {
+  studyPlans: { slug: string; problemSlugs: string[] }[];
+  /** `courses/<course>/<module>/<lesson>.md` with that lesson's practice problems. */
+  lessons: { label: string; problemSlugs: string[] }[];
+  problems: { slug: string; relatedSlugs: string[] }[];
+}
+
+/**
+ * A contest still to start hides its problems, so nothing may link to them until then: no
+ * study plan, lesson practice list or other problem's `related`. Checked against the loaded
+ * content once everything else is valid; `now` is the time of the check.
+ */
+export function unlinkedContestIssues(
+  contests: LoadedContest[],
+  links: ProblemLinks,
+  now: Date,
+): ContentIssue[] {
+  const refs = new Map<string, Set<string>>();
+  const add = (slugs: string[], label: string) => {
+    for (const slug of slugs) refs.set(slug, (refs.get(slug) ?? new Set()).add(label));
+  };
+  for (const plan of links.studyPlans) {
+    add(plan.problemSlugs, `study-plans/${plan.slug}${YAML_SUFFIX}`);
+  }
+  for (const lesson of links.lessons) add(lesson.problemSlugs, lesson.label);
+  for (const p of links.problems) add(p.relatedSlugs, `problems/${p.slug}/problem.yaml`);
+  return contests
+    .filter((contest) => contest.startsAt > now)
+    .flatMap((contest) =>
+      contest.problems.flatMap((p, i) =>
+        [...(refs.get(p.slug) ?? [])].sort().map((label) => ({
+          problem: `${CONTESTS_DIR}/${contest.slug}${YAML_SUFFIX}`,
+          message:
+            `problems.${i}.slug: problem "${p.slug}" is in a contest that has not started, ` +
+            `so ${label} may not link to it`,
+        })),
+      ),
+    );
 }

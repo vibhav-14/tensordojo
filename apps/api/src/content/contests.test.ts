@@ -65,7 +65,7 @@ describe("parseUtcTime", () => {
     ["2027-02-29T00:00:00Z", null],
     ["2027-01-31T24:00:00Z", null],
     ["2027-01-31T18:00:00", null],
-    ["2027-01-31T18:00:00+01:00", null],
+    ["2026-01-31T18:00:00+01:00", null],
     ["2027-01-31T18:00:00.500Z", null],
     ["1999-01-31T18:00:00Z", null],
   ])("%s", (input, expected) => {
@@ -99,27 +99,27 @@ describe("rejecting malformed contests", () => {
     ],
     [
       "a start that is not UTC",
-      (s) => s.replace("starts_at: 2027-01-31T18:00:00Z", 'starts_at: "2027-01-31T18:00:00+01:00"'),
+      (s) => s.replace("starts_at: 2026-01-31T18:00:00Z", 'starts_at: "2026-01-31T18:00:00+01:00"'),
       /starts_at: must be a UTC time such as "2027-01-31T18:00:00Z"/,
     ],
     [
       "a date that does not exist",
-      (s) => s.replace("ends_at: 2027-01-31T20:00:00Z", "ends_at: 2027-02-30T20:00:00Z"),
+      (s) => s.replace("ends_at: 2026-01-31T20:00:00Z", "ends_at: 2026-02-30T20:00:00Z"),
       /ends_at: must be a UTC time such as/,
     ],
     [
       "an end before the start",
-      (s) => s.replace("ends_at: 2027-01-31T20:00:00Z", "ends_at: 2027-01-31T17:00:00Z"),
+      (s) => s.replace("ends_at: 2026-01-31T20:00:00Z", "ends_at: 2026-01-31T17:00:00Z"),
       /ends_at: must be after starts_at/,
     ],
     [
       "an end equal to the start",
-      (s) => s.replace("ends_at: 2027-01-31T20:00:00Z", "ends_at: 2027-01-31T18:00:00Z"),
+      (s) => s.replace("ends_at: 2026-01-31T20:00:00Z", "ends_at: 2026-01-31T18:00:00Z"),
       /ends_at: must be after starts_at/,
     ],
     [
       "a contest longer than the bound",
-      (s) => s.replace("ends_at: 2027-01-31T20:00:00Z", "ends_at: 2027-02-07T18:00:01Z"),
+      (s) => s.replace("ends_at: 2026-01-31T20:00:00Z", "ends_at: 2026-02-07T18:00:01Z"),
       /ends_at: a contest may last at most 7 days/,
     ],
     [
@@ -178,6 +178,12 @@ describe("rejecting malformed contests", () => {
       /slug "other-round" must equal the file name "fixture-round"/,
     ],
     [
+      // The fixture's plan, lessons and beta's `related` all link to alpha and beta.
+      "a contest still to start whose problems other content links to",
+      (s) => s.replace(/2026-01-31/g, "2099-01-31"),
+      /problems\.0\.slug: problem "alpha" is in a contest that has not started, so study-plans\/starter-plan\.yaml may not link to it/,
+    ],
+    [
       "raw HTML in the summary",
       (s) => s.replace('summary: "A fixture contest.', 'summary: "A <b>fixture</b> contest.'),
       /summary: .*HTML/,
@@ -211,6 +217,25 @@ describe("rejecting malformed contests", () => {
     60_000,
   );
 
+  // Catches: one problem in two contests, which would hide and reveal it on two schedules.
+  it("rejects a problem that is already in another contest, in both validators", async () => {
+    await writeFile(
+      contestPath("second-round.yaml"),
+      (await readFile(contestPath(), "utf8")).replace("slug: fixture-round", "slug: second-round"),
+    );
+    const error = (await loadContentFromDisk(root).catch((e: unknown) => e)) as ContentError;
+    const messages = [
+      'problems.0.slug: problem "alpha" is already in contests/fixture-round.yaml',
+      'problems.1.slug: problem "beta" is already in contests/fixture-round.yaml',
+    ];
+    expect(error.issues).toEqual(
+      messages.map((message) => ({ problem: "contests/second-round.yaml", message })),
+    );
+    const py = await validatePy(root);
+    expect(py.stdout.match(/^FAIL .*$/gm)).toEqual(["FAIL contests/second-round.yaml"]);
+    for (const message of messages) expect(py.stdout).toContain(message);
+  }, 60_000);
+
   // Catches: a file with the wrong extension silently ignored by one validator.
   it("rejects a file that is not <slug>.yaml in both validators", async () => {
     await cp(contestPath(), contestPath("fixture-round.yml"));
@@ -241,8 +266,8 @@ describe("syncing contests", () => {
     expect(row).toMatchObject({
       title: "Fixture Round",
       summary: "A fixture contest.\n\nIt has two problems.",
-      startsAt: new Date("2027-01-31T18:00:00Z"),
-      endsAt: new Date("2027-01-31T20:00:00Z"),
+      startsAt: new Date("2026-01-31T18:00:00Z"),
+      endsAt: new Date("2026-01-31T20:00:00Z"),
       format: "icpc",
       rated: true,
       isArchived: false,

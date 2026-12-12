@@ -1,8 +1,8 @@
 slug: fixture-round
 title: "Fixture Round"
 summary: "A fixture contest.\n\nIt has two problems."
-starts_at: 2027-01-31T18:00:00Z
-ends_at: 2027-01-31T20:00:00Z
+starts_at: 2026-01-31T18:00:00Z
+ends_at: 2026-01-31T20:00:00Z
 format: icpc
 rated: true
 problems:
