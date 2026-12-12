@@ -258,7 +258,7 @@ export function executionRouter({
     const body = await parseBody(c, runBodySchema);
     if (body instanceof Response) return body;
     const db = c.get("db");
-    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    const problem = await findExecutableProblem(db, c.req.param("slug"), c.get("clock")());
     if (!problem) return problemNotFound();
     const planned = await plannedRunCases(db, problem, body.testCases);
     if (planned instanceof Response) return planned;
@@ -278,7 +278,7 @@ export function executionRouter({
     const body = await parseBody(c, submitBodySchema);
     if (body instanceof Response) return body;
     const db = c.get("db");
-    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    const problem = await findExecutableProblem(db, c.req.param("slug"), c.get("clock")());
     if (!problem) return problemNotFound();
     const { visible, hidden } = planStoredCases(
       await findTestCases(db, problem.id, { includeHidden: true }),
@@ -334,7 +334,7 @@ export function executionRouter({
 
   router.get("/problems/:slug/submissions", requireUser, async (c) => {
     const db = c.get("db");
-    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    const problem = await findExecutableProblem(db, c.req.param("slug"), c.get("clock")());
     if (!problem) return problemNotFound();
     return ok<SubmissionSummaryDto[]>(await listSubmissions(db, c.get("user").id, problem.id));
   });

@@ -4,7 +4,7 @@
 import type { ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
 import { and, asc, count, eq, exists, inArray, not, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/index.js";
-import { notInUpcomingContest } from "../contests/visibility.js";
+import { notHiddenByContest } from "../contests/visibility.js";
 import { problem, problemTag, solved, tag, testCase } from "../db/schema/index.js";
 import { notationNotes } from "../notation/notes.js";
 
@@ -28,7 +28,7 @@ const CATALOGUE_ORDER = sql`${problem.difficulty} asc, lower(${problem.title}) c
 const notArchived = eq(problem.isArchived, false);
 
 /** The problems the public catalogue shows at `now`: live, and in no contest still to start. */
-const listed = (db: Db, now: Date): SQL => and(notArchived, notInUpcomingContest(db, now))!;
+const listed = (db: Db, now: Date): SQL => and(notArchived, notHiddenByContest(db, now))!;
 
 /** True when `userId` has solved the outer query's problem; constant false when anonymous. */
 export function solvedBy(db: Db, userId: string | null): SQL<boolean> {

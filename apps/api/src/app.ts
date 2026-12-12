@@ -70,12 +70,13 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
     app.route("/api", authRouter(deps.auth));
   }
 
+  // Every :slug route of a problem hidden by a contest that has not started answers 404.
+  app.use("/api/problems/:slug/*", hideUpcomingContestProblems);
+
   // Feature routers are mounted below, one line each (e.g. app.route("/api", problemsRouter)).
   app.route("/api", catalogueRouter);
   app.route("/api", studyPlansRouter);
   app.route("/api", engagementRouter());
-  // Run, submit and history of a problem in a contest that has not started answer 404.
-  app.use("/api/problems/:slug/*", hideUpcomingContestProblems);
   if (deps.judge)
     app.route("/api", executionRouter({ judge: deps.judge, rateLimits: deps.rateLimits }));
   app.route("/api", profilesRouter());

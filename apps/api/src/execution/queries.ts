@@ -2,6 +2,7 @@ import type { SubmissionSummaryDto, SubmissionVerdict } from "@tensordojo/shared
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import { problem, solved, submission, testCase } from "../db/schema/index.js";
+import { notHiddenByContest } from "../contests/visibility.js";
 import type { ProblemForJudge, StoredCase, SubmissionCaseDetail } from "./mapping.js";
 
 export const SUBMISSION_HISTORY_LIMIT = 20;
@@ -11,10 +12,14 @@ export interface ExecutableProblem extends ProblemForJudge {
   parameterNames: string[];
 }
 
-/** A non-archived problem with what the judge needs, or null when there is none. */
+/**
+ * A non-archived problem, not hidden by a contest at `now`, with what the judge needs, or null
+ * when there is none.
+ */
 export async function findExecutableProblem(
   db: Db,
   slug: string,
+  now: Date,
 ): Promise<ExecutableProblem | null> {
   const [row] = await db
     .select({
@@ -25,7 +30,7 @@ export async function findExecutableProblem(
       atol: problem.atol,
     })
     .from(problem)
-    .where(and(eq(problem.slug, slug), eq(problem.isArchived, false)));
+    .where(and(eq(problem.slug, slug), eq(problem.isArchived, false), notHiddenByContest(db, now)));
   if (!row) return null;
   return {
     id: row.id,
