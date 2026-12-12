@@ -30,6 +30,7 @@ import {
   planCustomCases,
   planStoredCases,
   problemLanguages,
+  programCallBudgetMs,
   submissionDetails,
   toRunResult,
   toSubmitResult,
@@ -193,13 +194,33 @@ function inputKeysError(cases: CustomCase[], parameterNames: string[]): string |
   return null;
 }
 
+/**
+ * How long a submit may take: JUDGE_TIMEOUT_MS, or for a program problem at least the judge's
+ * budget for both of its calls (public cases, or the compile probe, then hidden cases).
+ */
+export function submitBudgetMs(
+  problem: ExecutableProblem,
+  language: ProgrammingLanguage,
+  visibleCount: number,
+  hiddenCount: number,
+): number {
+  if (problem.kind !== "program") return JUDGE_TIMEOUT_MS;
+  const call = (count: number) => programCallBudgetMs(problem.program, language, count);
+  return Math.max(JUDGE_TIMEOUT_MS, call(Math.max(visibleCount, 1)) + call(hiddenCount));
+}
+
 const problemNotFound = () => fail("Problem not found", "NOT_FOUND", 404);
 
 interface JudgeCall {
   /** Aborts the call: the client disconnected, or the request's deadline passed. */
   signal: AbortSignal;
-  /** Called when the judge was too busy to run anything, so the attempt can be given back. */
-  onBusy: () => void;
+  /** The request's own deadline, when it has one (part of `signal`). */
+  deadline?: AbortSignal;
+  /**
+   * Gives the attempt back: called when the judge was too busy to run anything, or when the
+   * request's deadline cut the call short (the user did not get a verdict).
+   */
+  refund: () => void;
 }
 
 /**
@@ -210,7 +231,7 @@ async function judgeOrFail(
   c: Context,
   judge: JudgeClient,
   req: JudgeExecuteRequest,
-  { signal, onBusy }: JudgeCall,
+  { signal, deadline, refund }: JudgeCall,
 ): Promise<JudgeExecuteResponse | Response> {
   const route = `${c.req.method} ${c.req.path}`;
   let res: JudgeExecuteResponse;
@@ -219,11 +240,12 @@ async function judgeOrFail(
   } catch (err) {
     if (err instanceof JudgeBusyError) {
       console.warn(`judge busy on ${route}`);
-      onBusy();
+      refund();
       return fail(JUDGE_BUSY_MESSAGE, "RATE_LIMITED", 503);
     }
     if (err instanceof JudgeUnavailableError) {
       console.error(`judge unavailable on ${route}`, err);
+      if (deadline?.aborted) refund();
       return fail(JUDGE_UNAVAILABLE_MESSAGE, "INTERNAL", 502);
     }
     throw err;
@@ -257,7 +279,10 @@ async function plannedRunCases(
 export interface ExecutionDeps {
   judge: JudgeClient;
   rateLimits?: ExecutionRateLimits;
-  /** One deadline for a whole submit, both judge calls included (tests shorten it). */
+  /**
+   * One deadline for a whole submit, both judge calls included. By default JUDGE_TIMEOUT_MS, or
+   * for a program problem at least the judge's budget for its two calls (tests shorten it).
+   */
   submitDeadlineMs?: number;
 }
 
@@ -275,7 +300,7 @@ export interface ExecutionDeps {
 export function executionRouter({
   judge,
   rateLimits = DEFAULT_RATE_LIMITS,
-  submitDeadlineMs = JUDGE_TIMEOUT_MS,
+  submitDeadlineMs,
 }: ExecutionDeps): Hono<AppEnv> {
   const runLimiter = createRateLimiter(rateLimits.run);
   const submitLimiter = createRateLimiter(rateLimits.submit);
@@ -298,7 +323,7 @@ export function executionRouter({
     const request = buildJudgeRequest(problem, body.code, planned, language);
     const judged = await judgeOrFail(c, judge, request, {
       signal: c.req.raw.signal,
-      onBusy: () => runLimiter.refund(userId, slot),
+      refund: () => runLimiter.refund(userId, slot),
     });
     if (judged instanceof Response) return judged;
     return ok<RunResultDto>(toRunResult(planned, judged));
@@ -319,9 +344,13 @@ export function executionRouter({
     const userId = c.get("user").id;
     const slot = takeSlot(submitLimiter, userId);
     if (slot instanceof Response) return slot;
+    const deadline = AbortSignal.timeout(
+      submitDeadlineMs ?? submitBudgetMs(problem, language, visible.length, hidden.length),
+    );
     const call: JudgeCall = {
-      signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(submitDeadlineMs)]),
-      onBusy: () => submitLimiter.refund(userId, slot),
+      signal: AbortSignal.any([c.req.raw.signal, deadline]),
+      deadline,
+      refund: () => submitLimiter.refund(userId, slot),
     };
 
     // Two judge calls, so hidden inputs never share a sandbox with anything shown to the user.
@@ -351,7 +380,7 @@ export function executionRouter({
       if (judgedHidden instanceof Response) return judgedHidden;
       hiddenRun = judgedHidden;
     }
-    const result = toSubmitResult(visibleRun, hidden, hiddenRun);
+    const result = toSubmitResult(visibleRun, hidden, hiddenRun, problem.kind);
 
     // A judge-side failure is not the user's attempt: nothing is stored, so there is no id.
     // SubmitResultDto.submissionId is a plain string, hence "" rather than null.

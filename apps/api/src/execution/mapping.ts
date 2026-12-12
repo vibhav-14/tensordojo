@@ -37,6 +37,30 @@ export type ProblemForJudge =
     }
   | { kind: "program"; program: ProgramSpec; rtol: number; atol: number };
 
+// The judge's own budget for one program call (apps/judge/judge/executor.py: plan_program).
+const PROGRAM_MAX_TOTAL_MS = 20_000;
+const PROGRAM_CASE_OVERHEAD_MS = 250;
+const PROGRAM_COMPILE_BUDGET_MS = 12_000;
+/** Container start, the judge's start-up grace and the HTTP round trip, on top of a run. */
+const PROGRAM_CALL_SLACK_MS = 8_000;
+
+/**
+ * The longest one judge call of a program problem can take: its cases' shared budget (capped
+ * as the judge caps it), process start-up per case, the C++ compile step, and slack.
+ */
+export function programCallBudgetMs(
+  program: ProgramSpec,
+  language: ProgrammingLanguage,
+  caseCount: number,
+): number {
+  return (
+    Math.min(program.timeMs * caseCount, PROGRAM_MAX_TOTAL_MS) +
+    PROGRAM_CASE_OVERHEAD_MS * caseCount +
+    (language === "cpp" ? PROGRAM_COMPILE_BUDGET_MS : 0) +
+    PROGRAM_CALL_SLACK_MS
+  );
+}
+
 /** The languages a problem can be solved in; the first is the default. */
 export function problemLanguages(problem: ProblemForJudge): ProgrammingLanguage[] {
   return problem.kind === "program" ? problem.program.languages : ["python"];
@@ -275,12 +299,26 @@ function hiddenCaseResult(p: PlannedCase, status: CaseResultDto["status"]): Case
  * The hidden run's verdict, derived from its case statuses so a forged or chosen judge verdict
  * (compile_error, memory_limit_exceeded from a raised MemoryError) adds nothing to them. Kept as
  * reported: internal_error (not stored, not the user's doing) and time_limit_exceeded (the judge
- * reports it only for a service kill or a harness report backed by measured wall time). A real
- * out-of-memory kill of the hidden run therefore shows as runtime_error.
+ * reports it only for a service kill or a harness report backed by measured wall time), and
+ * for a program problem compile_error when no case ran. A real out-of-memory kill of the hidden run therefore shows
+ * as runtime_error.
  */
-export function hiddenRunVerdict(run: JudgeExecuteResponse): SubmissionVerdict {
+export function hiddenRunVerdict(
+  run: JudgeExecuteResponse,
+  kind: ProblemForJudge["kind"] = "function",
+): SubmissionVerdict {
   if (run.verdict === "internal_error" || run.verdict === "time_limit_exceeded") return run.verdict;
   const statuses = run.cases.map((c) => c.status);
+  // A program's compile error is the judge's own finding (user code cannot write the program
+  // harness's authenticated report), so it is kept when no case ran; a function run's can be
+  // forged by user code, and a chosen compile_error could dodge a contest's penalty.
+  if (
+    kind === "program" &&
+    run.verdict === "compile_error" &&
+    statuses.every((s) => s === "not_run")
+  ) {
+    return "compile_error";
+  }
   if (statuses.every((s) => s === "passed")) return "accepted";
   if (statuses.every((s) => s === "passed" || s === "failed")) return "wrong_answer";
   return "runtime_error";
@@ -296,12 +334,13 @@ export function toSubmitResult(
   visibleRun: RunResultDto | null,
   hidden: PlannedCase[],
   hiddenRun: JudgeExecuteResponse | null,
+  kind: ProblemForJudge["kind"] = "function",
 ): RunResultDto {
   const hiddenStatus = new Map(hiddenRun?.cases.map((r) => [r.id, r.status]));
   const hiddenCases = hidden.map((p) =>
     hiddenCaseResult(p, hiddenStatus.get(p.judge.id) ?? "not_run"),
   );
-  const verdicts = [visibleRun?.verdict, hiddenRun && hiddenRunVerdict(hiddenRun)];
+  const verdicts = [visibleRun?.verdict, hiddenRun && hiddenRunVerdict(hiddenRun, kind)];
   const verdict = VERDICT_PRECEDENCE.find((v) => verdicts.includes(v)) ?? "internal_error";
   return {
     verdict,

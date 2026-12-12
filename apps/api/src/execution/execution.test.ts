@@ -394,9 +394,9 @@ describe("POST /problems/:slug/submit", () => {
   });
 
   // Catches: one run's verdict hiding a worse one from the other run, counts not summed, or a
-  // hidden-run verdict that user code can choose (compile_error by a forged report,
-  // memory_limit_exceeded by raising MemoryError) passed on instead of one derived from the
-  // hidden statuses.
+  // hidden-run verdict that user code can choose (memory_limit_exceeded by raising MemoryError)
+  // passed on instead of one derived from the hidden statuses, compile_error included: a
+  // function run's report is forgeable, and a chosen compile error could dodge a penalty.
   it.each<[JudgeVerdict, JudgeVerdict, JudgeVerdict, number]>([
     ["accepted", "accepted", "accepted", 9],
     ["accepted", "wrong_answer", "wrong_answer", 3],
@@ -422,6 +422,12 @@ describe("POST /problems/:slug/submit", () => {
     [
       "wrong_answer",
       ["passed", "error", "not_run", "not_run", "not_run", "not_run"],
+      "runtime_error",
+    ],
+    // A compile error cannot have run a case; with one that ran, the statuses decide.
+    [
+      "compile_error",
+      ["passed", "not_run", "not_run", "not_run", "not_run", "not_run"],
       "runtime_error",
     ],
   ])("derives a hidden %s with statuses %j as %s", async (claimed, statuses, verdict) => {
@@ -698,6 +704,53 @@ describe("POST /problems/:slug/submit", () => {
     expect(signals[1]!.aborted).toBe(true);
   });
 
+  // Catches (S3): a submit cut short by its own deadline still counting against the user's
+  // limit, although they got no verdict.
+  it("gives the attempt back when the deadline cuts a submit short", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id } = await newUser();
+    let slow = true;
+    const judge: JudgeClient = {
+      ...fakeJudge,
+      async execute(req, { signal }) {
+        if (slow) {
+          await new Promise((resolve) => signal!.addEventListener("abort", resolve));
+          throw new JudgeUnavailableError("aborted", { cause: signal!.reason });
+        }
+        return judgeResult(req);
+      },
+    };
+    const router = executionRouter({
+      judge,
+      submitDeadlineMs: 5,
+      rateLimits: { ...GENEROUS_LIMITS, submit: { max: 1, windowMs: 60_000 } },
+    });
+    const app = new Hono<AppEnv>();
+    app.use("/api/*", async (ctx, next) => {
+      ctx.set("db", db);
+      ctx.set("user", {
+        id,
+        email: "r@example.com",
+        name: "R",
+        username: null,
+        plan: "free",
+      });
+      await next();
+    });
+    app.route("/api", router);
+    const post = () =>
+      app.request("/api/problems/sigmoid/submit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: SIGMOID_CODE }),
+      });
+
+    expect((await post()).status).toBe(502);
+    slow = false;
+    expect((await post()).status).toBe(200);
+    expect((await post()).status).toBe(429);
+  });
+
   // Catches: a unique-key error when two accepted submissions race (double click).
   it("accepts two concurrent accepted submissions and keeps one solved row", async () => {
     const { cookie, id } = await newUser();
@@ -787,6 +840,22 @@ describe("program problems", () => {
     expect(requests).toHaveLength(0);
   });
 
+  // Catches (N4): a program whose hidden run fails to compile (the judge's own finding) being
+  // reported as a runtime error; a case that ran still lets the statuses decide.
+  it.each<[JudgeCaseStatus, JudgeVerdict]>([
+    ["not_run", "compile_error"],
+    ["failed", "runtime_error"],
+  ])("keeps a hidden compile error with a first hidden case %s as %s", async (first, verdict) => {
+    const { cookie } = await newUser();
+    respond = (req) => {
+      if (req.cases.length === 3) return judgeResult(req);
+      const res = judgeResult(req, "compile_error");
+      return { ...res, cases: res.cases.map((c, i) => (i === 0 ? { ...c, status: first } : c)) };
+    };
+    const res = await client.post(`/api/problems/${SLUG}/submit`, { code: CODE }, { cookie });
+    expect((await dataOf<SubmitResultDto>(res)).verdict).toBe(verdict);
+  });
+
   it("refuses custom inputs on a program problem", async () => {
     const { cookie } = await newUser();
     const res = await run(
@@ -835,6 +904,33 @@ describe("program problems", () => {
       await client.get(`/api/problems/${SLUG}/submissions`, cookie),
     );
     expect(list[0]).toMatchObject({ language: "cpp", verdict: "wrong_answer" });
+  });
+});
+
+describe("submit deadlines", () => {
+  // Catches (S3): a program submit whose two judge calls can together take longer than the
+  // fixed 60 s deadline, so a slow but correct C++ submission is cut off.
+  it("covers both judge calls of a program problem", async () => {
+    const [row] = await db.select().from(problem).where(eq(problem.slug, "sum-of-pairs"));
+    const exec = (await import("./queries.js")).findExecutableProblem;
+    const program = (await exec(db, "sum-of-pairs"))!;
+    expect(row).toBeDefined();
+    const { submitBudgetMs } = await import("./router.js");
+    const { programCallBudgetMs } = await import("./mapping.js");
+    if (program.kind !== "program") throw new Error("sum-of-pairs is a program problem");
+    const slow = { ...program, program: { ...program.program, timeMs: 10_000 } };
+    const both =
+      programCallBudgetMs(slow.program, "cpp", 3) + programCallBudgetMs(slow.program, "cpp", 6);
+    expect(both).toBeGreaterThan(60_000);
+    expect(submitBudgetMs(slow, "cpp", 3, 6)).toBe(both);
+    // Each call allows at least the judge's own deadline: the capped case budget, start-up
+    // per case and the compile step.
+    expect(programCallBudgetMs(slow.program, "cpp", 6)).toBeGreaterThanOrEqual(
+      20_000 + 6 * 250 + 12_000,
+    );
+    expect(submitBudgetMs(program, "python", 3, 6)).toBe(60_000);
+    const sigmoid = (await exec(db, "sigmoid"))!;
+    expect(submitBudgetMs(sigmoid, "python", 3, 6)).toBe(60_000);
   });
 });
 
