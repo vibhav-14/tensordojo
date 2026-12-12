@@ -50,8 +50,3 @@ export function formatLength(startsAt: string, endsAt: string): string {
   if (hours === 0) return `${minutes} min`;
   return minutes === 0 ? `${hours} h` : `${hours} h ${minutes} min`;
 }
-
-/** A scoreboard entrant's public name: their username when they have one. */
-export function entrantName(username: string | null, name: string): string {
-  return username ?? name;
-}

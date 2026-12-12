@@ -69,7 +69,7 @@ function ProblemsTable({ contest, signedIn }: { contest: ContestDetailDto; signe
             <TableCell className="font-mono font-semibold">{p.label}</TableCell>
             <TableCell>
               <span className="flex flex-wrap items-center gap-2">
-                {p.slug ? (
+                {p.slug && p.title ? (
                   <Link
                     href={`/compete/${contest.slug}/${p.label}`}
                     className="rounded-sm font-medium hover:text-accent hover:underline"
@@ -77,7 +77,7 @@ function ProblemsTable({ contest, signedIn }: { contest: ContestDetailDto; signe
                     {p.title}
                   </Link>
                 ) : (
-                  <span className="font-medium">{p.title}</span>
+                  <span className="text-fg-muted">Revealed at the start</span>
                 )}
                 {p.points !== null ? <Badge>{p.points} pts</Badge> : null}
               </span>

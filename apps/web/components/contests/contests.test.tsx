@@ -38,7 +38,7 @@ function contest(overrides: Partial<ContestDetailDto> = {}): ContestDetailDto {
     problems: [
       {
         label: "A",
-        title: "Sigmoid Activation",
+        title: null,
         points: null,
         slug: null,
         solvedCount: 0,
@@ -46,7 +46,7 @@ function contest(overrides: Partial<ContestDetailDto> = {}): ContestDetailDto {
       },
       {
         label: "B",
-        title: "Mean Squared Error",
+        title: null,
         points: 100,
         slug: null,
         solvedCount: 0,
@@ -63,7 +63,6 @@ const BOARD: ContestScoreboardDto = {
     {
       rank: 1,
       username: "alice",
-      name: "Alice",
       solved: 1,
       penalty: 32,
       cells: [
@@ -156,14 +155,14 @@ describe("contest time helpers", () => {
 });
 
 describe("ContestPage", () => {
-  // Catches: problem links (and so statements) offered before the start, or a countdown from
-  // the visitor's clock instead of the server's.
-  it("before the start lists labels and titles without links, counting down on server time", () => {
+  // Catches: problem titles or links (and so statements) offered before the start, or a
+  // countdown from the visitor's clock instead of the server's.
+  it("before the start lists labels only, counting down on server time", () => {
     renderPage(contest());
     expect(screen.getByRole("heading", { level: 1, name: "Round 1" })).toBeVisible();
     expect(screen.getByRole("timer")).toHaveTextContent("Starts in01:00:00");
     const problems = screen.getByRole("table", { name: "Problems in contest order" });
-    expect(within(problems).getByText("Sigmoid Activation")).toBeVisible();
+    expect(within(problems).getAllByText("Revealed at the start")).toHaveLength(2);
     expect(within(problems).queryAllByRole("link")).toEqual([]);
     expect(screen.getByText("100 pts")).toBeVisible();
   });
@@ -174,6 +173,17 @@ describe("ContestPage", () => {
     await user.click(screen.getByRole("button", { name: "Register for Round 1" }));
     await waitFor(() => expect(posts).toEqual(["/api/contests/round-1/register"]));
     expect(await screen.findByText("Registered")).toBeVisible();
+  });
+
+  // Catches: a viewer without a username offered a Register button the API refuses, with no
+  // way to see what to do instead.
+  it("asks a viewer without a username to choose one before registering", () => {
+    renderPage(contest(), { ...ALICE, username: null });
+    expect(screen.queryByRole("button", { name: "Register for Round 1" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Choose a username" })).toHaveAttribute(
+      "href",
+      "/settings",
+    );
   });
 
   // Catches: a visitor shown a Register button that can only fail.
@@ -222,6 +232,10 @@ describe("ContestPage", () => {
     const row = within(board).getAllByRole("row")[1]!;
     expect(row).toHaveAttribute("aria-current", "true");
     expect(within(row).getByText("You")).toBeVisible();
+    expect(within(row).getByRole("link", { name: "@alice" })).toHaveAttribute(
+      "href",
+      "/profiles/alice",
+    );
     expect(
       within(row).getByText("Problem A: solved at minute 12 in 2 attempts"),
     ).toBeInTheDocument();

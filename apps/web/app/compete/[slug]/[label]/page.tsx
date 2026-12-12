@@ -13,7 +13,13 @@ export async function generateMetadata({
   const { slug, label } = await params;
   const contest = await loadContest(slug);
   const problem = contest.problems.find((p) => p.label === label);
-  return { title: problem ? `${label}. ${problem.title} · ${contest.title}` : contest.title };
+  // Before the start the title is withheld, so only the label names the problem.
+  if (!problem) return { title: contest.title };
+  return {
+    title: problem.title
+      ? `${label}. ${problem.title} · ${contest.title}`
+      : `${label} · ${contest.title}`,
+  };
 }
 
 /**

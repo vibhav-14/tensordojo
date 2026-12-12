@@ -5,12 +5,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ContestStatus } from "@tensordojo/shared";
 import { CheckIcon } from "@/components/icons";
 import { Button, buttonClasses } from "@/components/ui/button";
+import { useSession } from "@/lib/session";
 import { CONTESTS_PREFIX, registerForContest } from "./queries";
 
 /**
- * Register for a contest that has not ended. A visitor is sent to sign in first; once
- * registered the button becomes a "Registered" mark. Registering puts the viewer's name on the
- * public scoreboard once they submit, which the hint says.
+ * Register for a contest that has not ended. A visitor is sent to sign in first, and a
+ * signed-in viewer without a username to choose one: the public scoreboard shows entrants by
+ * username only. Once registered the button becomes a "Registered" mark.
  */
 export function RegisterButton({
   slug,
@@ -28,6 +29,7 @@ export function RegisterButton({
   size?: "sm" | "md";
 }) {
   const queryClient = useQueryClient();
+  const { user } = useSession();
   const mutation = useMutation({
     mutationFn: () => registerForContest(slug),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CONTESTS_PREFIX }),
@@ -48,6 +50,16 @@ export function RegisterButton({
       <Link href={`/auth?redirect=${redirect}`} className={buttonClasses("secondary", size)}>
         Sign in to register
       </Link>
+    );
+  }
+  if (user !== null && user.username === null) {
+    return (
+      <p className="flex flex-col items-start gap-1 text-sm text-fg-muted">
+        Choose a username first: the scoreboard shows entrants by username.
+        <Link href="/settings" className={buttonClasses("secondary", size)}>
+          Choose a username
+        </Link>
+      </p>
     );
   }
   return (

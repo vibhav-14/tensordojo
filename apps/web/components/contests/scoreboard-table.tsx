@@ -10,7 +10,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
-import { entrantName } from "./format";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -52,7 +51,7 @@ function Cell({ cell }: { cell: ScoreboardCellDto }) {
 
 /**
  * The live standings: rank, entrant, solved count, penalty minutes and one cell per problem.
- * `viewerUsername` highlights the viewer's own row when they have a username.
+ * Entrants appear by username only. `viewerUsername` highlights the viewer's own row.
  */
 export function ScoreboardTable({
   board,
@@ -80,28 +79,23 @@ export function ScoreboardTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {board.rows.map((row) => {
+        {board.rows.map((row, index) => {
           const isViewer = viewerUsername !== null && row.username === viewerUsername;
-          const name = entrantName(row.username, row.name);
           return (
             <TableRow
-              key={`${row.rank}-${row.username ?? row.name}`}
+              key={index}
               aria-current={isViewer ? "true" : undefined}
               className={cn(isViewer && "bg-accent-soft hover:bg-accent-soft")}
             >
               <TableCell className="font-mono text-fg-muted tabular-nums">#{row.rank}</TableCell>
               <TableCell>
                 <span className="flex flex-wrap items-center gap-2">
-                  {row.username ? (
-                    <Link
-                      href={`/profiles/${row.username}`}
-                      className="rounded-sm font-medium break-all hover:text-accent hover:underline"
-                    >
-                      <bdi>{name}</bdi>
-                    </Link>
-                  ) : (
-                    <bdi className="font-medium break-all">{name}</bdi>
-                  )}
+                  <Link
+                    href={`/profiles/${row.username}`}
+                    className="rounded-sm font-medium break-all hover:text-accent hover:underline"
+                  >
+                    <bdi>@{row.username}</bdi>
+                  </Link>
                   {isViewer ? <Badge tone="accent">You</Badge> : null}
                 </span>
               </TableCell>

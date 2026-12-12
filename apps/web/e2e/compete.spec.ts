@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { E2E_CLIENT_IP_HEADER } from "../playwright.config";
+import { E2E_API_URL, E2E_CLIENT_IP_HEADER } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // Tensor Competes end to end, with nothing mocked: register for the contest the API's start-up
@@ -48,6 +48,7 @@ test("register, solve a problem in a running contest, and appear on the scoreboa
 }) => {
   test.setTimeout(180_000);
   const name = `Contestant ${Date.now()}`;
+  const username = `contestant-${Date.now() % 1_000_000_000}-${test.info().workerIndex}`;
 
   // The contest is listed as running.
   await page.goto("/compete");
@@ -56,6 +57,13 @@ test("register, solve a problem in a running contest, and appear on the scoreboa
 
   await signUp(page, name);
   await expect(page.getByRole("timer")).toContainText("Ends in");
+  // The scoreboard shows entrants by username, so registering asks for one first.
+  await expect(page.getByRole("link", { name: "Choose a username" })).toBeVisible();
+  const chosen = await page.request.patch(`${E2E_API_URL}/api/me/username`, {
+    data: { username },
+  });
+  expect(chosen.ok()).toBe(true);
+  await page.reload();
   await page.getByRole("button", { name: "Register for E2E Running Round" }).click();
   await expect(page.getByText("Registered", { exact: true })).toBeVisible();
 
@@ -84,8 +92,9 @@ test("register, solve a problem in a running contest, and appear on the scoreboa
     .click();
   await expect(page).toHaveURL(CONTEST);
   const board = page.getByRole("table", { name: /Scoreboard/ });
-  const row = board.getByRole("row").filter({ hasText: name });
+  const row = board.getByRole("row").filter({ hasText: `@${username}` });
   await expect(row).toBeVisible();
+  await expect(board).not.toContainText(name);
   await expect(row.getByText(/Problem A: solved at minute \d+ in 2 attempts/)).toBeAttached();
   await expect(row.getByRole("cell").nth(2)).toHaveText("1");
 
