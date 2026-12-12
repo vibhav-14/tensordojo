@@ -28,3 +28,13 @@
   summary: "Edit a 2 by 2 matrix or drag its basis vectors and watch the grid and the unit square follow. The determinant shows up as the signed area of the square, and real eigenvectors as the lines the matrix only stretches."
   category: linear-algebra
   position: 6
+- key: least-squares-fit
+  title: "Least Squares Fit"
+  summary: "Drag data points to refit a line. Compare each vertical residual with the sum of squared residuals."
+  category: regression
+  position: 7
+- key: bias-variance-polyfit
+  title: "Bias and Variance in Polynomial Fits"
+  summary: "Fit polynomials to repeated samples. Change the degree and compare the contributions of squared bias, variance and noise to prediction error."
+  category: regression
+  position: 8

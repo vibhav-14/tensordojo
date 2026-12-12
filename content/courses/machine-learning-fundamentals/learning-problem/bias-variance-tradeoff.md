@@ -5,6 +5,7 @@ summary: "Separate systematic error, training-set sensitivity and outcome noise 
 estimated_minutes: 25
 prerequisites: [generalisation-and-overfitting, mathematics-for-machine-learning/estimators]
 notation: [expectation, variance, ml-bias-variance-decomposition]
+labs: [bias-variance-polyfit]
 ---
 
 An indoor grower predicts the water used by a planter during a day. Suppose you refit the same learning procedure on several independent training datasets and evaluate all the fitted models at the same temperature and light level. Do the predictions tend to miss in one direction? How far apart are they from fit to fit? How much can actual water use vary even with those input readings fixed? Under squared loss, those three questions account for the expected prediction error.
@@ -68,3 +69,7 @@ explanation: "The averaging formula gives $(9+3)/2=6$. The smaller and larger ch
 ```
 
 Treat the decomposition as a way to reason about expected squared error under its assumptions. It stays valid in more flexible models, but the components need not move monotonically with model size. Similar claims for other losses require a separate argument. Use repeated evaluations on appropriate splits to compare changes when the true conditional mean and noise are unavailable.
+
+```lab
+key: bias-variance-polyfit
+```

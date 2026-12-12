@@ -5,7 +5,7 @@ summary: "Derive a gradient step, fit a line in batches and check it against lea
 estimated_minutes: 25
 prerequisites: [features-and-preprocessing, mathematics-for-machine-learning/linear-regression-matrix-form, mathematics-for-machine-learning/chain-rule, mathematics-for-machine-learning/gradient-descent]
 problems: [linear-regression-gd-step, mean-squared-error]
-labs: [gradient-descent-path]
+labs: [gradient-descent-path, least-squares-fit]
 notation: [gradient, ml-mse-gradient-update, normal-equations]
 ---
 
@@ -87,4 +87,8 @@ choices:
   - 'The number of columns in the feature matrix.'
 answer: 1
 explanation: 'The batch mean divides by its own number of observations. Using the full size shrinks that step, and the number of features counts parameters rather than observed errors.'
+```
+
+```lab
+key: least-squares-fit
 ```
