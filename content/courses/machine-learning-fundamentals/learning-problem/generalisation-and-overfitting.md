@@ -5,6 +5,7 @@ summary: "Diagnose fit by comparing held-out and training errors across model ca
 estimated_minutes: 20
 prerequisites: [supervised-learning-setup]
 notation: [ml-split-specific-risk]
+labs: [bias-variance-polyfit]
 ---
 
 A city library uses recorded visits to forecast how many returns are likely at its sorting desk. A model that remembers each training date can predict all past counts exactly. Given a date outside those records, the lookup tells it very little. **Generalisation** is the ability to perform well on new examples from the setting you intend to serve.
@@ -65,4 +66,8 @@ choices:
   - "Overfitting is the sole possible reason for the gap."
 answer: 0
 explanation: "Each squared error is non-negative and is zero only at an exact match, so a mean of zero means the model interpolates the training data. The validation measurement cannot identify the sole cause of the gap or predict what every flexible model will do."
+```
+
+```lab
+key: bias-variance-polyfit
 ```
