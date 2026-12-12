@@ -1,6 +1,7 @@
 // Read-side queries for study plans. Like the catalogue, every query selects only the columns
 // a DTO needs and maps rows field by field. Archived plans are never returned, and archived
-// problems drop out of a plan: they are not listed and not counted.
+// problems, and problems hidden by a contest that has not started, drop out of a plan: they
+// are not listed and not counted.
 import type {
   ProblemSummaryDto,
   StudyPlanDto,
@@ -9,11 +10,15 @@ import type {
 } from "@tensordojo/shared";
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { solvedBy, tagSlugsByProblem } from "../catalogue/queries.js";
+import { notHiddenByContest } from "../contests/visibility.js";
 import type { Db } from "../db/index.js";
 import { problem, studyPlan, studyPlanItem, studyPlanSection } from "../db/schema/index.js";
 
 const planNotArchived = eq(studyPlan.isArchived, false);
 const problemNotArchived = eq(problem.isArchived, false);
+
+/** The plan problems shown at `now`: live, and not hidden by a contest. */
+const problemShown = (db: Db, now: Date) => and(problemNotArchived, notHiddenByContest(db, now));
 
 /**
  * Non-archived plans by position, then title, then slug. The "C" collation keeps the order
@@ -22,6 +27,7 @@ const problemNotArchived = eq(problem.isArchived, false);
 export async function listStudyPlans(
   db: Db,
   userId: string | null,
+  now: Date,
 ): Promise<StudyPlanSummaryDto[]> {
   const rows = await db
     .select({
@@ -37,8 +43,8 @@ export async function listStudyPlans(
     .from(studyPlan)
     .leftJoin(studyPlanSection, eq(studyPlanSection.planId, studyPlan.id))
     .leftJoin(studyPlanItem, eq(studyPlanItem.sectionId, studyPlanSection.id))
-    // An archived problem matches no row here, so count(problem.id) skips it.
-    .leftJoin(problem, and(eq(problem.id, studyPlanItem.problemId), problemNotArchived))
+    // An archived or hidden problem matches no row here, so count(problem.id) skips it.
+    .leftJoin(problem, and(eq(problem.id, studyPlanItem.problemId), problemShown(db, now)))
     .where(planNotArchived)
     .groupBy(studyPlan.id)
     .orderBy(
@@ -64,6 +70,7 @@ export async function getStudyPlan(
   db: Db,
   slug: string,
   userId: string | null,
+  now: Date,
 ): Promise<StudyPlanDto | null> {
   const [plan] = await db
     .select({
@@ -99,7 +106,7 @@ export async function getStudyPlan(
       })
       .from(studyPlanItem)
       .innerJoin(studyPlanSection, eq(studyPlanSection.id, studyPlanItem.sectionId))
-      .innerJoin(problem, and(eq(problem.id, studyPlanItem.problemId), problemNotArchived))
+      .innerJoin(problem, and(eq(problem.id, studyPlanItem.problemId), problemShown(db, now)))
       .where(eq(studyPlanSection.planId, plan.id))
       // The slug tie-break keeps the order stable if two items ever share a position.
       .orderBy(asc(studyPlanItem.position), sql`${problem.slug} collate "C"`),

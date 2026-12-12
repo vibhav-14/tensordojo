@@ -6,6 +6,7 @@
 import type { CourseDto, CourseModuleDto, CourseSummaryDto, LessonDto } from "@tensordojo/shared";
 import { and, asc, eq, exists, sql, type SQL } from "drizzle-orm";
 import { solvedBy, tagSlugsByProblem } from "../catalogue/queries.js";
+import { notHiddenByContest } from "../contests/visibility.js";
 import type { Db } from "../db/index.js";
 import {
   course,
@@ -168,15 +169,16 @@ export async function findLessonId(
 }
 
 /**
- * A live lesson with its live prerequisites, problems, labs and notation, the viewer's
- * completion, and its neighbours in the course's reading order (across module boundaries),
- * or null when there is none.
+ * A live lesson with its live prerequisites, problems (not those hidden by a contest at
+ * `now`), labs and notation, the viewer's completion, and its neighbours in the course's
+ * reading order (across module boundaries), or null when there is none.
  */
 export async function getLesson(
   db: Db,
   courseSlug: string,
   lessonSlug: string,
   userId: string | null,
+  now: Date,
 ): Promise<LessonDto | null> {
   const [row] = await db
     .select({
@@ -220,7 +222,11 @@ export async function getLesson(
       .from(lessonProblem)
       .innerJoin(
         problem,
-        and(eq(problem.id, lessonProblem.problemId), eq(problem.isArchived, false)),
+        and(
+          eq(problem.id, lessonProblem.problemId),
+          eq(problem.isArchived, false),
+          notHiddenByContest(db, now),
+        ),
       )
       .where(eq(lessonProblem.lessonId, row.id))
       .orderBy(asc(lessonProblem.position)),

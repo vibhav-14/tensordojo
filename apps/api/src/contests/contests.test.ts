@@ -6,11 +6,15 @@ import type {
   JudgeExecuteRequest,
   JudgeExecuteResponse,
   JudgeVerdict,
+  LessonDto,
+  ProblemDetailDto,
   ProblemListDto,
+  ProblemOfTheDayDto,
+  StudyPlanDto,
   SubmitResultDto,
   TagDto,
 } from "@tensordojo/shared";
-import { eq, inArray, like } from "drizzle-orm";
+import { and, eq, inArray, like } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
 import { createAuth } from "../auth/auth.js";
@@ -185,6 +189,10 @@ const scoreboard = async (slug: string) =>
 
 describe("hidden problems of upcoming contests", () => {
   const HIDDEN = "leaky-relu";
+  // Content that points at HIDDEN: a study plan, a lesson's practice list, sigmoid's related.
+  const PLAN = "neural-network-building-blocks";
+  const LESSON = "mathematics-for-machine-learning/lessons/derivatives";
+  const slugsOf = (problems: { slug: string }[]) => problems.map((p) => p.slug);
 
   /** Whether each public route still shows the problem to a signed-in user at `now`. */
   async function publicView(cookie: string) {
@@ -201,13 +209,30 @@ describe("hidden problems of upcoming contests", () => {
         .status,
       submissions: (await client.get(`/api/problems/${HIDDEN}/submissions`, cookie)).status,
       tagCount: tags.reduce((n, tag) => n + tag.problemCount, 0),
+      star: (await client.put(`/api/problems/${HIDDEN}/star`, {}, cookie)).status,
+      note: (await client.get(`/api/problems/${HIDDEN}/note`, cookie)).status,
+      starredList: (await dataOf<{ slug: string }[]>(await client.get("/api/me/stars", cookie)))
+        .map((p) => p.slug)
+        .includes(HIDDEN),
+      studyPlan: slugsOf(
+        (
+          await dataOf<StudyPlanDto>(await client.get(`/api/study-plans/${PLAN}`, cookie))
+        ).sections.flatMap((section) => section.problems),
+      ).includes(HIDDEN),
+      lesson: slugsOf(
+        (await dataOf<LessonDto>(await client.get(`/api/courses/${LESSON}`, cookie))).problems,
+      ).includes(HIDDEN),
+      related: slugsOf(
+        (await dataOf<ProblemDetailDto>(await client.get("/api/problems/sigmoid", cookie))).related,
+      ).includes(HIDDEN),
     };
     return res;
   }
 
   // Catches: a contest problem leaking before the start through any public route (the
-  // catalogue, its detail page, tag counts, or running and submitting code against it), or
-  // staying hidden once the contest has started or ended.
+  // catalogue, its detail page, tag counts, running and submitting code, its star and note
+  // routes, the starred list, a study plan, a lesson or a related link), or staying hidden
+  // once the contest has started or ended.
   it("hides the problem from the catalogue, detail, run and submit until the start", async () => {
     const { cookie } = await newUser();
     now = at(-1);
@@ -223,6 +248,12 @@ describe("hidden problems of upcoming contests", () => {
       submit: 404,
       submissions: 404,
       tagCount: before.tagCount - ownTags,
+      star: 404,
+      note: 404,
+      starredList: false,
+      studyPlan: false,
+      lesson: false,
+      related: false,
     });
     expect(judged).toEqual([]);
 
@@ -234,6 +265,12 @@ describe("hidden problems of upcoming contests", () => {
       submit: 200,
       submissions: 200,
       tagCount: before.tagCount,
+      star: 200,
+      note: 200,
+      starredList: true,
+      studyPlan: true,
+      lesson: true,
+      related: true,
     });
     now = at(61);
     expect(await publicView(cookie)).toMatchObject({ catalogue: true, detail: 200 });
@@ -242,6 +279,34 @@ describe("hidden problems of upcoming contests", () => {
     now = at(-1);
     await db.update(contest).set({ isArchived: true }).where(eq(contest.id, hidden.id));
     expect(await publicView(cookie)).toMatchObject({ catalogue: true, detail: 200, run: 200 });
+  });
+
+  // Catches: a problem hidden again by a later contest after an earlier one made it public,
+  // which would pull a known, practised problem out of everyone's catalogue.
+  it("keeps a problem public once any contest holding it has started", async () => {
+    const { cookie } = await newUser();
+    await insertContest([HIDDEN], -100, -40);
+    await insertContest([HIDDEN], 10, 70);
+    now = at(0);
+    expect(await publicView(cookie)).toMatchObject({ catalogue: true, detail: 200, run: 200 });
+  });
+
+  // Catches: the problem of the day picking a hidden problem and so revealing it.
+  it("never picks a hidden problem as the problem of the day", async () => {
+    const free = await db
+      .select({ slug: problem.slug })
+      .from(problem)
+      .where(and(eq(problem.isArchived, false), eq(problem.isPremium, false)));
+    // The seeded warm-up round has started, so its problems stay public whatever comes later.
+    const PUBLIC_FOR_GOOD = ["sigmoid", "mean-squared-error", "stable-softmax"];
+    const others = free.map((p) => p.slug).filter((s) => !PUBLIC_FOR_GOOD.includes(s));
+    // Labels run A to Z, so hide the rest in as many contests as that takes.
+    for (let i = 0; i < others.length; i += 26) {
+      await insertContest(others.slice(i, i + 26), 10, 70);
+    }
+    now = at(0);
+    const potd = await dataOf<ProblemOfTheDayDto>(await client.get("/api/potd"));
+    expect(PUBLIC_FOR_GOOD).toContain(potd.problem.slug);
   });
 
   async function tagsOf(slug: string) {

@@ -17,7 +17,7 @@ import { loadProblemsFromDisk } from "../content/loader.js";
 import { syncProblems } from "../content/sync.js";
 import { problem, solved, submission, testCase, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import type { AppEnv } from "../env.js";
+import { systemClock, type AppEnv } from "../env.js";
 import {
   createJudgeClient,
   JudgeBusyError,
@@ -668,6 +668,7 @@ describe("POST /problems/:slug/submit", () => {
     const app = new Hono<AppEnv>();
     app.use("/api/*", async (ctx, next) => {
       ctx.set("db", db);
+      ctx.set("clock", systemClock);
       ctx.set("user", {
         id: "deadline-user",
         email: "d@example.com",
