@@ -18,6 +18,7 @@ import type { AppEnv } from "../env.js";
 import { cacheByViewer } from "../middleware/public-cache.js";
 import { requireUser } from "../middleware/session.js";
 import { type IcpcAttempt, icpcStandings, type IcpcStanding } from "./icpc.js";
+import { createResultsCache } from "./results-cache.js";
 import {
   type ContestProblemRow,
   type ContestRow,
@@ -157,19 +158,11 @@ export interface ContestsDeps {
 export function contestsRouter({ submit }: ContestsDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
   // Results by contest id, computed at most once per SCOREBOARD_MAX_AGE_SECONDS and shared
-  // by the scoreboard and the detail; a recorded attempt drops its contest's entry so the
-  // submitter sees it at once.
-  const resultsCache = new Map<string, { at: number; results: ContestResults }>();
-
-  async function contestResults(db: Db, row: ContestRow, now: Date): Promise<ContestResults> {
-    const cached = resultsCache.get(row.id);
-    if (cached && now.getTime() - cached.at < SCOREBOARD_MAX_AGE_SECONDS * 1000) {
-      return cached.results;
-    }
-    const results = await computeResults(db, row);
-    resultsCache.set(row.id, { at: now.getTime(), results });
-    return results;
-  }
+  // by the scoreboard and the detail; a recorded attempt invalidates its contest's entry so
+  // the submitter sees it at once.
+  const resultsCache = createResultsCache<ContestResults>(SCOREBOARD_MAX_AGE_SECONDS * 1000);
+  const contestResults = (db: Db, row: ContestRow, now: Date) =>
+    resultsCache.get(row.id, now.getTime(), () => computeResults(db, row));
 
   router.get("/contests", async (c) => {
     const now = c.get("clock")();
@@ -262,7 +255,7 @@ export function contestsRouter({ submit }: ContestsDeps): Hono<AppEnv> {
         contestId: row.id,
         submittedAt,
       });
-      resultsCache.delete(row.id);
+      resultsCache.invalidate(row.id);
     }
     return res;
   });
