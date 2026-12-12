@@ -1,0 +1,25 @@
+slug: longest-cached-prefix
+title: "Longest Cached Token Prefix"
+difficulty: medium
+tags: [ai-infra, system-design]
+function:
+  name: longest_cached_prefix
+  parameters:
+    - name: cached
+      type: "list[list[int]]"
+      description: "Sequences already stored in the prompt cache."
+      example: "[[7, 4, 5], [7, 4, 9, 3]]"
+    - name: queries
+      type: "list[list[int]]"
+      description: "Prompts whose cached prefix lengths are requested."
+      example: "[[7, 4, 9, 1], [7, 4], [4, 5]]"
+  returns:
+    type: "list[int]"
+    description: "One cached prefix length in tokens for each query."
+tolerance:
+  rtol: 0
+  atol: 0
+is_premium: false
+visualization: null
+related: [prefix-cache-hits, kv-cache-append, speculative-accept]
+notation: []
