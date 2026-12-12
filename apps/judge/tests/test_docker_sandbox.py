@@ -96,11 +96,14 @@ def test_program_runs_start_the_program_harness_with_the_same_isolation(native):
                  ("--pids-limit", "64"), ("--cap-drop", "ALL"), ("--user", "10001:10001")]:
         assert pair in _pairs(argv), pair
     assert "--read-only" in argv
-    assert argv[argv.index(SETTINGS.runner_image) + 1:][-len(PROGRAM_HARNESS_COMMAND):] == PROGRAM_HARNESS_COMMAND
+    # The harness itself is the container's PID 1: no `timeout` wrapper holds the container's
+    # stdout, and only this flag (never the local backend) lets it sweep other processes.
+    assert argv[argv.index(SETTINGS.runner_image) + 1:] == PROGRAM_HARNESS_COMMAND
+    assert ("--env", "TENSORDOJO_SANDBOX_INIT=1") in _pairs(argv)
     exec_dir = [("--tmpfs", NATIVE_WORKDIR_TMPFS), ("--env", "TMPDIR=/work")]
     assert all((pair in _pairs(argv)) == native for pair in exec_dir)
-    if not native:
-        assert "--env" not in argv
+    envs = [argv[i + 1] for i, arg in enumerate(argv) if arg == "--env"]
+    assert envs == ["TMPDIR=/work", "TENSORDOJO_SANDBOX_INIT=1"] if native else envs == ["TENSORDOJO_SANDBOX_INIT=1"]
 
 
 def test_argv_adds_the_configured_runtime():

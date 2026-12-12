@@ -16,7 +16,8 @@ from fastapi.testclient import TestClient
 from conftest import TEST_SECRET
 from judge import program_harness
 from judge.app import create_app
-from judge.executor import TEXT_LIMIT, execute, plan_program
+from judge.executor import (PROGRAM_MAX_TOTAL_MS, TEXT_LIMIT, MalformedOutput, execute, parse_result_document,
+                            plan_program)
 from judge.harness import begin_marker, end_marker
 from judge.models import EXECUTE_REQUEST, ProgramExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
@@ -196,7 +197,7 @@ def test_limits_are_clamped_and_sized_for_the_run(settings):
     plan = plan_program(request, settings)
     assert plan.case_time_ms == settings.max_time_ms
     assert plan.case_memory_mb == settings.max_memory_mb
-    assert plan.total_time_ms == settings.max_time_ms
+    assert plan.total_time_ms == min(settings.max_time_ms, PROGRAM_MAX_TOTAL_MS)
     assert plan.run.harness == "program" and not plan.run.native
 
 
@@ -214,14 +215,21 @@ def test_cpp_runs_get_compile_time_memory_and_an_executable_scratch_dir(settings
 
 
 class DocSandbox:
-    """Answers a run with one framed document and a chosen measured wall time."""
+    """Answers a run with one framed document and a chosen measured wall time.
 
-    def __init__(self, doc: dict, wall_ms: int = 50) -> None:
-        self._doc, self._wall_ms = doc, wall_ms
+    By default the frame carries a valid MAC, as if the forger had the key, so the tests below
+    check what the service validates beyond authentication; `mac` overrides it.
+    """
+
+    def __init__(self, doc: dict, wall_ms: int = 50, mac: str | None = None) -> None:
+        self._doc, self._wall_ms, self._mac = doc, wall_ms, mac
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
-        nonce = json.loads(payload)["nonce"]
-        out = f"\n{begin_marker(nonce)}\n{json.dumps(self._doc)}\n{end_marker(nonce)}\n".encode()
+        sent = json.loads(payload)
+        body = json.dumps(self._doc)
+        mac = self._mac if self._mac is not None else program_harness.frame_mac(body, sent["key"])
+        nonce = sent["nonce"]
+        out = f"\n{begin_marker(nonce)}\n{body}\n{mac}\n{end_marker(nonce)}\n".encode()
         return SandboxResult(stdout=out, exit_code=0, wall_ms=self._wall_ms)
 
     def health(self) -> tuple[bool, bool]:
@@ -322,3 +330,65 @@ def test_both_harnesses_frame_results_the_same_way():
     assert program_harness.begin_marker("n") == harness.begin_marker("n")
     assert program_harness.end_marker("n") == harness.end_marker("n")
     assert program_harness.encode({"a": "<x>"}) == harness.encode({"a": "<x>"})
+
+
+# --- Authenticated reports -------------------------------------------------------------------
+
+KEY = "k" * 64
+NONCE = "n" * 32
+
+
+def framed(body: str, mac: str) -> bytes:
+    return f"junk\n{begin_marker(NONCE)}\n{body}\n{mac}\n{end_marker(NONCE)}\n".encode()
+
+
+OK_BODY = json.dumps(ok_doc([case(1)]))
+
+
+def test_a_report_with_the_right_mac_is_accepted():
+    # Catches: the service rejecting what the harness really writes.
+    doc = parse_result_document(framed(OK_BODY, program_harness.frame_mac(OK_BODY, KEY)), NONCE, ["t1"],
+                                program=True, mac_key=KEY)
+    assert doc["cases"][0]["actual"] == "3\n"
+    assert parse_result_document(program_harness.frame(json.loads(OK_BODY), NONCE, KEY), NONCE, ["t1"],
+                                 program=True, mac_key=KEY) is not None
+
+
+@pytest.mark.parametrize("mac", [
+    "",  # a frame written by someone who has only the nonce
+    "0" * 64,
+    program_harness.frame_mac(OK_BODY, "another key"),
+    program_harness.frame_mac(OK_BODY + " ", KEY),  # a MAC of a different body
+])
+def test_a_report_without_the_right_mac_is_rejected(mac):
+    # Catches: a process that stole the nonce (by reading the container's stdout) forging the
+    # report, for example to turn a time limit into an accepted hidden run.
+    with pytest.raises(MalformedOutput, match="not authenticated"):
+        parse_result_document(framed(OK_BODY, mac), NONCE, ["t1"], program=True, mac_key=KEY)
+
+
+def test_a_forged_frame_without_the_key_grades_as_a_corrupt_report(settings):
+    # Catches: the executor grading an unauthenticated report instead of refusing it.
+    response = execute(program(SUM, cases=ONE_CASE), DocSandbox(ok_doc([case(1)]), mac="0" * 64), settings)
+    assert response.verdict == "runtime_error"
+    assert statuses(response) == ["not_run"]
+
+
+def test_the_mac_key_reaches_only_the_harness(local_sandbox, settings):
+    # Catches: the key printed into the report or handed to the program (it reads only stdin).
+    code = "import sys\nprint(sys.stdin.read())\n"
+    response = execute(program(code, cases=ONE_CASE), local_sandbox, settings)
+    key = json.loads(local_sandbox.payloads[0])["key"]
+    assert len(key) == 64
+    assert key not in response.model_dump_json()
+
+
+def test_the_pid_1_sweep_never_runs_outside_the_sandbox(monkeypatch):
+    # Catches: kill(-1) running on a developer's machine (local-unsafe), where it would kill
+    # every process of the user; it needs the flag and to be PID 1.
+    calls = []
+    monkeypatch.setenv(program_harness.SANDBOX_INIT_ENV, "1")
+    monkeypatch.setattr(program_harness.os, "kill", lambda *args: calls.append(args))
+    program_harness.sweep()
+    assert calls == []
+    assert not program_harness.in_sandbox_init()

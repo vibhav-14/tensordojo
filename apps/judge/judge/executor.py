@@ -10,6 +10,7 @@ and a bad one is the user's runtime_error, never a crash or internal_error.
 
 from __future__ import annotations
 
+import hmac
 import json
 import logging
 import math
@@ -42,6 +43,11 @@ PROGRAM_HARNESS_STATUSES = {"ok", "compile_error", "harness_error"}
 PROGRAM_CASE_OVERHEAD_MS = 250
 # The compile step's share of a C++ run's deadline: the harness's compile timeout plus slack.
 COMPILE_BUDGET_MS = program_harness.COMPILE_TIMEOUT_S * 1000 + 2_000
+# Seconds the in-sandbox backstop waits beyond the service's own deadline for a program run.
+PROGRAM_BACKSTOP_EXTRA_S = 5
+# Longest the cases of one program request may run in total, whatever JUDGE_MAX_TIME_MS allows:
+# a submit makes two calls, and both must fit in the API's deadline (content enforces this cap).
+PROGRAM_MAX_TOTAL_MS = 20_000
 # Container memory on top of a program's own limit, for the harness that supervises it.
 HARNESS_MEMORY_MB = 64
 # g++ on a typical solution needs a few hundred MB; a C++ run's container gets at least this.
@@ -95,11 +101,12 @@ def _reject_constant(name: str) -> None:
 
 
 def parse_result_document(stdout: bytes, nonce: str, case_ids: list[str],
-                          program: bool = False) -> dict[str, Any] | None:
+                          program: bool = False, mac_key: str | None = None) -> dict[str, Any] | None:
     """Return the validated harness document, None if absent; raise MalformedOutput.
 
     `program` checks it against the program harness's contract: no load_error, and each
-    case's `actual` is the program's stdout text.
+    case's `actual` is the program's stdout text. With `mac_key` the body must be followed by
+    its HMAC under that key (program_harness.frame), so knowing the nonce is not enough.
 
     Takes the last framed block: the harness writes it as its final act, so any
     earlier lookalike printed by user code is ignored.
@@ -113,12 +120,28 @@ def parse_result_document(stdout: bytes, nonce: str, case_ids: list[str],
     stop = stdout.find(end, body_start)
     if stop < 0:
         raise MalformedOutput("result document has no end marker")
+    body = stdout[body_start:stop]
+    if mac_key is not None:
+        body = _verified_body(body, mac_key)
     try:
-        doc = json.loads(stdout[body_start:stop], parse_constant=_reject_constant)
+        doc = json.loads(body, parse_constant=_reject_constant)
     except (ValueError, RecursionError) as exc:  # JSONDecodeError, int digit limit, nesting depth
         raise MalformedOutput(f"result document is not valid JSON: {type(exc).__name__}") from None
     _validate_document(doc, case_ids, program)
     return doc
+
+
+def _verified_body(framed: bytes, mac_key: str) -> bytes:
+    """The body of a MAC-carrying frame; raises MalformedOutput unless the MAC is right."""
+    body, _, mac = framed.strip(b"\n").rpartition(b"\n")
+    try:
+        expected = program_harness.frame_mac(body.decode(), mac_key)
+        valid = hmac.compare_digest(expected.encode(), mac)
+    except UnicodeDecodeError:
+        valid = False
+    if not valid:
+        raise MalformedOutput("result document is not authenticated")
+    return body
 
 
 def _validate_document(doc: Any, case_ids: list[str], program: bool = False) -> None:
@@ -437,7 +460,7 @@ class ProgramPlan:
 def plan_program(request: ProgramExecuteRequest, settings: Settings) -> ProgramPlan:
     """Clamp the per-case limits to the service maximums and size the run around them.
 
-    The cases share one time budget, capped at JUDGE_MAX_TIME_MS, so a request with many
+    The cases share one time budget, capped at JUDGE_MAX_TIME_MS and PROGRAM_MAX_TOTAL_MS, so a request with many
     cases cannot hold a sandbox slot for long. The sandbox's own deadline adds process
     start-up per case and, for C++, the compile step; its memory adds room for the harness
     and, for C++, the compiler. The program itself is held to the per-case memory limit.
@@ -445,17 +468,21 @@ def plan_program(request: ProgramExecuteRequest, settings: Settings) -> ProgramP
     native = request.language == "cpp"
     case_time_ms = min(request.limits.time_ms, settings.max_time_ms)
     case_memory_mb = max(MIN_MEMORY_MB, min(request.limits.memory_mb, settings.max_memory_mb))
-    total_time_ms = min(case_time_ms * len(request.cases), settings.max_time_ms)
+    total_time_ms = min(case_time_ms * len(request.cases), settings.max_time_ms, PROGRAM_MAX_TOTAL_MS)
     run_ms = total_time_ms + PROGRAM_CASE_OVERHEAD_MS * len(request.cases) + (COMPILE_BUDGET_MS if native else 0)
     memory_mb = max(case_memory_mb + HARNESS_MEMORY_MB, COMPILE_MEMORY_MB if native else 0)
     return ProgramPlan(case_time_ms, case_memory_mb, total_time_ms,
                        RunLimits(time_ms=run_ms, memory_mb=memory_mb, harness="program", native=native))
 
 
-def build_program_payload(request: ProgramExecuteRequest, plan: ProgramPlan, nonce: str) -> bytes:
-    """The only bytes that enter a program sandbox: code, language, case ids and stdin, limits."""
+def build_program_payload(request: ProgramExecuteRequest, plan: ProgramPlan, nonce: str, key: str,
+                          backstop_s: float) -> bytes:
+    """The only bytes that enter a program sandbox: code, language, case ids and stdin, limits,
+    the nonce, and the report's MAC key (which only the harness reads)."""
     return json.dumps({
         "nonce": nonce,
+        "key": key,
+        "backstop_s": backstop_s,
         "language": request.language,
         "code": request.code,
         "cases": [{"id": case.id, "stdin": case.stdin} for case in request.cases],
@@ -467,20 +494,23 @@ def build_program_payload(request: ProgramExecuteRequest, plan: ProgramPlan, non
 
 def _execute_program(request: ProgramExecuteRequest, sandbox: Sandbox, settings: Settings) -> ExecuteResponse:
     plan = plan_program(request, settings)
-    nonce = secrets.token_hex(16)
-    result = sandbox.run(build_program_payload(request, plan, nonce), plan.run)
-    outcome = _program_outcome(result, nonce, [case.id for case in request.cases], plan)
+    nonce, key = secrets.token_hex(16), secrets.token_hex(32)
+    # The harness exits on its own a little after the service would have killed the run.
+    backstop_s = (plan.run.time_ms + settings.startup_grace_ms) / 1000 + PROGRAM_BACKSTOP_EXTRA_S
+    result = sandbox.run(build_program_payload(request, plan, nonce, key, backstop_s), plan.run)
+    outcome = _program_outcome(result, nonce, key, [case.id for case in request.cases], plan)
     response = _grade_program(request, outcome, plan)
     log.info("execute kind=program language=%s verdict=%s passed=%d total=%d runtime_ms=%d", request.language,
              response.verdict, response.passed, response.total, response.runtime_ms)
     return response
 
 
-def _program_outcome(result: SandboxResult, nonce: str, case_ids: list[str], plan: ProgramPlan) -> RunOutcome:
+def _program_outcome(result: SandboxResult, nonce: str, key: str, case_ids: list[str],
+                     plan: ProgramPlan) -> RunOutcome:
     if result.infra_error:
         return RunOutcome("infra", result, detail=result.infra_error)
     try:
-        doc = parse_result_document(result.stdout, nonce, case_ids, program=True)
+        doc = parse_result_document(result.stdout, nonce, case_ids, program=True, mac_key=key)
     except MalformedOutput as exc:
         return RunOutcome("malformed", result, detail=str(exc))
     if doc is None:

@@ -6,17 +6,32 @@ stdin in, stdout captured up to a cap, under the case's wall-time and memory lim
 a single result document to the real stdout between nonce-framed markers, in the same shape
 the function harness uses.
 
-Unlike the function harness, user code never runs in this process. The children get only
-their own three pipes (no inherited descriptors, no nonce), and on Linux this process makes
-itself non-dumpable, so a child running as the same user cannot open its memory or file
-descriptors through /proc. Expected outputs never reach the sandbox; the service compares.
-The service still treats the document as untrusted, exactly as it does the function one.
+User code never runs in this process; each case is a child process that gets only its own
+three pipes (no inherited descriptors, no nonce, no MAC key). In the Docker sandbox this
+harness is the container's PID 1 (TENSORDOJO_SANDBOX_INIT=1, set only by DockerSandbox):
+
+- it is the only process holding the container's stdout, and it is non-dumpable, so a child
+  running as the same user cannot open /proc/1/fd or /proc/1/mem;
+- the kernel ignores SIGKILL and SIGSTOP sent to PID 1 from inside its namespace, so a child
+  cannot stop or kill it to buy time or to write after it;
+- after every case, and again before it writes its report, it kills every other process in
+  the container (kill(-1, SIGKILL)) and reaps them, so nothing a case started (a setsid
+  grandchild included) outlives it or runs while the report is written.
+
+The report is framed by the nonce and carries an HMAC-SHA256 over its body with a key that
+arrives only on stdin and is never written anywhere, so a stolen nonce cannot forge one. The
+service still validates and caps every field of it; expected outputs never reach the sandbox.
+
+Outside Docker (the local-unsafe development backend) there is no isolation: none of the
+above holds there, and the PID 1 measures are never taken.
 
 Standard library only: it must run in the runner image and on a development machine alike.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
 import re
 import shutil
@@ -49,6 +64,10 @@ FILE_SIZE_LIMIT = 16 * MB
 # Share of the memory limit a failed run must have reached to count as out of memory.
 MEMORY_LIMIT_SHARE = 0.9
 JOIN_TIMEOUT_S = 5
+# Address space for g++, so a template explosion is a compile error, not a container OOM kill.
+COMPILE_ADDRESS_SPACE_MB = 448
+# Set only by DockerSandbox for program runs, where this harness is the container's PID 1.
+SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
 TIME_LIMIT_ERROR = "TimeLimitExceeded"
 OUTPUT_LIMIT_ERROR = "OutputLimitExceeded"
 MEMORY_ERROR = "MemoryError"
@@ -74,8 +93,35 @@ def encode(value: Any) -> str:
     return _json_dumps(value, allow_nan=False).replace("<", "\\u003c")
 
 
-def frame(doc: dict[str, Any], nonce: str) -> bytes:
-    return f"\n{begin_marker(nonce)}\n{encode(doc)}\n{end_marker(nonce)}\n".encode()
+def frame_mac(body: str, key: str) -> str:
+    """HMAC-SHA256 of a report body under the run's key, as hex."""
+    return hmac.new(key.encode(), body.encode(), hashlib.sha256).hexdigest()
+
+
+def frame(doc: dict[str, Any], nonce: str, key: str) -> bytes:
+    """The report: nonce markers around the JSON body and, on its own line, the body's MAC."""
+    body = encode(doc)
+    return f"\n{begin_marker(nonce)}\n{body}\n{frame_mac(body, key)}\n{end_marker(nonce)}\n".encode()
+
+
+def in_sandbox_init() -> bool:
+    """True only as PID 1 of a Docker sandbox: the one place kill(-1) is confined to user code."""
+    return POSIX and os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() == 1
+
+
+def sweep() -> None:
+    """In the sandbox, kill and reap every process but this one; a no-op anywhere else."""
+    if not in_sandbox_init():
+        return
+    try:
+        os.kill(-1, signal.SIGKILL)
+    except ProcessLookupError:
+        pass  # nothing else is running
+    while True:
+        try:
+            os.waitpid(-1, 0)
+        except ChildProcessError:
+            return
 
 
 def _case_result(case_id: str, status: str, **fields: Any) -> dict[str, Any]:
@@ -121,10 +167,15 @@ def _feed(pipe: IO[bytes], data: bytes) -> None:
 
 
 def _limits(memory_mb: int | None, cpu_s: int | None) -> Any:
-    """A preexec function applying resource limits in the child (POSIX only)."""
+    """A preexec function applying resource limits in the child (POSIX only).
+
+    The stack may grow to the whole memory limit (a deep recursive DFS is a correct answer);
+    the address-space limit still bounds stack and heap together.
+    """
     def apply() -> None:
         if memory_mb is not None:
             resource.setrlimit(resource.RLIMIT_AS, (memory_mb * MB, memory_mb * MB))
+            resource.setrlimit(resource.RLIMIT_STACK, (memory_mb * MB, memory_mb * MB))
         if cpu_s is not None:
             resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s + 1))
         resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_SIZE_LIMIT, FILE_SIZE_LIMIT))
@@ -149,8 +200,12 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
               memory_mb: int | None = None, cpu_s: int | None = None) -> _Run:
     """Run one child to completion or kill: wall-clock deadline, capped pipes, resource limits.
 
-    Everything the child starts is killed when it ends: its own session (process group) on
-    POSIX. On Windows (development only) the sandbox's job object does that at the end.
+    Everything the child starts is killed when it ends: in the sandbox, every other process
+    (see sweep); elsewhere its own session, which setsid escapes (development only; on Windows
+    the sandbox's job object kills everything at the end).
+
+    preexec_fn forks while this process has threads; in the sandbox every helper thread of
+    the previous child has ended by then (its pipes closed when sweep killed their writers).
     """
     kwargs: dict[str, Any] = {}
     if POSIX:
@@ -172,8 +227,10 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
     status = _wait(proc, timeout_s, run)
     run.wall_ms = int((time.perf_counter() - start) * 1000)
     kill()  # leftover children would hold the pipes open
+    sweep()
     for thread in (out, err, feeder):
-        thread.join(JOIN_TIMEOUT_S)
+        # In the sandbox nothing else is alive, so every pipe is closed and the join ends.
+        thread.join(None if in_sandbox_init() else JOIN_TIMEOUT_S)
     run.exit_code = status
     run.stdout, run.stdout_overflowed, run.stderr = bytes(out.data), out.overflowed, bytes(err.data)
     return run
@@ -219,7 +276,11 @@ def _kill_group(proc: subprocess.Popen[bytes]) -> None:
 
 
 def sanitise_compiler_output(text: str, workdir: str) -> str:
-    """Compiler diagnostics fit to show: no work-directory paths, no control characters, capped."""
+    """Compiler diagnostics with the work directory's path removed, characters outside printable
+    ASCII and the BMP's printable range dropped, and the result capped at COMPILE_OUTPUT_LIMIT.
+
+    It does not hide anything else the diagnostics quote, such as the user's own source.
+    """
     for prefix in (workdir + "/", workdir + os.sep):
         text = text.replace(prefix, "")
     text = text.replace(workdir, ".")
@@ -236,7 +297,7 @@ def compile_cpp(workdir: str) -> str | None:
     if compiler is None:
         raise RuntimeError("no C++ compiler (g++) in this sandbox")
     run = run_child([compiler, *CXX_FLAGS, "-o", "main", "main.cpp"], workdir, b"", COMPILE_TIMEOUT_S,
-                    COMPILE_OUTPUT_LIMIT)
+                    COMPILE_OUTPUT_LIMIT, memory_mb=COMPILE_ADDRESS_SPACE_MB)
     if run.timed_out:
         return f"compilation took longer than {COMPILE_TIMEOUT_S} s"
     diagnostics = sanitise_compiler_output(_text(run.stdout + run.stderr), workdir)
@@ -346,10 +407,19 @@ def _write_all(fd: int, data: bytes) -> None:
         view = view[written:]
 
 
+def _arm_backstop(seconds: float) -> None:
+    """As PID 1, exit after `seconds` even if the service that should kill the run is gone."""
+    if not in_sandbox_init():
+        return
+    signal.signal(signal.SIGALRM, lambda *_: os._exit(1))  # PID 1 ignores unhandled signals
+    signal.alarm(max(1, int(seconds) + 1))
+
+
 def main() -> None:
     _make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
-    nonce = payload["nonce"]
+    nonce, key = payload["nonce"], payload["key"]
+    _arm_backstop(payload["backstop_s"])
     # Keep the real stdout private; nothing but the framed document is written to it.
     result_fd = os.dup(1)
     os.dup2(2, 1)
@@ -360,8 +430,9 @@ def main() -> None:
         doc = {"status": "harness_error", "error": repr(exc)[:STDERR_LIMIT], "error_type": type(exc).__name__,
                "cases": []}
     finally:
+        sweep()  # nothing but this process runs while the report is written
         shutil.rmtree(workdir, ignore_errors=True)
-    _write_all(result_fd, frame(doc, nonce))
+    _write_all(result_fd, frame(doc, nonce, key))
     os._exit(0)
 
 

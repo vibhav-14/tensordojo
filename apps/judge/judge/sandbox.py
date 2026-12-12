@@ -41,6 +41,8 @@ PROGRAM_HARNESS_COMMAND = ["python", "-I", "-B", "/opt/tensordojo/program_harnes
 # Compiled programs need a scratch directory they can execute from; /tmp stays noexec.
 NATIVE_WORKDIR = "/work"
 NATIVE_WORKDIR_TMPFS = f"{NATIVE_WORKDIR}:rw,exec,nosuid,size=64m"
+# Tells the program harness it is PID 1 of a Docker sandbox (program_harness.SANDBOX_INIT_ENV).
+PROGRAM_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
 STDOUT_KEEP_BYTES = 2 * 1024 * 1024
 STDERR_KEEP_BYTES = 10 * 1024
 DOCKER_COMMAND_TIMEOUT_S = 30
@@ -184,9 +186,14 @@ class DockerSandbox:
             argv += ["--tmpfs", NATIVE_WORKDIR_TMPFS, "--env", f"TMPDIR={NATIVE_WORKDIR}"]
         if self._settings.docker_runtime:
             argv += ["--runtime", self._settings.docker_runtime]
-        command = PROGRAM_HARNESS_COMMAND if limits.harness == "program" else HARNESS_COMMAND
-        argv += [self._settings.runner_image,
-                 "timeout", "--signal=KILL", f"{backstop_s:.1f}", *command]
+        if limits.harness == "program":
+            # The program harness runs as PID 1 (no `timeout` wrapper): then nothing dumpable holds
+            # the container's stdout, the kernel shields it from signals sent from inside, and it
+            # kills and reaps every other process between cases. It keeps its own backstop.
+            argv += ["--env", f"{PROGRAM_INIT_ENV}=1", self._settings.runner_image, *PROGRAM_HARNESS_COMMAND]
+        else:
+            argv += [self._settings.runner_image,
+                     "timeout", "--signal=KILL", f"{backstop_s:.1f}", *HARNESS_COMMAND]
         return argv
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
