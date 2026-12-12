@@ -40,8 +40,9 @@ HARNESS_COMMAND = ["python", "-I", "-B", "/opt/tensordojo/harness.py"]
 PROGRAM_HARNESS_COMMAND = ["python", "-I", "-B", "/opt/tensordojo/program_harness.py"]
 # Compiled programs need a scratch directory they can execute from; /tmp stays noexec.
 NATIVE_WORKDIR = "/work"
-# mode=1777: the mount point is root-owned, and the runner user must create files in it.
-NATIVE_WORKDIR_TMPFS = f"{NATIVE_WORKDIR}:rw,exec,nosuid,size=64m,mode=1777"
+# Owned by the runner user, mode 0700: a tmpfs is root-owned 0755 by default, so the runner
+# could not write its source or binary there.
+NATIVE_WORKDIR_TMPFS = f"{NATIVE_WORKDIR}:rw,exec,nosuid,size=64m,uid=10001,gid=10001,mode=0700"
 # Tells the program harness it is PID 1 of a Docker sandbox (program_harness.SANDBOX_INIT_ENV).
 PROGRAM_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
 STDOUT_KEEP_BYTES = 2 * 1024 * 1024

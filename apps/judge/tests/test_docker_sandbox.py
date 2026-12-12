@@ -21,7 +21,7 @@ from judge.config import Settings
 from judge.executor import execute
 from judge.models import FunctionExecuteRequest
 from judge.sandbox import (CONTAINER_PREFIX, HARNESS_COMMAND, NATIVE_WORKDIR_TMPFS, PROGRAM_HARNESS_COMMAND,
-                           DockerSandbox, RunLimits)
+                           RUNNER_USER, DockerSandbox, RunLimits)
 
 FAKE = Path(__file__).with_name("fake_docker.py")
 SETTINGS = Settings(environment="production", secret=TEST_SECRET, startup_grace_ms=0)
@@ -100,6 +100,9 @@ def test_program_runs_start_the_program_harness_with_the_same_isolation(native):
     # stdout, and only this flag (never the local backend) lets it sweep other processes.
     assert argv[argv.index(SETTINGS.runner_image) + 1:] == PROGRAM_HARNESS_COMMAND
     assert ("--env", "TENSORDOJO_SANDBOX_INIT=1") in _pairs(argv)
+    # Literal on purpose: a root-owned or noexec /work fails every C++ run (CI found one).
+    assert NATIVE_WORKDIR_TMPFS == "/work:rw,exec,nosuid,size=64m,uid=10001,gid=10001,mode=0700"
+    assert RUNNER_USER == "10001:10001"
     exec_dir = [("--tmpfs", NATIVE_WORKDIR_TMPFS), ("--env", "TMPDIR=/work")]
     assert all((pair in _pairs(argv)) == native for pair in exec_dir)
     envs = [argv[i + 1] for i, arg in enumerate(argv) if arg == "--env"]
