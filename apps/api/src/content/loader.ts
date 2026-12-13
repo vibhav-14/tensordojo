@@ -7,7 +7,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LineCounter, parseDocument, parse as parseYaml } from "yaml";
 import { z } from "zod";
-import type { FunctionMetadata, JsonValue } from "../db/schema/index.js";
+import type { OutputChecker, ProblemKind, ProgrammingLanguage } from "@tensordojo/shared";
+import type { FunctionMetadata, JsonValue, ProgramSpec } from "../db/schema/index.js";
 import { ContentError, type ContentIssue, subsetErrors, SYNC_FORMAT_VERSION } from "./format.js";
 import {
   loadStudyContentFromDisk,
@@ -31,31 +32,46 @@ const PROBLEM_FILES = {
   starter: "starter.py",
   solution: "solution.py",
   tests: "tests.json",
+  starterCpp: "starter.cpp",
 } as const;
 
-/** The five source files of one problem, keyed as in PROBLEM_FILES. */
-export type ProblemFiles = Record<keyof typeof PROBLEM_FILES, string>;
+/** The starters, by the language they are for; which ones a problem has depends on its kind. */
+const STARTER_FILES = { python: "starter", cpp: "starterCpp" } as const;
+
+type StarterKey = (typeof STARTER_FILES)[ProgrammingLanguage];
+
+/** The source files of one problem, keyed as in PROBLEM_FILES; starters only when present. */
+export type ProblemFiles = Record<Exclude<keyof typeof PROBLEM_FILES, StarterKey>, string> &
+  Partial<Record<StarterKey, string>>;
 
 const MIN_PUBLIC_CASES = 3;
 const MIN_HIDDEN_CASES = 5;
 const DEFAULT_TOLERANCE = { rtol: 1.0e-6, atol: 1.0e-8 };
+const KINDS: readonly ProblemKind[] = ["function", "program"];
+const LANGUAGES: readonly ProgrammingLanguage[] = ["python", "cpp"];
+const CHECKERS: readonly OutputChecker[] = ["exact", "tokens", "float"];
+const PROGRAM_ONLY_KEYS = ["languages", "limits", "checker"] as const;
+/** Per-test limits of a program problem. */
+const TIME_LIMIT_MS = { default: 2_000, min: 500, max: 10_000 };
+const MEMORY_LIMIT_MB = { default: 256, min: 64, max: 512 };
+const MAX_STREAM_BYTES = 64 * 1024;
+// What one judge call (the public cases, or the hidden ones) may hold; the judge caps a program
+// run's cases at 20 s in total, its request body at 2 MB and its report at 1 MB.
+const CALL_TIME_MS = 20_000;
+const CALL_STREAM_BYTES = 1024 * 1024;
+const CALL_EXPECTED_BYTES = 512 * 1024;
+const PROGRAM_CASE_KEYS = ["id", "name", "stdin", "expected_stdout", "is_public"];
 
 const kebab = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be kebab-case");
 const pythonName = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/, "must be a Python identifier");
 const text = z.string().min(1);
 
-const problemYamlSchema = z.strictObject({
+const commonYamlShape = {
   slug: kebab,
   title: text,
   difficulty: z.enum(["easy", "medium", "hard"]),
+  kind: z.enum(KINDS).optional(),
   tags: z.array(kebab).min(1),
-  function: z.strictObject({
-    name: pythonName,
-    parameters: z
-      .array(z.strictObject({ name: pythonName, type: text, description: text, example: text }))
-      .min(1),
-    returns: z.strictObject({ type: text, description: text }),
-  }),
   tolerance: z
     .strictObject({
       rtol: z.number().nonnegative().optional(),
@@ -66,6 +82,25 @@ const problemYamlSchema = z.strictObject({
   visualization: kebab.nullable(),
   related: z.array(kebab),
   notation: z.array(z.unknown(), { error: "must be a list" }).optional(),
+};
+
+const problemYamlSchema = z.strictObject({
+  ...commonYamlShape,
+  function: z.strictObject({
+    name: pythonName,
+    parameters: z
+      .array(z.strictObject({ name: pythonName, type: text, description: text, example: text }))
+      .min(1),
+    returns: z.strictObject({ type: text, description: text }),
+  }),
+});
+
+// The program-only keys are checked by programMetaIssues, whose messages match validate.py's.
+const programYamlSchema = z.strictObject({
+  ...commonYamlShape,
+  languages: z.unknown().optional(),
+  limits: z.unknown().optional(),
+  checker: z.unknown().optional(),
 });
 
 const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
@@ -102,11 +137,16 @@ export interface LoadedProblem {
   slug: string;
   title: string;
   difficulty: "easy" | "medium" | "hard";
+  kind: ProblemKind;
   tags: string[];
   statementMd: string;
+  /** starter.py of a function problem; "" for a program problem (its starters are in `program`). */
   starterCode: string;
   referenceSolution: string;
-  functionMetadata: FunctionMetadata;
+  /** Set exactly when kind is "function". */
+  functionMetadata: FunctionMetadata | null;
+  /** Set exactly when kind is "program". */
+  program: ProgramSpec | null;
   rtol: number;
   atol: number;
   isPremium: boolean;
@@ -114,8 +154,9 @@ export interface LoadedProblem {
   relatedSlugs: string[];
   /** Notation entries the statement uses, in the order the reader meets them. */
   notationSlugs: string[];
-  /** sha256 of the problem's five source files, used to skip unchanged problems on sync. */
+  /** sha256 of the problem's source files, used to skip unchanged problems on sync. */
   contentHash: string;
+  /** For a program problem each case's inputs are `{ stdin }` and its expected value `{ stdout }`. */
   testCases: LoadedTestCase[];
 }
 
@@ -146,12 +187,14 @@ async function readProblemFiles(dir: string): Promise<{
       }
     }),
   );
+  // Starters are optional here: which ones a problem needs depends on its kind (starterIssues).
+  const starterKeys: string[] = Object.values(STARTER_FILES);
   const errors = entries
-    .filter(([, content]) => content === undefined)
+    .filter(([key, content]) => content === undefined && !starterKeys.includes(key))
     .map(([key]) => `missing file ${PROBLEM_FILES[key as keyof typeof PROBLEM_FILES]}`);
   if (errors.length > 0) return { errors };
   return {
-    files: Object.fromEntries(entries) as ProblemFiles,
+    files: Object.fromEntries(entries.filter(([, content]) => content !== undefined)) as ProblemFiles,
     errors,
   };
 }
@@ -167,14 +210,226 @@ function findNonFinite(value: unknown, at: string[]): string | undefined {
   return undefined;
 }
 
-/** sha256 over the sync format version and every source file. */
+/**
+ * sha256 over the sync format version and every source file the problem has. A missing starter
+ * is skipped, so a function problem hashes exactly as it did before program problems existed.
+ */
 export function contentHash(files: ProblemFiles, formatVersion = SYNC_FORMAT_VERSION): string {
   const hash = createHash("sha256");
   hash.update(`format ${formatVersion}\0`);
   for (const key of Object.keys(PROBLEM_FILES) as (keyof typeof PROBLEM_FILES)[]) {
-    hash.update(`${PROBLEM_FILES[key]}\0${files[key]}\0`);
+    if (files[key] !== undefined) hash.update(`${PROBLEM_FILES[key]}\0${files[key]}\0`);
   }
   return hash.digest("hex");
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * A starter for each listed language and none for the others. Messages match validate.py's
+ * check_starter_files; a function problem's missing starter.py keeps its "missing file" form.
+ */
+function starterIssues(files: ProblemFiles, kind: ProblemKind, languages: string[]): string[] {
+  const issues: string[] = [];
+  for (const language of LANGUAGES) {
+    const name = PROBLEM_FILES[STARTER_FILES[language]];
+    const exists = files[STARTER_FILES[language]] !== undefined;
+    if (languages.includes(language) && !exists) {
+      issues.push(
+        kind === "function"
+          ? `missing file ${name}`
+          : `${name}: required because languages lists ${language}`,
+      );
+    } else if (!languages.includes(language) && exists) {
+      issues.push(`${name}: not allowed unless languages lists ${language}`);
+    }
+  }
+  return issues;
+}
+
+/**
+ * languages, limits, checker and tolerance of a program problem, word for word as validate.py's
+ * check_program_meta reports them. `exact` is problem.yaml parsed with integers as BigInt, so
+ * `time_ms: 2000.0` (a float to YAML) is rejected as it is there.
+ */
+function programMetaIssues(meta: Record<string, unknown>, exact: Record<string, unknown>): string[] {
+  const issues: string[] = [];
+  const languages = meta.languages;
+  const valid =
+    Array.isArray(languages) &&
+    languages.length > 0 &&
+    languages.every((l) => LANGUAGES.includes(l as ProgrammingLanguage));
+  if (!valid) {
+    issues.push(`problem.yaml: languages must be a non-empty list of ${LANGUAGES.join(", ")}`);
+  } else {
+    const reported = new Set<unknown>();
+    languages.forEach((lang, i) => {
+      if (languages.indexOf(lang) < i && !reported.has(lang)) {
+        reported.add(lang);
+        issues.push(`problem.yaml: languages lists "${String(lang)}" more than once`);
+      }
+    });
+  }
+  if ("limits" in exact) {
+    const limits = exact.limits;
+    if (!isRecord(limits)) {
+      issues.push("problem.yaml: limits must be a mapping");
+    } else {
+      if (Object.keys(limits).some((k) => k !== "time_ms" && k !== "memory_mb")) {
+        issues.push("problem.yaml: limits accepts only time_ms and memory_mb");
+      }
+      for (const [key, range] of [
+        ["time_ms", TIME_LIMIT_MS],
+        ["memory_mb", MEMORY_LIMIT_MB],
+      ] as const) {
+        const value = limits[key];
+        if (
+          key in limits &&
+          !(typeof value === "bigint" && value >= range.min && value <= range.max)
+        ) {
+          issues.push(
+            `problem.yaml: limits.${key} must be an integer from ${range.min} to ${range.max}`,
+          );
+        }
+      }
+    }
+  }
+  if (!CHECKERS.includes(meta.checker as OutputChecker)) {
+    issues.push(`problem.yaml: checker must be one of ${CHECKERS.join(", ")}`);
+  }
+  if ("tolerance" in meta && meta.checker !== "float") {
+    issues.push("problem.yaml: tolerance is only allowed with checker float");
+  }
+  return issues;
+}
+
+/**
+ * Bytes of `text` as a JSON string the way the judge's program harness reports it (UTF-8 kept,
+ * "<" escaped as \u003c); validate.py's json_bytes counts the same way.
+ */
+const jsonBytes = (text: string) =>
+  Buffer.byteLength(JSON.stringify(text).replaceAll("<", "\\u003c"), "utf8");
+
+/**
+ * Each judge call (public cases, then hidden ones) fits the judge's time and size caps; word for
+ * word as validate.py's check_call_budgets reports it.
+ */
+function callBudgetIssues(cases: ProgramCase[], timeMs: number): string[] {
+  const issues: string[] = [];
+  for (const [group, isPublic] of [
+    ["public", true],
+    ["hidden", false],
+  ] as const) {
+    const chosen = cases.filter((c) => c.is_public === isPublic);
+    const totalMs = chosen.length * timeMs;
+    if (totalMs > CALL_TIME_MS) {
+      issues.push(
+        `tests.json: ${chosen.length} ${group} cases * limits.time_ms ${timeMs} = ${totalMs} ms, ` +
+          `more than the ${CALL_TIME_MS} ms one judge call may take`,
+      );
+    }
+    const expected = chosen.reduce((n, c) => n + jsonBytes(c.expected_stdout), 0);
+    const streams = expected + chosen.reduce((n, c) => n + jsonBytes(c.stdin), 0);
+    if (streams > CALL_STREAM_BYTES) {
+      issues.push(
+        `tests.json: the ${group} cases hold ${streams} bytes of stdin and expected_stdout as JSON, ` +
+          `more than ${CALL_STREAM_BYTES} for one judge call`,
+      );
+    }
+    if (expected > CALL_EXPECTED_BYTES) {
+      issues.push(
+        `tests.json: the ${group} cases expect ${expected} bytes of output as JSON, ` +
+          `more than ${CALL_EXPECTED_BYTES} for one judge call`,
+      );
+    }
+  }
+  return issues;
+}
+
+interface ProgramCase {
+  id: string;
+  name: string;
+  stdin: string;
+  expected_stdout: string;
+  is_public: boolean;
+}
+
+/** Program tests.json cases, word for word as validate.py's check_program_cases reports them. */
+function programCaseIssues(cases: unknown): string[] {
+  if (!Array.isArray(cases) || cases.length === 0) return ["tests.json: must be a non-empty array"];
+  const issues: string[] = [];
+  const seen = new Set<string>();
+  cases.forEach((c: unknown, i) => {
+    if (!isRecord(c)) {
+      issues.push(`tests.json: case ${i} must be an object`);
+      return;
+    }
+    const id = c.id;
+    const label = typeof id === "string" && id !== "" ? id : `#${i}`;
+    const keys = Object.keys(c);
+    if (keys.length !== PROGRAM_CASE_KEYS.length || !PROGRAM_CASE_KEYS.every((k) => k in c)) {
+      issues.push(`tests.json: ${label} must have exactly the keys ${PROGRAM_CASE_KEYS.join(", ")}`);
+    }
+    if (typeof id !== "string" || id === "") {
+      issues.push(`tests.json: case ${i} needs a string id`);
+    } else {
+      if (seen.has(id)) issues.push(`tests.json: duplicate case id "${id}"`);
+      seen.add(id);
+    }
+    if (typeof c.name !== "string" || c.name === "") issues.push(`tests.json: ${label} needs a name`);
+    for (const key of ["stdin", "expected_stdout"] as const) {
+      const value = c[key];
+      if (key === "expected_stdout" && value === null) {
+        issues.push(`tests.json: ${label} expected_stdout is null (run gen_expected.py)`);
+      } else if (typeof value !== "string") {
+        issues.push(`tests.json: ${label} ${key} must be a string`);
+      } else if (Buffer.byteLength(value, "utf8") > MAX_STREAM_BYTES) {
+        issues.push(`tests.json: ${label} ${key} must be at most ${MAX_STREAM_BYTES} bytes`);
+      }
+    }
+    if (typeof c.is_public !== "boolean") {
+      issues.push(`tests.json: ${label} is_public must be true or false`);
+    }
+  });
+  const isPublic = (want: boolean) =>
+    cases.filter((c: unknown) => isRecord(c) && c.is_public === want).length;
+  const [publicCount, hiddenCount] = [isPublic(true), isPublic(false)];
+  if (publicCount < MIN_PUBLIC_CASES) {
+    issues.push(`tests.json: needs at least ${MIN_PUBLIC_CASES} public cases, has ${publicCount}`);
+  }
+  if (hiddenCount < MIN_HIDDEN_CASES) {
+    issues.push(`tests.json: needs at least ${MIN_HIDDEN_CASES} hidden cases, has ${hiddenCount}`);
+  }
+  return issues;
+}
+
+type CommonMeta = z.infer<z.ZodObject<typeof commonYamlShape>>;
+
+/** Rules both kinds share once problem.yaml has its shape; returns issues and notation slugs. */
+function commonMetaIssues(m: CommonMeta, folder: string): { errors: string[]; notationSlugs: string[] } {
+  const errors: string[] = [];
+  if (m.slug !== folder) errors.push(`problem.yaml: slug "${m.slug}" must equal the folder name`);
+  if (m.related.includes(m.slug)) {
+    errors.push(`problem.yaml: related slug "${m.slug}" is the problem itself`);
+  }
+  // Any entry that is not a string naming a known slug is "unknown", as validate.py and a
+  // lesson's notation list report it; known slugs are checked in loadContentFromDisk.
+  const notation = m.notation ?? [];
+  const notationSlugs = notation.filter((slug): slug is string => typeof slug === "string");
+  notation.forEach((slug, j) => {
+    if (typeof slug !== "string") {
+      errors.push(`problem.yaml: notation.${j}: unknown notation slug "${String(slug)}"`);
+    } else if (notation.indexOf(slug) !== j) {
+      errors.push(`problem.yaml: notation.${j}: "${slug}" is listed more than once`);
+    }
+  });
+  return { errors, notationSlugs };
+}
+
+/** `meta` without `keys`, so the schema does not report them a second time. */
+function without(meta: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(meta).filter(([k]) => !keys.includes(k)));
 }
 
 function parseProblem(
@@ -197,40 +452,37 @@ function parseProblem(
       ],
     };
   }
+  const kind = isRecord(rawMeta) && "kind" in rawMeta ? rawMeta.kind : "function";
+  if (!KINDS.includes(kind as ProblemKind)) {
+    return { errors: ['problem.yaml: kind must be "function" or "program"'] };
+  }
+  if (kind === "program") return parseProgramProblem(folder, files, rawMeta as Record<string, unknown>, rawTests);
 
   // JSON.parse turns an out-of-range literal such as 1e400 into Infinity.
   const nonFinite = findNonFinite(rawTests, []);
   if (nonFinite) return { errors: [`tests.json: ${nonFinite}: NaN and Infinity are not allowed`] };
 
-  const meta = problemYamlSchema.safeParse(rawMeta);
+  const programOnly = isRecord(rawMeta) ? PROGRAM_ONLY_KEYS.filter((k) => k in rawMeta) : [];
+  const meta = problemYamlSchema.safeParse(
+    isRecord(rawMeta) ? without(rawMeta, PROGRAM_ONLY_KEYS) : rawMeta,
+  );
   const tests = testsJsonSchema.safeParse(rawTests);
   const errors = [
+    ...programOnly.map((k) => `problem.yaml: ${k} is only allowed when kind is program`),
+    ...starterIssues(files, "function", ["python"]),
     ...(meta.success ? [] : zodIssues("problem.yaml", meta.error)),
     ...(tests.success ? [] : zodIssues("tests.json", tests.error)),
   ];
   if (!meta.success || !tests.success) return { errors };
 
   const m = meta.data;
-  if (m.slug !== folder) errors.push(`problem.yaml: slug "${m.slug}" must equal the folder name`);
+  const common = commonMetaIssues(m, folder);
+  errors.push(...common.errors);
 
   const paramNames = m.function.parameters.map((p) => p.name);
   for (const name of new Set(paramNames.filter((n, i) => paramNames.indexOf(n) !== i))) {
     errors.push(`problem.yaml: duplicate parameter name "${name}"`);
   }
-  if (m.related.includes(m.slug)) {
-    errors.push(`problem.yaml: related slug "${m.slug}" is the problem itself`);
-  }
-  // Any entry that is not a string naming a known slug is "unknown", as validate.py and a
-  // lesson's notation list report it; known slugs are checked in loadContentFromDisk.
-  const notation = m.notation ?? [];
-  const notationSlugs = notation.filter((slug): slug is string => typeof slug === "string");
-  notation.forEach((slug, j) => {
-    if (typeof slug !== "string") {
-      errors.push(`problem.yaml: notation.${j}: unknown notation slug "${String(slug)}"`);
-    } else if (notation.indexOf(slug) !== j) {
-      errors.push(`problem.yaml: notation.${j}: "${slug}" is listed more than once`);
-    }
-  });
   const params = [...paramNames].sort();
   const seen = new Set<string>();
   for (const c of tests.data) {
@@ -260,23 +512,100 @@ function parseProblem(
       slug: m.slug,
       title: m.title,
       difficulty: m.difficulty,
+      kind: "function",
       tags: m.tags,
       statementMd: files.statement,
-      starterCode: files.starter,
+      starterCode: files.starter!,
       referenceSolution: files.solution,
       functionMetadata: m.function,
+      program: null,
       rtol: tolerance.rtol,
       atol: tolerance.atol,
       isPremium: m.is_premium,
       visualizationKey: m.visualization,
       relatedSlugs: m.related,
-      notationSlugs,
+      notationSlugs: common.notationSlugs,
       contentHash: contentHash(files),
       testCases: tests.data.map((c, position) => ({
         key: c.id,
         name: c.name,
         inputs: c.inputs,
         expected: c.expected,
+        isPublic: c.is_public,
+        position,
+      })),
+    },
+  };
+}
+
+/** A `kind: program` problem: stdin/stdout cases, languages, limits and a checker. */
+function parseProgramProblem(
+  folder: string,
+  files: ProblemFiles,
+  rawMeta: Record<string, unknown>,
+  rawTests: unknown,
+): { problem?: LoadedProblem; errors: string[] } {
+  const exact = parseDocument(files.meta, { intAsBigInt: true }).toJS() as Record<string, unknown>;
+  const meta = programYamlSchema.safeParse(without(rawMeta, ["function"]));
+  const languages = Array.isArray(rawMeta.languages)
+    ? rawMeta.languages.filter((l): l is string => typeof l === "string")
+    : [];
+  const errors = [
+    ...("function" in rawMeta ? ["problem.yaml: function is not allowed when kind is program"] : []),
+    ...(meta.success ? [] : zodIssues("problem.yaml", meta.error)),
+    ...programMetaIssues(rawMeta, exact),
+    ...programCaseIssues(rawTests),
+  ];
+  if (!errors.some((e) => e.startsWith("problem.yaml: languages must"))) {
+    errors.push(...starterIssues(files, "program", languages));
+  }
+  if (!meta.success || errors.length > 0) {
+    return { errors: meta.success ? [...errors, ...commonMetaIssues(meta.data, folder).errors] : errors };
+  }
+
+  const m = meta.data;
+  const common = commonMetaIssues(m, folder);
+  if (common.errors.length > 0) return { errors: common.errors };
+  const limits = (exact.limits ?? {}) as Record<string, bigint | undefined>;
+  const timeMs = Number(limits.time_ms ?? TIME_LIMIT_MS.default);
+  const budget = callBudgetIssues(rawTests as ProgramCase[], timeMs);
+  if (budget.length > 0) return { errors: budget };
+  const tolerance = { ...DEFAULT_TOLERANCE, ...m.tolerance };
+  const programLanguages = languages as ProgrammingLanguage[];
+  const cases = rawTests as ProgramCase[];
+  return {
+    errors,
+    problem: {
+      slug: m.slug,
+      title: m.title,
+      difficulty: m.difficulty,
+      kind: "program",
+      tags: m.tags,
+      statementMd: files.statement,
+      starterCode: "",
+      referenceSolution: files.solution,
+      functionMetadata: null,
+      program: {
+        languages: programLanguages,
+        timeMs,
+        memoryMb: Number(limits.memory_mb ?? MEMORY_LIMIT_MB.default),
+        checker: rawMeta.checker as OutputChecker,
+        starters: Object.fromEntries(
+          programLanguages.map((l) => [l, files[STARTER_FILES[l]]!]),
+        ) as ProgramSpec["starters"],
+      },
+      rtol: tolerance.rtol,
+      atol: tolerance.atol,
+      isPremium: m.is_premium,
+      visualizationKey: m.visualization,
+      relatedSlugs: m.related,
+      notationSlugs: common.notationSlugs,
+      contentHash: contentHash(files),
+      testCases: cases.map((c, position) => ({
+        key: c.id,
+        name: c.name,
+        inputs: { stdin: c.stdin },
+        expected: { stdout: c.expected_stdout },
         isPublic: c.is_public,
         position,
       })),

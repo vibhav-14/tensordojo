@@ -5,12 +5,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { MAX_CUSTOM_CASES, parseCaseInputs, type CustomCase } from "./custom-cases";
-import { formatValue } from "./format";
+import { formatValue, stdinOf } from "./format";
 
 export const ADD_CASE_BUTTON_ID = "workspace-add-case";
 export const customCaseInputId = (id: string) => `workspace-case-${id}`;
 
 interface TestCasesPanelProps {
+  /** A program problem: cases are stdin, and custom cases are not offered. */
+  program?: boolean;
   publicCases: PublicTestCaseDto[];
   customCases: CustomCase[];
   parameterNames: string[];
@@ -29,6 +31,7 @@ const chipClasses =
  * type). When any custom case exists, Run uses only the custom cases.
  */
 export function TestCasesPanel({
+  program = false,
   publicCases,
   customCases,
   parameterNames,
@@ -44,9 +47,11 @@ export function TestCasesPanel({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-fg-muted">
-        {customCases.length > 0
-          ? "Run uses your custom cases only. Remove them all to run the examples again."
-          : "Run checks your code against these examples. Add your own cases to try other inputs."}
+        {program
+          ? "Run feeds each example to your program on stdin and compares what it prints."
+          : customCases.length > 0
+            ? "Run uses your custom cases only. Remove them all to run the examples again."
+            : "Run checks your code against these examples. Add your own cases to try other inputs."}
       </p>
       <Tabs value={selectedId} onValueChange={onSelect}>
         <div className="flex flex-wrap items-center gap-2">
@@ -70,17 +75,19 @@ export function TestCasesPanel({
               );
             })}
           </TabsList>
-          <Button
-            id={ADD_CASE_BUTTON_ID}
-            variant="ghost"
-            size="sm"
-            onClick={onAdd}
-            disabled={atLimit}
-          >
-            + Add custom case
-          </Button>
+          {program ? null : (
+            <Button
+              id={ADD_CASE_BUTTON_ID}
+              variant="ghost"
+              size="sm"
+              onClick={onAdd}
+              disabled={atLimit}
+            >
+              + Add custom case
+            </Button>
+          )}
         </div>
-        {atLimit ? (
+        {atLimit && !program ? (
           <p className="mt-2 text-xs text-fg-muted">
             {MAX_CUSTOM_CASES} custom cases is the most one run can take.
           </p>
@@ -90,10 +97,12 @@ export function TestCasesPanel({
           <TabsContent key={testCase.id} value={testCase.id} className="flex flex-col gap-2 pt-3">
             <p className="text-xs text-fg-muted">{testCase.name}</p>
             <pre
-              aria-label={`Inputs for case ${index + 1}`}
+              aria-label={
+                program ? `Input (stdin) for case ${index + 1}` : `Inputs for case ${index + 1}`
+              }
               className="rounded-md border border-border bg-code px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
             >
-              {formatValue(testCase.inputs)}
+              {program ? stdinOf(testCase.inputs) : formatValue(testCase.inputs)}
             </pre>
           </TabsContent>
         ))}
