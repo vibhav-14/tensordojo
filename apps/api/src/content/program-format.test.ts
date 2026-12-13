@@ -96,6 +96,27 @@ describe("a valid program problem", () => {
     expect((await validatePy(root)).code).toBe(0);
   });
 
+  // Catches (N3): a validator counting non-ASCII output as \uXXXX escapes (six bytes a
+  // character) while the harness reports it as UTF-8 (two), rejecting output that fits.
+  it("counts non-ASCII expected output as the UTF-8 the judge reports", async () => {
+    await editCases((cases) =>
+      cases.concat(
+        Array.from({ length: 7 }, (_, i) => ({
+          id: `accent-${i}`,
+          name: "accents",
+          stdin: "1\n",
+          expected_stdout: "\u00e9".repeat(30_000), // 60 KB as UTF-8, 180 KB as \u escapes
+          is_public: true,
+        })),
+      ),
+    );
+    const loaded = await loadProblemsFromDisk(root);
+    expect(loaded.find((p) => p.slug === "gamma")!.testCases).toHaveLength(15);
+    const py = await validatePy(root);
+    expect(py.stdout).not.toMatch(/bytes of output as JSON/);
+    expect(py.stdout).toMatch(/solution\.py does not match expected_stdout on accent-0/);
+  });
+
   it("is seeded with its kind, spec and stdin/stdout cases", async () => {
     const t = await createTestDb();
     try {
@@ -331,6 +352,24 @@ describe("rejecting a broken program problem", () => {
               name: "wide",
               stdin: "1\n",
               expected_stdout: "\n".repeat(30_000), // escaped as \\n: two bytes each
+              is_public: true,
+            })),
+          ),
+        ),
+      GAMMA,
+      /tests\.json: the public cases expect \d+ bytes of output as JSON, more than 524288 for one judge call/,
+    ],
+    [
+      // 9000 raw bytes each, but 54002 as the harness reports them: "<" is escaped as \u003c.
+      "expected output that the judge's escaping of < pushes over its report",
+      () =>
+        editCases((cases) =>
+          cases.concat(
+            Array.from({ length: 10 }, (_, i) => ({
+              id: `angle-${i}`,
+              name: "angle brackets",
+              stdin: "1\n",
+              expected_stdout: "<".repeat(9_000),
               is_public: true,
             })),
           ),

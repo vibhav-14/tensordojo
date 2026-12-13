@@ -516,6 +516,9 @@ def _program_outcome(result: SandboxResult, nonce: str, key: str, case_ids: list
     if doc is None:
         return RunOutcome("exited", result, detail=f"exit code {result.exit_code}")
     if doc["status"] == "harness_error":
+        # Authenticated, so the harness's own word: refusing to run outside PID 1 is ours to fix.
+        if doc["error_type"] == program_harness.NOT_INIT_ERROR:
+            return RunOutcome("infra", result, detail=f"program harness refused to run: {doc['error']}")
         return RunOutcome("malformed", result, detail=f"harness error: {doc['error']}")
     for case in doc["cases"]:
         _bound_program_case(case, plan.case_time_ms)

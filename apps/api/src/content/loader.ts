@@ -304,7 +304,12 @@ function programMetaIssues(meta: Record<string, unknown>, exact: Record<string, 
   return issues;
 }
 
-const jsonBytes = (text: string) => Buffer.byteLength(JSON.stringify(text), "utf8");
+/**
+ * Bytes of `text` as a JSON string the way the judge's program harness reports it (UTF-8 kept,
+ * "<" escaped as \u003c); validate.py's json_bytes counts the same way.
+ */
+const jsonBytes = (text: string) =>
+  Buffer.byteLength(JSON.stringify(text).replaceAll("<", "\\u003c"), "utf8");
 
 /**
  * Each judge call (public cases, then hidden ones) fits the judge's time and size caps; word for

@@ -233,7 +233,7 @@ A submission is judged in two calls, one for the public cases and one for the hi
 - the group's `stdin` and `expected_stdout`, written as JSON strings, total at most 1048576 bytes;
 - its `expected_stdout` alone, as JSON strings, totals at most 524288 bytes (the judge reports at most 1 MB of output per call).
 
-A program's stack may grow up to its memory limit, so a deep recursion is fine as long as stack and heap together stay inside `memory_mb`.
+A program's stack may grow to a quarter of its memory limit (at most 256 MB), so a deep recursion is fine as long as stack and heap together stay inside `memory_mb`. Expected output is measured as the judge reports it: UTF-8, with every `<` counted as the six bytes of `\\u003c`.
 
 Starters read the input and print nothing, so they cannot pass. `validate.py` runs `solution.py` on every case (its output must pass the checker) and `starter.py` on the first case (it must not). It checks that `starter.cpp` exists and is formatted, but does not compile it.
 

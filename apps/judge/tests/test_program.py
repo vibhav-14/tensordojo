@@ -332,7 +332,27 @@ def test_both_harnesses_frame_results_the_same_way():
 
     assert program_harness.begin_marker("n") == harness.begin_marker("n")
     assert program_harness.end_marker("n") == harness.end_marker("n")
-    assert program_harness.encode({"a": "<x>"}) == harness.encode({"a": "<x>"})
+    # Marker text can never appear inside a report body.
+    assert "<" not in program_harness.encode({"a": "<<<TENSORDOJO-END n>>>"})
+
+
+def _content_lib():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[3] / "content" / "tools" / "content_lib.py"
+    spec = importlib.util.spec_from_file_location("tensordojo_content_lib_program", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("text", ["plain\n", "<" * 1000, "<é>" * 300, "naïve 日本 \U0001f600\n", "\t\x01\"\\"])
+def test_validators_count_output_bytes_as_the_harness_reports_them(text):
+    # Catches (N3): the content validators accepting expected output that, as the harness
+    # encodes it (UTF-8 kept, "<" as \u003c), overruns the 1 MB report, or the reverse.
+    reported = len(program_harness.encode(text).encode("utf-8"))
+    assert _content_lib().json_bytes(text) == reported
 
 
 # --- Authenticated reports -------------------------------------------------------------------
@@ -395,3 +415,26 @@ def test_the_pid_1_sweep_never_runs_outside_the_sandbox(monkeypatch):
     program_harness.sweep()
     assert calls == []
     assert not program_harness.in_sandbox_init()
+
+
+def test_the_harness_refuses_to_run_with_the_sandbox_flag_outside_pid_1(settings, monkeypatch):
+    # Catches (S1): a runtime that inserts its own init (so the harness is not PID 1) running
+    # submissions without the PID 1 protections; it must fail closed, as an infra error.
+    from judge.sandbox import LocalUnsafeSandbox
+
+    monkeypatch.setenv(program_harness.SANDBOX_INIT_ENV, "1")
+    monkeypatch.setattr(LocalUnsafeSandbox, "_passed_env",
+                        (*LocalUnsafeSandbox._passed_env, program_harness.SANDBOX_INIT_ENV))
+
+    response = execute(program(SUM, cases=ONE_CASE), LocalUnsafeSandbox(settings), settings)
+
+    assert response.verdict == "internal_error"
+    assert statuses(response) == ["not_run"]
+
+
+def test_the_stack_limit_leaves_room_for_threads():
+    # Catches (N2): a stack limit equal to the address-space limit, which makes every new
+    # thread's default stack as big as all of memory, so std::thread and threading fail.
+    mb = program_harness.MB
+    assert program_harness.stack_limit_bytes(256) == 64 * mb
+    assert program_harness.stack_limit_bytes(2048) == 256 * mb

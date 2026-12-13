@@ -277,9 +277,43 @@ def test_a_detached_grandchild_does_not_survive_into_the_next_case(client):
 
 
 def test_a_deep_recursion_gets_the_stack_it_needs(client):
-    # Catches (S4): a correct deep DFS crashing on the default 8 MB stack.
+    # Catches (S4): a correct deep DFS crashing on the default 8 MB stack (about 20 MB here,
+    # inside the 64 MB stack a 256 MB limit gives).
     code = ("#include <cstdio>\nint depth(int n) { volatile char pad[64]; pad[0] = 0; "
-            "return n == 0 ? pad[0] : 1 + depth(n - 1); }\nint main() { std::printf(\"%d\\n\", depth(1000000)); }\n")
+            "return n == 0 ? pad[0] : 1 + depth(n - 1); }\nint main() { std::printf(\"%d\\n\", depth(200000)); }\n")
     body, _ = execute_program(client, code, "cpp",
-                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "1000000\n"}])
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "200000\n"}])
     assert body["verdict"] == "accepted", body
+
+
+def test_the_harness_is_the_containers_pid_1(client):
+    # Catches (S1): the program harness running under some init (Docker's --init, a daemon
+    # default), where none of the PID 1 protections hold; the program's parent must be PID 1.
+    body, _ = execute_program(client, "import os\nprint(os.getppid())\n", "python",
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "1\n"}])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+def test_a_typical_cpp_solution_compiles_under_the_compiler_limits(client):
+    # Catches (N1 of the first review): g++'s 448 MB address space being too small for the
+    # whole standard library at -O2, which every C++ contestant includes.
+    code = ("#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n"
+            "  map<string, vector<pair<int, long long>>> m; set<int> s; unordered_map<int, int> u;\n"
+            "  priority_queue<int> q; long long a, b; cin >> a >> b; m[\"x\"].push_back({1, a});\n"
+            "  cout << a + b << endl;\n}\n")
+    body, _ = execute_program(client, code, "cpp")
+    assert body["verdict"] == "accepted", body
+
+
+@pytest.mark.parametrize(("language", "code"), [
+    ("cpp", "#include <cstdio>\n#include <thread>\nint main() { int r = 0; std::thread t([&] { r = 42; }); "
+            "t.join(); std::printf(\"%d\\n\", r); }\n"),
+    ("python", "import threading\nr = []\nt = threading.Thread(target=lambda: r.append(42))\nt.start()\n"
+               "t.join()\nprint(r[0])\n"),
+])
+def test_a_program_can_start_a_thread(client, language, code):
+    # Catches (N2): a stack limit as large as the memory limit, which leaves no address space
+    # for a new thread's default stack.
+    body, _ = execute_program(client, code, language,
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "42\n"}])
+    assert body["verdict"] == "accepted", body["cases"]

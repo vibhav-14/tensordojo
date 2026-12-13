@@ -12,8 +12,9 @@ harness is the container's PID 1 (TENSORDOJO_SANDBOX_INIT=1, set only by DockerS
 
 - it is the only process holding the container's stdout, and it is non-dumpable, so a child
   running as the same user cannot open /proc/1/fd or /proc/1/mem;
-- the kernel ignores SIGKILL and SIGSTOP sent to PID 1 from inside its namespace, so a child
-  cannot stop or kill it to buy time or to write after it;
+- the kernel drops every signal sent to PID 1 from inside its namespace unless PID 1 handles
+  it, and this harness handles none (SIGINT is ignored, its backstop is a timer thread), so a
+  child cannot stop or kill it to buy time or to write after it;
 - after every case, and again before it writes its report, it kills every other process in
   the container (kill(-1, SIGKILL)) and reaps them, so nothing a case started (a setsid
   grandchild included) outlives it or runs while the report is written.
@@ -23,7 +24,8 @@ arrives only on stdin and is never written anywhere, so a stolen nonce cannot fo
 service still validates and caps every field of it; expected outputs never reach the sandbox.
 
 Outside Docker (the local-unsafe development backend) there is no isolation: none of the
-above holds there, and the PID 1 measures are never taken.
+above holds there, and the PID 1 measures are never taken. If the flag is set but the harness
+is not PID 1 (a runtime that inserts its own init), it refuses to run and reports why.
 
 Standard library only: it must run in the runner image and on a development machine alike.
 """
@@ -68,6 +70,11 @@ JOIN_TIMEOUT_S = 5
 COMPILE_ADDRESS_SPACE_MB = 448
 # Set only by DockerSandbox for program runs, where this harness is the container's PID 1.
 SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
+# The harness refuses to run (an infrastructure fault) when the flag is set but it is not PID 1.
+NOT_INIT_ERROR = "SandboxNotInit"
+# A program's stack: a quarter of its memory limit, at most this much.
+STACK_SHARE = 4
+MAX_STACK_MB = 256
 TIME_LIMIT_ERROR = "TimeLimitExceeded"
 OUTPUT_LIMIT_ERROR = "OutputLimitExceeded"
 MEMORY_ERROR = "MemoryError"
@@ -89,8 +96,9 @@ def end_marker(nonce: str) -> str:
 
 
 def encode(value: Any) -> str:
-    """JSON text exactly as framed; "<" is escaped so no marker text can appear inside it."""
-    return _json_dumps(value, allow_nan=False).replace("<", "\\u003c")
+    """JSON text exactly as framed: UTF-8 kept as is, "<" escaped so no marker text can appear
+    inside it. The content validators measure expected output the same way (json_bytes)."""
+    return _json_dumps(value, allow_nan=False, ensure_ascii=False).replace("<", "\\u003c")
 
 
 def frame_mac(body: str, key: str) -> str:
@@ -166,16 +174,22 @@ def _feed(pipe: IO[bytes], data: bytes) -> None:
         pass  # the program exited without reading all of its input
 
 
+def stack_limit_bytes(memory_mb: int) -> int:
+    return min(memory_mb * MB // STACK_SHARE, MAX_STACK_MB * MB)
+
+
 def _limits(memory_mb: int | None, cpu_s: int | None) -> Any:
     """A preexec function applying resource limits in the child (POSIX only).
 
-    The stack may grow to the whole memory limit (a deep recursive DFS is a correct answer);
-    the address-space limit still bounds stack and heap together.
+    The stack may grow to a quarter of the memory limit, at most 256 MB, so a deep recursive
+    DFS is a correct answer. Not the whole limit: a thread's default stack is sized from this
+    limit and comes out of the same address space, so std::thread and Python threads would fail.
     """
     def apply() -> None:
         if memory_mb is not None:
             resource.setrlimit(resource.RLIMIT_AS, (memory_mb * MB, memory_mb * MB))
-            resource.setrlimit(resource.RLIMIT_STACK, (memory_mb * MB, memory_mb * MB))
+            stack = stack_limit_bytes(memory_mb)
+            resource.setrlimit(resource.RLIMIT_STACK, (stack, stack))
         if cpu_s is not None:
             resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s + 1))
         resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_SIZE_LIMIT, FILE_SIZE_LIMIT))
@@ -411,11 +425,25 @@ def _write_all(fd: int, data: bytes) -> None:
 
 
 def _arm_backstop(seconds: float) -> None:
-    """As PID 1, exit after `seconds` even if the service that should kill the run is gone."""
+    """As PID 1, exit after `seconds` even if the service that should kill the run is gone.
+
+    A timer thread, not SIGALRM, and SIGINT ignored (Python handles it by default): PID 1 then
+    has no signal handler at all, so the kernel drops every signal sent from inside the sandbox.
+    """
     if not in_sandbox_init():
         return
-    signal.signal(signal.SIGALRM, lambda *_: os._exit(1))  # PID 1 ignores unhandled signals
-    signal.alarm(max(1, int(seconds) + 1))
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    timer = threading.Timer(seconds, os._exit, args=(1,))
+    timer.daemon = True
+    timer.start()
+
+
+def _not_init_problem() -> str | None:
+    """Why this harness must not run: the sandbox flag is set but it is not PID 1, so none of
+    the PID 1 protections hold (a misconfigured runtime). The service treats it as infra."""
+    if os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() != 1:
+        return f"started with {SANDBOX_INIT_ENV}=1 but as PID {os.getpid()}, not 1"
+    return None
 
 
 def main() -> None:
@@ -426,6 +454,11 @@ def main() -> None:
     # Keep the real stdout private; nothing but the framed document is written to it.
     result_fd = os.dup(1)
     os.dup2(2, 1)
+    problem = _not_init_problem()
+    if problem is not None:
+        doc = {"status": "harness_error", "error": problem, "error_type": NOT_INIT_ERROR, "cases": []}
+        _write_all(result_fd, frame(doc, nonce, key))
+        os._exit(0)
     workdir = tempfile.mkdtemp(prefix="run-")
     try:
         doc = run_payload(payload, workdir)

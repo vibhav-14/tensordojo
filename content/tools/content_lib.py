@@ -495,3 +495,10 @@ def run_program(path: Path, stdin: str) -> str:
         tail = done.stderr.decode("utf-8", "replace").strip().splitlines()[-1:] or [""]
         raise ContentError(f"exited with code {done.returncode}: {tail[0]}")
     return done.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def json_bytes(text: str) -> int:
+    """Bytes of `text` as a JSON string the way the judge's program harness reports it: UTF-8
+    kept as is, "<" escaped as \\u003c (apps/judge/judge/program_harness.py: encode). The API
+    loader counts the same way; the judge's tests check the two agree."""
+    return len(json.dumps(text, ensure_ascii=False).replace("<", "\\u003c").encode("utf-8"))

@@ -100,6 +100,7 @@ def test_program_runs_start_the_program_harness_with_the_same_isolation(native):
     # stdout, and only this flag (never the local backend) lets it sweep other processes.
     assert argv[argv.index(SETTINGS.runner_image) + 1:] == PROGRAM_HARNESS_COMMAND
     assert ("--env", "TENSORDOJO_SANDBOX_INIT=1") in _pairs(argv)
+    assert "--init=false" in argv
     # Literal on purpose: a root-owned or noexec /work fails every C++ run (CI found one).
     assert NATIVE_WORKDIR_TMPFS == "/work:rw,exec,nosuid,size=64m,uid=10001,gid=10001,mode=0700"
     assert RUNNER_USER == "10001:10001"

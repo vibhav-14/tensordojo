@@ -192,7 +192,9 @@ class DockerSandbox:
             # The program harness runs as PID 1 (no `timeout` wrapper): then nothing dumpable holds
             # the container's stdout, the kernel shields it from signals sent from inside, and it
             # kills and reaps every other process between cases. It keeps its own backstop.
-            argv += ["--env", f"{PROGRAM_INIT_ENV}=1", self._settings.runner_image, *PROGRAM_HARNESS_COMMAND]
+            # --init=false: a daemon configured to add an init would push the harness off PID 1.
+            argv += ["--init=false", "--env", f"{PROGRAM_INIT_ENV}=1", self._settings.runner_image,
+                     *PROGRAM_HARNESS_COMMAND]
         else:
             argv += [self._settings.runner_image,
                      "timeout", "--signal=KILL", f"{backstop_s:.1f}", *HARNESS_COMMAND]

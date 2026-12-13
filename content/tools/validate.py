@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import inspect
-import json
 import math
 import sys
 from pathlib import Path
@@ -40,6 +39,7 @@ from content_lib import (  # noqa: E402
     check_text_format,
     compare,
     find_non_finite,
+    json_bytes,
     load_json_strict,
     load_module,
     non_empty_string,
@@ -409,11 +409,6 @@ def check_limits(c: Checker, limits: Any) -> None:
             value = limits[key]
             c.check(type(value) is int and low <= value <= high,
                     f"problem.yaml: limits.{key} must be an integer from {low} to {high}")
-
-
-def json_bytes(text: str) -> int:
-    """Bytes of `text` as a JSON string in a request, the way JSON.stringify writes it."""
-    return len(json.dumps(text, ensure_ascii=False).encode("utf-8"))
 
 
 def check_call_budgets(c: Checker, cases: list[dict], time_ms: int) -> None:
