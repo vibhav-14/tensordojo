@@ -41,7 +41,7 @@
 - key: decision-boundary
   title: "Decision Boundary"
   summary: "Add labelled points, then switch between logistic regression and k-nearest neighbours to compare the regions each model predicts."
-  category: classification
+  category: supervised-learning
   position: 9
 - key: gaussian-ellipse
   title: "Gaussian Ellipse"
