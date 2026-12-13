@@ -2,6 +2,7 @@ import type {
   JudgeCaseStatus,
   JudgeExecuteRequest,
   JudgeExecuteResponse,
+  JudgeFunctionExecuteRequest,
   JudgeVerdict,
   RunResultDto,
   SubmissionSummaryDto,
@@ -46,9 +47,14 @@ function statusFor(verdict: JudgeVerdict): JudgeCaseStatus {
   return "error";
 }
 
+/** A judge case's input as the user would see it: its inputs, or `{ stdin }` for a program. */
+const inputsOf = (c: JudgeExecuteRequest["cases"][number]) =>
+  "inputs" in c ? c.inputs : { stdin: c.stdin };
+
 /**
- * A judge result for `req`. Every case echoes its inputs in `actual`, `stdout` and `error`, the
- * worst case for leaking hidden data, so redaction tests catch any field passed through.
+ * A judge result for `req`. Every case echoes its inputs (a program case: its stdin) in
+ * `actual`, `stdout` and `error`, and its expected value in `expected`, the worst case for
+ * leaking hidden data, so redaction tests catch any field passed through.
  */
 function judgeResult(
   req: JudgeExecuteRequest,
@@ -59,12 +65,12 @@ function judgeResult(
   const cases = req.cases.map((c) => ({
     id: c.id,
     status,
-    actual: c.inputs.x ?? null,
-    expected: "expected" in c ? c.expected! : 0.5,
-    stdout: `printing ${JSON.stringify(c.inputs)}`,
+    actual: "stdin" in c ? c.stdin : (c.inputs.x ?? null),
+    expected: "expected_stdout" in c ? c.expected_stdout : "expected" in c ? c.expected! : 0.5,
+    stdout: `printing ${JSON.stringify(inputsOf(c))}`,
     error:
       status === "failed" || status === "error"
-        ? `ValueError: bad input ${JSON.stringify(c.inputs)}`
+        ? `ValueError: bad input ${JSON.stringify(inputsOf(c))}`
         : null,
     runtime_ms: 3,
   }));
@@ -168,6 +174,7 @@ describe("POST /problems/:slug/run", () => {
     expect(res.status).toBe(200);
     expect(requests).toEqual([
       {
+        kind: "function",
         language: "python",
         code: SIGMOID_CODE,
         function_name: "sigmoid",
@@ -205,8 +212,9 @@ describe("POST /problems/:slug/run", () => {
       { id: "custom-1", inputs: { x: 1.5 } },
       { id: "custom-2", inputs: { x: [2, 3] } },
     ]);
-    expect(requests[0]!.reference_code).toBe(row.referenceSolution);
-    expect(requests[0]!.function_name).toBe("sigmoid");
+    const sent = requests[0] as JudgeFunctionExecuteRequest;
+    expect(sent.reference_code).toBe(row.referenceSolution);
+    expect(sent.function_name).toBe("sigmoid");
     const result = await dataOf<RunResultDto>(res);
     expect(result.cases.map((c) => [c.id, c.name, c.inputs, c.hidden])).toEqual([
       ["mine", "Custom case 1", { x: 1.5 }, false],
@@ -313,7 +321,7 @@ describe("POST /problems/:slug/submit", () => {
       .filter((n) => n.length >= 4 && !publicJson.includes(n));
     expect(needles.length).toBeGreaterThanOrEqual(hidden.length * 2);
     respond = (req) =>
-      judgeResult(req, "wrong_answer", `LEAK ${JSON.stringify(req.cases.map((c) => c.inputs))}`);
+      judgeResult(req, "wrong_answer", `LEAK ${JSON.stringify(req.cases.map(inputsOf))}`);
 
     const result = await dataOf<SubmitResultDto>(await submit(cookie));
 
@@ -386,9 +394,9 @@ describe("POST /problems/:slug/submit", () => {
   });
 
   // Catches: one run's verdict hiding a worse one from the other run, counts not summed, or a
-  // hidden-run verdict that user code can choose (compile_error by a forged report,
-  // memory_limit_exceeded by raising MemoryError) passed on instead of one derived from the
-  // hidden statuses.
+  // hidden-run verdict that user code can choose (memory_limit_exceeded by raising MemoryError)
+  // passed on instead of one derived from the hidden statuses, compile_error included: a
+  // function run's report is forgeable, and a chosen compile error could dodge a penalty.
   it.each<[JudgeVerdict, JudgeVerdict, JudgeVerdict, number]>([
     ["accepted", "accepted", "accepted", 9],
     ["accepted", "wrong_answer", "wrong_answer", 3],
@@ -414,6 +422,12 @@ describe("POST /problems/:slug/submit", () => {
     [
       "wrong_answer",
       ["passed", "error", "not_run", "not_run", "not_run", "not_run"],
+      "runtime_error",
+    ],
+    // A compile error cannot have run a case; with one that ran, the statuses decide.
+    [
+      "compile_error",
+      ["passed", "not_run", "not_run", "not_run", "not_run", "not_run"],
       "runtime_error",
     ],
   ])("derives a hidden %s with statuses %j as %s", async (claimed, statuses, verdict) => {
@@ -690,6 +704,53 @@ describe("POST /problems/:slug/submit", () => {
     expect(signals[1]!.aborted).toBe(true);
   });
 
+  // Catches (S3): a submit cut short by its own deadline still counting against the user's
+  // limit, although they got no verdict.
+  it("gives the attempt back when the deadline cuts a submit short", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id } = await newUser();
+    let slow = true;
+    const judge: JudgeClient = {
+      ...fakeJudge,
+      async execute(req, { signal }) {
+        if (slow) {
+          await new Promise((resolve) => signal!.addEventListener("abort", resolve));
+          throw new JudgeUnavailableError("aborted", { cause: signal!.reason });
+        }
+        return judgeResult(req);
+      },
+    };
+    const router = executionRouter({
+      judge,
+      submitDeadlineMs: 5,
+      rateLimits: { ...GENEROUS_LIMITS, submit: { max: 1, windowMs: 60_000 } },
+    });
+    const app = new Hono<AppEnv>();
+    app.use("/api/*", async (ctx, next) => {
+      ctx.set("db", db);
+      ctx.set("user", {
+        id,
+        email: "r@example.com",
+        name: "R",
+        username: null,
+        plan: "free",
+      });
+      await next();
+    });
+    app.route("/api", router);
+    const post = () =>
+      app.request("/api/problems/sigmoid/submit", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: SIGMOID_CODE }),
+      });
+
+    expect((await post()).status).toBe(502);
+    slow = false;
+    expect((await post()).status).toBe(200);
+    expect((await post()).status).toBe(429);
+  });
+
   // Catches: a unique-key error when two accepted submissions race (double click).
   it("accepts two concurrent accepted submissions and keeps one solved row", async () => {
     const { cookie, id } = await newUser();
@@ -700,6 +761,176 @@ describe("POST /problems/:slug/submit", () => {
     expect(data.map((d) => d.firstSolve).sort()).toEqual([false, true]);
     expect(await db.select().from(solved).where(eq(solved.userId, id))).toHaveLength(1);
     expect(await db.select().from(submission).where(eq(submission.userId, id))).toHaveLength(2);
+  });
+});
+
+describe("program problems", () => {
+  const SLUG = "sum-of-pairs";
+  const CODE = "print(3)\n";
+
+  async function programCases() {
+    const [row] = await db.select().from(problem).where(eq(problem.slug, SLUG));
+    const cases = await db
+      .select()
+      .from(testCase)
+      .where(eq(testCase.problemId, row!.id))
+      .orderBy(asc(testCase.position));
+    return cases.map((c) => ({
+      key: c.caseKey,
+      isPublic: c.isPublic,
+      stdin: String(c.inputs.stdin),
+      stdout: String((c.expected as { stdout: string }).stdout),
+    }));
+  }
+  const submitProgram = (cookie: string, body: unknown) =>
+    client.post(`/api/problems/${SLUG}/submit`, body, { cookie });
+
+  // Catches: a program run sent as a function request, the problem's checker or per-test
+  // limits dropped, hidden cases or a reference solution sent on a plain run.
+  it("runs the public cases as a program request in the problem's first language", async () => {
+    const { cookie } = await newUser();
+    const publicCases = (await programCases()).filter((c) => c.isPublic);
+
+    const res = await run(cookie, { code: CODE }, SLUG);
+
+    expect(res.status).toBe(200);
+    expect(requests).toEqual([
+      {
+        kind: "program",
+        language: "python",
+        code: CODE,
+        cases: publicCases.map((c) => ({ id: c.key, stdin: c.stdin, expected_stdout: c.stdout })),
+        checker: "tokens",
+        tolerance: { rtol: 1e-6, atol: 1e-8 },
+        limits: { time_ms: 2000, memory_mb: 256 },
+      },
+    ]);
+    // A public case shows its stdin, the expected stdout and the program's output.
+    const result = await dataOf<RunResultDto>(res);
+    expect(result.cases[0]).toMatchObject({
+      id: publicCases[0]!.key,
+      inputs: { stdin: publicCases[0]!.stdin },
+      expected: publicCases[0]!.stdout,
+      actual: publicCases[0]!.stdin,
+      hidden: false,
+    });
+  });
+
+  it("passes the chosen language to the judge", async () => {
+    const { cookie } = await newUser();
+    const res = await run(cookie, { code: "int main() {}\n", language: "cpp" }, SLUG);
+    expect(res.status).toBe(200);
+    expect(requests[0]).toMatchObject({ kind: "program", language: "cpp" });
+  });
+
+  // Catches: a language the problem does not offer reaching the judge (C++ for a function
+  // problem would run Python code paths with C++ source), or an unknown one being accepted.
+  it.each([
+    ["sum-of-pairs", "java", /language: /],
+    ["sigmoid", "cpp", /language: cpp is not offered for this problem \(choose python\)/],
+  ])("refuses %s in %s without calling the judge", async (slug, language, message) => {
+    const { cookie } = await newUser();
+    for (const res of [
+      await run(cookie, { code: CODE, language }, slug),
+      await client.post(`/api/problems/${slug}/submit`, { code: CODE, language }, { cookie }),
+    ]) {
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { message: string }).message).toMatch(message);
+    }
+    expect(requests).toHaveLength(0);
+  });
+
+  // Catches (N4): a program whose hidden run fails to compile (the judge's own finding) being
+  // reported as a runtime error; a case that ran still lets the statuses decide.
+  it.each<[JudgeCaseStatus, JudgeVerdict]>([
+    ["not_run", "compile_error"],
+    ["failed", "runtime_error"],
+  ])("keeps a hidden compile error with a first hidden case %s as %s", async (first, verdict) => {
+    const { cookie } = await newUser();
+    respond = (req) => {
+      if (req.cases.length === 3) return judgeResult(req);
+      const res = judgeResult(req, "compile_error");
+      return { ...res, cases: res.cases.map((c, i) => (i === 0 ? { ...c, status: first } : c)) };
+    };
+    const res = await client.post(`/api/problems/${SLUG}/submit`, { code: CODE }, { cookie });
+    expect((await dataOf<SubmitResultDto>(res)).verdict).toBe(verdict);
+  });
+
+  it("refuses custom inputs on a program problem", async () => {
+    const { cookie } = await newUser();
+    const res = await run(
+      cookie,
+      { code: CODE, testCases: [{ inputs: { stdin: "1\n1 1\n" } }] },
+      SLUG,
+    );
+    expect(res.status).toBe(400);
+    expect(requests).toHaveLength(0);
+  });
+
+  // Catches: hidden stdin or expected stdout leaving the API through any field of a submit
+  // result, or hidden cases sharing a judge call with the public ones.
+  it("submits in two judge calls and shows hidden cases as a status only", async () => {
+    const { cookie, id } = await newUser();
+    const cases = await programCases();
+    const hidden = cases.filter((c) => !c.isPublic);
+    const publicText = JSON.stringify(cases.filter((c) => c.isPublic));
+    const needles = hidden
+      .flatMap((c) => [JSON.stringify(c.stdin), JSON.stringify(c.stdout)])
+      .filter((n) => n.length >= 6 && !publicText.includes(n));
+    expect(needles.length).toBeGreaterThanOrEqual(hidden.length);
+    respond = (req) => judgeResult(req, "wrong_answer", `LEAK ${JSON.stringify(req.cases)}`);
+
+    const res = await submitProgram(cookie, { code: CODE, language: "cpp" });
+    const result = await dataOf<SubmitResultDto>(res);
+
+    expect(requests.map((r) => r.cases.length)).toEqual([3, 6]);
+    expect(requests.every((r) => r.kind === "program" && r.language === "cpp")).toBe(true);
+    const serialized = JSON.stringify(result);
+    for (const needle of needles) expect(serialized).not.toContain(needle);
+    expect(result.cases.filter((c) => c.hidden)).toHaveLength(6);
+    for (const c of result.cases.filter((c) => c.hidden)) {
+      expect(c).toMatchObject({
+        inputs: null,
+        actual: null,
+        expected: null,
+        stdout: "",
+        error: null,
+      });
+      expect(c.status).toBe("failed");
+    }
+    const [stored] = await db.select().from(submission).where(eq(submission.userId, id));
+    expect(stored).toMatchObject({ language: "cpp", verdict: "wrong_answer", total: 9 });
+    const list = await dataOf<SubmissionSummaryDto[]>(
+      await client.get(`/api/problems/${SLUG}/submissions`, cookie),
+    );
+    expect(list[0]).toMatchObject({ language: "cpp", verdict: "wrong_answer" });
+  });
+});
+
+describe("submit deadlines", () => {
+  // Catches (S3): a program submit whose two judge calls can together take longer than the
+  // fixed 60 s deadline, so a slow but correct C++ submission is cut off.
+  it("covers both judge calls of a program problem", async () => {
+    const [row] = await db.select().from(problem).where(eq(problem.slug, "sum-of-pairs"));
+    const exec = (await import("./queries.js")).findExecutableProblem;
+    const program = (await exec(db, "sum-of-pairs"))!;
+    expect(row).toBeDefined();
+    const { submitBudgetMs } = await import("./router.js");
+    const { programCallBudgetMs } = await import("./mapping.js");
+    if (program.kind !== "program") throw new Error("sum-of-pairs is a program problem");
+    const slow = { ...program, program: { ...program.program, timeMs: 10_000 } };
+    const both =
+      programCallBudgetMs(slow.program, "cpp", 3) + programCallBudgetMs(slow.program, "cpp", 6);
+    expect(both).toBeGreaterThan(60_000);
+    expect(submitBudgetMs(slow, "cpp", 3, 6)).toBe(both);
+    // Each call allows at least the judge's own deadline: the capped case budget, start-up
+    // per case and the compile step.
+    expect(programCallBudgetMs(slow.program, "cpp", 6)).toBeGreaterThanOrEqual(
+      20_000 + 6 * 250 + 12_000,
+    );
+    expect(submitBudgetMs(program, "python", 3, 6)).toBe(60_000);
+    const sigmoid = (await exec(db, "sigmoid"))!;
+    expect(submitBudgetMs(sigmoid, "python", 3, 6)).toBe(60_000);
   });
 });
 
@@ -733,6 +964,7 @@ describe("GET /problems/:slug/submissions", () => {
     expect(list.map((s) => s.runtimeMs)).toEqual(Array.from({ length: 20 }, (_, i) => 24 - i));
     expect(list[0]).toEqual({
       id: expect.any(String),
+      language: "python",
       verdict: "wrong_answer",
       passed: 1,
       total: 9,

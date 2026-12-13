@@ -11,6 +11,8 @@ import importlib.util
 import json
 import math
 import re
+import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -18,7 +20,11 @@ from typing import Any
 import numpy as np
 
 CONTENT_ROOT = Path(__file__).resolve().parent.parent
-PROBLEM_FILES = ("problem.yaml", "statement.md", "starter.py", "solution.py", "tests.json")
+# Every problem has these; its starters depend on its kind and languages (see STARTER_FILES).
+PROBLEM_FILES = ("problem.yaml", "statement.md", "solution.py", "tests.json")
+STARTER_FILES = {"python": "starter.py", "cpp": "starter.cpp"}
+# Longest a solution.py may run on one program case before the tools give up on it.
+PROGRAM_TIMEOUT_S = 10
 DEFAULT_RTOL = 1.0e-6
 DEFAULT_ATOL = 1.0e-8
 
@@ -416,3 +422,83 @@ def problem_dirs(root: Path, only: str | None) -> list[Path]:
         if not dirs:
             raise ContentError(f"no problem named {only!r}")
     return dirs
+
+
+# ---------------------------------------------------------------------------
+# Program problems: stdin in, stdout out
+# ---------------------------------------------------------------------------
+# A copy of apps/judge/judge/compare.py's outputs_match, so the tools grade a reference
+# solution exactly as the judge grades a submission. The judge's tests run both copies on
+# the same table; change them together.
+
+CHECKERS = ("exact", "tokens", "float")
+_NUMBER_TOKEN_RE = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
+_INTEGER_TOKEN_RE = re.compile(r"([+-]?)0*(\d+)", re.ASCII)
+# Only ASCII whitespace separates tokens and trails lines, as in the content tools and C++.
+_WHITESPACE_RE = re.compile(r"[ \t\n\r\f\v]+")
+_TRAILING = " \t\r\f\v"
+
+
+def _normalise_lines(text: str) -> str:
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    return "\n".join(line.rstrip(_TRAILING) for line in lines).rstrip("\n")
+
+
+def _canonical_integer(match: re.Match[str]) -> str:
+    """An integer token without leading zeros, and with no sign on zero."""
+    sign, digits = match.groups()
+    return digits if digits == "0" else ("-" if sign == "-" else "") + digits
+
+
+def _tokens(text: str) -> list[str]:
+    return [token for token in _WHITESPACE_RE.split(text) if token]
+
+
+def _tokens_close(actual: str, expected: str, rtol: float, atol: float) -> bool:
+    if actual == expected:
+        return True
+    if not (_NUMBER_TOKEN_RE.fullmatch(actual) and _NUMBER_TOKEN_RE.fullmatch(expected)):
+        return False
+    a_int, e_int = _INTEGER_TOKEN_RE.fullmatch(actual), _INTEGER_TOKEN_RE.fullmatch(expected)
+    if a_int and e_int:
+        # Exact, and as text: int() refuses more than 4300 digits, and floats round.
+        return _canonical_integer(a_int) == _canonical_integer(e_int)
+    a, e = float(actual), float(expected)
+    return math.isfinite(a) and math.isfinite(e) and abs(a - e) <= atol + rtol * abs(e)
+
+
+def outputs_match(actual: str, expected: str, checker: str, rtol: float, atol: float) -> bool:
+    """True when a program's stdout `actual` is accepted against `expected` by `checker`."""
+    if checker == "exact":
+        return _normalise_lines(actual) == _normalise_lines(expected)
+    got, want = _tokens(actual), _tokens(expected)
+    if checker == "tokens":
+        return got == want
+    if checker == "float":
+        return len(got) == len(want) and all(_tokens_close(a, e, rtol, atol) for a, e in zip(got, want))
+    raise ValueError(f"unknown checker {checker!r}")
+
+
+def run_program(path: Path, stdin: str) -> str:
+    """Run a Python program the way the judge does (isolated, UTF-8) and return its stdout.
+
+    Line endings are normalised to LF, so output generated on Windows matches Linux.
+    Raises ContentError if it exits non-zero or runs past PROGRAM_TIMEOUT_S.
+    """
+    try:
+        done = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", path.name], cwd=path.parent,
+                              input=stdin.encode("utf-8"), capture_output=True, timeout=PROGRAM_TIMEOUT_S,
+                              check=False)
+    except subprocess.TimeoutExpired:
+        raise ContentError(f"ran longer than {PROGRAM_TIMEOUT_S} s") from None
+    if done.returncode != 0:
+        tail = done.stderr.decode("utf-8", "replace").strip().splitlines()[-1:] or [""]
+        raise ContentError(f"exited with code {done.returncode}: {tail[0]}")
+    return done.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
+
+
+def json_bytes(text: str) -> int:
+    """Bytes of `text` as a JSON string the way the judge's program harness reports it: UTF-8
+    kept as is, "<" escaped as \\u003c (apps/judge/judge/program_harness.py: encode). The API
+    loader counts the same way; the judge's tests check the two agree."""
+    return len(json.dumps(text, ensure_ascii=False).replace("<", "\\u003c").encode("utf-8"))

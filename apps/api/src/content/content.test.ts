@@ -474,7 +474,7 @@ describe("syncing edits", () => {
       relatedSlugs: [],
       isArchived: false,
     });
-    expect(beta!.functionMetadata.parameters.map((p) => p.name)).toEqual(["x", "k"]);
+    expect(beta!.functionMetadata!.parameters.map((p) => p.name)).toEqual(["x", "k"]);
     expect(beta!.contentHash).toMatch(/^[0-9a-f]{64}$/);
     const tags = await t.db
       .select({ slug: tag.slug, name: tag.name })

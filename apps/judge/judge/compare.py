@@ -7,6 +7,7 @@ tuples are accepted as lists so in-process callers can pass Python values.
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
 
 import numpy as np
@@ -83,3 +84,64 @@ def values_match(actual: Any, expected: Any, rtol: float, atol: float) -> bool:
             return False
         return all(values_match(actual[k], expected[k], rtol, atol) for k in expected)
     return False
+
+
+# --- Program problems: the user's stdout text against the expected stdout text. ---
+# content/tools/content_lib.py carries a copy of these rules for the content tools;
+# tests/test_compare.py runs both copies on the same table.
+
+CHECKERS = ("exact", "tokens", "float")
+# A plain decimal or scientific literal. Anything else ("nan", "inf", "0x1F", "1_000") is a word
+# and compares exactly, so a non-finite answer can never be close to anything.
+_NUMBER_RE = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
+_INTEGER_RE = re.compile(r"([+-]?)0*(\d+)", re.ASCII)
+# Only ASCII whitespace separates tokens and trails lines, as in the content tools and C++.
+_WHITESPACE_RE = re.compile(r"[ \t\n\r\f\v]+")
+_TRAILING = " \t\r\f\v"
+
+
+def _normalise_lines(text: str) -> str:
+    """Line endings become \\n, trailing whitespace goes from every line and the end."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    return "\n".join(line.rstrip(_TRAILING) for line in lines).rstrip("\n")
+
+
+def _canonical_integer(match: re.Match[str]) -> str:
+    """An integer token without leading zeros, and with no sign on zero."""
+    sign, digits = match.groups()
+    return digits if digits == "0" else ("-" if sign == "-" else "") + digits
+
+
+def _tokens(text: str) -> list[str]:
+    return [token for token in _WHITESPACE_RE.split(text) if token]
+
+
+def _tokens_close(actual: str, expected: str, rtol: float, atol: float) -> bool:
+    if actual == expected:
+        return True
+    if not (_NUMBER_RE.fullmatch(actual) and _NUMBER_RE.fullmatch(expected)):
+        return False
+    a_int, e_int = _INTEGER_RE.fullmatch(actual), _INTEGER_RE.fullmatch(expected)
+    if a_int and e_int:
+        # Exact, and as text: int() refuses more than 4300 digits, and floats round.
+        return _canonical_integer(a_int) == _canonical_integer(e_int)
+    a, e = float(actual), float(expected)
+    return math.isfinite(a) and math.isfinite(e) and abs(a - e) <= atol + rtol * abs(e)
+
+
+def outputs_match(actual: str, expected: str, checker: str, rtol: float, atol: float) -> bool:
+    """True when a program's stdout `actual` is accepted against `expected` by `checker`.
+
+    exact: equal after normalising line endings and trailing whitespace;
+    tokens: equal whitespace-separated tokens;
+    float: as tokens, but two numeric tokens match within |a - e| <= atol + rtol * |e|
+    (two integer tokens still compare exactly).
+    """
+    if checker == "exact":
+        return _normalise_lines(actual) == _normalise_lines(expected)
+    got, want = _tokens(actual), _tokens(expected)
+    if checker == "tokens":
+        return got == want
+    if checker == "float":
+        return len(got) == len(want) and all(_tokens_close(a, e, rtol, atol) for a, e in zip(got, want))
+    raise ValueError(f"unknown checker {checker!r}")

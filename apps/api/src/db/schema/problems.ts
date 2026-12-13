@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   doublePrecision,
   index,
   integer,
@@ -12,8 +14,10 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { OutputChecker, ProgrammingLanguage } from "@tensordojo/shared";
 
 export const difficultyEnum = pgEnum("difficulty", ["easy", "medium", "hard"]);
+export const problemKindEnum = pgEnum("problem_kind", ["function", "program"]);
 
 /** Any JSON value, as stored in jsonb test inputs and expected outputs. */
 export type JsonValue =
@@ -33,6 +37,19 @@ export interface FunctionMetadata {
   returns: { type: string; description: string };
 }
 
+/**
+ * What a program problem asks for: the languages it accepts (the first is the default), the
+ * per-test limits, the output checker (tolerance lives in the rtol/atol columns) and the
+ * editor's starting code per language.
+ */
+export interface ProgramSpec {
+  languages: ProgrammingLanguage[];
+  timeMs: number;
+  memoryMb: number;
+  checker: OutputChecker;
+  starters: Partial<Record<ProgrammingLanguage, string>>;
+}
+
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
 export const problem = pgTable(
@@ -43,9 +60,14 @@ export const problem = pgTable(
     title: text("title").notNull(),
     difficulty: difficultyEnum("difficulty").notNull(),
     statementMd: text("statement_md").notNull(),
+    kind: problemKindEnum("kind").notNull().default("function"),
+    /** The Python starter of a function problem; "" for a program problem (see `program`). */
     starterCode: text("starter_code").notNull(),
     referenceSolution: text("reference_solution").notNull(),
-    functionMetadata: jsonb("function_metadata").$type<FunctionMetadata>().notNull(),
+    /** Set exactly when kind is "function". */
+    functionMetadata: jsonb("function_metadata").$type<FunctionMetadata>(),
+    /** Set exactly when kind is "program". */
+    program: jsonb("program").$type<ProgramSpec>(),
     rtol: doublePrecision("rtol").notNull(),
     atol: doublePrecision("atol").notNull(),
     isPremium: boolean("is_premium").notNull(),
@@ -58,7 +80,13 @@ export const problem = pgTable(
     createdAt: timestamptz("created_at").notNull().defaultNow(),
     updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
-  (t) => [index("problem_difficulty_idx").on(t.difficulty)],
+  (t) => [
+    index("problem_difficulty_idx").on(t.difficulty),
+    check(
+      "problem_kind_fields",
+      sql`(${t.kind} = 'function') = (${t.functionMetadata} is not null) and (${t.kind} = 'program') = (${t.program} is not null)`,
+    ),
+  ],
 );
 
 export const tag = pgTable("tag", {
@@ -83,6 +111,11 @@ export const problemTag = pgTable(
   ],
 );
 
+/**
+ * A problem's test cases. A function problem's `inputs` are keyword arguments and `expected` the
+ * return value; a program problem's `inputs` are `{ stdin }` and `expected` is `{ stdout }`
+ * (an object: a bare JSON string does not survive every Postgres driver as jsonb).
+ */
 export const testCase = pgTable(
   "test_case",
   {

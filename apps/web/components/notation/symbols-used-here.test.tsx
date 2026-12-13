@@ -66,6 +66,7 @@ describe("SymbolsUsedHere", () => {
 });
 
 const PROBLEM: ProblemDetailDto = {
+  kind: "function",
   slug: "mean-squared-error",
   title: "Mean Squared Error",
   difficulty: "easy",

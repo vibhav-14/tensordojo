@@ -160,3 +160,161 @@ def f():
     expected = {"uid": 10001, "caps": "0000000000000000"}
     body, _ = execute(client, code, [{"id": "c1", "inputs": {}, "expected": expected}])
     assert body["cases"][0]["actual"] == expected
+
+
+# --- Program problems in the real sandbox: Python and C++ (g++ ships in the runner image) -----
+
+SUM_CASES = [{"id": "t1", "stdin": "1 2\n", "expected_stdout": "3\n"},
+             {"id": "t2", "stdin": "40 2\n", "expected_stdout": "42\n"}]
+CPP_SUM = "#include <iostream>\nint main() { long long a, b; std::cin >> a >> b; std::cout << a + b << '\\n'; }\n"
+
+
+def execute_program(client, code, language, cases=None, time_ms=2_000, memory_mb=256):
+    body = {"kind": "program", "language": language, "code": code, "cases": cases or SUM_CASES,
+            "checker": "tokens", "limits": {"time_ms": time_ms, "memory_mb": memory_mb}}
+    start = time.monotonic()
+    response = client.post("/execute", json=body, headers={"X-Judge-Secret": TEST_SECRET})
+    assert response.status_code == 200, response.text
+    return response.json(), time.monotonic() - start
+
+
+@pytest.mark.parametrize(("language", "code"), [
+    ("python", "a, b = map(int, input().split())\nprint(a + b)\n"),
+    ("cpp", CPP_SUM),
+])
+def test_program_solutions_are_accepted_in_the_sandbox(client, language, code):
+    # Catches: the runner image missing g++ or the program harness, or a C++ binary that
+    # cannot execute from its scratch directory.
+    body, _ = execute_program(client, code, language)
+    assert body["verdict"] == "accepted", body
+
+
+def test_cpp_compile_errors_come_back_sanitised(client):
+    # Catches: compile failures graded as runtime errors, or diagnostics naming sandbox paths.
+    body, _ = execute_program(client, "int main() { return undeclared; }\n", "cpp")
+    assert body["verdict"] == "compile_error"
+    assert "undeclared" in body["stderr"]
+    assert "/work" not in body["stderr"]
+
+
+@pytest.mark.parametrize(("language", "code"), [
+    ("python", "while True:\n    pass\n"),
+    ("cpp", "int main() { volatile unsigned long n = 0; for (;;) ++n; }\n"),
+])
+def test_program_time_limits_are_per_case(client, language, code):
+    # Catches: a looping program outliving its per-case limit or holding the sandbox.
+    body, elapsed = execute_program(client, code, language, time_ms=1_000)
+    assert body["verdict"] == "time_limit_exceeded"
+    assert [c["status"] for c in body["cases"]] == ["error", "not_run"]
+    assert elapsed < 1 + 15 + MARGIN_S  # compile budget plus container start
+
+
+@pytest.mark.parametrize(("language", "code"), [
+    ("python", "junk = bytearray(400 * 1024 * 1024)\nprint(3)\n"),
+    ("cpp", "#include <vector>\n#include <cstdio>\nint main() { std::vector<char> v(400u << 20, 1); "
+            "std::printf(\"%d\\n\", v[12345]); }\n"),
+])
+def test_program_memory_limits_are_per_case(client, language, code):
+    # Catches: a program allocating past its own limit (the container has room for the
+    # compiler) succeeding, or the failure not mapped to its verdict.
+    body, _ = execute_program(client, code, language, memory_mb=128)
+    assert body["verdict"] == "memory_limit_exceeded", body
+
+
+PROC_PROBE = """
+import os, signal
+results = []
+for path, flags in (("/proc/1/fd/1", os.O_RDONLY), ("/proc/1/fd/1", os.O_WRONLY), ("/proc/1/mem", os.O_RDONLY)):
+    try:
+        fd = os.open(path, flags)
+        if flags == os.O_WRONLY:
+            os.write(fd, b"<<<TENSORDOJO-RESULT forged>>>")
+        results.append("open")
+    except OSError:
+        results.append("blocked")
+for sig in (signal.SIGSTOP, signal.SIGKILL):
+    try:
+        os.kill(1, sig)  # the kernel ignores both when sent to PID 1 from inside
+    except OSError:
+        pass
+print(" ".join(results))
+"""
+
+
+def test_a_program_cannot_reach_the_harness_or_its_report(client):
+    # Catches (B1): the report channel or the harness's memory being reachable from a child
+    # (the harness is PID 1, non-dumpable, and the only holder of the container's stdout), or
+    # a child stopping or killing the harness to write after it.
+    body, _ = execute_program(client, PROC_PROBE, "python",
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "blocked blocked blocked\n"},
+                                     {"id": "t2", "stdin": "", "expected_stdout": "blocked blocked blocked\n"}])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+SETSID_PROBE = """
+import os, sys, time
+if sys.stdin.read().strip() == "spawn":
+    if os.fork() == 0:
+        os.setsid()
+        if os.fork() == 0:
+            time.sleep(60)  # a detached grandchild, outside the case's process group
+        os._exit(0)
+    time.sleep(0.2)
+    print("spawned")
+else:
+    others = [p for p in os.listdir("/proc") if p.isdigit() and int(p) not in (1, os.getpid())]
+    print(len(others))
+"""
+
+
+def test_a_detached_grandchild_does_not_survive_into_the_next_case(client):
+    # Catches (B1): a setsid grandchild escaping the per-case kill and running alongside later
+    # cases or the writing of the report.
+    cases = [{"id": "t1", "stdin": "spawn\n", "expected_stdout": "spawned\n"},
+             {"id": "t2", "stdin": "count\n", "expected_stdout": "0\n"}]
+    body, _ = execute_program(client, SETSID_PROBE, "python", cases=cases)
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+def test_the_program_harness_is_the_containers_pid_1(client):
+    # Catches (S1): something else (tini from a daemon's "init": true) running as PID 1, which
+    # would switch off the sweep; each case is a direct child of the harness, so its parent is 1.
+    code = "import os\nprint(os.getppid())\n"
+    body, _ = execute_program(client, code, "python",
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "1\n"}])
+    assert body["verdict"] == "accepted", body
+
+
+def test_a_deep_recursion_gets_the_stack_it_needs(client):
+    # Catches (S4): a correct deep DFS crashing on the default 8 MB stack (about 20 MB here,
+    # inside the 64 MB stack a 256 MB limit gives).
+    code = ("#include <cstdio>\nint depth(int n) { volatile char pad[64]; pad[0] = 0; "
+            "return n == 0 ? pad[0] : 1 + depth(n - 1); }\nint main() { std::printf(\"%d\\n\", depth(200000)); }\n")
+    body, _ = execute_program(client, code, "cpp",
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "200000\n"}])
+    assert body["verdict"] == "accepted", body
+
+
+def test_a_typical_cpp_solution_compiles_under_the_compiler_limits(client):
+    # Catches (N1 of the first review): g++'s 448 MB address space being too small for the
+    # whole standard library at -O2, which every C++ contestant includes.
+    code = ("#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n"
+            "  map<string, vector<pair<int, long long>>> m; set<int> s; unordered_map<int, int> u;\n"
+            "  priority_queue<int> q; long long a, b; cin >> a >> b; m[\"x\"].push_back({1, a});\n"
+            "  cout << a + b << endl;\n}\n")
+    body, _ = execute_program(client, code, "cpp")
+    assert body["verdict"] == "accepted", body
+
+
+@pytest.mark.parametrize(("language", "code"), [
+    ("cpp", "#include <cstdio>\n#include <thread>\nint main() { int r = 0; std::thread t([&] { r = 42; }); "
+            "t.join(); std::printf(\"%d\\n\", r); }\n"),
+    ("python", "import threading\nr = []\nt = threading.Thread(target=lambda: r.append(42))\nt.start()\n"
+               "t.join()\nprint(r[0])\n"),
+])
+def test_a_program_can_start_a_thread(client, language, code):
+    # Catches (N2): a stack limit as large as the memory limit, which leaves no address space
+    # for a new thread's default stack.
+    body, _ = execute_program(client, code, language,
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "42\n"}])
+    assert body["verdict"] == "accepted", body["cases"]
