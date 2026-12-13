@@ -20,7 +20,7 @@ from judge.executor import (PROGRAM_MAX_TOTAL_MS, TEXT_LIMIT, MalformedOutput, e
                             plan_program)
 from judge.harness import begin_marker, end_marker
 from judge.models import EXECUTE_REQUEST, ProgramExecuteRequest
-from judge.sandbox import RunLimits, SandboxResult
+from judge.sandbox import LocalUnsafeSandbox, RunLimits, SandboxResult
 
 needs_gpp = pytest.mark.skipif(shutil.which("g++") is None, reason="g++ is not installed")
 
@@ -406,6 +406,19 @@ def test_the_mac_key_reaches_only_the_harness(local_sandbox, settings):
     assert key not in response.model_dump_json()
 
 
+def test_the_harness_fails_closed_when_it_is_not_pid_1(settings, monkeypatch):
+    # Catches (S1): a daemon default ("init": true) putting tini at PID 1, which silently switched
+    # off the sweep and left a dumpable process holding the report; the harness must refuse to
+    # run anything and the service must treat it as an infrastructure failure, not a user error.
+    monkeypatch.setenv(program_harness.SANDBOX_INIT_ENV, "1")
+    sandbox = LocalUnsafeSandbox(settings)
+    sandbox._passed_env = (*sandbox._passed_env, program_harness.SANDBOX_INIT_ENV)
+    code = "print(3)\nprint(42)\nprint(0)\n"
+    response = execute(program(code), sandbox, settings)
+    assert response.verdict == "internal_error"
+    assert statuses(response) == ["not_run"] * 3
+
+
 def test_the_pid_1_sweep_never_runs_outside_the_sandbox(monkeypatch):
     # Catches: kill(-1) running on a developer's machine (local-unsafe), where it would kill
     # every process of the user; it needs the flag and to be PID 1.
@@ -415,21 +428,6 @@ def test_the_pid_1_sweep_never_runs_outside_the_sandbox(monkeypatch):
     program_harness.sweep()
     assert calls == []
     assert not program_harness.in_sandbox_init()
-
-
-def test_the_harness_refuses_to_run_with_the_sandbox_flag_outside_pid_1(settings, monkeypatch):
-    # Catches (S1): a runtime that inserts its own init (so the harness is not PID 1) running
-    # submissions without the PID 1 protections; it must fail closed, as an infra error.
-    from judge.sandbox import LocalUnsafeSandbox
-
-    monkeypatch.setenv(program_harness.SANDBOX_INIT_ENV, "1")
-    monkeypatch.setattr(LocalUnsafeSandbox, "_passed_env",
-                        (*LocalUnsafeSandbox._passed_env, program_harness.SANDBOX_INIT_ENV))
-
-    response = execute(program(SUM, cases=ONE_CASE), LocalUnsafeSandbox(settings), settings)
-
-    assert response.verdict == "internal_error"
-    assert statuses(response) == ["not_run"]
 
 
 def test_the_stack_limit_leaves_room_for_threads():

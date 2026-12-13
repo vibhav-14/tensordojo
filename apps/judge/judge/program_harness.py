@@ -25,7 +25,8 @@ service still validates and caps every field of it; expected outputs never reach
 
 Outside Docker (the local-unsafe development backend) there is no isolation: none of the
 above holds there, and the PID 1 measures are never taken. If the flag is set but the harness
-is not PID 1 (a runtime that inserts its own init), it refuses to run and reports why.
+is not PID 1 (a daemon whose default adds an init process), it fails closed: it runs nothing and
+reports a SandboxInitError, which the service treats as an infrastructure failure.
 
 Standard library only: it must run in the runner image and on a development machine alike.
 """
@@ -70,8 +71,6 @@ JOIN_TIMEOUT_S = 5
 COMPILE_ADDRESS_SPACE_MB = 448
 # Set only by DockerSandbox for program runs, where this harness is the container's PID 1.
 SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
-# The harness refuses to run (an infrastructure fault) when the flag is set but it is not PID 1.
-NOT_INIT_ERROR = "SandboxNotInit"
 # A program's stack: a quarter of its memory limit, at most this much.
 STACK_SHARE = 4
 MAX_STACK_MB = 256
@@ -80,6 +79,9 @@ OUTPUT_LIMIT_ERROR = "OutputLimitExceeded"
 MEMORY_ERROR = "MemoryError"
 RUNTIME_ERROR = "RuntimeError"
 COMPILE_ERROR = "CompileError"
+# The flag is set but this process is not PID 1 (e.g. Docker's --init put tini there): the PID 1
+# measures cannot hold, so the harness refuses to run anything and reports it.
+SANDBOX_INIT_ERROR = "SandboxInitError"
 # What an allocation failure prints: Python's MemoryError, libstdc++'s std::bad_alloc.
 OUT_OF_MEMORY_MARKERS = (b"MemoryError", b"std::bad_alloc")
 PR_SET_DUMPABLE = 4
@@ -115,6 +117,13 @@ def frame(doc: dict[str, Any], nonce: str, key: str) -> bytes:
 def in_sandbox_init() -> bool:
     """True only as PID 1 of a Docker sandbox: the one place kill(-1) is confined to user code."""
     return POSIX and os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() == 1
+
+
+def misplaced_sandbox_init() -> bool:
+    """True when DockerSandbox set the flag but something else is PID 1: fail closed, run nothing.
+
+    Not limited to POSIX: the flag is never set outside Docker, and a test sets it locally."""
+    return os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() != 1
 
 
 def sweep() -> None:
@@ -438,27 +447,20 @@ def _arm_backstop(seconds: float) -> None:
     timer.start()
 
 
-def _not_init_problem() -> str | None:
-    """Why this harness must not run: the sandbox flag is set but it is not PID 1, so none of
-    the PID 1 protections hold (a misconfigured runtime). The service treats it as infra."""
-    if os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() != 1:
-        return f"started with {SANDBOX_INIT_ENV}=1 but as PID {os.getpid()}, not 1"
-    return None
-
-
 def main() -> None:
     _make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
     nonce, key = payload["nonce"], payload["key"]
+    if misplaced_sandbox_init():
+        # No child has started yet, so nothing but this process can see the report.
+        doc = {"status": "harness_error", "error_type": SANDBOX_INIT_ERROR, "cases": [],
+               "error": f"{SANDBOX_INIT_ERROR}: the program harness is pid {os.getpid()}, not the container's PID 1"}
+        _write_all(1, frame(doc, nonce, key))
+        os._exit(0)
     _arm_backstop(payload["backstop_s"])
     # Keep the real stdout private; nothing but the framed document is written to it.
     result_fd = os.dup(1)
     os.dup2(2, 1)
-    problem = _not_init_problem()
-    if problem is not None:
-        doc = {"status": "harness_error", "error": problem, "error_type": NOT_INIT_ERROR, "cases": []}
-        _write_all(result_fd, frame(doc, nonce, key))
-        os._exit(0)
     workdir = tempfile.mkdtemp(prefix="run-")
     try:
         doc = run_payload(payload, workdir)
