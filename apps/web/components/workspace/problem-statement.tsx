@@ -1,15 +1,81 @@
 import Link from "next/link";
-import type { ProblemDetailDto } from "@tensordojo/shared";
+import type {
+  FunctionProblemDetailDto,
+  ProblemDetailDto,
+  ProgramProblemDetailDto,
+} from "@tensordojo/shared";
 import { Badge, DifficultyBadge } from "@/components/ui/badge";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
 import { SymbolsUsedHere } from "@/components/notation/symbols-used-here";
 import { buttonClasses } from "@/components/ui/button";
 import { ExploreCard } from "@/components/visualizations/explore-card";
+import { LANGUAGE_LABELS } from "./language-picker";
 
-function signature({ functionName, parameters, returns }: ProblemDetailDto): string {
+function signature({ functionName, parameters, returns }: FunctionProblemDetailDto): string {
   const params = parameters.map((p) => `${p.name}: ${p.type}`).join(", ");
   return `def ${functionName}(${params}) -> ${returns.type}:`;
+}
+
+const CHECKER_TEXT: Record<ProgramProblemDetailDto["checker"], string> = {
+  exact: "exactly, ignoring trailing whitespace",
+  tokens: "token by token, ignoring extra whitespace",
+  float: "token by token, numbers within a tolerance",
+};
+
+/** A program problem's languages, per-test limits and how output is compared. */
+function ProgramDetails({ problem }: { problem: ProgramProblemDetailDto }) {
+  return (
+    <section aria-labelledby="program-heading" className="flex flex-col gap-3">
+      <SectionHeading id="program-heading">Program</SectionHeading>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+        <dt className="text-fg-muted">Languages</dt>
+        <dd>{problem.languages.map((l) => LANGUAGE_LABELS[l]).join(", ")}</dd>
+        <dt className="text-fg-muted">Time limit</dt>
+        <dd>{problem.limits.timeMs / 1000} s per test</dd>
+        <dt className="text-fg-muted">Memory limit</dt>
+        <dd>{problem.limits.memoryMb} MB per test</dd>
+        <dt className="text-fg-muted">Output</dt>
+        <dd>compared {CHECKER_TEXT[problem.checker]}</dd>
+      </dl>
+    </section>
+  );
+}
+
+function FunctionSignature({ problem }: { problem: FunctionProblemDetailDto }) {
+  return (
+    <section aria-labelledby="signature-heading" className="flex flex-col gap-3">
+      <SectionHeading id="signature-heading">Function signature</SectionHeading>
+      <pre className="rounded-md border border-border bg-code px-4 py-3 font-mono text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+        <code>{signature(problem)}</code>
+      </pre>
+      <dl className="flex flex-col gap-3 text-sm">
+        {problem.parameters.map((param) => (
+          <div key={param.name} className="flex flex-col gap-1">
+            <dt>
+              <code className="font-mono font-semibold text-fg">{param.name}</code>{" "}
+              <span className="font-mono text-xs text-fg-subtle">{param.type}</span>
+            </dt>
+            <dd className="text-fg-muted">
+              {param.description}
+              {param.example ? (
+                <span className="mt-1 block">
+                  Example: <code className="font-mono text-fg">{param.example}</code>
+                </span>
+              ) : null}
+            </dd>
+          </div>
+        ))}
+        <div className="flex flex-col gap-1">
+          <dt>
+            <span className="font-semibold text-fg">Returns</span>{" "}
+            <span className="font-mono text-xs text-fg-subtle">{problem.returns.type}</span>
+          </dt>
+          <dd className="text-fg-muted">{problem.returns.description}</dd>
+        </div>
+      </dl>
+    </section>
+  );
 }
 
 function SectionHeading({ id, children }: { id: string; children: string }) {
@@ -61,37 +127,11 @@ export function ProblemStatement({
 
       <ExploreCard slug={problem.slug} visualizationKey={problem.visualizationKey} />
 
-      <section aria-labelledby="signature-heading" className="flex flex-col gap-3">
-        <SectionHeading id="signature-heading">Function signature</SectionHeading>
-        <pre className="rounded-md border border-border bg-code px-4 py-3 font-mono text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-          <code>{signature(problem)}</code>
-        </pre>
-        <dl className="flex flex-col gap-3 text-sm">
-          {problem.parameters.map((param) => (
-            <div key={param.name} className="flex flex-col gap-1">
-              <dt>
-                <code className="font-mono font-semibold text-fg">{param.name}</code>{" "}
-                <span className="font-mono text-xs text-fg-subtle">{param.type}</span>
-              </dt>
-              <dd className="text-fg-muted">
-                {param.description}
-                {param.example ? (
-                  <span className="mt-1 block">
-                    Example: <code className="font-mono text-fg">{param.example}</code>
-                  </span>
-                ) : null}
-              </dd>
-            </div>
-          ))}
-          <div className="flex flex-col gap-1">
-            <dt>
-              <span className="font-semibold text-fg">Returns</span>{" "}
-              <span className="font-mono text-xs text-fg-subtle">{problem.returns.type}</span>
-            </dt>
-            <dd className="text-fg-muted">{problem.returns.description}</dd>
-          </div>
-        </dl>
-      </section>
+      {problem.kind === "program" ? (
+        <ProgramDetails problem={problem} />
+      ) : (
+        <FunctionSignature problem={problem} />
+      )}
 
       {problem.related.length > 0 ? (
         <section aria-labelledby="related-heading" className="flex flex-col gap-3">

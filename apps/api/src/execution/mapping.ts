@@ -7,9 +7,11 @@ import type {
   JudgeCase,
   JudgeExecuteRequest,
   JudgeExecuteResponse,
+  JudgeProgramCase,
+  ProgrammingLanguage,
   RunResultDto,
 } from "@tensordojo/shared";
-import type { JsonValue } from "../db/schema/index.js";
+import type { JsonValue, ProgramSpec } from "../db/schema/index.js";
 import { JUDGE_LIMITS } from "./judge-client.js";
 
 /** The judge's `stderr` when the trusted reference solution failed on the given inputs. */
@@ -24,11 +26,44 @@ export const INTERNAL_ERROR_MESSAGE = "Something went wrong running your code. P
 export const MAX_STDERR_BYTES = 10 * 1024;
 const TRUNCATION_NOTE = "\n... (truncated)";
 
-export interface ProblemForJudge {
-  functionName: string;
-  referenceSolution: string;
-  rtol: number;
-  atol: number;
+/** What the judge needs of a problem, by kind. */
+export type ProblemForJudge =
+  | {
+      kind: "function";
+      functionName: string;
+      referenceSolution: string;
+      rtol: number;
+      atol: number;
+    }
+  | { kind: "program"; program: ProgramSpec; rtol: number; atol: number };
+
+// The judge's own budget for one program call (apps/judge/judge/executor.py: plan_program).
+const PROGRAM_MAX_TOTAL_MS = 20_000;
+const PROGRAM_CASE_OVERHEAD_MS = 250;
+const PROGRAM_COMPILE_BUDGET_MS = 12_000;
+/** Container start, the judge's start-up grace and the HTTP round trip, on top of a run. */
+const PROGRAM_CALL_SLACK_MS = 8_000;
+
+/**
+ * The longest one judge call of a program problem can take: its cases' shared budget (capped
+ * as the judge caps it), process start-up per case, the C++ compile step, and slack.
+ */
+export function programCallBudgetMs(
+  program: ProgramSpec,
+  language: ProgrammingLanguage,
+  caseCount: number,
+): number {
+  return (
+    Math.min(program.timeMs * caseCount, PROGRAM_MAX_TOTAL_MS) +
+    PROGRAM_CASE_OVERHEAD_MS * caseCount +
+    (language === "cpp" ? PROGRAM_COMPILE_BUDGET_MS : 0) +
+    PROGRAM_CALL_SLACK_MS
+  );
+}
+
+/** The languages a problem can be solved in; the first is the default. */
+export function problemLanguages(problem: ProblemForJudge): ProgrammingLanguage[] {
+  return problem.kind === "program" ? problem.program.languages : ["python"];
 }
 
 export interface StoredCase {
@@ -44,9 +79,13 @@ export interface CustomCase {
   inputs: Record<string, JsonValue>;
 }
 
-/** One case of a run: what the judge gets and how its result is labelled for the user. */
+/**
+ * One case of a run: what the judge gets and how its result is labelled for the user.
+ * `inputs` is what a visible case shows: the keyword arguments, or `{ stdin }` for a program.
+ */
 export interface PlannedCase {
-  judge: JudgeCase;
+  judge: JudgeCase | JudgeProgramCase;
+  inputs: Record<string, JsonValue>;
   id: string;
   name: string;
 }
@@ -54,24 +93,36 @@ export interface PlannedCase {
 /**
  * Stored cases split into the ones shown in full and the hidden ones. Hidden cases get a
  * placeholder id and name ("hidden-N", "Hidden test N"); their case key stays in `judge.id`,
- * which never reaches a DTO. Each list keeps the order it is given in.
+ * which never reaches a DTO. Each list keeps the order it is given in. A program problem's
+ * stored case (`inputs: { stdin }`, `expected: { stdout }`) becomes a stdin/stdout case.
  */
-export function planStoredCases(cases: StoredCase[]): {
+export function planStoredCases(
+  cases: StoredCase[],
+  kind: ProblemForJudge["kind"] = "function",
+): {
   visible: PlannedCase[];
   hidden: PlannedCase[];
 } {
-  const judge = (c: StoredCase): JudgeCase => ({
-    id: c.caseKey,
-    inputs: c.inputs,
-    expected: c.expected,
-  });
+  const judge = (c: StoredCase): JudgeCase | JudgeProgramCase =>
+    kind === "program"
+      ? {
+          id: c.caseKey,
+          stdin: String(c.inputs.stdin),
+          expected_stdout: String((c.expected as { stdout: JsonValue }).stdout),
+        }
+      : { id: c.caseKey, inputs: c.inputs, expected: c.expected };
   return {
     visible: cases
       .filter((c) => c.isPublic)
-      .map((c) => ({ judge: judge(c), id: c.caseKey, name: c.name })),
+      .map((c) => ({ judge: judge(c), inputs: c.inputs, id: c.caseKey, name: c.name })),
     hidden: cases
       .filter((c) => !c.isPublic)
-      .map((c, i) => ({ judge: judge(c), id: `hidden-${i + 1}`, name: `Hidden test ${i + 1}` })),
+      .map((c, i) => ({
+        judge: judge(c),
+        inputs: c.inputs,
+        id: `hidden-${i + 1}`,
+        name: `Hidden test ${i + 1}`,
+      })),
   };
 }
 
@@ -84,23 +135,41 @@ export function planCustomCases(cases: CustomCase[]): PlannedCase[] {
     const judgeId = `custom-${i + 1}`;
     return {
       judge: { id: judgeId, inputs: c.inputs },
+      inputs: c.inputs,
       id: c.id ?? judgeId,
       name: `Custom case ${i + 1}`,
     };
   });
 }
 
+/**
+ * The judge request for `planned` cases of `problem`. `language` is used for program problems
+ * (the caller has checked it against problemLanguages); function problems are always Python.
+ */
 export function buildJudgeRequest(
   problem: ProblemForJudge,
   code: string,
   planned: PlannedCase[],
+  language: ProgrammingLanguage = "python",
 ): JudgeExecuteRequest {
+  if (problem.kind === "program") {
+    return {
+      kind: "program",
+      language,
+      code,
+      cases: planned.map((p) => p.judge as JudgeProgramCase),
+      checker: problem.program.checker,
+      tolerance: { rtol: problem.rtol, atol: problem.atol },
+      limits: { time_ms: problem.program.timeMs, memory_mb: problem.program.memoryMb },
+    };
+  }
   const needsReference = planned.some((p) => !("expected" in p.judge));
   return {
+    kind: "function",
     language: "python",
     code,
     function_name: problem.functionName,
-    cases: planned.map((p) => p.judge),
+    cases: planned.map((p) => p.judge as JudgeCase),
     ...(needsReference ? { reference_code: problem.referenceSolution } : {}),
     tolerance: { rtol: problem.rtol, atol: problem.atol },
     limits: JUDGE_LIMITS,
@@ -129,7 +198,7 @@ function notRunCase(p: PlannedCase): CaseResultDto {
     id: p.id,
     name: p.name,
     status: "not_run",
-    inputs: p.judge.inputs,
+    inputs: p.inputs,
     actual: null,
     expected: null,
     stdout: "",
@@ -144,7 +213,7 @@ function caseResult(p: PlannedCase, r: JudgeExecuteResponse["cases"][number]): C
     id: p.id,
     name: p.name,
     status: r.status,
-    inputs: p.judge.inputs,
+    inputs: p.inputs,
     actual: r.actual,
     expected: r.expected,
     stdout: r.stdout,
@@ -230,12 +299,26 @@ function hiddenCaseResult(p: PlannedCase, status: CaseResultDto["status"]): Case
  * The hidden run's verdict, derived from its case statuses so a forged or chosen judge verdict
  * (compile_error, memory_limit_exceeded from a raised MemoryError) adds nothing to them. Kept as
  * reported: internal_error (not stored, not the user's doing) and time_limit_exceeded (the judge
- * reports it only for a service kill or a harness report backed by measured wall time). A real
- * out-of-memory kill of the hidden run therefore shows as runtime_error.
+ * reports it only for a service kill or a harness report backed by measured wall time), and
+ * for a program problem compile_error when no case ran. A real out-of-memory kill of the hidden run therefore shows
+ * as runtime_error.
  */
-export function hiddenRunVerdict(run: JudgeExecuteResponse): SubmissionVerdict {
+export function hiddenRunVerdict(
+  run: JudgeExecuteResponse,
+  kind: ProblemForJudge["kind"] = "function",
+): SubmissionVerdict {
   if (run.verdict === "internal_error" || run.verdict === "time_limit_exceeded") return run.verdict;
   const statuses = run.cases.map((c) => c.status);
+  // A program's compile error is the judge's own finding (user code cannot write the program
+  // harness's authenticated report), so it is kept when no case ran; a function run's can be
+  // forged by user code, and a chosen compile_error could dodge a contest's penalty.
+  if (
+    kind === "program" &&
+    run.verdict === "compile_error" &&
+    statuses.every((s) => s === "not_run")
+  ) {
+    return "compile_error";
+  }
   if (statuses.every((s) => s === "passed")) return "accepted";
   if (statuses.every((s) => s === "passed" || s === "failed")) return "wrong_answer";
   return "runtime_error";
@@ -251,12 +334,13 @@ export function toSubmitResult(
   visibleRun: RunResultDto | null,
   hidden: PlannedCase[],
   hiddenRun: JudgeExecuteResponse | null,
+  kind: ProblemForJudge["kind"] = "function",
 ): RunResultDto {
   const hiddenStatus = new Map(hiddenRun?.cases.map((r) => [r.id, r.status]));
   const hiddenCases = hidden.map((p) =>
     hiddenCaseResult(p, hiddenStatus.get(p.judge.id) ?? "not_run"),
   );
-  const verdicts = [visibleRun?.verdict, hiddenRun && hiddenRunVerdict(hiddenRun)];
+  const verdicts = [visibleRun?.verdict, hiddenRun && hiddenRunVerdict(hiddenRun, kind)];
   const verdict = VERDICT_PRECEDENCE.find((v) => verdicts.includes(v)) ?? "internal_error";
   return {
     verdict,
@@ -273,7 +357,22 @@ export function toSubmitResult(
  * shown from a sandbox that never held a hidden input. Only its compile error is used.
  */
 export const COMPILE_PROBE: PlannedCase[] = [
-  { judge: { id: "compile-check", inputs: {}, expected: null }, id: "compile-check", name: "" },
+  {
+    judge: { id: "compile-check", inputs: {}, expected: null },
+    inputs: {},
+    id: "compile-check",
+    name: "",
+  },
+];
+
+/** COMPILE_PROBE for a program problem: one run on empty stdin. */
+export const PROGRAM_COMPILE_PROBE: PlannedCase[] = [
+  {
+    judge: { id: "compile-check", stdin: "", expected_stdout: "" },
+    inputs: { stdin: "" },
+    id: "compile-check",
+    name: "",
+  },
 ];
 
 /** The probe's run as an empty visible run when it ended the submission, else null. */

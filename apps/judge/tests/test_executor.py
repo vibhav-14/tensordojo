@@ -6,7 +6,7 @@ import pytest
 
 from judge.executor import execute, parse_result_document
 from judge.harness import begin_marker, end_marker
-from judge.models import ExecuteRequest
+from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
 
 SIGMOID = "import numpy as np\ndef sigmoid(x):\n    return (1 / (1 + np.exp(-np.asarray(x, dtype=float)))).tolist()\n"
@@ -17,7 +17,7 @@ CASES = [
 
 
 def request(code=SIGMOID, cases=CASES, **extra):
-    return ExecuteRequest.model_validate({"language": "python", "code": code, "function_name": "sigmoid",
+    return FunctionExecuteRequest.model_validate({"language": "python", "code": code, "function_name": "sigmoid",
                                          "cases": cases, **extra})
 
 

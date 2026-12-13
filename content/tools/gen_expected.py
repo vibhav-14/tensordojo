@@ -1,5 +1,8 @@
 """Fill in `expected` for every test case by running each problem's solution.py.
 
+For a program problem (`kind: program`) it fills in `expected_stdout` instead, by running
+solution.py as a program on each case's `stdin` the way the judge runs Python.
+
 Usage:
   python content/tools/gen_expected.py [--root DIR] [--only SLUG]
 
@@ -24,10 +27,12 @@ from content_lib import (  # noqa: E402
     load_module,
     parse_yaml,
     problem_dirs,
+    run_program,
     to_json,
 )
 
 CASE_KEY_ORDER = ("id", "name", "inputs", "expected", "is_public")
+PROGRAM_CASE_KEY_ORDER = ("id", "name", "stdin", "expected_stdout", "is_public")
 
 
 def regenerate(problem: Path) -> bool:
@@ -38,8 +43,13 @@ def regenerate(problem: Path) -> bool:
     if not isinstance(cases, list):
         raise ContentError("tests.json must be a JSON array")
 
+    meta = parse_yaml((problem / "problem.yaml").read_text(encoding="utf-8"))
+    if isinstance(meta, dict) and meta.get("kind") == "program":
+        updated = [_program_case(problem, case) for case in cases]
+        return _write_if_changed(tests_path, original, updated)
+
     solution = load_module(problem / "solution.py", f"tensordojo_gen_{problem.name.replace('-', '_')}")
-    func_name = _function_name(problem)
+    func_name = _function_name(meta)
     func = getattr(solution, func_name, None)
     if not callable(func):
         raise ContentError(f"solution.py does not define {func_name}()")
@@ -50,11 +60,27 @@ def regenerate(problem: Path) -> bool:
             case["expected"] = to_json(call_strict(func, case["inputs"]))
         except Exception as exc:  # report which case broke, with the cause
             raise ContentError(f"case {case.get('id')!r}: {type(exc).__name__}: {exc}") from exc
-        ordered = {key: case[key] for key in CASE_KEY_ORDER if key in case}
-        ordered.update({k: v for k, v in case.items() if k not in ordered})
-        updated.append(ordered)
+        updated.append(_ordered(case, CASE_KEY_ORDER))
 
-    text = dumps_tests(updated)
+    return _write_if_changed(tests_path, original, updated)
+
+
+def _program_case(problem: Path, case: dict) -> dict:
+    try:
+        case["expected_stdout"] = run_program(problem / "solution.py", case["stdin"])
+    except Exception as exc:  # report which case broke, with the cause
+        raise ContentError(f"case {case.get('id')!r}: {exc}") from exc
+    return _ordered(case, PROGRAM_CASE_KEY_ORDER)
+
+
+def _ordered(case: dict, order: tuple[str, ...]) -> dict:
+    ordered = {key: case[key] for key in order if key in case}
+    ordered.update({k: v for k, v in case.items() if k not in ordered})
+    return ordered
+
+
+def _write_if_changed(tests_path: Path, original: str, cases: list) -> bool:
+    text = dumps_tests(cases)
     if text == original:
         return False
     with open(tests_path, "w", encoding="utf-8", newline="\n") as fh:
@@ -62,8 +88,7 @@ def regenerate(problem: Path) -> bool:
     return True
 
 
-def _function_name(problem: Path) -> str:
-    meta = parse_yaml((problem / "problem.yaml").read_text(encoding="utf-8"))
+def _function_name(meta: object) -> str:
     try:
         return meta["function"]["name"]
     except (TypeError, KeyError) as exc:
