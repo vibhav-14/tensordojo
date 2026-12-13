@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from judge.app import create_app
 from judge.executor import _truncate, execute
 from judge.harness import begin_marker, end_marker
-from judge.models import ExecuteRequest
+from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
 
 from conftest import TEST_SECRET
@@ -86,7 +86,7 @@ class ForgedTextSandbox:
 
 def test_a_forged_document_with_unencodable_text_is_a_corrupt_report(settings):
     # Catches: text fields the harness would have cleaned, forged straight into the document.
-    response = execute(ExecuteRequest.model_validate(body("def f(x):\n    return 1\n")), ForgedTextSandbox(),
+    response = execute(FunctionExecuteRequest.model_validate(body("def f(x):\n    return 1\n")), ForgedTextSandbox(),
                        settings)
 
     assert response.verdict == "runtime_error"

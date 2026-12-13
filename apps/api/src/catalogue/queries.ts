@@ -225,9 +225,11 @@ export async function getProblemDetail(
       difficulty: problem.difficulty,
       isPremium: problem.isPremium,
       statementMd: problem.statementMd,
+      kind: problem.kind,
       starterCode: problem.starterCode,
       visualizationKey: problem.visualizationKey,
       functionMetadata: problem.functionMetadata,
+      program: problem.program,
       relatedSlugs: problem.relatedSlugs,
       notationSlugs: problem.notationSlugs,
       solved: solvedBy(db, userId),
@@ -247,17 +249,38 @@ export async function getProblemDetail(
     notationNotes(db, row.notationSlugs),
     neighbours(db, row.slug),
   ]);
-  const fn = row.functionMetadata;
-
-  return {
+  const common = {
     slug: row.slug,
     title: row.title,
     difficulty: row.difficulty,
     tags,
     isPremium: row.isPremium,
     statementMd: row.statementMd,
-    starterCode: row.starterCode,
     visualizationKey: row.visualizationKey,
+    publicTestCases: cases.map((c) => ({ id: c.caseKey, name: c.name, inputs: c.inputs })),
+    related,
+    notation,
+    solved: row.solved,
+    prevSlug: around.prevSlug,
+    nextSlug: around.nextSlug,
+  };
+  // The problem_kind_fields check keeps program (or functionMetadata) set for its kind.
+  if (row.kind === "program") {
+    const p = row.program!;
+    return {
+      ...common,
+      kind: "program",
+      languages: p.languages,
+      starterCodes: p.starters,
+      limits: { timeMs: p.timeMs, memoryMb: p.memoryMb },
+      checker: p.checker,
+    };
+  }
+  const fn = row.functionMetadata!;
+  return {
+    ...common,
+    kind: "function",
+    starterCode: row.starterCode,
     functionName: fn.name,
     parameters: fn.parameters.map((p) => ({
       name: p.name,
@@ -266,11 +289,5 @@ export async function getProblemDetail(
       example: p.example,
     })),
     returns: { type: fn.returns.type, description: fn.returns.description },
-    publicTestCases: cases.map((c) => ({ id: c.caseKey, name: c.name, inputs: c.inputs })),
-    related,
-    notation,
-    solved: row.solved,
-    prevSlug: around.prevSlug,
-    nextSlug: around.nextSlug,
   };
 }

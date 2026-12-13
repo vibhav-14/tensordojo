@@ -9,12 +9,12 @@ import pytest
 
 from judge.executor import execute
 from judge.harness import begin_marker, end_marker
-from judge.models import ExecuteRequest
+from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
 
 
 def request(code="def f():\n    return 1\n", cases=None, **extra):
-    return ExecuteRequest.model_validate({"language": "python", "code": code, "function_name": "f",
+    return FunctionExecuteRequest.model_validate({"language": "python", "code": code, "function_name": "f",
                                          "cases": cases or [{"id": "c1", "inputs": {}, "expected": 1}], **extra})
 
 

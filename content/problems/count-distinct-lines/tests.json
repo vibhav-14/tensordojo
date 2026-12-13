@@ -1,0 +1,65 @@
+[
+  {
+    "id": "test-1",
+    "name": "repeated words",
+    "stdin": "4\napple\nbanana\napple\ncherry\n",
+    "expected_stdout": "3\n",
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "every line different",
+    "stdin": "3\none\ntwo\nthree\n",
+    "expected_stdout": "3\n",
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one line",
+    "stdin": "1\nsolo\n",
+    "expected_stdout": "1\n",
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "case makes lines different",
+    "stdin": "4\nError\nerror\nERROR\nerror\n",
+    "expected_stdout": "3\n",
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "inner spaces count",
+    "stdin": "4\na b\nab\na  b\na b\n",
+    "expected_stdout": "3\n",
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "all lines the same",
+    "stdin": "50\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\nping\n",
+    "expected_stdout": "1\n",
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "punctuation and digits",
+    "stdin": "4\nGET /index.html 200\nGET /index.html 404\nGET /index.html 200\nx=1;y=2\n",
+    "expected_stdout": "3\n",
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "many lines with repeats",
+    "stdin": "500\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\nuser-19\nuser-20\nuser-21\nuser-22\nuser-23\nuser-24\nuser-25\nuser-26\nuser-27\nuser-28\nuser-29\nuser-30\nuser-31\nuser-32\nuser-33\nuser-34\nuser-35\nuser-36\nuser-0\nuser-1\nuser-2\nuser-3\nuser-4\nuser-5\nuser-6\nuser-7\nuser-8\nuser-9\nuser-10\nuser-11\nuser-12\nuser-13\nuser-14\nuser-15\nuser-16\nuser-17\nuser-18\n",
+    "expected_stdout": "37\n",
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "splitting on whitespace is wrong",
+    "stdin": "4\nHello world\nHello  world\nHello\nworld\n",
+    "expected_stdout": "4\n",
+    "is_public": false
+  }
+]

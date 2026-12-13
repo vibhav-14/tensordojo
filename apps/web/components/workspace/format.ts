@@ -79,3 +79,14 @@ export function formatRelativeTime(iso: string, now = Date.now()): string {
   if (abs < DAY) return relative.format(Math.round(seconds / HOUR), "hour");
   return relative.format(Math.round(seconds / DAY), "day");
 }
+
+/** A program case's stdin, from its `{ stdin }` inputs. */
+export function stdinOf(inputs: Record<string, unknown> | null): string {
+  return typeof inputs?.stdin === "string" ? inputs.stdin : "";
+}
+
+/** Program output as shown: the text itself, or a note when there is none. */
+export function outputText(value: unknown): string {
+  if (typeof value !== "string") return "(no output)";
+  return value === "" ? "(empty)" : value;
+}

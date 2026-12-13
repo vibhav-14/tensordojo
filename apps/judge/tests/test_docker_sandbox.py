@@ -19,8 +19,9 @@ import pytest
 from conftest import TEST_SECRET
 from judge.config import Settings
 from judge.executor import execute
-from judge.models import ExecuteRequest
-from judge.sandbox import CONTAINER_PREFIX, HARNESS_COMMAND, DockerSandbox, RunLimits
+from judge.models import FunctionExecuteRequest
+from judge.sandbox import (CONTAINER_PREFIX, HARNESS_COMMAND, NATIVE_WORKDIR_TMPFS, PROGRAM_HARNESS_COMMAND,
+                           RUNNER_USER, DockerSandbox, RunLimits)
 
 FAKE = Path(__file__).with_name("fake_docker.py")
 SETTINGS = Settings(environment="production", secret=TEST_SECRET, startup_grace_ms=0)
@@ -60,7 +61,7 @@ def request(time_ms=5_000, **overrides):
     body = {"language": "python", "code": "def fn_marker():\n    return 'USER_CODE_MARKER'\n",
             "function_name": "fn_marker", "cases": [{"id": "CASE_ID_MARKER", "inputs": {}, "expected": 1}],
             "limits": {"time_ms": time_ms, "memory_mb": 256}, **overrides}
-    return ExecuteRequest.model_validate(body)
+    return FunctionExecuteRequest.model_validate(body)
 
 
 def _pairs(argv):
@@ -83,6 +84,32 @@ def test_argv_carries_every_isolation_flag():
     image_at = argv.index(SETTINGS.runner_image)
     assert argv[image_at + 1:] == ["timeout", "--signal=KILL", "6.0", *HARNESS_COMMAND]
     assert "--runtime" not in argv
+
+
+@pytest.mark.parametrize("native", [False, True])
+def test_program_runs_start_the_program_harness_with_the_same_isolation(native):
+    # Catches: a program run losing an isolation flag, Python runs getting an executable scratch
+    # directory they do not need, or C++ runs lacking one (their binary could not start).
+    limits = RunLimits(time_ms=1000, memory_mb=512, harness="program", native=native)
+    argv = DockerSandbox(SETTINGS).build_argv("n", limits)
+    for pair in [("--network", "none"), ("--tmpfs", "/tmp:rw,noexec,nosuid,size=16m"), ("--memory", "512m"),
+                 ("--pids-limit", "64"), ("--cap-drop", "ALL"), ("--user", "10001:10001")]:
+        assert pair in _pairs(argv), pair
+    assert "--read-only" in argv
+    # The harness itself is the container's PID 1: no `timeout` wrapper holds the container's
+    # stdout, and only this flag (never the local backend) lets it sweep other processes.
+    assert argv[argv.index(SETTINGS.runner_image) + 1:] == PROGRAM_HARNESS_COMMAND
+    assert ("--env", "TENSORDOJO_SANDBOX_INIT=1") in _pairs(argv)
+    # A daemon default of "init": true would put tini at PID 1 instead (S1).
+    assert "--init=false" in argv
+    assert argv.index("--init=false") < argv.index(SETTINGS.runner_image)
+    # Literal on purpose: a root-owned or noexec /work fails every C++ run (CI found one).
+    assert NATIVE_WORKDIR_TMPFS == "/work:rw,exec,nosuid,size=64m,uid=10001,gid=10001,mode=0700"
+    assert RUNNER_USER == "10001:10001"
+    exec_dir = [("--tmpfs", NATIVE_WORKDIR_TMPFS), ("--env", "TMPDIR=/work")]
+    assert all((pair in _pairs(argv)) == native for pair in exec_dir)
+    envs = [argv[i + 1] for i, arg in enumerate(argv) if arg == "--env"]
+    assert envs == ["TMPDIR=/work", "TENSORDOJO_SANDBOX_INIT=1"] if native else envs == ["TENSORDOJO_SANDBOX_INIT=1"]
 
 
 def test_argv_adds_the_configured_runtime():
