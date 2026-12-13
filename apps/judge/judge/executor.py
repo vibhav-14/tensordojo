@@ -516,6 +516,9 @@ def _program_outcome(result: SandboxResult, nonce: str, key: str, case_ids: list
     if doc is None:
         return RunOutcome("exited", result, detail=f"exit code {result.exit_code}")
     if doc["status"] == "harness_error":
+        if doc["error_type"] == program_harness.SANDBOX_INIT_ERROR:
+            # Authenticated by the MAC and written before any user code ran: a host misconfiguration.
+            return RunOutcome("infra", result, detail=doc["error"])
         return RunOutcome("malformed", result, detail=f"harness error: {doc['error']}")
     for case in doc["cases"]:
         _bound_program_case(case, plan.case_time_ms)

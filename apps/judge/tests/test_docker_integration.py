@@ -276,6 +276,15 @@ def test_a_detached_grandchild_does_not_survive_into_the_next_case(client):
     assert body["verdict"] == "accepted", body["cases"]
 
 
+def test_the_program_harness_is_the_containers_pid_1(client):
+    # Catches (S1): something else (tini from a daemon's "init": true) running as PID 1, which
+    # would switch off the sweep; each case is a direct child of the harness, so its parent is 1.
+    code = "import os\nprint(os.getppid())\n"
+    body, _ = execute_program(client, code, "python",
+                              cases=[{"id": "t1", "stdin": "", "expected_stdout": "1\n"}])
+    assert body["verdict"] == "accepted", body
+
+
 def test_a_deep_recursion_gets_the_stack_it_needs(client):
     # Catches (S4): a correct deep DFS crashing on the default 8 MB stack.
     code = ("#include <cstdio>\nint depth(int n) { volatile char pad[64]; pad[0] = 0; "

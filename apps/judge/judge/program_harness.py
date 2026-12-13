@@ -23,7 +23,9 @@ arrives only on stdin and is never written anywhere, so a stolen nonce cannot fo
 service still validates and caps every field of it; expected outputs never reach the sandbox.
 
 Outside Docker (the local-unsafe development backend) there is no isolation: none of the
-above holds there, and the PID 1 measures are never taken.
+above holds there, and the PID 1 measures are never taken. If the flag is set but the harness
+is not PID 1 (a daemon whose default adds an init process), it fails closed: it runs nothing and
+reports a SandboxInitError, which the service treats as an infrastructure failure.
 
 Standard library only: it must run in the runner image and on a development machine alike.
 """
@@ -73,6 +75,9 @@ OUTPUT_LIMIT_ERROR = "OutputLimitExceeded"
 MEMORY_ERROR = "MemoryError"
 RUNTIME_ERROR = "RuntimeError"
 COMPILE_ERROR = "CompileError"
+# The flag is set but this process is not PID 1 (e.g. Docker's --init put tini there): the PID 1
+# measures cannot hold, so the harness refuses to run anything and reports it.
+SANDBOX_INIT_ERROR = "SandboxInitError"
 # What an allocation failure prints: Python's MemoryError, libstdc++'s std::bad_alloc.
 OUT_OF_MEMORY_MARKERS = (b"MemoryError", b"std::bad_alloc")
 PR_SET_DUMPABLE = 4
@@ -107,6 +112,11 @@ def frame(doc: dict[str, Any], nonce: str, key: str) -> bytes:
 def in_sandbox_init() -> bool:
     """True only as PID 1 of a Docker sandbox: the one place kill(-1) is confined to user code."""
     return POSIX and os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() == 1
+
+
+def misplaced_sandbox_init() -> bool:
+    """True when DockerSandbox set the flag but something else is PID 1: fail closed, run nothing."""
+    return POSIX and os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() != 1
 
 
 def sweep() -> None:
@@ -422,6 +432,12 @@ def main() -> None:
     _make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
     nonce, key = payload["nonce"], payload["key"]
+    if misplaced_sandbox_init():
+        # No child has started yet, so nothing but this process can see the report.
+        doc = {"status": "harness_error", "error_type": SANDBOX_INIT_ERROR, "cases": [],
+               "error": f"{SANDBOX_INIT_ERROR}: the program harness is pid {os.getpid()}, not the container's PID 1"}
+        _write_all(1, frame(doc, nonce, key))
+        os._exit(0)
     _arm_backstop(payload["backstop_s"])
     # Keep the real stdout private; nothing but the framed document is written to it.
     result_fd = os.dup(1)
