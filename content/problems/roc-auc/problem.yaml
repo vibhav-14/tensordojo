@@ -1,0 +1,22 @@
+slug: roc-auc
+title: "ROC AUC from Ranks"
+difficulty: medium
+tags: [metrics, classification]
+function:
+  name: roc_auc
+  parameters:
+    - name: labels
+      type: "list[int]"
+      description: "True labels, with 1 positive and 0 negative."
+      example: "[1, 0, 1, 0]"
+    - name: scores
+      type: "list[float]"
+      description: "Scores in matching order, higher for stronger positive predictions."
+      example: "[8, 5, 5, 1]"
+  returns:
+    type: "float"
+    description: "The area under the ROC curve, or zero when no positive-negative pair exists."
+is_premium: false
+visualization: null
+related: [precision-recall-f1, expected-calibration-error]
+notation: [ml-roc-auc]
