@@ -130,5 +130,16 @@
     },
     "expected": 1.0,
     "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "rounding three hits out of seven to two decimals loses precision",
+    "inputs": {
+      "exact": [17, 91, 44, 28, 65, 37, 89],
+      "approximate": [12, 91, 88, 44, 36, 18, 17],
+      "k": 7
+    },
+    "expected": 0.42857142857142855,
+    "is_public": false
   }
 ]
