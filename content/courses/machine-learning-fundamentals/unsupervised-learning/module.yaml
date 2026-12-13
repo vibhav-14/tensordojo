@@ -1,0 +1,4 @@
+slug: unsupervised-learning
+title: "Unsupervised learning"
+summary: "Find groups, map high-dimensional observations and detect unusual patterns without training labels."
+lessons: [k-means, gaussian-mixtures-and-em, other-clustering, nonlinear-dimensionality-reduction, anomaly-detection]
