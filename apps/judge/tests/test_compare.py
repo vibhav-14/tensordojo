@@ -93,3 +93,74 @@ def test_integers_compare_exactly_and_never_overflow(actual, expected, match):
     # Catches: a user returning 10**400 crashing the comparator (HTTP 500), or
     # large ints passing because float64 rounds them together.
     assert values_match(actual, expected, RTOL, ATOL) is match
+
+
+# --- Program stdout checkers ---------------------------------------------------------------
+
+from judge.compare import outputs_match  # noqa: E402
+
+# (checker, actual, expected, matches): each row is a real way an answer is printed.
+CHECKER_CASES = [
+    ("exact", "3\n", "3\n", True),
+    ("exact", "3", "3\n", True),  # no final newline
+    ("exact", "3  \r\n4\t\r\n\r\n", "3\n4\n", True),  # CRLF and trailing whitespace
+    ("exact", "a\rb", "a\nb", True),  # old-Mac line endings
+    ("exact", "3 4\n", "3  4\n", False),  # inner whitespace is part of the answer
+    ("exact", "\n3\n", "3\n", False),  # a leading blank line is too
+    ("exact", "4\n", "3\n", False),
+    ("tokens", "3   4\n\n", "3 4\n", True),
+    ("tokens", "3\n4", "3 4", True),
+    ("tokens", "3 4 5", "3 4", False),
+    ("tokens", "3.0", "3", False),  # tokens compare as text
+    ("float", "0.3333334", "0.333333", True),  # within atol + rtol * |e|
+    ("float", "0.34", "0.333333", False),
+    ("float", "1e3 2", "1000.0 2", True),
+    ("float", "3.0", "3", True),
+    ("float", "12345678901234567891", "12345678901234567890", False),  # two ints compare exactly
+    ("float", "nan", "nan", True),  # words compare as text...
+    ("float", "nan", "0.5", False),  # ...and are never close to a number
+    ("float", "inf", "1e400", False),
+    ("float", "yes 0.5", "yes 0.5000001", True),
+    ("float", "1 2", "1 2 3", False),
+    ("float", "-0.0", "0", True),
+    ("float", "7" * 5000, "7" * 5000, True),  # past int()'s 4300-digit limit (S1)
+    ("float", "7" * 5000, "7" * 4999 + "8", False),
+    ("float", "+0007", "7", True),  # integers compare by value, written any way
+    ("float", "-0", "0", True),
+    ("float", "1" * 400 + ".5", "1" * 400 + ".5", True),  # equal text, though both overflow
+    ("float", "1" * 400 + ".5", "1" * 400 + ".6", False),
+    ("tokens", "3\u00a04", "3 4", False),  # only ASCII whitespace separates tokens (N3)
+    ("exact", "3\u00a0\n", "3\n", False),  # and only ASCII whitespace trails a line
+    ("float", "\uff13", "3", False),  # a fullwidth digit is not a number
+]
+
+
+@pytest.mark.parametrize(("checker", "actual", "expected", "matches"), CHECKER_CASES)
+def test_program_checkers(checker, actual, expected, matches):
+    # Catches: a correct program rejected over line endings or spacing, or a wrong one accepted.
+    assert outputs_match(actual, expected, checker, 1e-6, 1e-6) is matches
+
+
+def test_an_unknown_checker_is_refused():
+    # Catches: a typo in a checker name silently falling back to some comparison.
+    with pytest.raises(ValueError):
+        outputs_match("1", "1", "regex", 1e-6, 1e-6)
+
+
+def _content_lib():
+    """content/tools/content_lib.py, the content tools' copy of the checkers."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[3] / "content" / "tools" / "content_lib.py"
+    spec = importlib.util.spec_from_file_location("tensordojo_content_lib", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(("checker", "actual", "expected", "matches"), CHECKER_CASES)
+def test_the_content_tools_grade_output_like_the_judge(checker, actual, expected, matches):
+    # Catches: the content tools' copy drifting, so validate.py accepts a reference solution
+    # whose output the judge would reject (or the reverse).
+    assert _content_lib().outputs_match(actual, expected, checker, 1e-6, 1e-6) is matches

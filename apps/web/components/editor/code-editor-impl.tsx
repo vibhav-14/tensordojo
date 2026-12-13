@@ -18,7 +18,9 @@ import {
   indentUnit,
   syntaxHighlighting,
 } from "@codemirror/language";
+import { cpp } from "@codemirror/lang-cpp";
 import { python } from "@codemirror/lang-python";
+import type { ProgrammingLanguage } from "@tensordojo/shared";
 import { tags as t } from "@lezer/highlight";
 import { EDITOR_EXIT_HINT, type CodeEditorProps } from "./code-editor";
 
@@ -74,6 +76,8 @@ const tokenHighlight = HighlightStyle.define([
   { tag: t.className, color: "var(--syntax-function)" },
 ]);
 
+const LANGUAGE_SUPPORT = { python, cpp } satisfies Record<ProgrammingLanguage, unknown>;
+
 export default function CodeEditorImpl({
   value,
   onChange,
@@ -81,11 +85,13 @@ export default function CodeEditorImpl({
   onRun,
   onSubmit,
   ariaLabel,
+  language = "python",
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const readOnlyCompartment = useRef(new Compartment());
   const labelCompartment = useRef(new Compartment());
+  const languageCompartment = useRef(new Compartment());
   const hintId = useId();
   // Tab indents inside the editor, so screen-reader users need to hear how to leave it.
   const contentAttributes = (label: string) =>
@@ -122,7 +128,7 @@ export default function CodeEditorImpl({
           bracketMatching(),
           indentUnit.of("    "),
           EditorState.tabSize.of(4),
-          python(),
+          languageCompartment.current.of(LANGUAGE_SUPPORT[language]()),
           syntaxHighlighting(tokenHighlight),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           tokenTheme,
@@ -139,7 +145,7 @@ export default function CodeEditorImpl({
       view.destroy();
       viewRef.current = null;
     };
-    // Created once per mount; value, readOnly and ariaLabel sync through the effects below.
+    // Created once per mount; value, readOnly, ariaLabel and language sync through the effects below.
   }, []);
 
   // Controlled value: only push changes that did not come from the editor itself.
@@ -163,6 +169,12 @@ export default function CodeEditorImpl({
       effects: labelCompartment.current.reconfigure(contentAttributes(ariaLabel)),
     });
   }, [ariaLabel]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: languageCompartment.current.reconfigure(LANGUAGE_SUPPORT[language]()),
+    });
+  }, [language]);
 
   return (
     <>

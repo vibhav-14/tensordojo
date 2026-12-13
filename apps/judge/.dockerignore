@@ -1,3 +1,4 @@
-# The runner image needs only the harness; keep .venv and tests out of the context.
+# The runner image needs only the two harnesses; keep .venv and tests out of the context.
 *
 !judge/harness.py
+!judge/program_harness.py

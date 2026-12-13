@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { RunRequestDto, RunResultDto, SubmitResultDto } from "@tensordojo/shared";
+import type {
+  ProgrammingLanguage,
+  RunRequestDto,
+  RunResultDto,
+  SubmitResultDto,
+} from "@tensordojo/shared";
 import { ApiError } from "@/lib/api";
 import { SESSION_QUERY_KEY } from "@/lib/session";
 import { describeError, type ExecutionMode, type FriendlyError } from "./errors";
@@ -79,13 +84,13 @@ export function useExecution(slug: string) {
   );
 
   const submit = useCallback(
-    async (code: string) => {
+    async (code: string, language?: ProgrammingLanguage) => {
       if (submitInFlight.current) return;
       submitInFlight.current = true;
       runController.current?.abort();
       setSubmitting(true);
       try {
-        const result = await submitCode(slug, code);
+        const result = await submitCode(slug, code, language);
         finish({ status: "result", mode: "submit", result });
         void queryClient.invalidateQueries({ queryKey: submissionsKey(slug) });
         if (result.verdict === "accepted") {

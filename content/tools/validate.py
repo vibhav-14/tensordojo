@@ -6,7 +6,9 @@ Usage:
 For each problem folder this checks the files, problem.yaml, statement.md,
 the starter and solution signatures and tests.json, then runs solution.py on
 every case (it must match `expected`) and starter.py on the first case (it
-must not pass). Then, unless --only picks a single problem, it checks every
+must not pass). A program problem (`kind: program`) runs solution.py as a
+program on each case's stdin and compares its stdout with the problem's
+checker; starter.cpp is checked as a file but not compiled. Then, unless --only picks a single problem, it checks every
 study-plans/<slug>.yaml and the study section (labs/, notation/, courses/ and
 roadmaps/; see study_content.py). Exits non-zero if anything fails.
 """
@@ -27,7 +29,9 @@ from content_lib import (  # noqa: E402
     DEFAULT_ATOL,
     DEFAULT_RTOL,
     KEBAB_RE,
+    CHECKERS,
     PROBLEM_FILES,
+    STARTER_FILES,
     Checker,
     ContentError,
     call_strict,
@@ -35,20 +39,25 @@ from content_lib import (  # noqa: E402
     check_text_format,
     compare,
     find_non_finite,
+    json_bytes,
     load_json_strict,
     load_module,
     non_empty_string,
+    outputs_match,
     parse_yaml,
     problem_dirs,
+    run_program,
     to_json,
 )
 from study_content import STUDY_KINDS, Issues, markdown_field_problems, validate_notation, validate_study  # noqa: E402
 
 DIFFICULTIES = ("easy", "medium", "hard")
+KINDS = ("function", "program")
 TOP_LEVEL_KEYS = {
     "slug": True,
     "title": True,
     "difficulty": True,
+    "kind": False,
     "tags": True,
     "function": True,
     "tolerance": False,
@@ -57,8 +66,21 @@ TOP_LEVEL_KEYS = {
     "related": True,
     "notation": False,
 }
+# A program problem has no `function`; `languages` and `checker` are checked by check_program_meta.
+PROGRAM_ONLY_KEYS = ("languages", "limits", "checker")
 PARAMETER_KEYS = ("name", "type", "description", "example")
 CASE_KEYS = ("id", "name", "inputs", "expected", "is_public")
+PROGRAM_CASE_KEYS = ("id", "name", "stdin", "expected_stdout", "is_public")
+LANGUAGES = tuple(STARTER_FILES)
+# Per-case limits of a program problem: (default, minimum, maximum).
+TIME_LIMIT_MS = (2_000, 500, 10_000)
+MEMORY_LIMIT_MB = (256, 64, 512)
+MAX_STREAM_BYTES = 64 * 1024
+# What one judge call (the public cases, or the hidden ones) may hold; the judge caps a program
+# run's cases at 20 s in total, its request body at 2 MB and its report at 1 MB.
+CALL_TIME_MS = 20_000
+CALL_STREAM_BYTES = 1024 * 1024
+CALL_EXPECTED_BYTES = 512 * 1024
 STATEMENT_SECTIONS = ("## Input", "## Output", "## Examples", "## Constraints")
 STUDY_PLANS_DIR = "study-plans"
 STUDY_PLAN_SUFFIX = ".yaml"
@@ -90,6 +112,13 @@ def validate_problem(problem: Path, all_slugs: set[str], notation_slugs: set[str
         return c.errors + [f"problem.yaml: {exc}"]
     if not c.check(isinstance(meta, dict), "problem.yaml: top level must be a mapping"):
         return c.errors
+    kind = meta.get("kind", "function")
+    if not c.check(kind in KINDS, 'problem.yaml: kind must be "function" or "program"'):
+        return c.errors
+    if kind == "program":
+        return validate_program(c, problem, meta, all_slugs, notation_slugs)
+
+    has_starter = check_starter_files(c, problem, ["python"], missing_message="missing files: starter.py")
     params = check_meta(c, meta, problem.name, all_slugs, notation_slugs)
     check_statement(c, (problem / "statement.md").read_text(encoding="utf-8"))
 
@@ -104,7 +133,8 @@ def validate_problem(problem: Path, all_slugs: set[str], notation_slugs: set[str
         return c.errors
     module_prefix = f"tensordojo_validate_{problem.name.replace('-', '_')}"
     solution = load_function(c, problem / "solution.py", f"{module_prefix}_solution", func_name, params)
-    starter = load_function(c, problem / "starter.py", f"{module_prefix}_starter", func_name, params)
+    starter = load_function(c, problem / "starter.py", f"{module_prefix}_starter", func_name, params) \
+        if has_starter else None
     if not cases_ok:
         return c.errors
 
@@ -121,12 +151,39 @@ def validate_problem(problem: Path, all_slugs: set[str], notation_slugs: set[str
     return c.errors
 
 
-def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str], notation_slugs: set[str]) -> list[str] | None:
-    """Check problem.yaml. Returns the declared parameter names, or None if unusable."""
-    for key, required in TOP_LEVEL_KEYS.items():
+def check_starter_files(c: Checker, problem: Path, languages: list[str], missing_message: str | None = None) -> bool:
+    """A starter for each listed language and none for the others; True if every listed one exists.
+
+    The messages match the API loader's (apps/api/src/content/loader.ts).
+    """
+    complete = True
+    for language, name in STARTER_FILES.items():
+        exists = (problem / name).is_file()
+        if language in languages and not exists:
+            complete = False
+            c.check(False, missing_message or f"{name}: required because languages lists {language}")
+        elif language not in languages and exists:
+            c.check(False, f"{name}: not allowed unless languages lists {language}")
+        elif exists:
+            check_text_format(c, problem / name)
+    return complete
+
+
+def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str], notation_slugs: set[str],
+               kind: str = "function") -> list[str] | None:
+    """Check problem.yaml. Returns the declared parameter names, or None if unusable (always None
+    for a program problem, which has no function)."""
+    spec = dict(TOP_LEVEL_KEYS)
+    if kind == "program":
+        del spec["function"]
+        c.check("function" not in meta, "problem.yaml: function is not allowed when kind is program")
+    else:
+        for key in PROGRAM_ONLY_KEYS:
+            c.check(key not in meta, f"problem.yaml: {key} is only allowed when kind is program")
+    for key, required in spec.items():
         if required:
             c.check(key in meta, f"problem.yaml: missing key {key!r}")
-    unknown = sorted(set(meta) - set(TOP_LEVEL_KEYS))
+    unknown = sorted(set(meta) - set(spec) - {"function", *PROGRAM_ONLY_KEYS})
     c.check(not unknown, f"problem.yaml: unknown key(s) {unknown}")
 
     slug = meta.get("slug")
@@ -150,6 +207,8 @@ def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str], notatio
         check_notation_refs(c, meta["notation"], notation_slugs)
     if "tolerance" in meta:
         check_tolerance(c, meta["tolerance"])
+    if kind == "program":
+        return None
     return check_function(c, meta.get("function"))
 
 
@@ -279,6 +338,132 @@ def run_solution_case(c: Checker, solution: Any, case: dict, rtol: float, atol: 
         return
     reason = compare(actual, case["expected"], rtol, atol)
     c.check(reason is None, f"solution.py does not match expected on {case['id']}: {reason}")
+
+
+def validate_program(c: Checker, problem: Path, meta: dict, all_slugs: set[str], notation_slugs: set[str]) -> list[str]:
+    """Check a program problem: stdin/stdout cases, languages, limits and a checker."""
+    check_meta(c, meta, problem.name, all_slugs, notation_slugs, kind="program")
+    languages = check_program_meta(c, meta)
+    # Starters are checked against valid languages only, as the API loader does.
+    has_python_starter = bool(languages) and check_starter_files(c, problem, languages) and "python" in languages
+    check_statement(c, (problem / "statement.md").read_text(encoding="utf-8"))
+    try:
+        cases = load_json_strict((problem / "tests.json").read_text(encoding="utf-8"))
+    except (ContentError, ValueError) as exc:
+        return c.errors + [f"tests.json: {exc}"]
+    if not check_program_cases(c, cases) or c.errors:
+        return c.errors
+    check_call_budgets(c, cases, meta.get("limits", {}).get("time_ms", TIME_LIMIT_MS[0]))
+    if c.errors:
+        return c.errors
+
+    checker = meta["checker"]
+    rtol, atol = tolerance_of(meta)
+    for case in cases:
+        try:
+            actual = run_program(problem / "solution.py", case["stdin"])
+        except ContentError as exc:
+            c.check(False, f"solution.py failed on {case['id']}: {exc}")
+            continue
+        c.check(outputs_match(actual, case["expected_stdout"], checker, rtol, atol),
+                f"solution.py does not match expected_stdout on {case['id']}")
+    if has_python_starter:
+        first = cases[0]
+        try:
+            passes = outputs_match(run_program(problem / "starter.py", first["stdin"]), first["expected_stdout"],
+                                   checker, rtol, atol)
+        except ContentError:
+            passes = False  # a starter that fails also does not pass
+        c.check(not passes, f"starter.py passes {first['id']}; it must not pass")
+    return c.errors
+
+
+def check_program_meta(c: Checker, meta: dict) -> list[str]:
+    """languages, limits, checker and tolerance of a program problem. Returns the valid languages.
+
+    Messages match the API loader's (apps/api/src/content/loader.ts) word for word.
+    """
+    languages = meta.get("languages")
+    valid = isinstance(languages, list) and bool(languages) and all(lang in LANGUAGES for lang in languages)
+    c.check(valid, f"problem.yaml: languages must be a non-empty list of {', '.join(LANGUAGES)}")
+    reported: list[str] = []
+    for i, lang in enumerate(languages if valid else []):
+        if lang in languages[:i] and lang not in reported:
+            reported.append(lang)
+            c.check(False, f'problem.yaml: languages lists "{lang}" more than once')
+    if "limits" in meta:
+        check_limits(c, meta["limits"])
+    checker = meta.get("checker")
+    c.check(checker in CHECKERS, f"problem.yaml: checker must be one of {', '.join(CHECKERS)}")
+    if "tolerance" in meta:
+        c.check(checker == "float", "problem.yaml: tolerance is only allowed with checker float")
+    return languages if valid else []
+
+
+def check_limits(c: Checker, limits: Any) -> None:
+    if not c.check(isinstance(limits, dict), "problem.yaml: limits must be a mapping"):
+        return
+    c.check(set(limits) <= {"time_ms", "memory_mb"}, "problem.yaml: limits accepts only time_ms and memory_mb")
+    for key, (_, low, high) in (("time_ms", TIME_LIMIT_MS), ("memory_mb", MEMORY_LIMIT_MB)):
+        if key in limits:
+            value = limits[key]
+            c.check(type(value) is int and low <= value <= high,
+                    f"problem.yaml: limits.{key} must be an integer from {low} to {high}")
+
+
+def check_call_budgets(c: Checker, cases: list[dict], time_ms: int) -> None:
+    """Each judge call (public cases, then hidden ones) fits the judge's time and size caps."""
+    for group, is_public in (("public", True), ("hidden", False)):
+        chosen = [case for case in cases if case["is_public"] is is_public]
+        total_ms = len(chosen) * time_ms
+        c.check(total_ms <= CALL_TIME_MS,
+                f"tests.json: {len(chosen)} {group} cases * limits.time_ms {time_ms} = {total_ms} ms, "
+                f"more than the {CALL_TIME_MS} ms one judge call may take")
+        expected = sum(json_bytes(case["expected_stdout"]) for case in chosen)
+        streams = expected + sum(json_bytes(case["stdin"]) for case in chosen)
+        c.check(streams <= CALL_STREAM_BYTES,
+                f"tests.json: the {group} cases hold {streams} bytes of stdin and expected_stdout as JSON, "
+                f"more than {CALL_STREAM_BYTES} for one judge call")
+        c.check(expected <= CALL_EXPECTED_BYTES,
+                f"tests.json: the {group} cases expect {expected} bytes of output as JSON, "
+                f"more than {CALL_EXPECTED_BYTES} for one judge call")
+
+
+def program_case_label(case: dict, i: int) -> str:
+    case_id = case.get("id")
+    return case_id if isinstance(case_id, str) and case_id else f"#{i}"
+
+
+def check_program_cases(c: Checker, cases: Any) -> bool:
+    """stdin/expected_stdout cases. Messages match the API loader's word for word."""
+    if not c.check(isinstance(cases, list) and bool(cases), "tests.json: must be a non-empty array"):
+        return False
+    errors_before = len(c.errors)
+    seen: set[str] = set()
+    for i, case in enumerate(cases):
+        if not c.check(isinstance(case, dict), f"tests.json: case {i} must be an object"):
+            continue
+        label = program_case_label(case, i)
+        c.check(set(case) == set(PROGRAM_CASE_KEYS),
+                f"tests.json: {label} must have exactly the keys {', '.join(PROGRAM_CASE_KEYS)}")
+        case_id = case.get("id")
+        if c.check(non_empty_string(case_id), f"tests.json: case {i} needs a string id"):
+            c.check(case_id not in seen, f'tests.json: duplicate case id "{case_id}"')
+            seen.add(case_id)
+        c.check(non_empty_string(case.get("name")), f"tests.json: {label} needs a name")
+        for key in ("stdin", "expected_stdout"):
+            value = case.get(key)
+            if key == "expected_stdout" and value is None:
+                c.check(False, f"tests.json: {label} expected_stdout is null (run gen_expected.py)")
+            elif c.check(isinstance(value, str), f"tests.json: {label} {key} must be a string"):
+                c.check(len(value.encode("utf-8")) <= MAX_STREAM_BYTES,
+                        f"tests.json: {label} {key} must be at most {MAX_STREAM_BYTES} bytes")
+        c.check(isinstance(case.get("is_public"), bool), f"tests.json: {label} is_public must be true or false")
+    public = sum(1 for case in cases if isinstance(case, dict) and case.get("is_public") is True)
+    hidden = sum(1 for case in cases if isinstance(case, dict) and case.get("is_public") is False)
+    c.check(public >= MIN_PUBLIC_CASES, f"tests.json: needs at least {MIN_PUBLIC_CASES} public cases, has {public}")
+    c.check(hidden >= MIN_HIDDEN_CASES, f"tests.json: needs at least {MIN_HIDDEN_CASES} hidden cases, has {hidden}")
+    return len(c.errors) == errors_before
 
 
 def study_plan_files(root: Path) -> list[Path]:

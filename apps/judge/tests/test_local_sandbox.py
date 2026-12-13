@@ -6,7 +6,7 @@ import os
 import time
 
 from judge.executor import execute
-from judge.models import ExecuteRequest
+from judge.models import FunctionExecuteRequest
 
 SPAWN_AND_RETURN = """
 import subprocess, sys
@@ -40,7 +40,7 @@ def test_processes_started_by_user_code_die_with_the_run(local_sandbox, settings
     # Catches: a grandchild that outlives a normally finishing harness, which
     # keeps running on the developer's machine and holds the output pipe open
     # so the request blocks for the drain timeout.
-    request = ExecuteRequest.model_validate({"language": "python", "code": SPAWN_AND_RETURN, "function_name": "f",
+    request = FunctionExecuteRequest.model_validate({"language": "python", "code": SPAWN_AND_RETURN, "function_name": "f",
                                              "cases": [{"id": "c1", "inputs": {}, "expected": 0}]})
     start = time.monotonic()
     response = execute(request, local_sandbox, settings)
