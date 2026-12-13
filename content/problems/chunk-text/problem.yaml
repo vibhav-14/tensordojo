@@ -1,0 +1,30 @@
+slug: chunk-text
+title: "Sentence-Aware Token Chunks"
+difficulty: medium
+tags: [production-ml, data-processing]
+function:
+  name: chunk_text
+  parameters:
+    - name: tokens
+      type: "list[int]"
+      description: "Token IDs in document order."
+      example: "[11, 7, 2, 8, 6, 3, 4, 9]"
+    - name: sentence_ends
+      type: "list[int]"
+      description: "Exclusive end offsets of complete sentences in the original document."
+      example: "[2, 4, 7]"
+    - name: max_tokens
+      type: "int"
+      description: "Maximum tokens in one chunk."
+      example: "5"
+    - name: overlap
+      type: "int"
+      description: "Number of tokens repeated across adjacent chunks."
+      example: "1"
+  returns:
+    type: "list[list[int]]"
+    description: "Split a document into overlapping token lists, preferring sentence boundaries."
+is_premium: false
+visualization: null
+related: [fit-context, longest-cached-prefix]
+notation: [minimum, maximum]
