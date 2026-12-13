@@ -5,6 +5,7 @@ summary: "Contrast random projections with neighbourhood maps and check what sur
 estimated_minutes: 25
 prerequisites: [other-clustering, mathematics-for-machine-learning/principal-component-analysis, mathematics-for-machine-learning/kl-divergence]
 problems: []
+labs: [pca-projector]
 notation: [ml-neighbour-probability, ml-embedding-affinity]
 ---
 
@@ -100,3 +101,7 @@ explanation: 'Original distances test the proposed separation. Pixel gaps change
 ```
 
 If the proposed recipe groups came from exploring these very data, confirm them on independent samples or with chemical measurements. A reproducible picture can still reflect a reproducible instrument effect.
+
+```lab
+key: pca-projector
+```
