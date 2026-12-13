@@ -1,0 +1,30 @@
+slug: gmm-responsibilities
+title: "Gaussian Mixture Responsibilities"
+difficulty: medium
+tags: [clustering, probability]
+function:
+  name: gmm_responsibilities
+  parameters:
+    - name: values
+      type: "list[float]"
+      description: "Scalar observations in input order."
+      example: "[3]"
+    - name: weights
+      type: "list[float]"
+      description: "Positive mixing probabilities in component order."
+      example: "[0.25, 0.75]"
+    - name: means
+      type: "list[float]"
+      description: "Component means in the same order."
+      example: "[2, 4]"
+    - name: variances
+      type: "list[float]"
+      description: "Component variances, each the square of a standard deviation."
+      example: "[1, 1]"
+  returns:
+    type: "list[list[float]]"
+    description: "One probability row per observation, with one entry per component in input order."
+is_premium: false
+visualization: null
+related: [kmeans-step, stable-softmax]
+notation: [ml-mixture-weight, ml-responsibility]
