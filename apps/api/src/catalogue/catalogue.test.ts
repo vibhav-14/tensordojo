@@ -194,10 +194,19 @@ describe("GET /api/problems", () => {
   ])("filters by $query", async ({ query, filter, keeps }) => {
     const { slugs, counts } = expectedList(filter);
     expect(slugs).toEqual(expect.arrayContaining(keeps));
-    const list = await getData<ProblemListDto>(anonymous, `/api/problems?${query}`);
-    expect(slugsOf(list)).toEqual(slugs);
-    expect(list.counts).toEqual(counts);
-    expect(list.total).toBe(slugs.length);
+    // Page through at the largest page size, so the check keeps working as the catalogue grows.
+    const pages: ProblemListDto[] = [];
+    for (let page = 1; ; page++) {
+      const list = await getData<ProblemListDto>(
+        anonymous,
+        `/api/problems?${query}&page=${page}&pageSize=100`,
+      );
+      pages.push(list);
+      if (page * 100 >= list.total) break;
+    }
+    expect(pages.flatMap((list) => slugsOf(list))).toEqual(slugs);
+    expect(pages[0]!.counts).toEqual(counts);
+    expect(pages[0]!.total).toBe(slugs.length);
   });
 
   // Catches: an off-by-one offset, overlapping pages, or a total that shrinks past the end.
