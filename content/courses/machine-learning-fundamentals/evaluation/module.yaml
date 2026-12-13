@@ -1,0 +1,4 @@
+slug: evaluation
+title: "Evaluation and model selection"
+summary: "Choose metrics and decision rules, check forecast reliability and design evaluations that transfer to new data."
+lessons: [classification-metrics, roc-and-pr-curves, calibration, class-imbalance, hyperparameter-search, evaluation-pitfalls]

@@ -1,0 +1,22 @@
+slug: successive-halving
+title: "Successive Halving"
+difficulty: medium
+tags: [model-selection, simulation]
+function:
+  name: successive_halving
+  parameters:
+    - name: losses
+      type: "list[list[float]]"
+      description: "One learning curve per configuration. Each column is a successive checkpoint."
+      example: "[[5, 0], [2, 3], [1, 3], [6, 1]]"
+    - name: factor
+      type: "int"
+      description: "Reduction factor for the surviving pool."
+      example: "2"
+  returns:
+    type: "list[list[int]]"
+    description: "A list of survivor lists, one per evaluated checkpoint, ordered by increasing loss then original ID."
+is_premium: false
+visualization: null
+related: [kfold-indices, accuracy-score]
+notation: [ml-hyperparameters, ml-validation-selection]
