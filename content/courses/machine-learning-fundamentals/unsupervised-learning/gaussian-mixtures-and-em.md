@@ -5,7 +5,7 @@ summary: "Compute soft assignments, refit Gaussian components and explain why ex
 estimated_minutes: 30
 prerequisites: [k-means, mathematics-for-machine-learning/multivariate-gaussian, mathematics-for-machine-learning/maximum-likelihood]
 problems: [gmm-responsibilities]
-notation: [ml-mixture-weight, multivariate-normal, ml-gaussian-mixture, ml-responsibility]
+notation: [ml-mixture-weight, multivariate-normal, covariance-matrix, ml-gaussian-mixture, ml-responsibility, kl-divergence]
 ---
 
 Two printers feed one packing line. Each printer cuts labels with a different mean width, and one has a worn roller that makes its widths more variable. A batch of loose labels arrives without printer IDs. The supervisor wants an estimated defect rate for each printer. Sending every ambiguous label to its nearest mean could put most of the worn roller's extreme cuts into the wrong group. Can we use the information in a width without pretending to know its origin?

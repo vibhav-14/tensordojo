@@ -5,7 +5,7 @@ summary: "Score unusual observations, compare detection methods and set an alert
 estimated_minutes: 20
 prerequisites: [gaussian-mixtures-and-em, roc-and-pr-curves]
 problems: [zscore-outliers]
-notation: [ml-anomaly-score, z-score-standardisation, mahalanobis-distance]
+notation: [ml-anomaly-score, z-score-standardisation, covariance-matrix, mahalanobis-distance]
 ---
 
 A greenhouse company receives one summary from each irrigation pump every night. Technicians can inspect only a few pumps the next morning. One report shows normal pressure and normal flow when each reading is checked on its own, yet the combination is unusual. How can we find cases like this without first collecting a catalogue of every possible failure?

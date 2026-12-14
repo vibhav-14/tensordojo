@@ -5,7 +5,7 @@ summary: "Contrast random projections with neighbourhood maps and check what sur
 estimated_minutes: 25
 prerequisites: [other-clustering, mathematics-for-machine-learning/principal-component-analysis, mathematics-for-machine-learning/kl-divergence]
 problems: []
-notation: [ml-neighbour-probability, ml-embedding-affinity]
+notation: [ml-neighbour-probability, ml-embedding-affinity, kl-divergence]
 ---
 
 A museum records hundreds of light intensities for each fabric sample, one per wavelength. A curator wants a map of similar dyes. A two-dimensional plot suggests three islands with a dramatic empty channel between two of them. Is that evidence for three dye recipes? To answer, first find out what the map was asked to preserve.
