@@ -687,7 +687,7 @@ describe("Workspace", () => {
       expect(screen.getByText("Contest bar")).toBeVisible();
       await user.click(submitButton());
       expect(await screen.findByRole("img", { name: "Verdict: Accepted" })).toBeVisible();
-      expect(submit).toHaveBeenCalledWith(STARTER);
+      expect(submit).toHaveBeenCalledWith(STARTER, undefined);
       expect(executions()).toEqual([]);
     });
 

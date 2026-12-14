@@ -431,6 +431,31 @@ describe("contest submit", () => {
     });
   });
 
+  // Catches: a program problem in a contest judged in the wrong language (the forwarded body
+  // dropping `language`), so a C++ entry is run as Python.
+  it("forwards the chosen language for a program problem", async () => {
+    const c = await insertContest(["sum-of-pairs"], 0, 60);
+    const { cookie } = await newUser();
+    await register(c.slug, cookie);
+    now = at(2);
+    const code = "#include <iostream>\nint main() { return 0; }\n";
+    const result = await dataOf<SubmitResultDto>(
+      await client.post(
+        `/api/contests/${c.slug}/problems/A/submit`,
+        { code, language: "cpp" },
+        { cookie },
+      ),
+    );
+    expect(judged.length).toBeGreaterThan(0);
+    expect(judged.every((r) => r.kind === "program" && r.language === "cpp")).toBe(true);
+    const [stored] = await db
+      .select({ language: submission.language, contestId: contestSubmission.contestId })
+      .from(contestSubmission)
+      .innerJoin(submission, eq(submission.id, contestSubmission.submissionId))
+      .where(eq(contestSubmission.submissionId, result.submissionId));
+    expect(stored).toEqual({ language: "cpp", contestId: c.id });
+  });
+
   // Catches: a judge failure (nothing stored) recorded as an attempt, or a label outside the
   // contest reaching the judge.
   it("records nothing for a judge failure and 404s an unknown label", async () => {
