@@ -1,0 +1,171 @@
+[
+  {
+    "id": "test-1",
+    "name": "overlapping waits after an idle start",
+    "inputs": {
+      "interarrival_ms": [2, 1, 2],
+      "service_ms": [5, 2, 1]
+    },
+    "expected": {
+      "waits_ms": [0, 4, 4],
+      "mean_queue_length": 0.8
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "arrival on completion finds an idle worker",
+    "inputs": {
+      "interarrival_ms": [0, 4],
+      "service_ms": [4, 2]
+    },
+    "expected": {
+      "waits_ms": [0, 0],
+      "mean_queue_length": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "tied arrivals keep input order",
+    "inputs": {
+      "interarrival_ms": [1, 0, 0],
+      "service_ms": [2, 4, 3]
+    },
+    "expected": {
+      "waits_ms": [0, 2, 6],
+      "mean_queue_length": 0.8
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty trace avoids division by zero",
+    "inputs": {
+      "interarrival_ms": [],
+      "service_ms": []
+    },
+    "expected": {
+      "waits_ms": [],
+      "mean_queue_length": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "counting the request in service creates a phantom queue",
+    "inputs": {
+      "interarrival_ms": [0],
+      "service_ms": [17]
+    },
+    "expected": {
+      "waits_ms": [0],
+      "mean_queue_length": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "using gaps as timestamps loses the cumulative arrival time",
+    "inputs": {
+      "interarrival_ms": [1, 3, 3, 3],
+      "service_ms": [2, 2, 2, 2]
+    },
+    "expected": {
+      "waits_ms": [0, 0, 0, 0],
+      "mean_queue_length": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "shortest job first reorders a simultaneous burst",
+    "inputs": {
+      "interarrival_ms": [0, 0, 0, 0],
+      "service_ms": [9, 3, 1, 5]
+    },
+    "expected": {
+      "waits_ms": [0, 9, 12, 13],
+      "mean_queue_length": 1.8888888888888888
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "new arrivals at completion cannot jump past a waiter",
+    "inputs": {
+      "interarrival_ms": [0, 1, 5, 0],
+      "service_ms": [6, 8, 2, 1]
+    },
+    "expected": {
+      "waits_ms": [0, 5, 8, 10],
+      "mean_queue_length": 1.3529411764705883
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "starting the clock at first arrival drops initial idle time",
+    "inputs": {
+      "interarrival_ms": [11, 1],
+      "service_ms": [5, 3]
+    },
+    "expected": {
+      "waits_ms": [0, 4],
+      "mean_queue_length": 0.21052631578947367
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "resetting queue area across an idle gap loses the first burst",
+    "inputs": {
+      "interarrival_ms": [0, 2, 19, 2],
+      "service_ms": [6, 3, 7, 4]
+    },
+    "expected": {
+      "waits_ms": [0, 4, 0, 5],
+      "mean_queue_length": 0.28125
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "ending the observation at the last service start inflates the mean",
+    "inputs": {
+      "interarrival_ms": [0, 3],
+      "service_ms": [7, 27]
+    },
+    "expected": {
+      "waits_ms": [0, 4],
+      "mean_queue_length": 0.11764705882352941
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "dividing by request count reports a mean wait instead of queue length",
+    "inputs": {
+      "interarrival_ms": [0, 1, 0, 1, 1],
+      "service_ms": [9, 6, 3, 1, 2]
+    },
+    "expected": {
+      "waits_ms": [0, 8, 14, 16, 16],
+      "mean_queue_length": 2.5714285714285716
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "a late burst still waits after the largest possible idle gap",
+    "inputs": {
+      "interarrival_ms": [100000, 0, 0, 0, 1, 1, 1],
+      "service_ms": [100000, 100000, 100000, 100000, 100000, 100000, 100000]
+    },
+    "expected": {
+      "waits_ms": [0, 100000, 200000, 300000, 399999, 499998, 599997],
+      "mean_queue_length": 2.6249925
+    },
+    "is_public": false
+  }
+]
