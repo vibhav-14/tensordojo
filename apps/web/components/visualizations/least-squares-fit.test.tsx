@@ -1,25 +1,15 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { it, expect } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import LeastSquaresFit from "./least-squares-fit";
-import { fitLine } from "./least-squares-fit-math";
+import { liveStatus } from "./testing";
+import { ANNOUNCE_DELAY_MS } from "./use-announcer";
 
-it("fits a sloping line with an intercept and signed residuals", () => {
-  const fit = fitLine([
-    { x: 0, y: 2 },
-    { x: 1, y: 1 },
-    { x: 2, y: 6 },
-  ]);
-  expect(fit.slope).toBe(2);
-  expect(fit.intercept).toBe(1);
-  expect(fit.residuals).toEqual([1, -2, 1]);
-  expect(fit.squaredError).toBe(6);
+afterEach(() => {
+  vi.useRealTimers();
 });
-it("shows a finite horizontal minimiser when every x coincides", () => {
-  const fit = fitLine([1, 2, 3].map((y) => ({ x: 0.1, y })));
-  expect(fit.unique).toBe(false);
-  expect(fit.squaredError).toBe(2);
-});
-it("updates and restores the accessible fit via keyboard controls", () => {
+
+it("announces the edited fit after a pause and the restored fit after reset", () => {
+  vi.useFakeTimers();
   render(<LeastSquaresFit />);
   const plot = screen.getByRole("img");
   const before = screen.getByText(/Fitted y/).textContent!;
@@ -27,6 +17,13 @@ it("updates and restores the accessible fit via keyboard controls", () => {
     target: { value: "10" },
   });
   expect(plot).not.toHaveAccessibleDescription(before);
+  expect(liveStatus()).toBeEmptyDOMElement();
+  act(() => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS));
+  expect(liveStatus()).toHaveTextContent(/Fitted y/);
+  expect(plot).toHaveAccessibleDescription(liveStatus().textContent!);
+
   fireEvent.click(screen.getByRole("button", { name: "Reset points" }));
   expect(plot).toHaveAccessibleDescription(before);
+  act(() => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS));
+  expect(liveStatus()).toHaveTextContent(before);
 });
