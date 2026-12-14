@@ -130,6 +130,8 @@ test("an unknown lab shows the not-found page", async ({ page }) => {
 
 const A11Y_PAGES = [
   { path: "/labs", ready: "article" },
+  { path: "/labs/pca-projector", ready: 'svg[role="img"]' },
+  { path: "/labs/threshold-and-roc", ready: 'svg[role="img"]' },
   { path: "/labs/matrix-transform-2d", ready: 'svg[role="img"]' },
 ];
 
@@ -155,9 +157,15 @@ test("at 360 px nothing scrolls sideways; screenshots of each new lab in light",
     await expect(main(page).locator("article").first()).toBeVisible();
     await expectNoHorizontalScroll(page);
   }
-  for (const key of ["set-operations", "summation-explorer", "matrix-transform-2d"]) {
+  for (const key of [
+    "set-operations",
+    "summation-explorer",
+    "matrix-transform-2d",
+    "pca-projector",
+    "threshold-and-roc",
+  ]) {
     await page.goto(`/labs/${key}`);
-    await expect(main(page).locator('svg[role="img"]')).toBeVisible();
+    await expect(main(page).locator('svg[role="img"]').first()).toBeVisible();
     await expectNoHorizontalScroll(page);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `${outDir}lab-${key}-light-360.png`, fullPage: true });

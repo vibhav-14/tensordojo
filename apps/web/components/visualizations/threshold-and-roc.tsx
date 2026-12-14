@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Slider, Summary, useSvgId } from "./controls";
+import { useAnnouncer } from "./use-announcer";
+import { LiveStatus, Slider, Summary, useSvgId } from "./controls";
 import { curve, evaluate, negatives, positives, scores } from "./threshold-and-roc-math";
 
 const percent = (v: number) => (100 * v).toFixed(1) + "%";
@@ -25,6 +26,8 @@ export default function ThresholdAndRoc() {
       ? "is undefined because no examples are predicted positive"
       : percent(m.precision)) +
     ".";
+  const { message, announce } = useAnnouncer(description);
+
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Slider
@@ -34,7 +37,10 @@ export default function ThresholdAndRoc() {
         step={1}
         value={threshold}
         format={scoreText}
-        onChange={setThreshold}
+        onChange={(n) => {
+          setThreshold(n);
+          announce();
+        }}
       />
       <Slider
         label="Negatives per positive"
@@ -43,7 +49,10 @@ export default function ThresholdAndRoc() {
         step={1}
         value={weight}
         format={String}
-        onChange={setWeight}
+        onChange={(n) => {
+          setWeight(n);
+          announce();
+        }}
       />
       <p className="text-sm text-fg-muted">
         Each bar is centred on a score. Its height shows the share within that class. A centre on or
@@ -138,9 +147,8 @@ export default function ThresholdAndRoc() {
           ))}
         </tbody>
       </table>
-      <div aria-live="polite">
-        <Summary id={id}>{description}</Summary>
-      </div>
+      <Summary id={id}>{description}</Summary>
+      <LiveStatus message={message} />
       <svg
         role="img"
         aria-label="ROC curve and selected operating point"

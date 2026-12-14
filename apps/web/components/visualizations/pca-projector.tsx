@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Slider, Summary, useSvgId } from "./controls";
+import { useAnnouncer } from "./use-announcer";
+import { LiveStatus, Slider, Summary, useSvgId } from "./controls";
 import { cloud, embedding, project } from "./pca-projector-math";
 
 const X = (v: number) => 210 + 126 * v;
@@ -32,6 +33,8 @@ export default function PcaProjector() {
     " and neighbour distance " +
     embedding[index]!.toFixed(3) +
     " from point 1.";
+  const { message, announce } = useAnnouncer(description);
+
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Slider
@@ -40,12 +43,28 @@ export default function PcaProjector() {
         max={180}
         step={1}
         value={degrees}
-        onChange={setDegrees}
+        onChange={(n) => {
+          setDegrees(n);
+          announce();
+        }}
         format={angle}
       />
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setDegrees(Math.round(pcDegrees))}>Align with PC1</Button>
-        <Button variant="secondary" onClick={() => setDegrees(Math.round((pcDegrees + 90) % 180))}>
+        <Button
+          onClick={() => {
+            setDegrees(Math.round(pcDegrees));
+            announce();
+          }}
+        >
+          Align with PC1
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setDegrees(Math.round((pcDegrees + 90) % 180));
+            announce();
+          }}
+        >
           Perpendicular
         </Button>
       </div>
@@ -116,12 +135,14 @@ export default function PcaProjector() {
         max={cloud.length}
         step={1}
         value={index + 1}
-        onChange={(n) => setIndex(n - 1)}
+        onChange={(n) => {
+          setIndex(n - 1);
+          announce();
+        }}
         format={String}
       />
-      <div aria-live="polite">
-        <Summary id={id}>{description}</Summary>
-      </div>
+      <Summary id={id}>{description}</Summary>
+      <LiveStatus message={message} />
       <p className="text-sm text-fg-muted">
         The solid axis turns through the mean. The dashed line marks the first principal component
         (PC1). Variance averages the squared scores of all 25 centred points.
