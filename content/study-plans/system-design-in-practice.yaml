@@ -1,18 +1,21 @@
 slug: system-design-in-practice
 title: "System Design in Practice"
-description: "How long does a customer wait, and which decision changes that wait? Start with request logs and cache lookups. Then work through ride pickups, food deliveries and language model serving.\n\nIn each track, use a small calculation to understand one decision before replaying a sequence of events. Watch how the resources left after one request shape what the next customer experiences."
+description: "How long does a customer wait, and which decision changes that wait? Start with request logs and cache lookups. Then work through ride pickups, food deliveries, model infrastructure and language model serving.\n\nUse small calculations to understand individual decisions. In the simulations, replay a sequence of events and watch how the resources left after one request shape what the next customer experiences."
 is_premium: false
 position: 3
 sections:
   - title: "Infrastructure basics"
-    description: "Read the slow end of a latency distribution, then trace which requests hit a cache and which entries get evicted."
-    problems: [percentile-latency, lru-cache]
+    description: "Read the slow end of a latency distribution, then trace which requests hit a cache and which entries get evicted. Spread retries with random delays, measure a queue over time and decide when to reopen a failed service to traffic."
+    problems: [percentile-latency, lru-cache, backoff-schedule, mm1-queue, circuit-breaker]
   - title: "Ride hailing"
     description: "Index pickup locations, find nearby drivers and estimate travel times as traffic changes. Compare demand with available drivers, then simulate dispatch rounds to measure pickup waits."
     problems: [geohash-encode, nearest-drivers, trip-eta, surge-multiplier, driver-dispatch]
   - title: "Food delivery"
     description: "Work out when a rider and a meal can meet. Group ready orders under a deadline, then assign batches to riders and measure how much time they spend on jobs."
     problems: [delivery-eta, order-batching, rider-assignment]
+  - title: "AI infrastructure"
+    description: "Estimate the time to combine updates across a ring of devices. Then apply a different low-rank adapter to each row of a batch while sharing the base weights."
+    problems: [ring-allreduce-time, batched-lora]
   - title: "Capacity for a language model service"
     description: "Measure the wait for the first token and the gaps between tokens. Count replies that meet both targets and use that rate to size a fleet of replicas."
     problems: [latency-metrics, goodput, replicas-needed]
@@ -23,5 +26,5 @@ sections:
     description: "Price a single request before tracking the bill across a conversation. Find reusable prefixes in a snapshot, then replay a cache where new prompts can evict old blocks."
     problems: [request-cost, conversation-cost, longest-cached-prefix, prefix-cache-hits]
   - title: "Serving requests under load"
-    description: "Decide which requests to admit during a burst, route work to replicas and simulate a batch that changes as requests finish."
-    problems: [token-bucket, replica-router, continuous-batching]
+    description: "Decide which requests to admit during a burst, route work to replicas and simulate a batch that changes as requests finish. Allocate and reuse cache blocks, rejecting requests that cannot fit."
+    problems: [token-bucket, replica-router, continuous-batching, block-table-alloc]
