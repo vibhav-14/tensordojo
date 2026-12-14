@@ -729,6 +729,7 @@ describe("POST /problems/:slug/submit", () => {
     const app = new Hono<AppEnv>();
     app.use("/api/*", async (ctx, next) => {
       ctx.set("db", db);
+      ctx.set("clock", systemClock);
       ctx.set("user", {
         id,
         email: "r@example.com",
