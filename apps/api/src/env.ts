@@ -198,10 +198,16 @@ export type SessionUser = {
   plan: "free" | "pro";
 };
 
+/** The server's notion of now; tests inject a fixed or stepping one. */
+export type Clock = () => Date;
+
+export const systemClock: Clock = () => new Date();
+
 /** Hono context variables set by middleware for every request. */
 export type AppEnv = {
   Variables: {
     user: SessionUser | null;
     db: Db;
+    clock: Clock;
   };
 };

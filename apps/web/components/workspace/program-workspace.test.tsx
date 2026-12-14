@@ -9,7 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { problemDetailKey } from "./queries";
 import { codeStorageKey } from "./use-saved-code";
-import { Workspace } from "./workspace";
+import { type SubmitTarget, Workspace } from "./workspace";
 
 // Program problems in the workspace: the language picker with a draft per language, stdin
 // examples, and results that show stdout text for public tests and only a status for hidden ones.
@@ -134,7 +134,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderWorkspace() {
+function renderWorkspace(submitTarget?: SubmitTarget) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   });
@@ -144,7 +144,7 @@ function renderWorkspace() {
     <QueryClientProvider client={client}>
       <TooltipProvider>
         <ToastProvider>
-          <Workspace slug={SLUG} />
+          <Workspace slug={SLUG} submitTarget={submitTarget} />
         </ToastProvider>
       </TooltipProvider>
     </QueryClientProvider>,
@@ -165,6 +165,18 @@ const picker = () => screen.getByRole("combobox", { name: "Language" });
 const executions = () => sent.filter((r) => r.method === "POST");
 
 describe("a program problem in the workspace", () => {
+  // Catches: a contest's submit target dropping the picked language, so a C++ contest entry
+  // is judged as Python, or the picker missing from the contest solve view.
+  it("passes the picked language to a submit target", async () => {
+    const submit = vi.fn(async () => submitResult);
+    const user = renderWorkspace({ submit, blockedReason: null });
+    await user.selectOptions(picker(), "cpp");
+    await waitFor(async () => expect(await editorText()).toBe(CPP_STARTER));
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledWith(CPP_STARTER, "cpp"));
+    expect(executions()).toEqual([]);
+  });
+
   // Catches: the editor opening the wrong starter, or a switch losing the other language's draft.
   it("opens in the first language and keeps a draft per language", async () => {
     const user = renderWorkspace();

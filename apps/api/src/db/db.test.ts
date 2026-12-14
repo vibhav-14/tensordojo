@@ -66,6 +66,10 @@ describe("migrations", () => {
     );
     expect(tables.map((r) => r.table_name)).toEqual([
       "account",
+      "contest",
+      "contest_problem",
+      "contest_registration",
+      "contest_submission",
       "course",
       "course_module",
       "lab",

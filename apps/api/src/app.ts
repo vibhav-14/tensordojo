@@ -4,9 +4,11 @@ import { cors } from "hono/cors";
 import type { Auth } from "./auth/auth.js";
 import { authRouter } from "./auth/router.js";
 import { catalogueRouter } from "./catalogue/router.js";
+import { contestsRouter } from "./contests/router.js";
+import { hideUpcomingContestProblems } from "./contests/visibility.js";
 import type { Db } from "./db/index.js";
 import { engagementRouter } from "./engagement/router.js";
-import type { AppEnv, Env } from "./env.js";
+import { systemClock, type AppEnv, type Clock, type Env } from "./env.js";
 import type { JudgeClient } from "./execution/judge-client.js";
 import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
 import { labsRouter } from "./labs/router.js";
@@ -37,6 +39,8 @@ export interface AppDeps {
   judge?: JudgeClient;
   /** Overrides the per-user run/submit rate limits (tests). */
   rateLimits?: ExecutionRateLimits;
+  /** The server's clock for contest windows and hidden problems (tests inject one). */
+  clock?: Clock;
 }
 
 export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
@@ -56,6 +60,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   app.use("/api/*", async (c, next) => {
     if (deps.db) c.set("db", deps.db);
     c.set("user", null);
+    c.set("clock", deps.clock ?? systemClock);
     await next();
   });
 
@@ -64,6 +69,9 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
     app.use("/api/*", sessionMiddleware(deps.auth));
     app.route("/api", authRouter(deps.auth));
   }
+
+  // Every :slug route of a problem hidden by a contest that has not started answers 404.
+  app.use("/api/problems/:slug/*", hideUpcomingContestProblems);
 
   // Feature routers are mounted below, one line each (e.g. app.route("/api", problemsRouter)).
   app.route("/api", catalogueRouter);
@@ -75,6 +83,9 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   app.route("/api", studyRouter());
   app.route("/api", roadmapsRouter);
   app.route("/api", labsRouter);
+  // A contest submit goes through the app again, so it runs the normal submit pipeline with
+  // its validation and rate limit.
+  app.route("/api", contestsRouter({ submit: (req) => app.fetch(req) }));
 
   app.get("/api/health", () => ok({ ok: true }));
 

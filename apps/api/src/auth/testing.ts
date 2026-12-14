@@ -74,6 +74,16 @@ export function authClient(
     return app.request(path, { headers: cookie ? { cookie } : {} });
   }
 
+  function send(method: "PATCH" | "PUT", path: string, body: unknown, cookie?: string) {
+    return app.request(path, {
+      method,
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(body),
+    });
+  }
+  const patch = (path: string, body: unknown, cookie?: string) => send("PATCH", path, body, cookie);
+  const put = (path: string, body: unknown, cookie?: string) => send("PUT", path, body, cookie);
+
   async function signUp(email = uniqueEmail(), extra: Record<string, unknown> = {}) {
     const res = await post("/api/auth/sign-up/email", {
       email,
@@ -84,5 +94,5 @@ export function authClient(
     return { res, email, cookie: cookieFrom(res) };
   }
 
-  return { post, get, signUp };
+  return { post, get, patch, put, signUp };
 }

@@ -1,10 +1,21 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
-/** A plain semantic table; the wrapper scrolls horizontally on narrow screens. */
-export function Table({ className, ...props }: ComponentProps<"table">) {
+/**
+ * A plain semantic table; the wrapper scrolls horizontally on narrow screens. Give a table that
+ * can be wider than a phone a `scrollLabel`: the wrapper then becomes a named, focusable region,
+ * so keyboard users can scroll it too.
+ */
+export function Table({
+  className,
+  scrollLabel,
+  ...props
+}: ComponentProps<"table"> & { scrollLabel?: string }) {
+  const scrollable = scrollLabel
+    ? { role: "region", "aria-label": scrollLabel, tabIndex: 0 }
+    : undefined;
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-border">
+    <div className="w-full overflow-x-auto rounded-lg border border-border" {...scrollable}>
       <table className={cn("w-full border-collapse text-sm", className)} {...props} />
     </div>
   );
