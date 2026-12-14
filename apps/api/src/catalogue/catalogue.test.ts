@@ -70,7 +70,6 @@ function expectedList(filter: Filter, solvedSlugs: ReadonlySet<string> = new Set
   };
 }
 
-
 /** Every tag the given problems use, with how many use it, sorted by name. */
 function expectedTags(problems: LoadedProblem[]): TagDto[] {
   const counts = new Map<string, number>();
@@ -116,6 +115,28 @@ async function getData<T>(app: Requester, path: string): Promise<T> {
 }
 
 const slugsOf = (list: ProblemListDto) => list.items.map((i) => i.slug);
+
+/**
+ * Every page of `/api/problems?<query>` at the largest page size, joined. Tests that compare
+ * a whole filtered list use this so they keep working as the catalogue grows past one page.
+ */
+async function listAll(
+  app: Requester,
+  query: string,
+): Promise<{ slugs: string[]; items: ProblemListDto["items"]; first: ProblemListDto }> {
+  const pages: ProblemListDto[] = [];
+  for (let page = 1; ; page++) {
+    const sep = query ? "&" : "";
+    const list = await getData<ProblemListDto>(
+      app,
+      `/api/problems?${query}${sep}page=${page}&pageSize=100`,
+    );
+    pages.push(list);
+    if (page * 100 >= list.total) break;
+  }
+  const items = pages.flatMap((list) => list.items);
+  return { slugs: items.map((i) => i.slug), items, first: pages[0]! };
+}
 
 let t: TestDb;
 let anonymous: Requester;
@@ -196,10 +217,10 @@ describe("GET /api/problems", () => {
   ])("filters by $query", async ({ query, filter, keeps }) => {
     const { slugs, counts } = expectedList(filter);
     expect(slugs).toEqual(expect.arrayContaining(keeps));
-    const list = await getData<ProblemListDto>(anonymous, `/api/problems?${query}`);
-    expect(slugsOf(list)).toEqual(slugs);
-    expect(list.counts).toEqual(counts);
-    expect(list.total).toBe(slugs.length);
+    const all = await listAll(anonymous, query);
+    expect(all.slugs).toEqual(slugs);
+    expect(all.first.counts).toEqual(counts);
+    expect(all.first.total).toBe(slugs.length);
   });
 
   // Catches: an off-by-one offset, overlapping pages, or a total that shrinks past the end.
@@ -232,11 +253,11 @@ describe("GET /api/problems", () => {
 
   // Catches: solved flags read for the wrong user, or not at all.
   it("marks the signed-in user's solved problems and counts them", async () => {
-    const list = await getData<ProblemListDto>(alice, "/api/problems");
-    expect(list.items.filter((i) => i.solved).map((i) => i.slug)).toEqual(
+    const all = await listAll(alice, "");
+    expect(all.items.filter((i) => i.solved).map((i) => i.slug)).toEqual(
       ALL_SLUGS.filter((s) => ALICE_SOLVED.has(s)),
     );
-    expect(list.counts).toEqual(expectedList({}, ALICE_SOLVED).counts);
+    expect(all.first.counts).toEqual(expectedList({}, ALICE_SOLVED).counts);
   });
 
   // Catches: status inverted, or the solved count computed over the wrong set.
@@ -256,10 +277,10 @@ describe("GET /api/problems", () => {
   ])("filters a signed-in user's list by $query", async ({ query, filter, keeps }) => {
     const { slugs, counts } = expectedList(filter, ALICE_SOLVED);
     expect(slugs).toEqual(expect.arrayContaining(keeps));
-    const list = await getData<ProblemListDto>(alice, `/api/problems?${query}`);
-    expect(slugsOf(list)).toEqual(slugs);
-    expect(list.counts).toEqual(counts);
-    expect(list.total).toBe(slugs.length);
+    const all = await listAll(alice, query);
+    expect(all.slugs).toEqual(slugs);
+    expect(all.first.counts).toEqual(counts);
+    expect(all.first.total).toBe(slugs.length);
   });
 
   // Catches: a bad parameter reaching SQL, or a 500 / non-envelope reply instead of a 400.
@@ -292,6 +313,7 @@ describe("GET /api/problems/:slug", () => {
     const source = content.find((p) => p.slug === "stable-softmax")!;
     const detail = await getData<ProblemDetailDto>(anonymous, "/api/problems/stable-softmax");
     expect(detail).toEqual({
+      kind: "function",
       slug: "stable-softmax",
       title: source.title,
       difficulty: "medium",
@@ -301,8 +323,8 @@ describe("GET /api/problems/:slug", () => {
       starterCode: source.starterCode,
       visualizationKey: "softmax-temperature",
       functionName: "stable_softmax",
-      parameters: source.functionMetadata.parameters,
-      returns: source.functionMetadata.returns,
+      parameters: source.functionMetadata!.parameters,
+      returns: source.functionMetadata!.returns,
       publicTestCases: source.testCases
         .filter((c) => c.isPublic)
         .map((c) => ({ id: c.key, name: c.name, inputs: c.inputs })),
@@ -402,8 +424,8 @@ describe("title order", () => {
     expect(easy.slice(easy.findIndex((p) => p.slug === LOWERCASE)).map((p) => p.title)).toEqual(
       expect.arrayContaining(["Sigmoid Activation"]),
     );
-    const list = await getData<ProblemListDto>(app, "/api/problems?difficulty=easy");
-    expect(slugsOf(list)).toEqual(easy.map((p) => p.slug));
+    const all = await listAll(app, "difficulty=easy");
+    expect(all.slugs).toEqual(easy.map((p) => p.slug));
     const detail = await getData<ProblemDetailDto>(app, `/api/problems/${LOWERCASE}`);
     expect({ prevSlug: detail.prevSlug, nextSlug: detail.nextSlug }).toEqual(
       around(
@@ -517,6 +539,7 @@ describe("secrecy", () => {
         p.statementMd,
         p.starterCode,
         p.functionMetadata,
+        p.program, // a program problem's starters, languages and limits
         ...own.filter((c) => c.isPublic).map((c) => c.inputs),
       ]);
       const kinds = {
@@ -559,32 +582,41 @@ describe("secrecy", () => {
     }
     for (const { slug } of list.items) {
       const detail = await getData<ProblemDetailDto>(alice, `/api/problems/${slug}`);
-      expect(keysOf(detail)).toEqual([
+      const common = [
         "difficulty",
-        "functionName",
         "isPremium",
+        "kind",
         "nextSlug",
         "notation",
-        "parameters",
         "prevSlug",
         "publicTestCases",
         "related",
-        "returns",
         "slug",
         "solved",
-        "starterCode",
         "statementMd",
         "tags",
         "title",
         "visualizationKey",
-      ]);
+      ];
       for (const tag of detail.tags) expect(keysOf(tag)).toEqual(tagKeys);
       for (const c of detail.publicTestCases) expect(keysOf(c)).toEqual(["id", "inputs", "name"]);
+      for (const r of detail.related) expect(keysOf(r)).toEqual(["difficulty", "slug", "title"]);
+      if (detail.kind === "program") {
+        expect(keysOf(detail)).toEqual(
+          [...common, "checker", "languages", "limits", "starterCodes"].sort(),
+        );
+        expect(keysOf(detail.limits)).toEqual(["memoryMb", "timeMs"]);
+        expect(keysOf(detail.starterCodes)).toEqual([...detail.languages].sort());
+        for (const c of detail.publicTestCases) expect(keysOf(c.inputs)).toEqual(["stdin"]);
+        continue;
+      }
+      expect(keysOf(detail)).toEqual(
+        [...common, "functionName", "parameters", "returns", "starterCode"].sort(),
+      );
       for (const param of detail.parameters) {
         expect(keysOf(param)).toEqual(["description", "example", "name", "type"]);
       }
       expect(keysOf(detail.returns)).toEqual(["description", "type"]);
-      for (const r of detail.related) expect(keysOf(r)).toEqual(["difficulty", "slug", "title"]);
     }
   });
 });

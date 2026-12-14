@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { RunRequestDto, RunResultDto, SubmitResultDto } from "@tensordojo/shared";
+import type {
+  ProgrammingLanguage,
+  RunRequestDto,
+  RunResultDto,
+  SubmitResultDto,
+} from "@tensordojo/shared";
 import { ApiError } from "@/lib/api";
 import { SESSION_QUERY_KEY } from "@/lib/session";
 import { describeError, type ExecutionMode, type FriendlyError } from "./errors";
@@ -31,7 +36,10 @@ type OutcomeInput = WithoutSeq<FinishedOutcome>;
  * the problem solved and refreshes every cached view of it. `submitter`, when given, replaces
  * the problem's own submit endpoint (a contest submits through its own); keep it stable.
  */
-export function useExecution(slug: string, submitter?: (code: string) => Promise<SubmitResultDto>) {
+export function useExecution(
+  slug: string,
+  submitter?: (code: string, language?: ProgrammingLanguage) => Promise<SubmitResultDto>,
+) {
   const queryClient = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome>({ status: "idle", seq: 0 });
   const [running, setRunning] = useState(false);
@@ -80,13 +88,15 @@ export function useExecution(slug: string, submitter?: (code: string) => Promise
   );
 
   const submit = useCallback(
-    async (code: string) => {
+    async (code: string, language?: ProgrammingLanguage) => {
       if (submitInFlight.current) return;
       submitInFlight.current = true;
       runController.current?.abort();
       setSubmitting(true);
       try {
-        const result = await (submitter ? submitter(code) : submitCode(slug, code));
+        const result = await (submitter
+          ? submitter(code, language)
+          : submitCode(slug, code, language));
         finish({ status: "result", mode: "submit", result });
         void queryClient.invalidateQueries({ queryKey: submissionsKey(slug) });
         if (result.verdict === "accepted") {

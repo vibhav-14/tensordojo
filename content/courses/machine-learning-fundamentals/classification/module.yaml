@@ -1,0 +1,4 @@
+slug: classification
+title: "Classification"
+summary: "Predict discrete outcomes with probabilities, margins, neighbourhoods, trees and ensembles."
+lessons: [logistic-regression, softmax-regression, nearest-neighbours, naive-bayes, support-vector-machines, kernel-methods, decision-trees, bagging-and-random-forests, boosting]

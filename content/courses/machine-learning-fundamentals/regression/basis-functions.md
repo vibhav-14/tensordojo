@@ -6,6 +6,7 @@ estimated_minutes: 20
 prerequisites: [linear-regression-gradient-descent, bias-variance-tradeoff]
 problems: [polynomial-features]
 notation: [ml-basis-features]
+labs: [bias-variance-polyfit]
 ---
 
 A greenhouse controller records power draw at different vent settings. Near the middle of its range the relationship is nearly flat, while at either extreme the load rises. A straight line cannot bend in both directions. By creating new columns before training, you can fit curved predictions using the same linear least-squares machinery.
@@ -82,4 +83,8 @@ choices:
   - 'Refit the feature transformation on the held-out rows.'
 answer: 1
 explanation: 'Validation compares generalisation. A tighter training fit is expected with more columns, and fitting transformations on held-out rows introduces leakage.'
+```
+
+```lab
+key: bias-variance-polyfit
 ```

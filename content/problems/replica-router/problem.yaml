@@ -1,0 +1,26 @@
+slug: replica-router
+title: "Least-Loaded Replica Router"
+difficulty: medium
+tags: [system-design, llm-serving]
+function:
+  name: replica_router
+  parameters:
+    - name: requests
+      type: "list[list[int]]"
+      description: "Requests as [arrival_ms, tokens] in input order."
+      example: "[[0, 8], [0, 4], [0, 6], [2, 5], [4, 2]]"
+    - name: replica_count
+      type: "int"
+      description: "Number of serving replicas."
+      example: "2"
+    - name: tokens_per_ms
+      type: "int"
+      description: "Token drain rate in tokens per millisecond for each replica."
+      example: "2"
+  returns:
+    type: "dict[str, list[int]]"
+    description: "Replica assignments in input order and peak outstanding tokens by replica ID."
+is_premium: false
+visualization: null
+related: [continuous-batching, token-bucket, goodput]
+notation: []

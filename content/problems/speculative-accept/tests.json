@@ -1,0 +1,145 @@
+[
+  {
+    "id": "test-1",
+    "name": "two accepted before a boundary rejection",
+    "inputs": {
+      "draft_probs": [0.6, 0.3, 0.8],
+      "target_probs": [0.3, 0.7, 0.2],
+      "draws": [0.4, 0.99, 0.25]
+    },
+    "expected": {
+      "accepted": 2
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "zero target probability rejects immediately",
+    "inputs": {
+      "draft_probs": [0.2, 0.6, 0.1],
+      "target_probs": [0, 0.7, 0.4],
+      "draws": [0, 0.25, 0.5]
+    },
+    "expected": {
+      "accepted": 0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "the target matches or exceeds every draft probability",
+    "inputs": {
+      "draft_probs": [0.5, 1, 0.4],
+      "target_probs": [0.5, 1, 0.9],
+      "draws": [0.999, 0.75, 0.98]
+    },
+    "expected": {
+      "accepted": 3
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty draft has no accepted proposals",
+    "inputs": {
+      "draft_probs": [],
+      "target_probs": [],
+      "draws": []
+    },
+    "expected": {
+      "accepted": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "continuing after a rejection counts a later passing token",
+    "inputs": {
+      "draft_probs": [0.3, 0.7, 0.2],
+      "target_probs": [0.2, 0.1, 0.9],
+      "draws": [0.18, 0.8, 0.1]
+    },
+    "expected": {
+      "accepted": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "reversing the ratio accepts a weak target score",
+    "inputs": {
+      "draft_probs": [0.8],
+      "target_probs": [0.12],
+      "draws": [0.81]
+    },
+    "expected": {
+      "accepted": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "comparing directly with the target probability rejects a valid proposal",
+    "inputs": {
+      "draft_probs": [0.25],
+      "target_probs": [0.15],
+      "draws": [0.4]
+    },
+    "expected": {
+      "accepted": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "a non-strict comparison accepts an exact threshold draw",
+    "inputs": {
+      "draft_probs": [0.25, 0.5],
+      "target_probs": [0.25, 0.25],
+      "draws": [0, 0.5]
+    },
+    "expected": {
+      "accepted": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "floating-point division can accept a decimal boundary draw",
+    "inputs": {
+      "draft_probs": [0.7, 0.3],
+      "target_probs": [0.07, 0.3],
+      "draws": [0.1, 0.75]
+    },
+    "expected": {
+      "accepted": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "adding a bonus target token overcounts a fully accepted draft",
+    "inputs": {
+      "draft_probs": [0.8, 0.9, 0.1, 0.65],
+      "target_probs": [0.4, 0.45, 0.1, 1],
+      "draws": [0.49, 0.12, 0.999999, 0.99]
+    },
+    "expected": {
+      "accepted": 4
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "rounding the threshold down to zero rejects a small positive chance",
+    "inputs": {
+      "draft_probs": [1, 0.1],
+      "target_probs": [1e-06, 0.99],
+      "draws": [0, 0.3]
+    },
+    "expected": {
+      "accepted": 2
+    },
+    "is_public": false
+  }
+]

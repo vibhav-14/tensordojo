@@ -5,6 +5,18 @@
 
 export type Difficulty = "easy" | "medium" | "hard";
 
+/**
+ * A function problem asks for one Python function, called with JSON inputs; a program problem
+ * asks for a whole program that reads stdin and writes stdout (competitive-programming style).
+ */
+export type ProblemKind = "function" | "program";
+
+/** A language a program problem can be solved in. Function problems are always Python. */
+export type ProgrammingLanguage = "python" | "cpp";
+
+/** How a program's stdout is compared with the expected output (see JudgeChecker). */
+export type OutputChecker = "exact" | "tokens" | "float";
+
 export type SubmissionVerdict =
   | "accepted"
   | "wrong_answer"
@@ -61,7 +73,10 @@ export interface FunctionParameterDto {
   example: string;
 }
 
-/** A public test case: inputs only, never the expected output. `id` is the content case key. */
+/**
+ * A public test case: inputs only, never the expected output. `id` is the content case key.
+ * For a program problem `inputs` is `{ stdin: string }`.
+ */
 export interface PublicTestCaseDto {
   id: string;
   name: string;
@@ -80,20 +95,16 @@ export interface NotationNoteDto {
   exampleLatex: string | null;
 }
 
-/** GET /api/problems/:slug. prevSlug/nextSlug follow the unfiltered list order. */
-export interface ProblemDetailDto {
+/** What every problem detail carries, whatever its kind. */
+interface ProblemDetailBase {
   slug: string;
   title: string;
   difficulty: Difficulty;
   tags: TagDto[];
   isPremium: boolean;
   statementMd: string;
-  starterCode: string;
   /** Kebab-case key of the front-end visualisation for this problem, or null when it has none. */
   visualizationKey: string | null;
-  functionName: string;
-  parameters: FunctionParameterDto[];
-  returns: { type: string; description: string };
   publicTestCases: PublicTestCaseDto[];
   related: { slug: string; title: string; difficulty: Difficulty }[];
   /** The symbols the statement uses, in the order the author listed them. */
@@ -103,15 +114,46 @@ export interface ProblemDetailDto {
   nextSlug: string | null;
 }
 
-/** POST run body. Omit `testCases` to run the problem's public cases. */
+/** A function problem: implement `functionName` in Python. */
+export interface FunctionProblemDetailDto extends ProblemDetailBase {
+  kind: "function";
+  starterCode: string;
+  functionName: string;
+  parameters: FunctionParameterDto[];
+  returns: { type: string; description: string };
+}
+
+/** A program problem: a whole program, in any of `languages`, reading stdin and writing stdout. */
+export interface ProgramProblemDetailDto extends ProblemDetailBase {
+  kind: "program";
+  /** In the author's order; the first is the default. */
+  languages: ProgrammingLanguage[];
+  /** The editor's starting code for each of `languages`. */
+  starterCodes: Partial<Record<ProgrammingLanguage, string>>;
+  /** Per test: wall time and memory for one run of the program. */
+  limits: { timeMs: number; memoryMb: number };
+  checker: OutputChecker;
+}
+
+/** GET /api/problems/:slug. prevSlug/nextSlug follow the unfiltered list order. */
+export type ProblemDetailDto = FunctionProblemDetailDto | ProgramProblemDetailDto;
+
+/**
+ * POST run body. Omit `testCases` to run the problem's public cases (custom inputs are for
+ * function problems only). `language` must be one the problem offers; it defaults to the
+ * problem's first language (`python` for a function problem).
+ */
 export interface RunRequestDto {
   code: string;
+  language?: ProgrammingLanguage;
   testCases?: { id?: string; inputs: Record<string, unknown> }[];
 }
 
 /**
  * One case of a run or submit result. For a hidden case in a submit result, `inputs`,
  * `actual` and `expected` are null and `hidden` is true, so hidden data never leaves the API.
+ * For a program problem `inputs` is `{ stdin }`, `actual` the program's stdout text,
+ * `expected` the expected stdout and `stdout` the program's stderr.
  */
 export interface CaseResultDto {
   id: string;
@@ -137,6 +179,8 @@ export interface RunResultDto {
 
 export interface SubmitRequestDto {
   code: string;
+  /** One of the problem's languages; defaults to its first. */
+  language?: ProgrammingLanguage;
 }
 
 export interface SubmitResultDto extends RunResultDto {
@@ -146,6 +190,7 @@ export interface SubmitResultDto extends RunResultDto {
 
 export interface SubmissionSummaryDto {
   id: string;
+  language: ProgrammingLanguage;
   verdict: SubmissionVerdict;
   passed: number;
   total: number;

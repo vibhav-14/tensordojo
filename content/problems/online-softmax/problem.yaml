@@ -1,0 +1,18 @@
+slug: online-softmax
+title: "Online Softmax Across Chunks"
+difficulty: medium
+tags: [ai-infra, probability, activation-functions]
+function:
+  name: online_softmax
+  parameters:
+    - name: chunks
+      type: "list[list[float]]"
+      description: "Ordered chunks of logits. Chunks may have different lengths or be empty."
+      example: "[[0, 0], [0]]"
+  returns:
+    type: "list[float]"
+    description: "One globally normalised probability per logit in original order."
+is_premium: false
+visualization: null
+related: [stable-softmax, kv-cache-append]
+notation: [exponential, maximum]

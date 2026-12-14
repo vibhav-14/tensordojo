@@ -1,0 +1,58 @@
+[
+  {
+    "id": "test-1",
+    "name": "case 1",
+    "stdin": "1\n",
+    "expected_stdout": "2\n",
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "case 2",
+    "stdin": "2\n",
+    "expected_stdout": "4\n",
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "case 3",
+    "stdin": "3\n",
+    "expected_stdout": "6\n",
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "case 4",
+    "stdin": "-4\n",
+    "expected_stdout": "-8\n",
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "case 5",
+    "stdin": "0\n",
+    "expected_stdout": "0\n",
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "case 6",
+    "stdin": "10\n",
+    "expected_stdout": "20\n",
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "case 7",
+    "stdin": "1000000000\n",
+    "expected_stdout": "2000000000\n",
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "case 8",
+    "stdin": "-7\n",
+    "expected_stdout": "-14\n",
+    "is_public": false
+  }
+]

@@ -1,0 +1,30 @@
+slug: prefix-cache-hits
+title: "Prompt Prefix Cache Hits"
+difficulty: medium
+tags: [system-design, llm-serving]
+function:
+  name: prefix_cache_hits
+  parameters:
+    - name: arrival_ms
+      type: "list[int]"
+      description: "Arrival time in milliseconds for each prompt."
+      example: "[0, 2, 3, 7]"
+    - name: prompts
+      type: "list[list[int]]"
+      description: "Prompt tokens in corresponding input order."
+      example: "[[1, 8, 3, 9, 4], [1, 8, 3, 9, 5, 6], [1, 8, 0, 0], [1, 8, 3, 9, 5, 6]]"
+    - name: block_size
+      type: "int"
+      description: "Tokens per full cache block."
+      example: "2"
+    - name: max_blocks
+      type: "int"
+      description: "Maximum number of cached blocks."
+      example: "3"
+  returns:
+    type: "list[int]"
+    description: "Cached-token counts in original prompt order."
+is_premium: false
+visualization: null
+related: [kv-cache-memory, conversation-cost, lru-cache, continuous-batching]
+notation: []

@@ -1,0 +1,29 @@
+slug: tiled-matmul
+title: "Tiled Matrix Multiplication"
+difficulty: medium
+tags: [ai-infra, linear-algebra]
+function:
+  name: tiled_matmul
+  parameters:
+    - name: left
+      type: "list[list[int]]"
+      description: "Rows of the left input matrix."
+      example: "[[2, 1, -1], [0, 3, 2]]"
+    - name: right
+      type: "list[list[int]]"
+      description: "Rows of the right input matrix."
+      example: "[[3, 0], [1, 4], [2, -2]]"
+    - name: tile_size
+      type: "int"
+      description: "Maximum side length of a tile, in matrix elements."
+      example: "2"
+  returns:
+    type: "dict[str, list[list[int]] | int]"
+    description: "The product matrix and the total number of input tile loads."
+tolerance:
+  rtol: 0
+  atol: 0
+is_premium: false
+visualization: null
+related: [arithmetic-intensity, quantize-dequantize]
+notation: [matrix-product]

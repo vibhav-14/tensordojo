@@ -1,5 +1,5 @@
 {
-  "id": "0177e806-6867-4fec-a826-8e58471b3d87",
+  "id": "b0370ec6-adbd-476e-8014-794ab8db98a9",
   "prevId": "24acbfd6-794e-42f8-88c2-c08e342e1232",
   "version": "7",
   "dialect": "postgresql",
@@ -387,405 +387,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.contest": {
-      "name": "contest",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "summary": {
-          "name": "summary",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "starts_at": {
-          "name": "starts_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ends_at": {
-          "name": "ends_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "format": {
-          "name": "format",
-          "type": "contest_format",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rated": {
-          "name": "rated",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content_hash": {
-          "name": "content_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_archived": {
-          "name": "is_archived",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "contest_starts_at_idx": {
-          "name": "contest_starts_at_idx",
-          "columns": [
-            {
-              "expression": "starts_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "contest_slug_unique": {
-          "name": "contest_slug_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "contest_window": {
-          "name": "contest_window",
-          "value": "\"contest\".\"ends_at\" > \"contest\".\"starts_at\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.contest_problem": {
-      "name": "contest_problem",
-      "schema": "",
-      "columns": {
-        "contest_id": {
-          "name": "contest_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "problem_id": {
-          "name": "problem_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "points": {
-          "name": "points",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "contest_problem_problem_id_idx": {
-          "name": "contest_problem_problem_id_idx",
-          "columns": [
-            {
-              "expression": "problem_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "contest_problem_contest_id_contest_id_fk": {
-          "name": "contest_problem_contest_id_contest_id_fk",
-          "tableFrom": "contest_problem",
-          "tableTo": "contest",
-          "columnsFrom": [
-            "contest_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "contest_problem_problem_id_problem_id_fk": {
-          "name": "contest_problem_problem_id_problem_id_fk",
-          "tableFrom": "contest_problem",
-          "tableTo": "problem",
-          "columnsFrom": [
-            "problem_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "contest_problem_contest_id_problem_id_pk": {
-          "name": "contest_problem_contest_id_problem_id_pk",
-          "columns": [
-            "contest_id",
-            "problem_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "contest_problem_contest_id_label_unique": {
-          "name": "contest_problem_contest_id_label_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "contest_id",
-            "label"
-          ]
-        },
-        "contest_problem_contest_id_position_unique": {
-          "name": "contest_problem_contest_id_position_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "contest_id",
-            "position"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "contest_problem_label": {
-          "name": "contest_problem_label",
-          "value": "\"contest_problem\".\"label\" ~ '^[A-Z]$'"
-        },
-        "contest_problem_points": {
-          "name": "contest_problem_points",
-          "value": "\"contest_problem\".\"points\" >= 1"
-        },
-        "contest_problem_position": {
-          "name": "contest_problem_position",
-          "value": "\"contest_problem\".\"position\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.contest_registration": {
-      "name": "contest_registration",
-      "schema": "",
-      "columns": {
-        "contest_id": {
-          "name": "contest_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "registered_at": {
-          "name": "registered_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "contest_registration_user_id_idx": {
-          "name": "contest_registration_user_id_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "contest_registration_contest_id_contest_id_fk": {
-          "name": "contest_registration_contest_id_contest_id_fk",
-          "tableFrom": "contest_registration",
-          "tableTo": "contest",
-          "columnsFrom": [
-            "contest_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "contest_registration_user_id_user_id_fk": {
-          "name": "contest_registration_user_id_user_id_fk",
-          "tableFrom": "contest_registration",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "contest_registration_contest_id_user_id_pk": {
-          "name": "contest_registration_contest_id_user_id_pk",
-          "columns": [
-            "contest_id",
-            "user_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.contest_submission": {
-      "name": "contest_submission",
-      "schema": "",
-      "columns": {
-        "submission_id": {
-          "name": "submission_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "contest_id": {
-          "name": "contest_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "submitted_at": {
-          "name": "submitted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "contest_submission_contest_id_idx": {
-          "name": "contest_submission_contest_id_idx",
-          "columns": [
-            {
-              "expression": "contest_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "contest_submission_submission_id_submission_id_fk": {
-          "name": "contest_submission_submission_id_submission_id_fk",
-          "tableFrom": "contest_submission",
-          "tableTo": "submission",
-          "columnsFrom": [
-            "submission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "contest_submission_contest_id_contest_id_fk": {
-          "name": "contest_submission_contest_id_contest_id_fk",
-          "tableFrom": "contest_submission",
-          "tableTo": "contest",
-          "columnsFrom": [
-            "contest_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.note": {
       "name": "note",
       "schema": "",
@@ -984,6 +585,14 @@
           "primaryKey": false,
           "notNull": true
         },
+        "kind": {
+          "name": "kind",
+          "type": "problem_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'function'"
+        },
         "starter_code": {
           "name": "starter_code",
           "type": "text",
@@ -1000,7 +609,13 @@
           "name": "function_metadata",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "program": {
+          "name": "program",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "rtol": {
           "name": "rtol",
@@ -1096,7 +711,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "problem_kind_fields": {
+          "name": "problem_kind_fields",
+          "value": "(\"problem\".\"kind\" = 'function') = (\"problem\".\"function_metadata\" is not null) and (\"problem\".\"kind\" = 'program') = (\"problem\".\"program\" is not null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.problem_tag": {
@@ -2812,6 +2432,14 @@
           "primaryKey": false,
           "notNull": true
         },
+        "language": {
+          "name": "language",
+          "type": "programming_language",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'python'"
+        },
         "verdict": {
           "name": "verdict",
           "type": "verdict",
@@ -2960,13 +2588,6 @@
         "pro"
       ]
     },
-    "public.contest_format": {
-      "name": "contest_format",
-      "schema": "public",
-      "values": [
-        "icpc"
-      ]
-    },
     "public.difficulty": {
       "name": "difficulty",
       "schema": "public",
@@ -2974,6 +2595,14 @@
         "easy",
         "medium",
         "hard"
+      ]
+    },
+    "public.problem_kind": {
+      "name": "problem_kind",
+      "schema": "public",
+      "values": [
+        "function",
+        "program"
       ]
     },
     "public.roadmap_section": {
@@ -2991,6 +2620,14 @@
       "values": [
         "learn",
         "build"
+      ]
+    },
+    "public.programming_language": {
+      "name": "programming_language",
+      "schema": "public",
+      "values": [
+        "python",
+        "cpp"
       ]
     },
     "public.verdict": {

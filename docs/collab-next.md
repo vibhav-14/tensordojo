@@ -6,19 +6,58 @@ The ordered to-do list for the collaborator. Work from the top. When you finish 
 
 ## Do these next (updated 2026-12-10)
 
-Your four PRs so far are all merged. The **maths course is now complete on `main`** (13 modules, 126 lessons). Your next items, in order:
+Nine PRs merged so far (#1–#9). Here is your **next big batch: 16 PRs across four lanes**. Keep at most one open PR per lane, so four at a time. Take them top to bottom within each lane, and whenever one lane is waiting for review, move on in another.
 
-| Lane | Item | Branch |
+| # | Lane | Job | Branch |
+|---|---|---|---|
+| 1 | A | **Wave 2 apps:** `driver-dispatch`, `trip-eta`, `rider-assignment` | `content/sd-apps-2` |
+| 2 | A | **Wave 2 infrastructure:** `mm1-queue`, `backoff-schedule`, `circuit-breaker` | `content/sd-infra-2` |
+| 3 | A | **Study plan** `system-design-in-practice.yaml` (all merged system-design problems, sensibly ordered) | `content/sd-study-plan` |
+| 4 | A | **Wave 3, part 1:** `hash-ring-lookup`, `capacity-estimate`, `partition-skew`, `power-of-two-choices` | `content/sd-wave3-1` |
+| 5 | A | **Wave 3, part 2:** `context-window-fit`, `max-concurrent-requests`, `hotspot-zones`, `fare-calculator` | `content/sd-wave3-2` |
+| 6 | B | **MLF module 3, lessons 5–9:** the rest of classification, plus `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals` | `content/mlf-m03-classification-2` |
+| 7 | B | **MLF module 4:** evaluation and model selection, plus its new problems (`precision-recall-f1`, `roc-auc`, `expected-calibration-error`, `successive-halving`) | `content/mlf-m04-evaluation` |
+| 8 | B | **MLF module 5:** unsupervised learning, plus `kmeans-step`, `gmm-responsibilities`, `zscore-outliers` | `content/mlf-m05-unsupervised-learning` |
+| 9 | B | **MLF module 6:** structured data, plus `lag-features`, `ndcg-at-k`. This completes ML Fundamentals. | `content/mlf-m06-structured-data` |
+| 10 | C | **AI infrastructure, part 2:** `tiled-matmul`, `quantize-dequantize`, `speculative-accept`, `longest-cached-prefix` | `content/pb-ai-infra-2` |
+| 11 | C | **AI infrastructure, part 3:** `block-table-alloc`, `ring-allreduce-time`, `batched-lora` | `content/pb-ai-infra-3` |
+| 12 | C | **Production ML, part 1:** `chunk-text`, `fit-context`, `recall-at-k`, `reciprocal-rank-fusion`, `product-quantize` | `content/pb-production-1` |
+| 13 | C | **Databases, part 1:** `btree-page-split`, `wal-replay`, `hash-join`, `sort-merge-join`, `deadlock-detect` | `content/pb-databases-1` |
+| 14 | D | **Labs, part 1:** `least-squares-fit`, `bias-variance-polyfit` | `content/labs-1` |
+| 15 | D | **Labs, part 2:** `decision-boundary`, `gaussian-ellipse` | `content/labs-2` |
+| 16 | D | **Labs, part 3:** `pca-projector`, `threshold-and-roc` | `content/labs-3` |
+
+After this batch: lane A goes to waves 4–5 (cloud infrastructure, more apps) and the `sd-queueing-simulator`. Lane B goes to Deep Learning Foundations module 1. Lane C goes to production ML part 2, databases parts 2–4, and the maths problems (C5).
+
+### Lane D: labs (new; you own these 6 lab keys)
+
+These are the interactive widgets your ML Fundamentals lessons list under "Labs needed". The maintainer is no longer building them; **they are yours.**
+
+**What each lab needs**
+- A pure `<key>-math.ts` model with unit tests, and a component.
+- Follow the pattern of `apps/web/components/visualizations/set-operations.tsx` and `matrix-transform-2d.tsx`: an explore card, controls, a load boundary and tests.
+- Keyboard-usable, axe-clean (WCAG A/AA) in light and dark, no sideways scroll at 360 px, and no animation when reduced motion is preferred.
+- New files only, under `apps/web/components/visualizations/`, named after the lab key.
+
+**Registering it.** The only edits allowed outside your new files are append-only:
+- one entry in `registry.ts` per key;
+- one entry per key at the end of `content/labs/labs.yaml`, with the right category (an API test requires the two lists to match);
+- the lab directive in **your own** lessons that listed it under "Labs needed".
+
+**What each lab shows**
+
+| Key | The learner… | It shows… |
 |---|---|---|
-| A | **A2.** Follow-up to PR #3: the extra `nearest-drivers` hidden test and the surge test rename | `content/sd-ride-hailing-1-fixes` |
-| A | **A3.** Finish wave 1: `order-batching`, `delivery-eta`, `lru-cache`, `percentile-latency` | `content/sd-wave1-rest` |
-| B | **B1.5.** Link the deferred maths prerequisites in MLF modules 1–2. They all exist now (see below). | `content/mlf-m01-m02-links` |
-| C | **C1.** The first 5 AI-infrastructure problems: `decode-time-lower-bound`, `arithmetic-intensity`, `replicas-needed`, `online-softmax`, `kv-cache-append` | `content/pb-ai-infra-1` |
-| B | **B2.** MLF module 3: classification, with its 7 new problems (`knn-predict`, `multinomial-naive-bayes`, `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals`) | `content/mlf-m03-classification` |
+| `least-squares-fit` | drags points | the fitted line, the residuals as vertical segments, and the sum of squares updating live |
+| `bias-variance-polyfit` | picks a polynomial degree, then resamples training sets | many fitted curves at once, and bias², variance and noise bars |
+| `decision-boundary` | adds points of two classes, picks logistic regression or k-NN, and changes k or the regularisation | the shaded decision regions |
+| `gaussian-ellipse` | sets the mean and covariance (a matrix kept positive-definite) | the density ellipses, plus samples |
+| `pca-projector` | rotates the projection direction over a 2-D cloud | the projected variance, and the first principal component |
+| `threshold-and-roc` | slides the threshold over two score distributions | the confusion matrix, precision/recall and a point moving along the ROC curve |
 
-You can fold A2 into the A3 PR if you prefer, and B1.5 into the B2 PR. Then carry on down the queue: A4 is the wave 2 simulations, and B3 is evaluation.
+**Before each PR:** run the full chain (`pnpm -r build && pnpm -r test && pnpm lint && pnpm typecheck`) and `apps/web/e2e/labs.spec.ts` on your own ports.
 
-### B1.5 details: maths prerequisites and symbols that now exist
+### B1.5 details (done, merged in PR #6): maths prerequisites and symbols that now exist
 
 - **Prerequisites to add back:**
   - `mathematics-for-machine-learning/expectation` in `supervised-learning-setup.md`;
@@ -31,13 +70,14 @@ You can fold A2 into the A3 PR if you prefer, and B1.5 into the B2 PR. Then carr
 
 ## How to run two lanes at once
 
-You have three independent lanes. Keep **one open PR per lane**, so at most three at a time:
+You have four independent lanes. Keep **one open PR per lane**, so at most four at a time:
 
 | Lane | What | Branch prefix |
 |---|---|---|
 | **A: system design** | `system-design` problems, then simulators | `content/sd-` |
 | **B: courses** | Machine Learning Fundamentals, then the next courses | `content/mlf-`, then `content/dlf-` … |
 | **C: problem bank** | AI infrastructure, production ML and database problems | `content/pb-` |
+| **D: labs** | interactive lab widgets your lessons need | `content/labs-` |
 
 While one lane's PR waits for review, work in the other lane. **Never merge your own PR.** Open it as a draft, wait for the maintainer's review comment, fix, then mark it ready. The maintainer merges.
 
@@ -260,6 +300,6 @@ The maths course is complete, but its practice problems were never built. They a
 
 ## A starting prompt for your agent
 
-> Read docs/collaborating.md, docs/collab-system-design.md and docs/collab-next.md. Work the queue in docs/collab-next.md from the top, running lanes A, B and C in parallel with at most one open PR per lane. For each item: branch from a fresh main, do the work, run validate.py, the content tests, lint and typecheck, check the "mistakes the reviews keep finding" list, commit with no AI attribution, push, and open a DRAFT PR with the checklist filled in. Never merge your own PR. When a review comment arrives, fix every blocker and should-fix item on the same branch, then mark the PR ready. While one lane waits for review, continue in the other lane.
+> Read docs/collaborating.md, docs/collab-system-design.md and docs/collab-next.md. Work the queue in docs/collab-next.md from the top, running lanes A, B, C and D in parallel with at most one open PR per lane. For each item: branch from a fresh main, do the work, run validate.py, the content tests, lint and typecheck, check the "mistakes the reviews keep finding" list, commit with no AI attribution, push, and open a DRAFT PR with the checklist filled in. Never merge your own PR. When a review comment arrives, fix every blocker and should-fix item on the same branch, then mark the PR ready. While one lane waits for review, continue in the other lane.
 
 <!-- prettier-ignore-end -->

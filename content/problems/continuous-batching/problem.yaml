@@ -1,0 +1,26 @@
+slug: continuous-batching
+title: "Continuous Batching"
+difficulty: hard
+tags: [system-design, llm-serving]
+function:
+  name: continuous_batching
+  parameters:
+    - name: requests
+      type: "list[list[int]]"
+      description: "Requests as [arrival_step, prompt_tokens, output_tokens] in input order."
+      example: "[[2, 2, 2], [0, 4, 3], [2, 2, 1], [4, 6, 1]]"
+    - name: max_batch
+      type: "int"
+      description: "Maximum number of simultaneously running requests."
+      example: "2"
+    - name: max_tokens_in_flight
+      type: "int"
+      description: "Total reserved token capacity."
+      example: "10"
+  returns:
+    type: "list[list[int]]"
+    description: "Pairs of inclusive start and finish steps in request input order."
+is_premium: false
+visualization: null
+related: [kv-cache-memory, replica-router, prefix-cache-hits, goodput]
+notation: []

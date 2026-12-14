@@ -1,0 +1,187 @@
+[
+  {
+    "id": "test-1",
+    "name": "one midpoint and two endpoints",
+    "inputs": {
+      "left": [
+        [0],
+        [1]
+      ],
+      "right": [
+        [0],
+        [2]
+      ],
+      "gamma": 0.5
+    },
+    "expected": [
+      [1.0, 0.1353352832366127],
+      [0.6065306597126334, 0.6065306597126334]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "zero scale",
+    "inputs": {
+      "left": [
+        [1, 3]
+      ],
+      "right": [
+        [4, -8],
+        [2, 9]
+      ],
+      "gamma": 0.0
+    },
+    "expected": [
+      [1.0, 1.0]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "different numbers of rows and columns",
+    "inputs": {
+      "left": [
+        [2],
+        [1],
+        [4]
+      ],
+      "right": [
+        [3],
+        [5]
+      ],
+      "gamma": 0.2
+    },
+    "expected": [
+      [0.8187307530779818, 0.16529888822158653],
+      [0.44932896411722156, 0.04076220397836621],
+      [0.8187307530779818, 0.8187307530779818]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "forgetting to square the distance changes a three-four-five pair",
+    "inputs": {
+      "left": [
+        [2, 7]
+      ],
+      "right": [
+        [-1, 3]
+      ],
+      "gamma": 0.1
+    },
+    "expected": [
+      [0.0820849986238988]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "expanding squared norms cancels a small difference on a large offset",
+    "inputs": {
+      "left": [
+        [1000000000, 1000000000]
+      ],
+      "right": [
+        [999999999, 1000000000]
+      ],
+      "gamma": 1.0
+    },
+    "expected": [
+      [0.36787944117144233]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "duplicates occupy separate columns",
+    "inputs": {
+      "left": [
+        [3, 4]
+      ],
+      "right": [
+        [1, 2],
+        [1, 2],
+        [3, 4]
+      ],
+      "gamma": 0.25
+    },
+    "expected": [
+      [0.1353352832366127, 0.1353352832366127, 1.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "empty right set preserves row count",
+    "inputs": {
+      "left": [
+        [1],
+        [2],
+        [3]
+      ],
+      "right": [],
+      "gamma": 1.0
+    },
+    "expected": [
+      [],
+      [],
+      []
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "empty left set has no output rows",
+    "inputs": {
+      "left": [],
+      "right": [
+        [2, 6]
+      ],
+      "gamma": 1.0
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "underflow for remote points leaves exact matches intact",
+    "inputs": {
+      "left": [
+        [8],
+        [-9]
+      ],
+      "right": [
+        [8],
+        [-9]
+      ],
+      "gamma": 10000.0
+    },
+    "expected": [
+      [1.0, 0.0],
+      [0.0, 1.0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "transposing a square cross-kernel changes the off-diagonal entries",
+    "inputs": {
+      "left": [
+        [1, 2],
+        [3, 4]
+      ],
+      "right": [
+        [3, 4],
+        [2, 5]
+      ],
+      "gamma": 0.7
+    },
+    "expected": [
+      [0.003697863716482932, 0.0009118819655545162],
+      [1.0, 0.2465969639416065]
+    ],
+    "is_public": false
+  }
+]

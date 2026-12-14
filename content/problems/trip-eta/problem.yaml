@@ -1,0 +1,33 @@
+slug: trip-eta
+title: "Trip ETA with Hourly Speeds"
+difficulty: medium
+tags: [system-design, ride-hailing]
+function:
+  name: trip_eta
+  parameters:
+    - name: roads
+      type: "list[list[int]]"
+      description: "Directed roads as [from_id, to_id, metres, base_speed, special_hour, special_speed]."
+      example: "[[0, 1, 260, 100, 2, 120], [1, 2, 800, 40, 1, 200], [0, 2, 1000, 100, 8, 150]]"
+    - name: start
+      type: "int"
+      description: "Starting junction ID."
+      example: "0"
+    - name: end
+      type: "int"
+      description: "Destination junction ID."
+      example: "2"
+    - name: departure_min
+      type: "int"
+      description: "Starting minute measured from midnight."
+      example: "56"
+  returns:
+    type: "int"
+    description: "Return the fastest elapsed minutes or -1 for an unreachable destination."
+is_premium: false
+visualization: null
+related: [driver-dispatch, nearest-drivers]
+notation: []
+tolerance:
+  rtol: 0
+  atol: 0

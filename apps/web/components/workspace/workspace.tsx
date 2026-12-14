@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { ProblemDetailDto, ProblemSummaryDto, SubmitResultDto } from "@tensordojo/shared";
+import type {
+  ProblemDetailDto,
+  ProblemSummaryDto,
+  ProgrammingLanguage,
+  SubmitResultDto,
+} from "@tensordojo/shared";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { NotesPanel } from "@/components/engagement/notes-panel";
 import { isAuthRequired, starStateQuery, UNKNOWN_VIEWER } from "@/components/engagement/queries";
@@ -24,7 +29,8 @@ import { ResultsPanel, VERDICT_BANNER_ID } from "./results-panel";
 import { SubmissionsPanel } from "./submissions-panel";
 import { ADD_CASE_BUTTON_ID, TestCasesPanel, customCaseInputId } from "./test-cases-panel";
 import { useExecution, type Outcome } from "./use-execution";
-import { useSavedCode } from "./use-saved-code";
+import { LanguagePicker, LANGUAGE_LABELS } from "./language-picker";
+import { codeStorageKey, useSavedCode } from "./use-saved-code";
 import { VERDICTS } from "./verdicts";
 
 type ConsoleTab = "tests" | "results" | "submissions" | "notes";
@@ -68,7 +74,8 @@ function useHydrated(): boolean {
 /** Where Submit sends code instead of the problem's own endpoint, as a contest does. */
 export interface SubmitTarget {
   /** Keep it stable (useCallback): a new function restarts the execution hooks. */
-  submit: (code: string) => Promise<SubmitResultDto>;
+  /** `language` is set for a program problem, as the picker chose it. */
+  submit: (code: string, language?: ProgrammingLanguage) => Promise<SubmitResultDto>;
   /** Why Submit is off right now (outside a contest's window, say), or null when it is on. */
   blockedReason: string | null;
 }
@@ -106,13 +113,21 @@ function WorkspaceView({
   // When the session lookup failed we do not know who this is: let the API decide, since its
   // 401 is mapped to a sign-in prompt anyway.
   const mayCallApi = user !== null || (!sessionLoading && session.isError);
-  const { code, setCode, reset } = useSavedCode(slug, problem.starterCode);
+  const program = problem.kind === "program" ? problem : null;
+  const [language, setLanguage] = useState<ProgrammingLanguage>(program?.languages[0] ?? "python");
+  const { code, setCode, reset } = useSavedCode(
+    codeStorageKey(slug, program ? language : undefined),
+    problem.kind === "program" ? (problem.starterCodes[language] ?? "") : problem.starterCode,
+  );
   const { outcome, running, submitting, solvedNow, run, submit } = useExecution(
     slug,
     submitTarget?.submit,
   );
   const submitBlocked = submitTarget?.blockedReason ?? null;
-  const parameterNames = useMemo(() => problem.parameters.map((p) => p.name), [problem.parameters]);
+  const parameterNames = useMemo(
+    () => (problem.kind === "function" ? problem.parameters.map((p) => p.name) : []),
+    [problem],
+  );
   // Stars and notes follow Run's rule: when the session lookup failed, the API decides.
   const engagementViewer = sessionLoading
     ? undefined
@@ -178,14 +193,15 @@ function WorkspaceView({
     }
     lastAction.current = "run";
     showConsoleTab("results");
-    void run(cases.testCases ? { code, testCases: cases.testCases } : { code });
+    if (program) void run({ code, language });
+    else void run(cases.testCases ? { code, testCases: cases.testCases } : { code });
   };
 
   const handleSubmit = () => {
     if (submitting || submitBlocked !== null || !canExecute()) return;
     lastAction.current = "submit";
     showConsoleTab("results");
-    void submit(code);
+    void submit(code, program ? language : undefined);
   };
 
   const retry = () => (lastAction.current === "run" ? handleRun() : handleSubmit());
@@ -219,7 +235,11 @@ function WorkspaceView({
         aria-label="Code actions"
         className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2"
       >
-        <span className="font-mono text-xs text-fg-subtle">Python 3</span>
+        {program ? (
+          <LanguagePicker languages={program.languages} value={language} onChange={setLanguage} />
+        ) : (
+          <span className="font-mono text-xs text-fg-subtle">{LANGUAGE_LABELS.python}</span>
+        )}
         <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)}>
           Reset
         </Button>
@@ -265,6 +285,7 @@ function WorkspaceView({
           onRun={handleRun}
           onSubmit={handleSubmit}
           ariaLabel="Solution code"
+          language={program ? language : "python"}
         />
       </div>
 
@@ -314,6 +335,7 @@ function WorkspaceView({
           >
             <TabsContent value="tests" className="pt-3">
               <TestCasesPanel
+                program={program !== null}
                 publicCases={problem.publicTestCases}
                 customCases={customCases}
                 parameterNames={parameterNames}
@@ -326,6 +348,7 @@ function WorkspaceView({
             </TabsContent>
             <TabsContent value="results" className="pt-3">
               <ResultsPanel
+                program={program !== null}
                 outcome={outcome}
                 busyLabel={
                   submitting ? "Grading your submission…" : running ? "Running your code…" : null

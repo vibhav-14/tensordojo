@@ -3,6 +3,7 @@ import type {
   ContestListDto,
   ContestRegistrationDto,
   ContestScoreboardDto,
+  ProgrammingLanguage,
   SubmitResultDto,
 } from "@tensordojo/shared";
 import { queryOptions } from "@tanstack/react-query";
@@ -65,13 +66,15 @@ export function registerForContest(slug: string): Promise<ContestRegistrationDto
   return apiFetch<ContestRegistrationDto>(`${contestPath(slug)}/register`, { method: "POST" });
 }
 
+/** The body is the problem submit's own, so `language` is sent for a program problem only. */
 export function submitContestCode(
   slug: string,
   label: string,
   code: string,
+  language?: ProgrammingLanguage,
 ): Promise<SubmitResultDto> {
   return apiFetch<SubmitResultDto>(
     `${contestPath(slug)}/problems/${encodeURIComponent(label)}/submit`,
-    { method: "POST", body: { code } },
+    { method: "POST", body: language ? { code, language } : { code } },
   );
 }

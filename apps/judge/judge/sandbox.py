@@ -28,7 +28,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, Protocol
+from typing import IO, Literal, Protocol
 
 from judge.config import Settings
 
@@ -37,6 +37,14 @@ log = logging.getLogger(__name__)
 CONTAINER_PREFIX = "tensordojo-run-"
 RUNNER_USER = "10001:10001"
 HARNESS_COMMAND = ["python", "-I", "-B", "/opt/tensordojo/harness.py"]
+PROGRAM_HARNESS_COMMAND = ["python", "-I", "-B", "/opt/tensordojo/program_harness.py"]
+# Compiled programs need a scratch directory they can execute from; /tmp stays noexec.
+NATIVE_WORKDIR = "/work"
+# Owned by the runner user, mode 0700: a tmpfs is root-owned 0755 by default, so the runner
+# could not write its source or binary there.
+NATIVE_WORKDIR_TMPFS = f"{NATIVE_WORKDIR}:rw,exec,nosuid,size=64m,uid=10001,gid=10001,mode=0700"
+# Tells the program harness it is PID 1 of a Docker sandbox (program_harness.SANDBOX_INIT_ENV).
+PROGRAM_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
 STDOUT_KEEP_BYTES = 2 * 1024 * 1024
 STDERR_KEEP_BYTES = 10 * 1024
 DOCKER_COMMAND_TIMEOUT_S = 30
@@ -48,10 +56,19 @@ BACKSTOP_EXTRA_S = 5
 STOPPED_STATES = ("created", "exited", "dead")
 
 
+Harness = Literal["function", "program"]
+
+
 @dataclass(frozen=True)
 class RunLimits:
+    """What one sandbox run gets: its wall-time budget, its memory, and which harness runs.
+
+    `native` asks for an executable scratch directory (a compiled C++ program runs from it).
+    """
     time_ms: int
     memory_mb: int
+    harness: Harness = "function"
+    native: bool = False
 
 
 @dataclass(frozen=True)
@@ -167,10 +184,20 @@ class DockerSandbox:
             # chatty program from filling the host disk with container logs.
             "--log-driver", "none",
         ]
+        if limits.native:
+            argv += ["--tmpfs", NATIVE_WORKDIR_TMPFS, "--env", f"TMPDIR={NATIVE_WORKDIR}"]
         if self._settings.docker_runtime:
             argv += ["--runtime", self._settings.docker_runtime]
-        argv += [self._settings.runner_image,
-                 "timeout", "--signal=KILL", f"{backstop_s:.1f}", *HARNESS_COMMAND]
+        if limits.harness == "program":
+            # The program harness runs as PID 1 (no `timeout` wrapper): then nothing dumpable holds
+            # the container's stdout, the kernel shields it from signals sent from inside, and it
+            # kills and reaps every other process between cases. It keeps its own backstop.
+            # --init=false overrides a daemon default ("init": true) that would put tini at PID 1.
+            argv += ["--init=false", "--env", f"{PROGRAM_INIT_ENV}=1",
+                     self._settings.runner_image, *PROGRAM_HARNESS_COMMAND]
+        else:
+            argv += [self._settings.runner_image,
+                     "timeout", "--signal=KILL", f"{backstop_s:.1f}", *HARNESS_COMMAND]
         return argv
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
@@ -312,7 +339,8 @@ class LocalUnsafeSandbox:
     Object on Windows.
     """
 
-    _harness = Path(__file__).resolve().parent / "harness.py"
+    _harnesses = {"function": Path(__file__).resolve().parent / "harness.py",
+                  "program": Path(__file__).resolve().parent / "program_harness.py"}
     _passed_env = ("PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "LANG")
 
     def __init__(self, settings: Settings) -> None:
@@ -326,7 +354,7 @@ class LocalUnsafeSandbox:
             job = _WindowsJob() if os.name == "nt" else None
             try:
                 proc = subprocess.Popen(
-                    [sys.executable, "-I", "-B", str(self._harness)], cwd=workdir, env=env,
+                    [sys.executable, "-I", "-B", str(self._harnesses[limits.harness])], cwd=workdir, env=env,
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                     # Own process group on POSIX, so a kill reaches forked children too.
                     start_new_session=os.name == "posix")

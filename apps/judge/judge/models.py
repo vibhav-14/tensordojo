@@ -1,17 +1,24 @@
-"""The /execute request and response contract (mirrored in packages/shared/src/judge.ts)."""
+"""The /execute request and response contract (mirrored in packages/shared/src/judge.ts).
+
+A request is one of two kinds, told apart by `kind`: a function problem (the default when
+`kind` is absent, so older callers keep working) calls the user's Python function with JSON
+inputs; a program problem runs the user's whole program once per case, stdin in, stdout out.
+"""
 
 from __future__ import annotations
 
 import keyword
 import math
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Union
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Discriminator, Field, JsonValue, Tag, TypeAdapter, model_validator
 
 MAX_CODE_BYTES = 64 * 1024
 MAX_CASES = 100
 MAX_BODY_BYTES = 2 * 1024 * 1024
 IDENTIFIER_PATTERN = r"^[A-Za-z_][A-Za-z0-9_]*$"
+# A program case's stdin and expected stdout; the 2 MB body cap bounds a whole request anyway.
+MAX_STREAM_BYTES = 256 * 1024
 
 Verdict = Literal["accepted", "wrong_answer", "runtime_error", "time_limit_exceeded",
                   "memory_limit_exceeded", "compile_error", "internal_error"]
@@ -74,7 +81,8 @@ class Limits(_Strict):
     memory_mb: int = Field(default=256, ge=1)
 
 
-class ExecuteRequest(_Strict):
+class FunctionExecuteRequest(_Strict):
+    kind: Literal["function"] = "function"
     language: Literal["python"]
     code: SourceCode
     function_name: Identifier
@@ -84,7 +92,7 @@ class ExecuteRequest(_Strict):
     limits: Limits = Limits()
 
     @model_validator(mode="after")
-    def _check_cases(self) -> ExecuteRequest:
+    def _check_cases(self) -> FunctionExecuteRequest:
         ids = [case.id for case in self.cases]
         if len(set(ids)) != len(ids):
             raise ValueError("case ids must be unique")
@@ -93,7 +101,62 @@ class ExecuteRequest(_Strict):
         return self
 
 
+def _stream_size(text: str) -> str:
+    if len(text.encode("utf-8")) > MAX_STREAM_BYTES:
+        raise ValueError(f"must be at most {MAX_STREAM_BYTES} bytes")
+    return text
+
+
+Stream = Annotated[str, AfterValidator(_stream_size)]
+ProgramLanguage = Literal["python", "cpp"]
+Checker = Literal["exact", "tokens", "float"]
+
+
+class ProgramCase(_Strict):
+    id: str = Field(min_length=1, max_length=128)
+    stdin: Stream
+    expected_stdout: Stream
+
+
+class ProgramLimits(_Strict):
+    """Per case: each run of the program gets this much wall time and memory."""
+    time_ms: int = Field(default=2_000, ge=1)
+    memory_mb: int = Field(default=256, ge=1)
+
+
+class ProgramExecuteRequest(_Strict):
+    kind: Literal["program"]
+    language: ProgramLanguage
+    code: SourceCode
+    cases: list[ProgramCase] = Field(min_length=1, max_length=MAX_CASES)
+    checker: Checker
+    tolerance: Tolerance = Tolerance()
+    limits: ProgramLimits = ProgramLimits()
+
+    @model_validator(mode="after")
+    def _check_cases(self) -> ProgramExecuteRequest:
+        ids = [case.id for case in self.cases]
+        if len(set(ids)) != len(ids):
+            raise ValueError("case ids must be unique")
+        return self
+
+
+def _request_kind(value: Any) -> str | None:
+    """The request's tag; None (a 422) for a `kind` that is not a string, such as a list."""
+    kind = value.get("kind", "function") if isinstance(value, dict) else getattr(value, "kind", "function")
+    return kind if isinstance(kind, str) else None
+
+
+ExecuteRequest = Annotated[
+    Union[Annotated[FunctionExecuteRequest, Tag("function")], Annotated[ProgramExecuteRequest, Tag("program")]],
+    Discriminator(_request_kind),
+]
+EXECUTE_REQUEST = TypeAdapter(ExecuteRequest)
+
+
 class CaseResult(BaseModel):
+    """One case's outcome. For a program case `actual` is the captured stdout text, `expected`
+    the expected stdout text and `stdout` the program's stderr."""
     id: str
     status: CaseStatus
     actual: JsonValue = None

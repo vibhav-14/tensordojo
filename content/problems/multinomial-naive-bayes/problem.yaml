@@ -1,0 +1,30 @@
+slug: multinomial-naive-bayes
+title: "Multinomial Naive Bayes Log-Posteriors"
+difficulty: medium
+tags: [classification, probability]
+function:
+  name: multinomial_naive_bayes
+  parameters:
+    - name: train_counts
+      type: "list[list[int]]"
+      description: "Nonnegative vocabulary counts for each training document."
+      example: "[[2, 1, 0], [1, 0, 0], [1, 0, 0], [0, 1, 1], [0, 1, 2]]"
+    - name: train_labels
+      type: "list[int]"
+      description: "One class ID per training document."
+      example: "[0, 0, 0, 1, 1]"
+    - name: queries
+      type: "list[list[int]]"
+      description: "Documents to score using the same vocabulary."
+      example: "[[2, 0, 1]]"
+    - name: alpha
+      type: "float"
+      description: "Positive amount added to every vocabulary count per class."
+      example: "1.0"
+  returns:
+    type: "list[list[float]]"
+    description: "Natural-log class posterior probabilities, one row per query and one column per observed class in increasing label order."
+is_premium: false
+visualization: null
+related: [stable-softmax, accuracy-score, knn-predict]
+notation: [ml-naive-bayes-score]

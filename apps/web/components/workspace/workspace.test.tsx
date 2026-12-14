@@ -28,6 +28,7 @@ vi.setConfig({ testTimeout: 30_000 });
 const STARTER = "def sigmoid(x):\n    pass\n";
 
 const PROBLEM: ProblemDetailDto = {
+  kind: "function",
   slug: "sigmoid",
   title: "Sigmoid Activation",
   difficulty: "easy",
@@ -763,6 +764,7 @@ describe("Workspace", () => {
       const submissions: SubmissionSummaryDto[] = [
         {
           id: "s2",
+          language: "python",
           verdict: "runtime_error",
           passed: 2,
           total: 5,

@@ -1,10 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ProgrammingLanguage } from "@tensordojo/shared";
 
 const SAVE_DELAY_MS = 400;
 
-export const codeStorageKey = (slug: string) => `tensordojo:code:${slug}`;
+/**
+ * Where a problem's draft is kept. A program problem keeps one draft per language; a function
+ * problem (always Python) keeps the key it has always had, so existing drafts survive.
+ */
+export const codeStorageKey = (slug: string, language?: ProgrammingLanguage) =>
+  language ? `tensordojo:code:${slug}:${language}` : `tensordojo:code:${slug}`;
 
 function readSaved(key: string): string | null {
   try {
@@ -24,35 +30,47 @@ function writeSaved(key: string, code: string, starterCode: string): void {
   }
 }
 
+// Read during render: the editor is client-only, so no server markup depends on it.
+const initialCode = (key: string, starterCode: string) =>
+  typeof window === "undefined" ? starterCode : (readSaved(key) ?? starterCode);
+
 /**
- * The editor's code for one problem, kept in localStorage. Writes are debounced while typing
- * and flushed when the page or tab is hidden or the workspace unmounts, so a reload never
- * loses the last keystrokes.
+ * The editor's code under one storage key (see codeStorageKey), kept in localStorage. Writes
+ * are debounced while typing and flushed when the page or tab is hidden, the workspace
+ * unmounts or the key changes (another language), so a draft is never lost.
  */
-export function useSavedCode(slug: string, starterCode: string) {
-  const key = codeStorageKey(slug);
-  // Read during the first render: the editor is client-only, so no server markup depends on it.
-  const [code, setCode] = useState(() =>
-    typeof window === "undefined" ? starterCode : (readSaved(key) ?? starterCode),
-  );
-  const pending = useRef<string | null>(null);
+export function useSavedCode(key: string, starterCode: string) {
+  const [state, setState] = useState(() => ({ key, code: initialCode(key, starterCode) }));
+  const pending = useRef<{ key: string; starter: string; code: string } | null>(null);
+  if (state.key !== key) {
+    // Another key loads its own draft. The pending edit keeps the key it was typed under.
+    setState({ key, code: initialCode(key, starterCode) });
+  }
+  const code = state.key === key ? state.code : initialCode(key, starterCode);
 
   const flush = useCallback(() => {
     if (pending.current === null) return;
-    writeSaved(key, pending.current, starterCode);
+    writeSaved(pending.current.key, pending.current.code, pending.current.starter);
     pending.current = null;
-  }, [key, starterCode]);
-
-  const update = useCallback((next: string) => {
-    pending.current = next;
-    setCode(next);
   }, []);
 
+  const update = useCallback(
+    (next: string) => {
+      if (pending.current && pending.current.key !== key) flush();
+      pending.current = { key, starter: starterCode, code: next };
+      setState({ key, code: next });
+    },
+    [flush, key, starterCode],
+  );
+
   const reset = useCallback(() => {
-    pending.current = starterCode;
-    setCode(starterCode);
+    pending.current = { key, starter: starterCode, code: starterCode };
+    setState({ key, code: starterCode });
     flush();
-  }, [flush, starterCode]);
+  }, [flush, key, starterCode]);
+
+  // Switching key writes the previous key's last edit at once.
+  useEffect(() => flush, [key, flush]);
 
   useEffect(() => {
     if (pending.current === null) return;

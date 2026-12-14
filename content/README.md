@@ -1,6 +1,6 @@
 # TensorDojo content
 
-This directory holds the practice problems served by TensorDojo. Each problem asks the user to implement one small NumPy or ML function in the browser editor. A server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. Study plans group existing problems into guided sequences, and [contests](#contest-format) group them into timed rounds. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, notation entries (explained inline on the lessons and problems that use them) and roadmaps.
+This directory holds the practice problems served by TensorDojo. Most problems ask the user to implement one small NumPy or ML function in the browser editor (*function problems*): a server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. [Program problems](#program-problems) are competitive-programming style instead: the user writes a whole program in Python or C++ that reads stdin and writes stdout. Study plans group existing problems into guided sequences, and [contests](#contest-format) group them into timed rounds. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, notation entries (explained inline on the lessons and problems that use them) and roadmaps.
 
 Everything in this directory is plain files: you can add or fix a problem, a study plan or a lesson without touching application code.
 
@@ -42,7 +42,7 @@ All commands below are run from the repository root.
 
 ## Problem format
 
-Every problem lives in `content/problems/<slug>/` and has exactly these five files:
+Every function problem lives in `content/problems/<slug>/` and has exactly these five files (program problems differ, see [Program problems](#program-problems)):
 
 ```
 content/problems/<slug>/
@@ -182,6 +182,64 @@ Every problem needs at least 3 public cases (simple, illustrative) and at least 
 ### How answers are compared
 
 The validator compares a returned value with `expected` the way the judge is meant to: the shapes must be identical and the numbers must satisfy `numpy.allclose(actual, expected, rtol, atol)` with the problem's tolerance. Ragged results such as `[weights, bias]` are compared item by item, strings by equality and objects key by key.
+
+## Program problems
+
+A program problem sets `kind: program` in `problem.yaml`. The judge runs the user's whole program once per test case, feeds it the case's `stdin`, and compares its stdout with `expected_stdout`. Everything above applies, except as listed here.
+
+Files: `problem.yaml`, `statement.md`, `solution.py`, `tests.json`, plus one starter per listed language: `starter.py` for `python`, `starter.cpp` for `cpp`. A starter for a language that is not listed is an error. `solution.py` is always Python, so `gen_expected.py` and `validate.py` work without a compiler.
+
+`problem.yaml` has no `function` key. Instead:
+
+| Key | Required | Value |
+|---|---|---|
+| `kind` | yes | `program` (omitted or `function` means a function problem) |
+| `languages` | yes | non-empty list of `python` and `cpp`, each at most once; the first is the editor's default |
+| `limits` | no | `{time_ms, memory_mb}` per test: integers, `time_ms` from 500 to 10000 (default 2000; it includes starting the interpreter or program), `memory_mb` from 64 to 512 (default 256) |
+| `checker` | yes | `exact` (equal after normalising line endings and trailing whitespace), `tokens` (equal whitespace-separated tokens) or `float` (tokens, with numbers compared within `tolerance`) |
+| `tolerance` | no | `{rtol, atol}` as above, allowed only with `checker: float`; two integer tokens always compare exactly |
+
+```yaml
+slug: sum-of-pairs
+title: "Sum of Pairs"
+difficulty: easy
+kind: program
+tags: [competitive-programming]
+languages: [python, cpp]
+limits:
+  time_ms: 2000
+  memory_mb: 256
+checker: tokens
+is_premium: false
+visualization: null
+related: [count-distinct-lines]
+```
+
+Tag program problems `competitive-programming`. The statement keeps the same sections; `## Input` and `## Output` describe the stdin and stdout formats, and `## Constraints` states the limits and how output is compared.
+
+`tests.json` cases have exactly the keys `id`, `name`, `stdin`, `expected_stdout` and `is_public`. `stdin` and `expected_stdout` are strings of at most 65536 bytes (UTF-8). Write `"expected_stdout": null` and let `gen_expected.py` fill it in by running `solution.py` on `stdin` (as `python -I -B -X utf8`, line endings normalised to LF).
+
+```json
+{
+  "id": "test-1",
+  "name": "small positive pairs",
+  "stdin": "3\n1 2\n3 4\n5 6\n",
+  "expected_stdout": "3\n7\n11\n",
+  "is_public": true
+}
+```
+
+A submission is judged in two calls, one for the public cases and one for the hidden ones, and each call must fit the judge's caps. For each group (public, hidden) the validators check:
+
+- the number of cases times `limits.time_ms` is at most 20000 ms;
+- the group's `stdin` and `expected_stdout`, written as JSON strings, total at most 1048576 bytes;
+- its `expected_stdout` alone, as JSON strings, totals at most 524288 bytes (the judge reports at most 1 MB of output per call).
+
+A program's stack may grow to a quarter of its memory limit (at most 256 MB), so a deep recursion is fine as long as stack and heap together stay inside `memory_mb`. Expected output is measured as the judge reports it: UTF-8, with every `<` counted as the six bytes of `\u003c`.
+
+Starters read the input and print nothing, so they cannot pass. `validate.py` runs `solution.py` on every case (its output must pass the checker) and `starter.py` on the first case (it must not). It checks that `starter.cpp` exists and is formatted, but does not compile it.
+
+`validate.py` and the API loader apply the same program rules with the same messages; `apps/api/src/content/program-format.test.ts` runs both on the same broken problems.
 
 ## Adding a problem
 
@@ -546,7 +604,7 @@ Rules and behaviour:
 python content/tools/gen_expected.py [--only SLUG] [--root DIR]
 ```
 
-For each problem it imports `solution.py`, calls the function on every case's `inputs` and writes the result into `expected`. It rewrites `tests.json` in canonical form (2-space indent, lists of plain values on one line, keys in the order `id, name, inputs, expected, is_public`). It is idempotent: running it again on unchanged content leaves every file byte-identical and prints `unchanged`.
+For each problem it imports `solution.py`, calls the function on every case's `inputs` and writes the result into `expected`. It rewrites `tests.json` in canonical form (2-space indent, lists of plain values on one line, keys in the order `id, name, inputs, expected, is_public`). For a program problem it runs `solution.py` on each case's `stdin` and writes `expected_stdout` (keys in the order `id, name, stdin, expected_stdout, is_public`). It is idempotent: running it again on unchanged content leaves every file byte-identical and prints `unchanged`.
 
 Rerun it whenever you change a solution or add a case.
 

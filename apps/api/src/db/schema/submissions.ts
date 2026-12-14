@@ -22,6 +22,8 @@ export const verdictEnum = pgEnum("verdict", [
   "internal_error",
 ]);
 
+export const languageEnum = pgEnum("programming_language", ["python", "cpp"]);
+
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
 
 // User references cascade and problem references restrict: see the note in auth.ts.
@@ -36,6 +38,7 @@ export const submission = pgTable(
       .notNull()
       .references(() => problem.id, { onDelete: "restrict" }),
     code: text("code").notNull(),
+    language: languageEnum("language").notNull().default("python"),
     verdict: verdictEnum("verdict").notNull(),
     passed: integer("passed").notNull(),
     total: integer("total").notNull(),

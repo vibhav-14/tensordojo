@@ -1,4 +1,8 @@
-import type { SubmissionSummaryDto, SubmissionVerdict } from "@tensordojo/shared";
+import type {
+  ProgrammingLanguage,
+  SubmissionSummaryDto,
+  SubmissionVerdict,
+} from "@tensordojo/shared";
 import { and, asc, desc, eq } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import { problem, solved, submission, testCase } from "../db/schema/index.js";
@@ -7,10 +11,12 @@ import type { ProblemForJudge, StoredCase, SubmissionCaseDetail } from "./mappin
 
 export const SUBMISSION_HISTORY_LIMIT = 20;
 
-export interface ExecutableProblem extends ProblemForJudge {
+/** A problem ready to run: what the judge needs, plus its id and (function problems) parameters. */
+export type ExecutableProblem = ProblemForJudge & {
   id: string;
+  /** The function's parameter names; empty for a program problem. */
   parameterNames: string[];
-}
+};
 
 /**
  * A non-archived problem, not hidden by a contest at `now`, with what the judge needs, or null
@@ -24,7 +30,9 @@ export async function findExecutableProblem(
   const [row] = await db
     .select({
       id: problem.id,
+      kind: problem.kind,
       functionMetadata: problem.functionMetadata,
+      program: problem.program,
       referenceSolution: problem.referenceSolution,
       rtol: problem.rtol,
       atol: problem.atol,
@@ -32,10 +40,23 @@ export async function findExecutableProblem(
     .from(problem)
     .where(and(eq(problem.slug, slug), eq(problem.isArchived, false), notHiddenByContest(db, now)));
   if (!row) return null;
+  // The problem_kind_fields check keeps program (or functionMetadata) set for its kind.
+  if (row.kind === "program") {
+    return {
+      id: row.id,
+      kind: "program",
+      program: row.program!,
+      parameterNames: [],
+      rtol: row.rtol,
+      atol: row.atol,
+    };
+  }
+  const fn = row.functionMetadata!;
   return {
     id: row.id,
-    functionName: row.functionMetadata.name,
-    parameterNames: row.functionMetadata.parameters.map((p) => p.name),
+    kind: "function",
+    functionName: fn.name,
+    parameterNames: fn.parameters.map((p) => p.name),
     referenceSolution: row.referenceSolution,
     rtol: row.rtol,
     atol: row.atol,
@@ -70,6 +91,7 @@ export interface NewSubmission {
   userId: string;
   problemId: string;
   code: string;
+  language: ProgrammingLanguage;
   verdict: SubmissionVerdict;
   passed: number;
   total: number;
@@ -110,6 +132,7 @@ export async function listSubmissions(
   const rows = await db
     .select({
       id: submission.id,
+      language: submission.language,
       verdict: submission.verdict,
       passed: submission.passed,
       total: submission.total,
@@ -122,6 +145,7 @@ export async function listSubmissions(
     .limit(SUBMISSION_HISTORY_LIMIT);
   return rows.map((r) => ({
     id: r.id,
+    language: r.language,
     verdict: r.verdict,
     passed: r.passed,
     total: r.total,

@@ -1,0 +1,30 @@
+slug: goodput
+title: "Latency Target Goodput"
+difficulty: easy
+tags: [system-design, llm-serving]
+function:
+  name: goodput
+  parameters:
+    - name: latencies_ms
+      type: "list[list[float]]"
+      description: "Measured [ttft_ms, tpot_ms] pairs."
+      example: "[[30, 12], [36, 9], [24, 12]]"
+    - name: ttft_target_ms
+      type: "float"
+      description: "Inclusive time-to-first-token target in milliseconds."
+      example: "30"
+    - name: tpot_target_ms
+      type: "float"
+      description: "Inclusive time-per-output-token target in milliseconds."
+      example: "12"
+    - name: window_ms
+      type: "int"
+      description: "Length of the observation window in milliseconds."
+      example: "2500"
+  returns:
+    type: "dict[str, float]"
+    description: "Fraction and rate per second of requests meeting both latency targets."
+is_premium: false
+visualization: null
+related: [latency-metrics, percentile-latency, replica-router, continuous-batching]
+notation: []

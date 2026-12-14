@@ -1,0 +1,29 @@
+slug: speculative-accept
+title: "Speculative Decoding Acceptance"
+difficulty: medium
+tags: [ai-infra, system-design, probability]
+function:
+  name: speculative_accept
+  parameters:
+    - name: draft_probs
+      type: "list[float]"
+      description: "Probability that the draft model assigned to each proposed token."
+      example: "[0.6, 0.3, 0.8]"
+    - name: target_probs
+      type: "list[float]"
+      description: "Probability that the target model assigned to the same token at each position."
+      example: "[0.3, 0.7, 0.2]"
+    - name: draws
+      type: "list[float]"
+      description: "One supplied uniform draw per proposed token, in proposal order."
+      example: "[0.4, 0.99, 0.25]"
+  returns:
+    type: "dict[str, int]"
+    description: "The length of the accepted draft prefix."
+tolerance:
+  rtol: 0
+  atol: 0
+is_premium: false
+visualization: null
+related: [online-softmax, kv-cache-append, longest-cached-prefix]
+notation: [minimum]

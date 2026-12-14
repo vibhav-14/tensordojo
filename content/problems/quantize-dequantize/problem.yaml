@@ -1,0 +1,18 @@
+slug: quantize-dequantize
+title: "Symmetric Per-Channel Quantisation"
+difficulty: medium
+tags: [ai-infra, linear-algebra]
+function:
+  name: quantize_dequantize
+  parameters:
+    - name: weights
+      type: "list[list[float]]"
+      description: "Weight matrix with one output channel per row."
+      example: "[[254, 3, -5, 0], [-127, 9, 11, -4]]"
+  returns:
+    type: "dict[str, list]"
+    description: "Integer codes, reconstructed weights, and per-channel mean squared errors."
+is_premium: false
+visualization: null
+related: [tiled-matmul, decode-time-lower-bound]
+notation: [maximum, absolute-value]

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ContestDetailDto } from "@tensordojo/shared";
+import type { ContestDetailDto, ProgrammingLanguage } from "@tensordojo/shared";
 import { ChevronLeftIcon } from "@/components/icons";
 import { Workspace } from "@/components/workspace/workspace";
 import { useViewerId } from "@/lib/use-viewer-id";
@@ -94,8 +94,8 @@ export function ContestSolve({
   }, [contest, phase, queryClient, router]);
 
   const submit = useCallback(
-    async (code: string) => {
-      const result = await submitContestCode(slug, label, code);
+    async (code: string, language?: ProgrammingLanguage) => {
+      const result = await submitContestCode(slug, label, code, language);
       void queryClient.invalidateQueries({ queryKey: CONTESTS_PREFIX });
       return result;
     },

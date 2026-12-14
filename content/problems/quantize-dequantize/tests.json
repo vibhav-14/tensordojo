@@ -1,0 +1,210 @@
+[
+  {
+    "id": "test-1",
+    "name": "scales differ across rows",
+    "inputs": {
+      "weights": [
+        [254, 3, -5, 0],
+        [-127, 9, 11, -4]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [127, 2, -2, 0],
+        [-127, 9, 11, -4]
+      ],
+      "reconstructed": [
+        [254.0, 4.0, -4.0, 0.0],
+        [-127.0, 9.0, 11.0, -4.0]
+      ],
+      "mse": [0.5, 0.0]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "zero channel alongside decimal halfway cases",
+    "inputs": {
+      "weights": [
+        [0, 0, 0],
+        [12.7, 0.25, -0.15]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [0, 0, 0],
+        [127, 2, -2]
+      ],
+      "reconstructed": [
+        [0.0, 0.0, 0.0],
+        [12.7, 0.2, -0.2]
+      ],
+      "mse": [0.0, 0.0016666666666666668]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one negative weight uses the negative endpoint",
+    "inputs": {
+      "weights": [
+        [-8.25]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [-127]
+      ],
+      "reconstructed": [
+        [-8.25]
+      ],
+      "mse": [0.0]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "one global scale erases small channels",
+    "inputs": {
+      "weights": [
+        [5080, -20],
+        [0.0127, -0.001]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [127, 0],
+        [127, -10]
+      ],
+      "reconstructed": [
+        [5080.0, 0.0],
+        [0.0127, -0.001]
+      ],
+      "mse": [200.0, 0.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "rounding half away from zero changes positive and negative even ties",
+    "inputs": {
+      "weights": [
+        [127, 0.5, -0.5, 2.5, -2.5]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [127, 0, 0, 2, -2]
+      ],
+      "reconstructed": [
+        [127.0, 0.0, 0.0, 2.0, -2.0]
+      ],
+      "mse": [0.2]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "the signed maximum misses the largest negative magnitude",
+    "inputs": {
+      "weights": [
+        [-90, -3, 2, 17]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [-127, -4, 3, 24]
+      ],
+      "reconstructed": [
+        [-90.0, -2.8346456692913384, 2.125984251968504, 17.007874015748033]
+      ],
+      "mse": [0.010819021638043276]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "normalising by 128 exceeds the symmetric range",
+    "inputs": {
+      "weights": [
+        [63.5, -63.5, 3.5]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [127, -127, 7]
+      ],
+      "reconstructed": [
+        [63.5, -63.5, 3.5]
+      ],
+      "mse": [0.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "summing squared errors misses the channel width divisor",
+    "inputs": {
+      "weights": [
+        [381, -4, 0, 11, 8]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [127, -1, 0, 4, 3]
+      ],
+      "reconstructed": [
+        [381.0, -3.0, 0.0, 12.0, 9.0]
+      ],
+      "mse": [0.6]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "rounding an approximate decimal ratio crosses a half step",
+    "inputs": {
+      "weights": [
+        [12.7, 0.15, -0.35, 0.45]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [127, 2, -4, 4]
+      ],
+      "reconstructed": [
+        [12.7, 0.2, -0.4, 0.4]
+      ],
+      "mse": [0.001875]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "zero channels keep their positions between nonzero rows",
+    "inputs": {
+      "weights": [
+        [21, -7],
+        [0, 0],
+        [0, 0],
+        [7, 0.08]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [127, -42],
+        [0, 0],
+        [0, 0],
+        [127, 1]
+      ],
+      "reconstructed": [
+        [21.0, -6.94488188976378],
+        [0.0, 0.0],
+        [0.0, 0.0],
+        [7.0, 0.05511811023622047]
+      ],
+      "mse": [0.001519003038006076, 0.0, 0.0, 0.00030955421910843823]
+    },
+    "is_public": false
+  }
+]

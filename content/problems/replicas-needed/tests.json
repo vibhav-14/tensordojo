@@ -1,0 +1,112 @@
+[
+  {
+    "id": "test-1",
+    "name": "padded rate needs a partial extra replica",
+    "inputs": {
+      "peak_request_rate": 120,
+      "goodput_per_replica": 40,
+      "headroom_factor": 1.25
+    },
+    "expected": 4,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "exact multiple takes three replicas",
+    "inputs": {
+      "peak_request_rate": 160,
+      "goodput_per_replica": 80,
+      "headroom_factor": 1.5
+    },
+    "expected": 3,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "no headroom still rounds a fraction up",
+    "inputs": {
+      "peak_request_rate": 71,
+      "goodput_per_replica": 35,
+      "headroom_factor": 1.0
+    },
+    "expected": 3,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "zero forecast needs no replicas",
+    "inputs": {
+      "peak_request_rate": 0,
+      "goodput_per_replica": 19,
+      "headroom_factor": 1.33
+    },
+    "expected": 0,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "rounding to the nearest integer leaves demand uncovered",
+    "inputs": {
+      "peak_request_rate": 96,
+      "goodput_per_replica": 50,
+      "headroom_factor": 1.12
+    },
+    "expected": 3,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "binary float multiplication adds a replica at an exact ceiling boundary",
+    "inputs": {
+      "peak_request_rate": 100,
+      "goodput_per_replica": 4,
+      "headroom_factor": 1.12
+    },
+    "expected": 28,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "rounding the unpadded fleet before applying headroom overprovisions",
+    "inputs": {
+      "peak_request_rate": 61,
+      "goodput_per_replica": 60,
+      "headroom_factor": 1.1
+    },
+    "expected": 2,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "a tiny genuine excess above capacity still needs another replica",
+    "inputs": {
+      "peak_request_rate": 1,
+      "goodput_per_replica": 1,
+      "headroom_factor": 1.000001
+    },
+    "expected": 2,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "reducing replica capacity by the percentage applies a different rule",
+    "inputs": {
+      "peak_request_rate": 144,
+      "goodput_per_replica": 48,
+      "headroom_factor": 1.5
+    },
+    "expected": 5,
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "large fleet stays exact",
+    "inputs": {
+      "peak_request_rate": 813570124,
+      "goodput_per_replica": 1,
+      "headroom_factor": 8.612345
+    },
+    "expected": 7006746590,
+    "is_public": false
+  }
+]

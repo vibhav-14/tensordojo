@@ -1,0 +1,202 @@
+[
+  {
+    "id": "test-1",
+    "name": "compare outstanding work after draining",
+    "inputs": {
+      "requests": [
+        [0, 8],
+        [0, 4],
+        [0, 6],
+        [2, 5],
+        [4, 2]
+      ],
+      "replica_count": 2,
+      "tokens_per_ms": 2
+    },
+    "expected": {
+      "assignments": [0, 1, 1, 0, 1],
+      "peak_loads": [9, 10]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "out-of-order arrivals and a tie after both replicas go idle",
+    "inputs": {
+      "requests": [
+        [8, 4],
+        [4, 3],
+        [4, 9],
+        [6, 1]
+      ],
+      "replica_count": 2,
+      "tokens_per_ms": 3
+    },
+    "expected": {
+      "assignments": [0, 0, 1, 0],
+      "peak_loads": [4, 9]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one replica can queue multiple requests",
+    "inputs": {
+      "requests": [
+        [9, 12],
+        [11, 1],
+        [11, 6]
+      ],
+      "replica_count": 1,
+      "tokens_per_ms": 2
+    },
+    "expected": {
+      "assignments": [0, 0, 0],
+      "peak_loads": [15]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no requests leave every replica idle",
+    "inputs": {
+      "requests": [],
+      "replica_count": 4,
+      "tokens_per_ms": 12
+    },
+    "expected": {
+      "assignments": [],
+      "peak_loads": [0, 0, 0, 0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "routing a simultaneous burst from a stale snapshot overloads replica zero",
+    "inputs": {
+      "requests": [
+        [3, 7],
+        [3, 6],
+        [3, 5]
+      ],
+      "replica_count": 3,
+      "tokens_per_ms": 1
+    },
+    "expected": {
+      "assignments": [0, 1, 2],
+      "peak_loads": [7, 6, 5]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "choosing the fewest requests instead of tokens moves a short request",
+    "inputs": {
+      "requests": [
+        [0, 9],
+        [0, 2],
+        [0, 2],
+        [0, 2],
+        [0, 2]
+      ],
+      "replica_count": 2,
+      "tokens_per_ms": 1
+    },
+    "expected": {
+      "assignments": [0, 1, 1, 1, 1],
+      "peak_loads": [9, 8]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "equal positive loads use the lowest replica ID",
+    "inputs": {
+      "requests": [
+        [0, 5],
+        [0, 5],
+        [1, 2]
+      ],
+      "replica_count": 2,
+      "tokens_per_ms": 3
+    },
+    "expected": {
+      "assignments": [0, 1, 0],
+      "peak_loads": [5, 5]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "idle replicas tie by ID even when they drained at different times",
+    "inputs": {
+      "requests": [
+        [0, 10],
+        [0, 2],
+        [1000000000, 15]
+      ],
+      "replica_count": 2,
+      "tokens_per_ms": 3
+    },
+    "expected": {
+      "assignments": [0, 1, 0],
+      "peak_loads": [15, 2]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "a peak can occur before a long drain gap",
+    "inputs": {
+      "requests": [
+        [2, 3],
+        [3, 7],
+        [999999999, 2]
+      ],
+      "replica_count": 1,
+      "tokens_per_ms": 1
+    },
+    "expected": {
+      "assignments": [0, 0, 0],
+      "peak_loads": [9]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "idle time cannot be banked to process later arrivals",
+    "inputs": {
+      "requests": [
+        [1000, 4],
+        [1000, 3],
+        [1001, 5]
+      ],
+      "replica_count": 2,
+      "tokens_per_ms": 100
+    },
+    "expected": {
+      "assignments": [0, 1, 0],
+      "peak_loads": [5, 3]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "replicas drain in parallel",
+    "inputs": {
+      "requests": [
+        [0, 17],
+        [0, 15],
+        [8, 5],
+        [8, 4]
+      ],
+      "replica_count": 2,
+      "tokens_per_ms": 2
+    },
+    "expected": {
+      "assignments": [0, 1, 1, 0],
+      "peak_loads": [17, 15]
+    },
+    "is_public": false
+  }
+]

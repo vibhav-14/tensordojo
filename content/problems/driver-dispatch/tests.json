@@ -1,0 +1,211 @@
+[
+  {
+    "id": "test-1",
+    "name": "nearer rider boards first between rounds",
+    "inputs": {
+      "drivers": [
+        [0, 0]
+      ],
+      "requests": [
+        [1, 4, 0, 5, 0],
+        [3, 1, 0, 3, 0]
+      ],
+      "tick": 4
+    },
+    "expected": [8, 2],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "two equal pickup trips in one round",
+    "inputs": {
+      "drivers": [
+        [0, 0],
+        [4, 0]
+      ],
+      "requests": [
+        [0, 2, 0, 7, 0],
+        [0, 2, 0, 0, 2]
+      ],
+      "tick": 3
+    },
+    "expected": [2, 2],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "wait includes the drive to pickup",
+    "inputs": {
+      "drivers": [
+        [-2, 3]
+      ],
+      "requests": [
+        [7, 1, 4, 6, 4]
+      ],
+      "tick": 5
+    },
+    "expected": [7],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "idle drivers with no requests",
+    "inputs": {
+      "drivers": [
+        [1, 8],
+        [-3, 2]
+      ],
+      "requests": [],
+      "tick": 3
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "releasing after dispatch misses the arrival at the exact trip end",
+    "inputs": {
+      "drivers": [
+        [0, 0]
+      ],
+      "requests": [
+        [0, 0, 0, 5, 0],
+        [5, 5, 0, 6, 0]
+      ],
+      "tick": 5
+    },
+    "expected": [0, 0],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "assigning in request order misses the closest pair across drivers",
+    "inputs": {
+      "drivers": [
+        [0, 0],
+        [10, 0]
+      ],
+      "requests": [
+        [0, 4, 0, 5, 0],
+        [0, 1, 0, 2, 0]
+      ],
+      "tick": 1
+    },
+    "expected": [6, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "breaking equal distances by input order ignores earlier arrival",
+    "inputs": {
+      "drivers": [
+        [0, 0]
+      ],
+      "requests": [
+        [3, 2, 0, 4, 0],
+        [1, -2, 0, -3, 0]
+      ],
+      "tick": 4
+    },
+    "expected": [10, 5],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "reusing the starting location ignores the last drop-off",
+    "inputs": {
+      "drivers": [
+        [2, 1]
+      ],
+      "requests": [
+        [0, 2, 1, 8, 4],
+        [13, 8, 4, 9, 5]
+      ],
+      "tick": 1
+    },
+    "expected": [0, 0],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "choosing the larger driver ID leaves the wrong driver for the next pickup",
+    "inputs": {
+      "drivers": [
+        [-3, 0],
+        [3, 0]
+      ],
+      "requests": [
+        [0, 0, 0, 8, 0],
+        [1, 3, 0, 0, 0]
+      ],
+      "tick": 1
+    },
+    "expected": [3, 0],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "rounding each pickup to the next tick overstates the wait",
+    "inputs": {
+      "drivers": [
+        [3, 0]
+      ],
+      "requests": [
+        [999999999, 4, 0, 5, 0]
+      ],
+      "tick": 17
+    },
+    "expected": [12],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "omitting pickup travel releases the driver too early",
+    "inputs": {
+      "drivers": [
+        [0, 0]
+      ],
+      "requests": [
+        [0, 5, 0, 6, 0],
+        [2, 6, 0, 9, 0]
+      ],
+      "tick": 2
+    },
+    "expected": [5, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "choosing the later request ID on a full tie changes the pairing",
+    "inputs": {
+      "drivers": [
+        [0, 0],
+        [6, 0]
+      ],
+      "requests": [
+        [0, 3, 0, 5, 0],
+        [0, -3, 0, 7, 0]
+      ],
+      "tick": 4
+    },
+    "expected": [3, 9],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "straight-line distance selects the wrong driver on a grid",
+    "inputs": {
+      "drivers": [
+        [3, 3],
+        [5, 0]
+      ],
+      "requests": [
+        [1, 0, 0, 8, 1],
+        [2, 3, 3, 4, 3]
+      ],
+      "tick": 1
+    },
+    "expected": [5, 0],
+    "is_public": false
+  }
+]

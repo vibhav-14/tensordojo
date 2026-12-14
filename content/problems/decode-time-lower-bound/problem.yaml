@@ -1,0 +1,25 @@
+slug: decode-time-lower-bound
+title: "Decode Time Lower Bound"
+difficulty: easy
+tags: [ai-infra, system-design]
+function:
+  name: decode_time_lower_bound
+  parameters:
+    - name: weight_bytes
+      type: "int"
+      description: "Model weight bytes read for one decode step."
+      example: "4800000000"
+    - name: bandwidth_bytes_per_second
+      type: "int"
+      description: "Peak memory bandwidth in bytes per second."
+      example: "600000000000"
+  returns:
+    type: "float"
+    description: "The unrounded weight-read time in milliseconds per output token."
+tolerance:
+  rtol: 1.0e-6
+  atol: 0
+is_premium: false
+visualization: null
+related: [arithmetic-intensity, replicas-needed, latency-metrics]
+notation: []
