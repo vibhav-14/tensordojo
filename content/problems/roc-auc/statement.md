@@ -1,4 +1,4 @@
-Compare two randomly drawn items, one positive and one negative. The positive wins if its score is higher, with half credit for exactly equal scores. Compute the mean credit without constructing every pair.
+Compare two randomly drawn items, one positive and one negative. The positive wins if its score is higher, with half credit for exactly equal scores. Compute the mean credit. For large inputs, consider using ranks to avoid constructing every pair.
 
 ## Formula
 

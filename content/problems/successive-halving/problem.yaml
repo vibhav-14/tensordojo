@@ -19,4 +19,4 @@ function:
 is_premium: false
 visualization: null
 related: [kfold-indices, accuracy-score]
-notation: [ml-hyperparameters, ml-validation-selection]
+notation: [ml-hyperparameters]

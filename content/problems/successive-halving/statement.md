@@ -37,4 +37,3 @@ One column permits just one cut. Rounding up keeps two candidates.
 ## Constraints
 
 - The rectangular input has 0 to 5,000 rows and 0 to 50 columns. Entries are finite with magnitude at most $10^{9}$. The factor is an integer from 2 to 10.
-- Numeric answers use relative tolerance `1e-6` and absolute tolerance `1e-8`.
