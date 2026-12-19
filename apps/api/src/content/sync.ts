@@ -5,6 +5,7 @@ import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import { tagName } from "./tag-name.js";
 import {
+  contest,
   course,
   lab,
   notation,
@@ -25,6 +26,7 @@ import {
   type LoadedStudyPlan,
   type LoadedTestCase,
 } from "./loader.js";
+import { writeContests } from "./contest-sync.js";
 import {
   type RowCounts,
   writeCourses,
@@ -50,6 +52,7 @@ export interface ContentSyncSummary {
   courses: RowCounts;
   lessons: RowCounts;
   roadmaps: RowCounts;
+  contests: RowCounts;
 }
 
 // Arbitrary constant naming the content-sync advisory lock.
@@ -172,6 +175,7 @@ export const ALLOW_EMPTY_FLAGS = {
   allowEmptyNotation: "--allow-empty-notation",
   allowEmptyCourses: "--allow-empty-courses",
   allowEmptyRoadmaps: "--allow-empty-roadmaps",
+  allowEmptyContests: "--allow-empty-contests",
 } as const;
 
 export type SyncContentOptions = Partial<Record<keyof typeof ALLOW_EMPTY_FLAGS, boolean>>;
@@ -221,6 +225,13 @@ const EMPTY_GUARDS: EmptyGuard[] = [
     loaded: (c) => c.roadmaps.length,
     live: (tx) => tx.$count(roadmap, eq(roadmap.isArchived, false)),
   },
+  {
+    option: "allowEmptyContests",
+    dir: "contests",
+    what: "contests",
+    loaded: (c) => c.contests.length,
+    live: (tx) => tx.$count(contest, eq(contest.isArchived, false)),
+  },
 ];
 
 /** Throws a ContentError for every kind the content lacks while the database has live rows. */
@@ -248,7 +259,7 @@ async function refuseToArchiveAll(
 /**
  * Makes the database match all content in one transaction: problems first, then the study
  * plans that reference them, then labs, notation, courses with their modules and lessons,
- * and roadmaps. Either everything is written or nothing is.
+ * roadmaps, and contests. Either everything is written or nothing is.
  */
 export async function syncContent(
   db: Db,
@@ -264,7 +275,17 @@ export async function syncContent(
     const notationSummary = await writeNotation(tx, content.notation);
     const { courses, lessons } = await writeCourses(tx, content.courses);
     const roadmaps = await writeRoadmaps(tx, content.roadmaps);
-    return { problems, studyPlans, labs, notation: notationSummary, courses, lessons, roadmaps };
+    const contests = await writeContests(tx, content.contests);
+    return {
+      problems,
+      studyPlans,
+      labs,
+      notation: notationSummary,
+      courses,
+      lessons,
+      roadmaps,
+      contests,
+    };
   });
 }
 

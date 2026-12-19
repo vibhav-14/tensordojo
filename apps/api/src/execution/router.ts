@@ -310,7 +310,7 @@ export function executionRouter({
     const body = await parseBody(c, runBodySchema);
     if (body instanceof Response) return body;
     const db = c.get("db");
-    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    const problem = await findExecutableProblem(db, c.req.param("slug"), c.get("clock")());
     if (!problem) return problemNotFound();
     const language = chooseLanguage(problem, body.language);
     if (language instanceof Response) return language;
@@ -333,7 +333,7 @@ export function executionRouter({
     const body = await parseBody(c, submitBodySchema);
     if (body instanceof Response) return body;
     const db = c.get("db");
-    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    const problem = await findExecutableProblem(db, c.req.param("slug"), c.get("clock")());
     if (!problem) return problemNotFound();
     const language = chooseLanguage(problem, body.language);
     if (language instanceof Response) return language;
@@ -403,7 +403,7 @@ export function executionRouter({
 
   router.get("/problems/:slug/submissions", requireUser, async (c) => {
     const db = c.get("db");
-    const problem = await findExecutableProblem(db, c.req.param("slug"));
+    const problem = await findExecutableProblem(db, c.req.param("slug"), c.get("clock")());
     if (!problem) return problemNotFound();
     return ok<SubmissionSummaryDto[]>(await listSubmissions(db, c.get("user").id, problem.id));
   });

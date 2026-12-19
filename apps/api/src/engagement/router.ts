@@ -47,9 +47,9 @@ const privateNoStore = createMiddleware<AppEnv>(async (c, next) => {
   c.res.headers.append("Vary", "Cookie");
 });
 
-/** The id of the non-archived problem `slug`, or a 404 response. */
-async function problemIdOr404(db: Db, slug: string): Promise<string | Response> {
-  return (await findProblemId(db, slug)) ?? problemNotFound();
+/** The id of the problem `slug` visible at `now`, or a 404 response. */
+async function problemIdOr404(db: Db, slug: string, now: Date): Promise<string | Response> {
+  return (await findProblemId(db, slug, now)) ?? problemNotFound();
 }
 
 export interface EngagementDeps {
@@ -81,21 +81,21 @@ export function engagementRouter({
   }
 
   router.put("/problems/:slug/star", requireUser, async (c) => {
-    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"));
+    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"), c.get("clock")());
     if (problemId instanceof Response) return problemId;
     await addStar(c.get("db"), c.get("user").id, problemId);
     return ok<StarStateDto>({ starred: true });
   });
 
   router.delete("/problems/:slug/star", requireUser, async (c) => {
-    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"));
+    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"), c.get("clock")());
     if (problemId instanceof Response) return problemId;
     await removeStar(c.get("db"), c.get("user").id, problemId);
     return ok<StarStateDto>({ starred: false });
   });
 
   router.get("/problems/:slug/star", requireUser, async (c) => {
-    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"));
+    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"), c.get("clock")());
     if (problemId instanceof Response) return problemId;
     return ok<StarStateDto>({
       starred: await isStarred(c.get("db"), c.get("user").id, problemId),
@@ -103,11 +103,11 @@ export function engagementRouter({
   });
 
   router.get("/me/stars", requireUser, async (c) =>
-    ok<StarredProblemDto[]>(await listStars(c.get("db"), c.get("user").id)),
+    ok<StarredProblemDto[]>(await listStars(c.get("db"), c.get("user").id, c.get("clock")())),
   );
 
   router.get("/problems/:slug/note", requireUser, async (c) => {
-    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"));
+    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"), c.get("clock")());
     if (problemId instanceof Response) return problemId;
     const slug = c.req.param("slug");
     return ok<NoteDto>(await getNote(c.get("db"), c.get("user").id, problemId, slug));
@@ -139,7 +139,7 @@ export function engagementRouter({
     if (!check.ok) return fail(`Invalid note: ${check.message}`, "VALIDATION", 400);
     if (serializedSize(content) > MAX_NOTE_BYTES) return tooLarge();
 
-    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"));
+    const problemId = await problemIdOr404(c.get("db"), c.req.param("slug"), c.get("clock")());
     if (problemId instanceof Response) return problemId;
     const db = c.get("db");
     const slug = c.req.param("slug");
@@ -153,7 +153,7 @@ export function engagementRouter({
   router.get("/potd", async (c) => {
     const date = utcDate(now());
     const viewer = c.get("user");
-    const problem = await problemOfTheDay(c.get("db"), date, viewer?.id ?? null);
+    const problem = await problemOfTheDay(c.get("db"), date, viewer?.id ?? null, c.get("clock")());
     if (!problem) {
       // Not cached: content seeded a moment later should show up straight away.
       const missing = fail("There is no problem of the day yet", "NOT_FOUND", 404);

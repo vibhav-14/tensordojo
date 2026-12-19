@@ -45,13 +45,15 @@ export const problemsRouter = new Hono<AppEnv>()
       const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
       return fail(`Invalid query: ${issues.join("; ")}`, "VALIDATION", 400);
     }
-    return ok(await listProblems(c.get("db"), parsed.data, c.get("user")?.id ?? null));
+    const userId = c.get("user")?.id ?? null;
+    return ok(await listProblems(c.get("db"), parsed.data, userId, c.get("clock")()));
   })
   .get("/:slug", async (c) => {
     const detail = await getProblemDetail(
       c.get("db"),
       c.req.param("slug"),
       c.get("user")?.id ?? null,
+      c.get("clock")(),
     );
     return detail ? ok(detail) : fail("Problem not found", "NOT_FOUND", 404);
   });

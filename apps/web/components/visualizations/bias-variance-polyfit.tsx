@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Slider, Summary, useSvgId } from "./controls";
+import { LiveStatus, Slider, Summary, useSvgId } from "./controls";
+import { useAnnouncer } from "./use-announcer";
 import { experiment, grid, noiseVariance, target } from "./bias-variance-polyfit-math";
 
 const xPosition = (x: number) => 260 + 218 * x;
@@ -21,6 +22,7 @@ export default function BiasVariancePolyfit() {
     ["Noise", noiseVariance],
   ] as const;
   const description = `Degree ${degree}, sample batch ${seed - 30}. Estimated mean squared prediction error ${total.toFixed(4)}. Bias squared ${biasSquared.toFixed(4)}, variance ${variance.toFixed(4)}, noise ${noiseVariance.toFixed(4)}.`;
+  const { message, announce } = useAnnouncer(description);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <Slider
@@ -29,7 +31,10 @@ export default function BiasVariancePolyfit() {
         max={9}
         step={1}
         value={degree}
-        onChange={setDegree}
+        onChange={(value) => {
+          setDegree(value);
+          announce();
+        }}
         format={String}
       />
       <p className="text-sm text-fg-muted">
@@ -93,15 +98,22 @@ export default function BiasVariancePolyfit() {
           </div>
         ))}
       </div>
-      <div aria-live="polite">
-        <Summary id={id}>{description}</Summary>
-      </div>
+      <Summary id={id}>{description}</Summary>
+      <LiveStatus message={message} />
       <p className="text-sm text-fg-muted">
         Bars show shares of the total across 81 evenly spaced inputs. Bias² measures the mean fit’s
         squared gap from truth. Variance measures spread around that fit. Resampling redraws the
-        noise at the same training inputs.
+        noise at the same training inputs. At degree 2 or higher, the true bias is zero. With only
+        24 fits, the estimated squared bias still averages about one twenty-fourth of the prediction
+        variance.
       </p>
-      <Button className="self-start" onClick={() => setSeed((s) => s + 1)}>
+      <Button
+        className="self-start"
+        onClick={() => {
+          setSeed((s) => s + 1);
+          announce();
+        }}
+      >
         Resample training sets
       </Button>
     </div>

@@ -1,0 +1,26 @@
+slug: backoff-schedule
+title: "Retry Delays with Full Jitter"
+difficulty: easy
+tags: [system-design, infrastructure]
+function:
+  name: backoff_schedule
+  parameters:
+    - name: base_ms
+      type: "int"
+      description: "Initial retry window in milliseconds."
+      example: "12"
+    - name: cap_ms
+      type: "int"
+      description: "Maximum window in milliseconds, even on the first retry."
+      example: "30"
+    - name: draws
+      type: "list[float]"
+      description: "Pre-sampled fractions in retry order, each at least zero and strictly below one."
+      example: "[0.25, 0.75, 0.5, 0.125]"
+  returns:
+    type: "list[float]"
+    description: "Return a list of unrounded delays in milliseconds, one per retry in input order."
+is_premium: false
+visualization: null
+related: [circuit-breaker, mm1-queue]
+notation: [minimum]

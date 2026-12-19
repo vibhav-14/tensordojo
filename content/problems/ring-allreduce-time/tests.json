@@ -1,0 +1,146 @@
+[
+  {
+    "id": "test-1",
+    "name": "four devices share the work of both phases",
+    "inputs": {
+      "message_bytes": 12000,
+      "devices": 4,
+      "bandwidth_bytes_per_second": 1500000000,
+      "latency_us": 0.75
+    },
+    "expected": 16.5,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "one device has no neighbours to contact",
+    "inputs": {
+      "message_bytes": 4096,
+      "devices": 1,
+      "bandwidth_bytes_per_second": 120000000,
+      "latency_us": 3.5
+    },
+    "expected": 0.0,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "two devices each send half a tensor per step",
+    "inputs": {
+      "message_bytes": 700,
+      "devices": 2,
+      "bandwidth_bytes_per_second": 200000000,
+      "latency_us": 0
+    },
+    "expected": 3.5,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "charging start-up once misses the cost of later steps",
+    "inputs": {
+      "message_bytes": 0,
+      "devices": 5,
+      "bandwidth_bytes_per_second": 4500000000,
+      "latency_us": 1.25
+    },
+    "expected": 10.0,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "omitting the gather phase halves the result",
+    "inputs": {
+      "message_bytes": 3600,
+      "devices": 3,
+      "bandwidth_bytes_per_second": 600000000,
+      "latency_us": 1.75
+    },
+    "expected": 15.0,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "rounding chunks to whole bytes changes the model",
+    "inputs": {
+      "message_bytes": 17,
+      "devices": 6,
+      "bandwidth_bytes_per_second": 1000000,
+      "latency_us": 0.2
+    },
+    "expected": 30.333333333333336,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "flooring chunks to zero drops sub-byte transfers",
+    "inputs": {
+      "message_bytes": 1,
+      "devices": 16,
+      "bandwidth_bytes_per_second": 800000000000,
+      "latency_us": 0
+    },
+    "expected": 2.34375e-06,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "multiplying elapsed time by the device count serialises concurrent links",
+    "inputs": {
+      "message_bytes": 16384,
+      "devices": 8,
+      "bandwidth_bytes_per_second": 32000000000,
+      "latency_us": 0.5
+    },
+    "expected": 7.896000000000001,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "charging latency only once per phase misses intermediate hops",
+    "inputs": {
+      "message_bytes": 2300,
+      "devices": 5,
+      "bandwidth_bytes_per_second": 1000000000,
+      "latency_us": 12.5
+    },
+    "expected": 103.68,
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "charging for a full tensor on every hop overcounts traffic",
+    "inputs": {
+      "message_bytes": 536870912,
+      "devices": 64,
+      "bandwidth_bytes_per_second": 50000000000,
+      "latency_us": 0
+    },
+    "expected": 21139.292159999997,
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "rounding fractional microseconds loses a short transfer",
+    "inputs": {
+      "message_bytes": 3,
+      "devices": 2,
+      "bandwidth_bytes_per_second": 4000000000,
+      "latency_us": 0.002
+    },
+    "expected": 0.00475,
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "using a step per device adds a redundant hop to each phase",
+    "inputs": {
+      "message_bytes": 987654321,
+      "devices": 7,
+      "bandwidth_bytes_per_second": 13500000000,
+      "latency_us": 1.0125
+    },
+    "expected": 125428.57171428573,
+    "is_public": false
+  }
+]

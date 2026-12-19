@@ -1,0 +1,34 @@
+slug: circuit-breaker
+title: "Circuit Breaker Recovery"
+difficulty: medium
+tags: [system-design, infrastructure]
+function:
+  name: circuit_breaker
+  parameters:
+    - name: times_ms
+      type: "list[int]"
+      description: "Nondecreasing call timestamps in milliseconds."
+      example: "[0, 1, 4, 6, 6]"
+    - name: successes
+      type: "list[bool]"
+      description: "Whether each call would succeed if admitted."
+      example: "[false, false, true, true, true]"
+    - name: failure_limit
+      type: "int"
+      description: "Consecutive closed-state failures needed to open the breaker."
+      example: "2"
+    - name: probe_limit
+      type: "int"
+      description: "Successful half-open probes needed to close the breaker."
+      example: "2"
+    - name: cooldown_ms
+      type: "int"
+      description: "How long the breaker blocks calls after opening, in milliseconds."
+      example: "5"
+  returns:
+    type: "dict[str, list[bool] | list[str]]"
+    description: "Return a dictionary with allowed (one boolean per call) and states (the state after each call as closed, open or half-open), both in input order."
+is_premium: false
+visualization: null
+related: [backoff-schedule, mm1-queue]
+notation: [closed-interval]

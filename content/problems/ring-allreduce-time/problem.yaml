@@ -1,0 +1,33 @@
+slug: ring-allreduce-time
+title: "Ring All-Reduce Time"
+difficulty: easy
+tags: [ai-infra, system-design]
+function:
+  name: ring_allreduce_time
+  parameters:
+    - name: message_bytes
+      type: "int"
+      description: "Size in bytes of the full input tensor on each device."
+      example: "12000"
+    - name: devices
+      type: "int"
+      description: "Number of devices in the ring."
+      example: "4"
+    - name: bandwidth_bytes_per_second
+      type: "int"
+      description: "Sustained transfer rate of each link in bytes per second."
+      example: "1500000000"
+    - name: latency_us
+      type: "float"
+      description: "Fixed start-up cost per communication step in microseconds."
+      example: "0.75"
+  returns:
+    type: "float"
+    description: "Estimated elapsed time in microseconds."
+tolerance:
+  rtol: 1.0e-6
+  atol: 0
+is_premium: false
+visualization: null
+related: [decode-time-lower-bound, arithmetic-intensity]
+notation: [defined-as]

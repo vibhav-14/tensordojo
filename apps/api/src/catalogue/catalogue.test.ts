@@ -7,7 +7,7 @@ import { syncProblems } from "../content/sync.js";
 import { tagName } from "../content/tag-name.js";
 import { problem, solved, testCase, user, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import type { AppEnv, SessionUser } from "../env.js";
+import { systemClock, type AppEnv, type SessionUser } from "../env.js";
 import { catalogueRouter } from "./router.js";
 
 // Seeding PGlite from the real content tree can be slow while the whole suite runs in parallel.
@@ -97,6 +97,7 @@ function appAs(db: Db, viewer: SessionUser) {
   app.use("/api/*", async (c, next) => {
     c.set("db", db);
     c.set("user", viewer);
+    c.set("clock", systemClock);
     await next();
   });
   app.route("/api", catalogueRouter);

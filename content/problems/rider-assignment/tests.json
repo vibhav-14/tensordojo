@@ -131,7 +131,7 @@
   },
   {
     "id": "test-8",
-    "name": "breaking a pickup tie by idle duration overlooks the lower rider ID",
+    "name": "breaking a pickup tie by longest idle time overlooks the lower rider ID",
     "inputs": {
       "riders": [
         [0, 0],

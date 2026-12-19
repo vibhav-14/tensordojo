@@ -1,7 +1,7 @@
 // Loads content/ (or CONTENT_DIR) and syncs it into DATABASE_URL: problems, study plans, labs,
-// notation, courses with their lessons, and roadmaps. Lives in src so it is compiled to dist:
-// production runs `node dist/content/seed-cli.js`, needing only DATABASE_URL (and CONTENT_DIR
-// when content is not at the repo's content/). Pass --allow-empty-<kind> (see
+// notation, courses with their lessons, roadmaps and contests. Lives in src so it is compiled
+// to dist: production runs `node dist/content/seed-cli.js`, needing only DATABASE_URL (and
+// CONTENT_DIR when content is not at the repo's content/). Pass --allow-empty-<kind> (see
 // ALLOW_EMPTY_FLAGS) to archive every row of a kind when the content has none of it.
 import { createDb } from "../db/index.js";
 import { getDatabaseUrl } from "../env.js";
@@ -27,6 +27,7 @@ function formatSummary(s: ContentSyncSummary): string {
     counts("courses", s.courses),
     counts("lessons", s.lessons),
     counts("roadmaps", s.roadmaps),
+    counts("contests", s.contests),
   ].join("\n");
 }
 
