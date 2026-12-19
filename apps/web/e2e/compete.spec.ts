@@ -109,10 +109,20 @@ test("the contest pages pass an accessibility scan and fit a 360 px screen", asy
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+    const { overflow, culprits } = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      // Name the elements that stick out, so a failure says what to fix.
+      const culprits = [...document.querySelectorAll("body *")]
+        .filter((el) => el.getBoundingClientRect().right > width + 0.5)
+        .slice(0, 8)
+        .map((el) => {
+          const rect = el.getBoundingClientRect();
+          const text = (el.textContent ?? "").trim().slice(0, 40);
+          return `${el.tagName.toLowerCase()}.${el.className} right=${Math.round(rect.right)} "${text}"`;
+        });
+      return { overflow: document.documentElement.scrollWidth - width, culprits };
+    });
+    expect(overflow, `${path} scrolls sideways:\n${culprits.join("\n")}`).toBeLessThanOrEqual(0);
     for (const scheme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.reload();
