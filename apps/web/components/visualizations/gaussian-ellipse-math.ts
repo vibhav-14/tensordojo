@@ -13,7 +13,11 @@ export function gaussian({ mx, my, sx, sy, rho }: Gaussian) {
 }
 
 export function normalPairs(seed: number, count: number) {
-  let state = seed;
+  // Mix adjacent batch numbers before starting the linear congruential generator.
+  let state = (seed + 0x9e3779b9) >>> 0;
+  state = Math.imul(state ^ (state >>> 16), 0x21f0aaad);
+  state = Math.imul(state ^ (state >>> 15), 0x735a2d97);
+  state ^= state >>> 15;
   function uniform() {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return (state + 0.5) / 2 ** 32;

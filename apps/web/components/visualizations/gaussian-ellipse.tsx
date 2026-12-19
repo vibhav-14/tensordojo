@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
+import { useAnnouncer } from "./use-announcer";
 import { Button } from "@/components/ui/button";
-import { Slider, Summary, useSvgId } from "./controls";
+import { LiveStatus, Slider, Summary, useSvgId } from "./controls";
 import { gaussian, normalPairs, type Gaussian } from "./gaussian-ellipse-math";
 
 const initial: Gaussian = { mx: 0, my: 0, sx: 1.2, sy: 0.8, rho: 0.65 };
@@ -34,6 +35,7 @@ export default function GaussianEllipse() {
     ". Sample batch " +
     seed +
     ".";
+  const { message, announce } = useAnnouncer(description);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <p className="text-sm text-fg-muted">
@@ -122,9 +124,8 @@ export default function GaussianEllipse() {
         </table>
         <span>det Σ = {determinant.toFixed(5)}</span>
       </div>
-      <div aria-live="polite">
-        <Summary id={id}>{description}</Summary>
-      </div>
+      <Summary id={id}>{description}</Summary>
+      <LiveStatus message={message} />
       <div className="grid gap-3 sm:grid-cols-2">
         {controls.map(([key, label, min, max]) => (
           <Slider
@@ -135,15 +136,26 @@ export default function GaussianEllipse() {
             step={0.05}
             value={params[key]}
             format={format}
-            onChange={(value) => setParams({ ...params, [key]: value })}
+            onChange={(value) => {
+              setParams({ ...params, [key]: value });
+              announce();
+            }}
           />
         ))}
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setSeed(seed + 1)}>Resample</Button>
+        <Button
+          onClick={() => {
+            setSeed(seed + 1);
+            announce();
+          }}
+        >
+          Resample
+        </Button>
         <Button
           variant="secondary"
           onClick={() => {
+            announce();
             setParams(initial);
             setSeed(1);
           }}

@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useAnnouncer } from "./use-announcer";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl, Slider, Summary, useSvgId } from "./controls";
+import { SegmentedControl, LiveStatus, Slider, Summary, useSvgId } from "./controls";
 import { logistic, neighbours, region, type Point } from "./decision-boundary-math";
 
 const initial: Point[] = [
@@ -37,6 +38,7 @@ export default function DecisionBoundary() {
   const ones = points.filter((p) => p.label === 1).length;
   function add(px: number, py: number) {
     if (points.length >= limit) return;
+    announce();
     setX(px);
     setY(py);
     setPoints([...points, { x: px, y: py, label: label === "1" ? 1 : 0 }]);
@@ -58,12 +60,16 @@ export default function DecisionBoundary() {
     " is " +
     (100 * score).toFixed(1) +
     "%.";
+  const { message, announce } = useAnnouncer(description);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <SegmentedControl
         legend="Classifier"
         value={method}
-        onChange={setMethod}
+        onChange={(value) => {
+          setMethod(value);
+          announce();
+        }}
         options={[
           { value: "logistic", label: "Logistic regression" },
           { value: "knn", label: "k-NN" },
@@ -77,7 +83,10 @@ export default function DecisionBoundary() {
           max={1}
           step={0.01}
           format={tick}
-          onChange={setLambda}
+          onChange={(value) => {
+            setLambda(value);
+            announce();
+          }}
         />
       ) : (
         <Slider
@@ -87,7 +96,10 @@ export default function DecisionBoundary() {
           max={points.length}
           step={1}
           format={String}
-          onChange={setK}
+          onChange={(value) => {
+            setK(value);
+            announce();
+          }}
         />
       )}
       <SegmentedControl
@@ -105,10 +117,10 @@ export default function DecisionBoundary() {
       </p>
       <button
         type="button"
-        disabled={points.length >= limit}
+        aria-disabled={points.length >= limit}
         aria-label="Add a point on the decision map"
         aria-describedby={id}
-        className="relative mx-auto w-full max-w-96 cursor-crosshair rounded-lg bg-surface-2 disabled:cursor-default"
+        className="relative mx-auto w-full max-w-96 cursor-crosshair rounded-lg bg-surface-2 aria-disabled:cursor-default"
         onClick={(e) => {
           if (e.detail === 0) {
             add(x, y);
@@ -170,12 +182,33 @@ export default function DecisionBoundary() {
           />
         </svg>
       </button>
-      <div aria-live="polite">
-        <Summary id={id}>{description}</Summary>
-      </div>
+      <Summary id={id}>{description}</Summary>
+      <LiveStatus message={message} />
       <div className="grid grid-cols-2 gap-4">
-        <Slider label="x" value={x} min={-1} max={1} step={0.05} format={tick} onChange={setX} />
-        <Slider label="y" value={y} min={-1} max={1} step={0.05} format={tick} onChange={setY} />
+        <Slider
+          label="x"
+          value={x}
+          min={-1}
+          max={1}
+          step={0.05}
+          format={tick}
+          onChange={(value) => {
+            setX(value);
+            announce();
+          }}
+        />
+        <Slider
+          label="y"
+          value={y}
+          min={-1}
+          max={1}
+          step={0.05}
+          format={tick}
+          onChange={(value) => {
+            setY(value);
+            announce();
+          }}
+        />
       </div>
       <div className="flex flex-wrap gap-2">
         <Button disabled={points.length >= limit} onClick={() => add(x, y)}>
@@ -185,6 +218,7 @@ export default function DecisionBoundary() {
           variant="secondary"
           disabled={points.length === initial.length}
           onClick={() => {
+            announce();
             setPoints(points.slice(0, -1));
             setK(Math.min(k, points.length - 1));
           }}
@@ -194,6 +228,7 @@ export default function DecisionBoundary() {
         <Button
           variant="ghost"
           onClick={() => {
+            announce();
             setPoints(initial);
             setK(3);
             setX(0);
