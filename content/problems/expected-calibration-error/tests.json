@@ -59,21 +59,21 @@
     "name": "discard probability one",
     "inputs": {
       "labels": [0, 1],
-      "probabilities": [1.0, 0.0],
-      "bins": 7
+      "probabilities": [1.0, 0.75],
+      "bins": 2
     },
-    "expected": 1.0,
+    "expected": 0.375,
     "is_public": false
   },
   {
     "id": "test-7",
     "name": "take absolute errors before grouping",
     "inputs": {
-      "labels": [0, 1, 1],
-      "probabilities": [0.625, 0.75, 0.875],
-      "bins": 4
+      "labels": [0, 1],
+      "probabilities": [0.6, 0.7],
+      "bins": 2
     },
-    "expected": 0.3333333333333333,
+    "expected": 0.15,
     "is_public": false
   },
   {
@@ -107,6 +107,17 @@
       "bins": 4
     },
     "expected": 0.875,
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "use rounded bin widths or linspace edges instead of multiplying before flooring",
+    "inputs": {
+      "labels": [0, 1],
+      "probabilities": [0.29, 0.3],
+      "bins": 10
+    },
+    "expected": 0.495,
     "is_public": false
   }
 ]

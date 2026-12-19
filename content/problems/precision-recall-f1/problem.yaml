@@ -23,4 +23,4 @@ function:
 is_premium: false
 visualization: null
 related: [accuracy-score, roc-auc]
-notation: [ml-precision, ml-recall, ml-f-beta]
+notation: [ml-f-beta]

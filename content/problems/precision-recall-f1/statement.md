@@ -3,7 +3,7 @@ A document sorter can do well on common topics while missing a small one entirel
 ## Formula
 
 1. Treat each class as positive in turn. Let $h$ count correct predictions of it, $m$ count all predictions of it and $n$ count its true occurrences.
-2. Compute precision $P=h/m$, recall $R=h/n$ and $F_1=2h/(n+m)$. Set each score with a zero denominator to zero.
+2. Compute precision $h/m$, recall $h/n$ and $F_1=2h/(n+m)$. This is the $F_\beta$ score with $\beta=1$. Set each score with a zero denominator to zero.
 3. Take the arithmetic mean of each column over **all** class IDs, including those absent from both lists. Average the individual F1 scores directly.
 
 ## Input
@@ -25,7 +25,7 @@ classes = 2
 Output: [[1.0, 0.6666666666666666, 0.8], [0.5, 1.0, 0.6666666666666666], [0.75, 0.8333333333333333, 0.7333333333333334]]
 ```
 
-Each class has one hit. The first was predicted twice and occurred three times. The second was predicted twice and occurred once.
+Class 0 has two hits from two predictions and three occurrences. Class 1 has one hit from two predictions and one occurrence.
 
 ```text
 y_true = [0]
