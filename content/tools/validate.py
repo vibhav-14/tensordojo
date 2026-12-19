@@ -8,9 +8,11 @@ the starter and solution signatures and tests.json, then runs solution.py on
 every case (it must match `expected`) and starter.py on the first case (it
 must not pass). A program problem (`kind: program`) runs solution.py as a
 program on each case's stdin and compares its stdout with the problem's
-checker; starter.cpp is checked as a file but not compiled. Then, unless --only picks a single problem, it checks every
-study-plans/<slug>.yaml and the study section (labs/, notation/, courses/ and
-roadmaps/; see study_content.py). Exits non-zero if anything fails.
+checker; starter.cpp is checked as a file but not compiled. Then, unless --only
+picks a single problem, it checks every study-plans/<slug>.yaml, the study
+section (labs/, notation/, courses/ and roadmaps/; see study_content.py) and
+every contests/<slug>.yaml (see contest_content.py). Exits non-zero if anything
+fails.
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ from content_lib import (  # noqa: E402
     run_program,
     to_json,
 )
+from contest_content import CONTESTS_DIR, validate_contests  # noqa: E402
 from study_content import STUDY_KINDS, Issues, markdown_field_problems, validate_notation, validate_study  # noqa: E402
 
 DIFFICULTIES = ("easy", "medium", "hard")
@@ -546,8 +549,8 @@ def report(name: str, errors: list[str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/, study-plans/ and the study section)")
-    parser.add_argument("--only", help="validate a single problem by slug (skips study plans and the study section)")
+    parser.add_argument("--root", type=Path, default=CONTENT_ROOT, help="content root (contains problems/, study-plans/, contests/ and the study section)")
+    parser.add_argument("--only", help="validate a single problem by slug (skips study plans, contests and the study section)")
     args = parser.parse_args()
 
     try:
@@ -583,13 +586,19 @@ def main() -> int:
         report(label, errors)
     failed_study = sum(1 for errors in study.values() if errors)
 
+    contests = {} if args.only else contest_results(args.root, all_slugs)
+    for label, errors in contests.items():
+        report(label, errors)
+    failed_contests = sum(1 for errors in contests.values() if errors)
+
     print(f"\n{len(problems) - failed}/{len(problems)} problems OK")
     if not args.only:
         print(f"{len(plans) - failed_plans}/{len(plans)} study plans OK")
         for prefix, what in STUDY_KINDS:
             files = [errors for label, errors in study.items() if label.split("/")[0] == prefix]
             print(f"{sum(1 for errors in files if not errors)}/{len(files)} {what} OK")
-    return 1 if failed or failed_plans or failed_study else 0
+        print(f"{len(contests) - failed_contests}/{len(contests)} contests OK")
+    return 1 if failed or failed_plans or failed_study or failed_contests else 0
 
 
 def study_results(root: Path, problem_slugs: set[str]) -> dict[str, list[str]]:
@@ -597,6 +606,13 @@ def study_results(root: Path, problem_slugs: set[str]) -> dict[str, list[str]]:
         return validate_study(root, problem_slugs)
     except Exception as exc:  # report a crash as a failure instead of a traceback
         return {"study content": [f"validator crashed: {type(exc).__name__}: {exc}"]}
+
+
+def contest_results(root: Path, problem_slugs: set[str]) -> dict[str, list[str]]:
+    try:
+        return validate_contests(root, problem_slugs)
+    except Exception as exc:  # report a crash as a failure instead of a traceback
+        return {CONTESTS_DIR: [f"validator crashed: {type(exc).__name__}: {exc}"]}
 
 
 if __name__ == "__main__":

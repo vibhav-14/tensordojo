@@ -109,14 +109,14 @@
   },
   {
     "id": "test-10",
-    "name": "use mean residual in each leaf even at unequal sizes",
+    "name": "taking the median instead of the mean changes an asymmetric leaf",
     "inputs": {
       "values": [1, 2, 3, 4, 5],
-      "targets": [10, 2, 3, 4, 5],
+      "targets": [10, 2, 3, 4, 9],
       "predictions": [0, 0, 0, 0, 0],
       "learning_rate": 0.7
     },
-    "expected": [7.0, 2.4499999999999997, 2.4499999999999997, 2.4499999999999997, 2.4499999999999997],
+    "expected": [7.0, 3.15, 3.15, 3.15, 3.15],
     "is_public": false
   }
 ]

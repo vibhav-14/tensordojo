@@ -1,0 +1,226 @@
+[
+  {
+    "id": "test-1",
+    "name": "two probes succeed at the cool-down boundary",
+    "inputs": {
+      "times_ms": [0, 1, 4, 6, 6],
+      "successes": [false, false, true, true, true],
+      "failure_limit": 2,
+      "probe_limit": 2,
+      "cooldown_ms": 5
+    },
+    "expected": {
+      "allowed": [true, true, false, true, true],
+      "states": ["closed", "open", "open", "half-open", "closed"]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "a failed probe starts a fresh cool-down",
+    "inputs": {
+      "times_ms": [3, 7, 9, 11],
+      "successes": [false, false, true, true],
+      "failure_limit": 1,
+      "probe_limit": 1,
+      "cooldown_ms": 4
+    },
+    "expected": {
+      "allowed": [true, true, false, true],
+      "states": ["open", "open", "open", "closed"]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "success interrupts a run of failures",
+    "inputs": {
+      "times_ms": [1, 4, 7],
+      "successes": [false, true, false],
+      "failure_limit": 2,
+      "probe_limit": 1,
+      "cooldown_ms": 10
+    },
+    "expected": {
+      "allowed": [true, true, true],
+      "states": ["closed", "closed", "closed"]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty stream has no decisions or states",
+    "inputs": {
+      "times_ms": [],
+      "successes": [],
+      "failure_limit": 4,
+      "probe_limit": 2,
+      "cooldown_ms": 8
+    },
+    "expected": {
+      "allowed": [],
+      "states": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "counting total failures opens across a success",
+    "inputs": {
+      "times_ms": [0, 3, 8, 9, 11],
+      "successes": [false, false, true, false, false],
+      "failure_limit": 3,
+      "probe_limit": 2,
+      "cooldown_ms": 6
+    },
+    "expected": {
+      "allowed": [true, true, true, true, true],
+      "states": ["closed", "closed", "closed", "closed", "closed"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "processing same-time calls as a batch admits one too many",
+    "inputs": {
+      "times_ms": [5, 5, 5, 5],
+      "successes": [false, false, true, false],
+      "failure_limit": 2,
+      "probe_limit": 1,
+      "cooldown_ms": 1
+    },
+    "expected": {
+      "allowed": [true, true, false, false],
+      "states": ["closed", "open", "open", "open"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "waiting strictly beyond the deadline rejects the first valid probe",
+    "inputs": {
+      "times_ms": [2, 10, 11],
+      "successes": [false, true, true],
+      "failure_limit": 1,
+      "probe_limit": 2,
+      "cooldown_ms": 9
+    },
+    "expected": {
+      "allowed": [true, false, true],
+      "states": ["open", "open", "half-open"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "blocked failures must not extend the cool-down",
+    "inputs": {
+      "times_ms": [4, 5, 10, 12],
+      "successes": [false, false, false, true],
+      "failure_limit": 1,
+      "probe_limit": 1,
+      "cooldown_ms": 8
+    },
+    "expected": {
+      "allowed": [true, false, false, true],
+      "states": ["open", "open", "open", "closed"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "counting a blocked success as a probe closes too early",
+    "inputs": {
+      "times_ms": [1, 3, 8, 15],
+      "successes": [false, true, true, true],
+      "failure_limit": 1,
+      "probe_limit": 2,
+      "cooldown_ms": 7
+    },
+    "expected": {
+      "allowed": [true, false, true, true],
+      "states": ["open", "open", "half-open", "closed"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "applying the closed failure limit to a probe delays reopening",
+    "inputs": {
+      "times_ms": [0, 2, 6, 8, 9],
+      "successes": [false, false, true, false, true],
+      "failure_limit": 2,
+      "probe_limit": 3,
+      "cooldown_ms": 4
+    },
+    "expected": {
+      "allowed": [true, true, true, true, false],
+      "states": ["closed", "open", "half-open", "open", "open"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "preserving probe progress across a failed probe closes too early",
+    "inputs": {
+      "times_ms": [1, 6, 7, 12, 13],
+      "successes": [false, true, false, true, true],
+      "failure_limit": 1,
+      "probe_limit": 2,
+      "cooldown_ms": 5
+    },
+    "expected": {
+      "allowed": [true, true, true, true, true],
+      "states": ["open", "half-open", "open", "half-open", "closed"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "retaining closed failures after recovery breaks the next trip",
+    "inputs": {
+      "times_ms": [2, 5, 9, 10, 10],
+      "successes": [false, false, true, false, false],
+      "failure_limit": 2,
+      "probe_limit": 1,
+      "cooldown_ms": 4
+    },
+    "expected": {
+      "allowed": [true, true, true, true, true],
+      "states": ["closed", "open", "closed", "closed", "open"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "a long idle gap does not automatically close the breaker",
+    "inputs": {
+      "times_ms": [0, 200000, 400000, 1000000],
+      "successes": [false, true, true, true],
+      "failure_limit": 1,
+      "probe_limit": 3,
+      "cooldown_ms": 100000
+    },
+    "expected": {
+      "allowed": [true, true, true, true],
+      "states": ["open", "half-open", "half-open", "closed"]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "a probe can fail and block the next attempt at the same timestamp",
+    "inputs": {
+      "times_ms": [0, 4, 4, 4, 8],
+      "successes": [false, true, false, true, true],
+      "failure_limit": 1,
+      "probe_limit": 2,
+      "cooldown_ms": 4
+    },
+    "expected": {
+      "allowed": [true, true, true, false, true],
+      "states": ["open", "half-open", "open", "open", "half-open"]
+    },
+    "is_public": false
+  }
+]

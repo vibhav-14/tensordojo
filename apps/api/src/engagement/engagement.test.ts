@@ -10,7 +10,7 @@ import { createAuth } from "../auth/auth.js";
 import { authClient, createAuthApp, TEST_ENV } from "../auth/testing.js";
 import { problem, problemTag, solved, star, tag, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import type { AppEnv } from "../env.js";
+import { systemClock, type AppEnv } from "../env.js";
 import { sessionMiddleware } from "../middleware/session.js";
 import { MAX_NOTE_BYTES } from "./note-content.js";
 import { fnv1a32 } from "./potd.js";
@@ -119,6 +119,7 @@ function routerApp(db: Db, deps: EngagementDeps) {
   app.use("/api/*", async (c, next) => {
     c.set("db", db);
     c.set("user", null);
+    c.set("clock", systemClock);
     await next();
   });
   app.use("/api/*", sessionMiddleware(auth));

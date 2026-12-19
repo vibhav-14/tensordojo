@@ -18,7 +18,7 @@ import { loadProblemsFromDisk } from "../content/loader.js";
 import { syncProblems } from "../content/sync.js";
 import { problem, solved, submission, testCase, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import type { AppEnv } from "../env.js";
+import { systemClock, type AppEnv } from "../env.js";
 import {
   createJudgeClient,
   JudgeBusyError,
@@ -682,6 +682,7 @@ describe("POST /problems/:slug/submit", () => {
     const app = new Hono<AppEnv>();
     app.use("/api/*", async (ctx, next) => {
       ctx.set("db", db);
+      ctx.set("clock", systemClock);
       ctx.set("user", {
         id: "deadline-user",
         email: "d@example.com",
@@ -728,6 +729,7 @@ describe("POST /problems/:slug/submit", () => {
     const app = new Hono<AppEnv>();
     app.use("/api/*", async (ctx, next) => {
       ctx.set("db", db);
+      ctx.set("clock", systemClock);
       ctx.set("user", {
         id,
         email: "r@example.com",
@@ -913,7 +915,7 @@ describe("submit deadlines", () => {
   it("covers both judge calls of a program problem", async () => {
     const [row] = await db.select().from(problem).where(eq(problem.slug, "sum-of-pairs"));
     const exec = (await import("./queries.js")).findExecutableProblem;
-    const program = (await exec(db, "sum-of-pairs"))!;
+    const program = (await exec(db, "sum-of-pairs", new Date()))!;
     expect(row).toBeDefined();
     const { submitBudgetMs } = await import("./router.js");
     const { programCallBudgetMs } = await import("./mapping.js");
@@ -929,7 +931,7 @@ describe("submit deadlines", () => {
       20_000 + 6 * 250 + 12_000,
     );
     expect(submitBudgetMs(program, "python", 3, 6)).toBe(60_000);
-    const sigmoid = (await exec(db, "sigmoid"))!;
+    const sigmoid = (await exec(db, "sigmoid", new Date()))!;
     expect(submitBudgetMs(sigmoid, "python", 3, 6)).toBe(60_000);
   });
 });

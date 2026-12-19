@@ -173,5 +173,21 @@
     },
     "expected": 1625347,
     "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "keeping only the first or last parallel road misses the fastest middle road",
+    "inputs": {
+      "roads": [
+        [3, 8, 180, 30, 9, 40],
+        [3, 8, 420, 140, 9, 75],
+        [3, 8, 240, 30, 9, 50]
+      ],
+      "start": 3,
+      "end": 8,
+      "departure_min": 30
+    },
+    "expected": 3,
+    "is_public": false
   }
 ]

@@ -4,6 +4,7 @@
 import type { ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
 import { and, asc, count, eq, exists, inArray, not, or, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/index.js";
+import { notHiddenByContest } from "../contests/visibility.js";
 import { problem, problemTag, solved, tag, testCase } from "../db/schema/index.js";
 import { notationNotes } from "../notation/notes.js";
 
@@ -25,6 +26,9 @@ export interface ListParams {
 const CATALOGUE_ORDER = sql`${problem.difficulty} asc, lower(${problem.title}) collate "C" asc, ${problem.slug} collate "C" asc`;
 
 const notArchived = eq(problem.isArchived, false);
+
+/** The problems the public catalogue shows at `now`: live, and in no contest still to start. */
+const listed = (db: Db, now: Date): SQL => and(notArchived, notHiddenByContest(db, now))!;
 
 /** True when `userId` has solved the outer query's problem; constant false when anonymous. */
 export function solvedBy(db: Db, userId: string | null): SQL<boolean> {
@@ -77,7 +81,7 @@ export async function tagSlugsByProblem(
 }
 
 /**
- * One page of non-archived problems. `status` filters only when `userId` is set. `counts`
+ * One page of listed problems at `now`. `status` filters only when `userId` is set. `counts`
  * covers every filter except difficulty, and `total` is derived from it, because difficulty
  * is the only filter the counts leave out.
  */
@@ -85,9 +89,10 @@ export async function listProblems(
   db: Db,
   params: ListParams,
   userId: string | null,
+  now: Date,
 ): Promise<ProblemListDto> {
   const isSolved = solvedBy(db, userId);
-  const filters: SQL[] = [notArchived];
+  const filters: SQL[] = [listed(db, now)];
   if (params.tag !== undefined) filters.push(hasTag(db, params.tag));
   if (params.q !== undefined) filters.push(matchesText(params.q));
   if (params.status !== undefined && userId !== null) {
@@ -149,10 +154,10 @@ export async function listProblems(
 }
 
 /**
- * Tags used by at least one non-archived problem, with that count, sorted by name. With
+ * Tags used by at least one problem listed at `now`, with that count, sorted by name. With
  * `problemId`, only that problem's tags (the counts still span the whole catalogue).
  */
-export async function listTags(db: Db, problemId?: string): Promise<TagDto[]> {
+export async function listTags(db: Db, now: Date, problemId?: string): Promise<TagDto[]> {
   const ofProblem =
     problemId === undefined
       ? undefined
@@ -167,7 +172,7 @@ export async function listTags(db: Db, problemId?: string): Promise<TagDto[]> {
     .select({ slug: tag.slug, name: tag.name, problemCount: count(problem.id) })
     .from(tag)
     .innerJoin(problemTag, eq(problemTag.tagId, tag.id))
-    .innerJoin(problem, and(eq(problem.id, problemTag.problemId), notArchived))
+    .innerJoin(problem, and(eq(problem.id, problemTag.problemId), listed(db, now)))
     .where(ofProblem)
     .groupBy(tag.id)
     .orderBy(asc(tag.name), asc(tag.slug));
@@ -176,6 +181,7 @@ export async function listTags(db: Db, problemId?: string): Promise<TagDto[]> {
 async function neighbours(
   db: Db,
   slug: string,
+  now: Date,
 ): Promise<{ prevSlug: string | null; nextSlug: string | null }> {
   const ordered = db
     .select({
@@ -188,7 +194,7 @@ async function neighbours(
       ),
     })
     .from(problem)
-    .where(notArchived)
+    .where(listed(db, now))
     .as("ordered");
   const [row] = await db
     .select({ prevSlug: ordered.prevSlug, nextSlug: ordered.nextSlug })
@@ -197,25 +203,30 @@ async function neighbours(
   return row ?? { prevSlug: null, nextSlug: null };
 }
 
-async function relatedProblems(db: Db, slugs: string[]): Promise<ProblemDetailDto["related"]> {
+async function relatedProblems(
+  db: Db,
+  slugs: string[],
+  now: Date,
+): Promise<ProblemDetailDto["related"]> {
   if (slugs.length === 0) return [];
   const rows = await db
     .select({ slug: problem.slug, title: problem.title, difficulty: problem.difficulty })
     .from(problem)
-    .where(and(inArray(problem.slug, slugs), notArchived));
+    .where(and(inArray(problem.slug, slugs), listed(db, now)));
   const bySlug = new Map(rows.map((r) => [r.slug, r]));
-  // Keep the order the author listed them in; archived ones simply drop out.
+  // Keep the order the author listed them in; archived and hidden ones simply drop out.
   return slugs.flatMap((s) => {
     const r = bySlug.get(s);
     return r ? [{ slug: r.slug, title: r.title, difficulty: r.difficulty }] : [];
   });
 }
 
-/** A non-archived problem with its public test cases only, or null when there is none. */
+/** A problem listed at `now` with its public test cases only, or null when there is none. */
 export async function getProblemDetail(
   db: Db,
   slug: string,
   userId: string | null,
+  now: Date,
 ): Promise<ProblemDetailDto | null> {
   const [row] = await db
     .select({
@@ -235,19 +246,19 @@ export async function getProblemDetail(
       solved: solvedBy(db, userId),
     })
     .from(problem)
-    .where(and(eq(problem.slug, slug), notArchived));
+    .where(and(eq(problem.slug, slug), listed(db, now)));
   if (!row) return null;
 
   const [tags, cases, related, notation, around] = await Promise.all([
-    listTags(db, row.id),
+    listTags(db, now, row.id),
     db
       .select({ caseKey: testCase.caseKey, name: testCase.name, inputs: testCase.inputs })
       .from(testCase)
       .where(and(eq(testCase.problemId, row.id), eq(testCase.isPublic, true)))
       .orderBy(asc(testCase.position)),
-    relatedProblems(db, row.relatedSlugs),
+    relatedProblems(db, row.relatedSlugs, now),
     notationNotes(db, row.notationSlugs),
-    neighbours(db, row.slug),
+    neighbours(db, row.slug, now),
   ]);
   const common = {
     slug: row.slug,
