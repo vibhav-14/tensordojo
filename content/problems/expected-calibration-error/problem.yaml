@@ -1,0 +1,26 @@
+slug: expected-calibration-error
+title: "Expected Calibration Error"
+difficulty: medium
+tags: [metrics, classification]
+function:
+  name: expected_calibration_error
+  parameters:
+    - name: labels
+      type: "list[int]"
+      description: "Outcomes encoded as 0 or 1."
+      example: "[0, 1, 1]"
+    - name: probabilities
+      type: "list[float]"
+      description: "Probabilities of outcome 1 in the same order."
+      example: "[0.25, 0.5, 1.0]"
+    - name: bins
+      type: "int"
+      description: "Number of equal-width bins."
+      example: "2"
+  returns:
+    type: "float"
+    description: "The frequency-weighted mean absolute calibration gap, or zero for no observations."
+is_premium: false
+visualization: null
+related: [roc-auc, binary-cross-entropy]
+notation: [ml-ece]
