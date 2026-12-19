@@ -19,7 +19,7 @@ import type { LoadedCourse } from "../content/study-loader.js";
 import { syncContent } from "../content/sync.js";
 import { course, lesson, lessonProgress, problem, solved, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import type { AppEnv } from "../env.js";
+import { systemClock, type AppEnv } from "../env.js";
 import { sessionMiddleware } from "../middleware/session.js";
 import { studyRouter, type StudyDeps } from "./router.js";
 
@@ -396,6 +396,7 @@ describe("course API over the real content", () => {
     limited.use("/api/*", async (c, next) => {
       c.set("db", db);
       c.set("user", null);
+      c.set("clock", systemClock);
       await next();
     });
     limited.use("/api/*", sessionMiddleware(auth));

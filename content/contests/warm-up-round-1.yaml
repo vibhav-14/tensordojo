@@ -1,0 +1,14 @@
+slug: warm-up-round-1
+title: "Warm-up Round 1"
+summary: "A short, unrated round to try the contest format: three function-style problems in two hours.\n\nEntrants are ranked by problems solved, then by penalty time: the minutes to each first accepted submission plus 20 minutes for every wrong attempt before it."
+starts_at: 2026-11-28T16:00:00Z
+ends_at: 2026-11-28T18:00:00Z
+format: icpc
+rated: false
+problems:
+  - label: A
+    slug: sigmoid
+  - label: B
+    slug: mean-squared-error
+  - label: C
+    slug: stable-softmax

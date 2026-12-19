@@ -1,0 +1,334 @@
+[
+  {
+    "id": "test-1",
+    "name": "a released block fills a hole beside a live request",
+    "inputs": {
+      "requests": [
+        [0, 4, 3],
+        [1, 6, 4],
+        [4, 8, 5]
+      ],
+      "num_blocks": 3,
+      "block_size": 4
+    },
+    "expected": {
+      "tables": [
+        [0],
+        [1],
+        [0, 2]
+      ],
+      "rejected": []
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "a rejected request leaves room for a smaller one",
+    "inputs": {
+      "requests": [
+        [3, 7, 1],
+        [0, 5, 5],
+        [2, 6, 4]
+      ],
+      "num_blocks": 3,
+      "block_size": 3
+    },
+    "expected": {
+      "tables": [
+        [2],
+        [0, 1],
+        []
+      ],
+      "rejected": [2]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a request may occupy the entire cache",
+    "inputs": {
+      "requests": [
+        [1, 9, 10]
+      ],
+      "num_blocks": 2,
+      "block_size": 5
+    },
+    "expected": {
+      "tables": [
+        [0, 1]
+      ],
+      "rejected": []
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "an empty trace produces two empty lists",
+    "inputs": {
+      "requests": [],
+      "num_blocks": 7,
+      "block_size": 6
+    },
+    "expected": {
+      "tables": [],
+      "rejected": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "admitting before releasing at the same timestamp rejects a valid request",
+    "inputs": {
+      "requests": [
+        [1, 8, 4],
+        [8, 12, 3]
+      ],
+      "num_blocks": 1,
+      "block_size": 4
+    },
+    "expected": {
+      "tables": [
+        [0],
+        [0]
+      ],
+      "rejected": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "freeing only one of several simultaneous completions loses capacity",
+    "inputs": {
+      "requests": [
+        [0, 7, 1],
+        [2, 7, 2],
+        [7, 8, 9]
+      ],
+      "num_blocks": 3,
+      "block_size": 3
+    },
+    "expected": {
+      "tables": [
+        [0],
+        [1],
+        [0, 1, 2]
+      ],
+      "rejected": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "sorting tied arrivals by release time gives the block to the wrong ID",
+    "inputs": {
+      "requests": [
+        [2, 12, 3],
+        [2, 5, 1]
+      ],
+      "num_blocks": 1,
+      "block_size": 3
+    },
+    "expected": {
+      "tables": [
+        [0],
+        []
+      ],
+      "rejected": [1]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "floor division undercounts a partial final block",
+    "inputs": {
+      "requests": [
+        [0, 6, 9],
+        [1, 4, 8]
+      ],
+      "num_blocks": 2,
+      "block_size": 8
+    },
+    "expected": {
+      "tables": [
+        [0, 1],
+        []
+      ],
+      "rejected": [1]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "rounding exact multiples up again wastes a block",
+    "inputs": {
+      "requests": [
+        [0, 6, 6],
+        [5, 11, 3]
+      ],
+      "num_blocks": 3,
+      "block_size": 3
+    },
+    "expected": {
+      "tables": [
+        [0, 1],
+        [2]
+      ],
+      "rejected": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "partial allocation on failure leaks blocks to a rejected request",
+    "inputs": {
+      "requests": [
+        [0, 9, 4],
+        [2, 3, 9],
+        [2, 8, 8]
+      ],
+      "num_blocks": 3,
+      "block_size": 4
+    },
+    "expected": {
+      "tables": [
+        [0],
+        [],
+        [1, 2]
+      ],
+      "rejected": [1]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "requiring contiguous free IDs rejects a scattered allocation",
+    "inputs": {
+      "requests": [
+        [0, 3, 2],
+        [1, 8, 2],
+        [2, 4, 2],
+        [5, 7, 4]
+      ],
+      "num_blocks": 3,
+      "block_size": 2
+    },
+    "expected": {
+      "tables": [
+        [0],
+        [1],
+        [2],
+        [0, 2]
+      ],
+      "rejected": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "a FIFO free list overlooks lower IDs returned later",
+    "inputs": {
+      "requests": [
+        [0, 4, 2],
+        [1, 6, 2],
+        [5, 9, 1]
+      ],
+      "num_blocks": 4,
+      "block_size": 2
+    },
+    "expected": {
+      "tables": [
+        [0],
+        [1],
+        [0]
+      ],
+      "rejected": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "sorting rejections by input ID loses processing order",
+    "inputs": {
+      "requests": [
+        [8, 12, 1],
+        [3, 7, 4],
+        [1, 10, 2],
+        [6, 7, 3]
+      ],
+      "num_blocks": 1,
+      "block_size": 2
+    },
+    "expected": {
+      "tables": [
+        [],
+        [],
+        [0],
+        []
+      ],
+      "rejected": [1, 3, 0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "a cache with no blocks rejects every arrival",
+    "inputs": {
+      "requests": [
+        [6, 10, 5],
+        [2, 4, 1]
+      ],
+      "num_blocks": 0,
+      "block_size": 7
+    },
+    "expected": {
+      "tables": [
+        [],
+        []
+      ],
+      "rejected": [1, 0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "sharing spare token slots between requests admits an extra request",
+    "inputs": {
+      "requests": [
+        [0, 9, 1],
+        [1, 5, 1]
+      ],
+      "num_blocks": 1,
+      "block_size": 16
+    },
+    "expected": {
+      "tables": [
+        [0],
+        []
+      ],
+      "rejected": [1]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-16",
+    "name": "a later arrival may finish first and release its own table",
+    "inputs": {
+      "requests": [
+        [0, 1000000000, 5],
+        [1, 7, 3],
+        [8, 99, 2]
+      ],
+      "num_blocks": 3,
+      "block_size": 3
+    },
+    "expected": {
+      "tables": [
+        [0, 1],
+        [2],
+        [2]
+      ],
+      "rejected": []
+    },
+    "is_public": false
+  }
+]

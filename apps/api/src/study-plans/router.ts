@@ -12,9 +12,14 @@ export const studyPlansRouter = new Hono<AppEnv>()
   // Hono's "/study-plans/*" also matches "/study-plans" itself, so this covers both routes.
   .use("/study-plans/*", cacheByViewer(ANONYMOUS_MAX_AGE_SECONDS))
   .get("/study-plans", async (c) =>
-    ok(await listStudyPlans(c.get("db"), c.get("user")?.id ?? null)),
+    ok(await listStudyPlans(c.get("db"), c.get("user")?.id ?? null, c.get("clock")())),
   )
   .get("/study-plans/:slug", async (c) => {
-    const plan = await getStudyPlan(c.get("db"), c.req.param("slug"), c.get("user")?.id ?? null);
+    const plan = await getStudyPlan(
+      c.get("db"),
+      c.req.param("slug"),
+      c.get("user")?.id ?? null,
+      c.get("clock")(),
+    );
     return plan ? ok(plan) : fail("Study plan not found", "NOT_FOUND", 404);
   });

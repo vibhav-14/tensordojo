@@ -36,6 +36,13 @@
       "when": 1796901357449,
       "tag": "0004_program_problems",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797264916746,
+      "tag": "0005_contests",
+      "breakpoints": true
     }
   ]
 }

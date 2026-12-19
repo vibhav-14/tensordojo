@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Slider, Summary, useSvgId } from "./controls";
+import { LiveStatus, Slider, Summary, useSvgId } from "./controls";
+import { useAnnouncer } from "./use-announcer";
 import { fitLine, type Point } from "./least-squares-fit-math";
 
 const initial = [2, 4, 3, 6, 5, 8].map((y, i) => ({ x: 2 * i, y }));
@@ -31,6 +32,7 @@ export default function LeastSquaresFit() {
     line.squaredError.toFixed(2) +
     "." +
     (line.unique ? "" : " All x values coincide, so this horizontal fit is one of many solutions.");
+  const { message, announce } = useAnnouncer(summary);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <p className="text-sm text-fg-muted">
@@ -52,6 +54,7 @@ export default function LeastSquaresFit() {
         }}
         onLostPointerCapture={() => {
           drag.current = null;
+          announce();
         }}
       >
         <defs>
@@ -122,9 +125,8 @@ export default function LeastSquaresFit() {
           </g>
         ))}
       </svg>
-      <div aria-live="polite">
-        <Summary id={id}>{summary}</Summary>
-      </div>
+      <Summary id={id}>{summary}</Summary>
+      <LiveStatus message={message} />
       <div className="flex flex-wrap items-center gap-2">
         <label className="text-sm">
           Point{" "}
@@ -145,6 +147,7 @@ export default function LeastSquaresFit() {
           onClick={() => {
             setPoints(initial);
             setIndex(2);
+            announce();
           }}
         >
           Reset points
@@ -159,7 +162,10 @@ export default function LeastSquaresFit() {
           step={0.1}
           value={current[axis]}
           format={format}
-          onChange={(v) => change(index, { ...current, [axis]: v })}
+          onChange={(v) => {
+            change(index, { ...current, [axis]: v });
+            announce();
+          }}
         />
       ))}
     </div>

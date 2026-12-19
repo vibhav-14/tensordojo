@@ -59,6 +59,7 @@ export function studyRouter({
       c.req.param("course"),
       c.req.param("lesson"),
       c.get("user")?.id ?? null,
+      c.get("clock")(),
     );
     return found ? ok(found) : lessonNotFound();
   });

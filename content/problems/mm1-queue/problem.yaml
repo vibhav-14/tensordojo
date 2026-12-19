@@ -1,0 +1,22 @@
+slug: mm1-queue
+title: "Replay an M/M/1 Queue"
+difficulty: medium
+tags: [system-design, infrastructure]
+function:
+  name: mm1_queue
+  parameters:
+    - name: interarrival_ms
+      type: "list[int]"
+      description: "Gaps between arrivals in milliseconds, starting from time zero."
+      example: "[2, 1, 2]"
+    - name: service_ms
+      type: "list[int]"
+      description: "Service durations in milliseconds, one per request in arrival order."
+      example: "[5, 2, 1]"
+  returns:
+    type: "dict[str, list[int] | float]"
+    description: "Return a dictionary with waits_ms (integer waits in input order) and mean_queue_length (the time average of the number waiting)."
+is_premium: false
+visualization: null
+related: [percentile-latency, circuit-breaker]
+notation: [summation]
