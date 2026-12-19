@@ -7,7 +7,7 @@ import { syncProblems } from "../content/sync.js";
 import { tagName } from "../content/tag-name.js";
 import { problem, solved, testCase, user, type Db } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import type { AppEnv, SessionUser } from "../env.js";
+import { systemClock, type AppEnv, type SessionUser } from "../env.js";
 import { catalogueRouter } from "./router.js";
 
 // Seeding PGlite from the real content tree can be slow while the whole suite runs in parallel.
@@ -97,6 +97,7 @@ function appAs(db: Db, viewer: SessionUser) {
   app.use("/api/*", async (c, next) => {
     c.set("db", db);
     c.set("user", viewer);
+    c.set("clock", systemClock);
     await next();
   });
   app.route("/api", catalogueRouter);
@@ -114,6 +115,28 @@ async function getData<T>(app: Requester, path: string): Promise<T> {
 }
 
 const slugsOf = (list: ProblemListDto) => list.items.map((i) => i.slug);
+
+/**
+ * Every page of `/api/problems?<query>` at the largest page size, joined. Tests that compare
+ * a whole filtered list use this so they keep working as the catalogue grows past one page.
+ */
+async function listAll(
+  app: Requester,
+  query: string,
+): Promise<{ slugs: string[]; items: ProblemListDto["items"]; first: ProblemListDto }> {
+  const pages: ProblemListDto[] = [];
+  for (let page = 1; ; page++) {
+    const sep = query ? "&" : "";
+    const list = await getData<ProblemListDto>(
+      app,
+      `/api/problems?${query}${sep}page=${page}&pageSize=100`,
+    );
+    pages.push(list);
+    if (page * 100 >= list.total) break;
+  }
+  const items = pages.flatMap((list) => list.items);
+  return { slugs: items.map((i) => i.slug), items, first: pages[0]! };
+}
 
 let t: TestDb;
 let anonymous: Requester;
@@ -194,19 +217,10 @@ describe("GET /api/problems", () => {
   ])("filters by $query", async ({ query, filter, keeps }) => {
     const { slugs, counts } = expectedList(filter);
     expect(slugs).toEqual(expect.arrayContaining(keeps));
-    // Page through at the largest page size, so the check keeps working as the catalogue grows.
-    const pages: ProblemListDto[] = [];
-    for (let page = 1; ; page++) {
-      const list = await getData<ProblemListDto>(
-        anonymous,
-        `/api/problems?${query}&page=${page}&pageSize=100`,
-      );
-      pages.push(list);
-      if (page * 100 >= list.total) break;
-    }
-    expect(pages.flatMap((list) => slugsOf(list))).toEqual(slugs);
-    expect(pages[0]!.counts).toEqual(counts);
-    expect(pages[0]!.total).toBe(slugs.length);
+    const all = await listAll(anonymous, query);
+    expect(all.slugs).toEqual(slugs);
+    expect(all.first.counts).toEqual(counts);
+    expect(all.first.total).toBe(slugs.length);
   });
 
   // Catches: an off-by-one offset, overlapping pages, or a total that shrinks past the end.
@@ -239,11 +253,11 @@ describe("GET /api/problems", () => {
 
   // Catches: solved flags read for the wrong user, or not at all.
   it("marks the signed-in user's solved problems and counts them", async () => {
-    const list = await getData<ProblemListDto>(alice, "/api/problems");
-    expect(list.items.filter((i) => i.solved).map((i) => i.slug)).toEqual(
+    const all = await listAll(alice, "");
+    expect(all.items.filter((i) => i.solved).map((i) => i.slug)).toEqual(
       ALL_SLUGS.filter((s) => ALICE_SOLVED.has(s)),
     );
-    expect(list.counts).toEqual(expectedList({}, ALICE_SOLVED).counts);
+    expect(all.first.counts).toEqual(expectedList({}, ALICE_SOLVED).counts);
   });
 
   // Catches: status inverted, or the solved count computed over the wrong set.
@@ -263,10 +277,10 @@ describe("GET /api/problems", () => {
   ])("filters a signed-in user's list by $query", async ({ query, filter, keeps }) => {
     const { slugs, counts } = expectedList(filter, ALICE_SOLVED);
     expect(slugs).toEqual(expect.arrayContaining(keeps));
-    const list = await getData<ProblemListDto>(alice, `/api/problems?${query}`);
-    expect(slugsOf(list)).toEqual(slugs);
-    expect(list.counts).toEqual(counts);
-    expect(list.total).toBe(slugs.length);
+    const all = await listAll(alice, query);
+    expect(all.slugs).toEqual(slugs);
+    expect(all.first.counts).toEqual(counts);
+    expect(all.first.total).toBe(slugs.length);
   });
 
   // Catches: a bad parameter reaching SQL, or a 500 / non-envelope reply instead of a 400.
@@ -410,8 +424,8 @@ describe("title order", () => {
     expect(easy.slice(easy.findIndex((p) => p.slug === LOWERCASE)).map((p) => p.title)).toEqual(
       expect.arrayContaining(["Sigmoid Activation"]),
     );
-    const list = await getData<ProblemListDto>(app, "/api/problems?difficulty=easy");
-    expect(slugsOf(list)).toEqual(easy.map((p) => p.slug));
+    const all = await listAll(app, "difficulty=easy");
+    expect(all.slugs).toEqual(easy.map((p) => p.slug));
     const detail = await getData<ProblemDetailDto>(app, `/api/problems/${LOWERCASE}`);
     expect({ prevSlug: detail.prevSlug, nextSlug: detail.nextSlug }).toEqual(
       around(

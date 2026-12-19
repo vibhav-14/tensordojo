@@ -6,30 +6,74 @@ The ordered to-do list for the collaborator. Work from the top. When you finish 
 
 ## Do these next (updated 2026-12-10)
 
-Nine PRs merged so far (#1–#9). Here is your **next big batch: 16 PRs across four lanes**. Keep at most one open PR per lane, so four at a time. Take them top to bottom within each lane, and whenever one lane is waiting for review, move on in another.
+## Right now (2026-12-19): your next moves, in order
+
+1. **Fix and finish your two open drafts** (both are rebased on main and green):
+   - **[#16](https://github.com/vibhav-14/tensordojo/pull/16), evaluation:** the 4 should-fix items in its review comment. These are three ECE tests that don't catch their named mistake, and one wrong sentence in the precision/recall statement.
+   - **[#18](https://github.com/vibhav-14/tensordojo/pull/18), labs 2:** the 3 blockers. They are the same fixes you already made in #19: `useAnnouncer` instead of `aria-live`, adding both labs to the a11y and 360 px e2e lists, and scrambling the seed. Plus the two stronger tests.
+2. **Then open one PR in each lane at the same time:**
+
+| Lane | Open now | Branch |
+|---|---|---|
+| A | Study plan `system-design-in-practice.yaml` | `content/sd-study-plan` |
+| B | MLF module 5, unsupervised learning (+ `kmeans-step`, `gmm-responsibilities`, `zscore-outliers`) | `content/mlf-m05-unsupervised-learning` |
+| C | Production ML part 1 (`chunk-text`, `fit-context`, `recall-at-k`, `reciprocal-rank-fusion`, `product-quantize`) | `content/pb-production-1` |
+| D | Labs part 3 (`pca-projector`, `threshold-and-roc`), checked against the "things the reviews keep catching" list | `content/labs-3` |
+
+3. As each one merges, take the next row for that lane in the queue below.
+
+**New on main you can use:** program problems (stdin/stdout, Python and C++; see "Program problems" in `content/README.md`) and contests (`content/contests/`). Program problems are a good fit for the database and system-design simulations, but keep using function problems unless the brief says otherwise.
+
+**Status (2026-12-14).** 14 of your PRs are merged (#1–#14). #15–#18 are drafts in review; the maintainer merged `main` into them, so CI should go green. Below is everything still on your list, **in order per lane**. Keep at most one open PR per lane (four at a time), and never merge your own.
+
+### First: follow-ups owed from post-merge reviews (small; do these first)
+
+| PR | Branch | What (details are in the review comment on the merged PR) |
+|---|---|---|
+| #11 | `content/sd-apps-2-fixes` | `trip-eta`: a three-parallel-roads hidden test (fastest in the middle). `rider-assignment` test-8: rename it. |
+| #12 | `content/mlf-m03-fixes` | `rbf-kernel-matrix` test-5: non-integer coordinates. `hinge-loss` tag: `optimization`. Rename hinge-loss test-9. `boosting-residuals` test-10: an asymmetric leaf. |
+| #14 | `content/labs-1-fixes` | Swap `aria-live` for `useAnnouncer`/`LiveStatus`. Add both labs to `A11Y_PAGES` and the 360 px list in `labs.spec.ts`. A noise-free fit test. Seed scrambling, the bias caption and the test-file layout. |
+
+You may combine all three into one PR if you prefer, on branch `content/review-followups-1`.
+
+### The queue
 
 | # | Lane | Job | Branch |
 |---|---|---|---|
-| 1 | A | **Wave 2 apps:** `driver-dispatch`, `trip-eta`, `rider-assignment` | `content/sd-apps-2` |
-| 2 | A | **Wave 2 infrastructure:** `mm1-queue`, `backoff-schedule`, `circuit-breaker` | `content/sd-infra-2` |
-| 3 | A | **Study plan** `system-design-in-practice.yaml` (all merged system-design problems, sensibly ordered) | `content/sd-study-plan` |
-| 4 | A | **Wave 3, part 1:** `hash-ring-lookup`, `capacity-estimate`, `partition-skew`, `power-of-two-choices` | `content/sd-wave3-1` |
-| 5 | A | **Wave 3, part 2:** `context-window-fit`, `max-concurrent-requests`, `hotspot-zones`, `fare-calculator` | `content/sd-wave3-2` |
-| 6 | B | **MLF module 3, lessons 5–9:** the rest of classification, plus `hinge-loss`, `rbf-kernel-matrix`, `best-split`, `majority-vote`, `boosting-residuals` | `content/mlf-m03-classification-2` |
-| 7 | B | **MLF module 4:** evaluation and model selection, plus its new problems (`precision-recall-f1`, `roc-auc`, `expected-calibration-error`, `successive-halving`) | `content/mlf-m04-evaluation` |
-| 8 | B | **MLF module 5:** unsupervised learning, plus `kmeans-step`, `gmm-responsibilities`, `zscore-outliers` | `content/mlf-m05-unsupervised-learning` |
-| 9 | B | **MLF module 6:** structured data, plus `lag-features`, `ndcg-at-k`. This completes ML Fundamentals. | `content/mlf-m06-structured-data` |
-| 10 | C | **AI infrastructure, part 2:** `tiled-matmul`, `quantize-dequantize`, `speculative-accept`, `longest-cached-prefix` | `content/pb-ai-infra-2` |
-| 11 | C | **AI infrastructure, part 3:** `block-table-alloc`, `ring-allreduce-time`, `batched-lora` | `content/pb-ai-infra-3` |
+| 1 | A | **Study plan** `system-design-in-practice.yaml` covering every merged system-design problem | `content/sd-study-plan` |
+| 2 | A | **Wave 3, part 1:** `hash-ring-lookup`, `capacity-estimate`, `partition-skew`, `power-of-two-choices` | `content/sd-wave3-1` |
+| 3 | A | **Wave 3, part 2:** `context-window-fit`, `max-concurrent-requests`, `hotspot-zones`, `fare-calculator` | `content/sd-wave3-2` |
+| 4 | A | **Wave 4, cloud storage:** the 8 problems in that table of `collab-system-design.md` | `content/sd-cloud-storage` |
+| 5 | A | **Wave 4, cloud networking:** the 10 problems | `content/sd-cloud-networking` (two PRs of 5 is fine) |
+| 6 | A | **The first simulator:** `sd-queueing-simulator` (section 3 of `collab-system-design.md`) | `content/sd-sim-queueing` |
+| 7 | B | **MLF module 5:** unsupervised learning, plus `kmeans-step`, `gmm-responsibilities`, `zscore-outliers` | `content/mlf-m05-unsupervised-learning` |
+| 8 | B | **MLF module 6:** structured data, plus `lag-features`, `ndcg-at-k`. **This completes ML Fundamentals.** | `content/mlf-m06-structured-data` |
+| 9 | B | **Deep Learning Foundations: course setup plus module 1** (`tensors-and-frameworks`), with its problems | `content/dlf-m01-tensors-and-frameworks` |
+| 10 | B | **DLF module 2** (`networks-by-hand`) | `content/dlf-m02-networks-by-hand` |
+| 11 | B | **DLF module 3** (`training-craft`) | `content/dlf-m03-training-craft` |
 | 12 | C | **Production ML, part 1:** `chunk-text`, `fit-context`, `recall-at-k`, `reciprocal-rank-fusion`, `product-quantize` | `content/pb-production-1` |
-| 13 | C | **Databases, part 1:** `btree-page-split`, `wal-replay`, `hash-join`, `sort-merge-join`, `deadlock-detect` | `content/pb-databases-1` |
-| 14 | D | **Labs, part 1:** `least-squares-fit`, `bias-variance-polyfit` | `content/labs-1` |
-| 15 | D | **Labs, part 2:** `decision-boundary`, `gaussian-ellipse` | `content/labs-2` |
-| 16 | D | **Labs, part 3:** `pca-projector`, `threshold-and-roc` | `content/labs-3` |
+| 13 | C | **Production ML, part 2:** `cascade-route`, `self-host-breakeven`, `cohens-kappa`, `population-stability-index`, `group-metrics`, `redact-emails`, `schema-check` | `content/pb-production-2` |
+| 14 | C | **Databases, part 1:** `btree-page-split`, `wal-replay`, `hash-join`, `sort-merge-join`, `deadlock-detect` | `content/pb-databases-1` |
+| 15 | C | **Databases, part 2:** `mvcc-visibility`, `isolation-anomaly`, `strict-2pl-schedule`, `query-plan-cost`, `cardinality-estimate` | `content/pb-databases-2` |
+| 16 | C | **Databases, part 3:** `connection-pool-sim`, `replication-lag`, `resharding-moves`, `bloom-filter`, `log-kv-compact` | `content/pb-databases-3` |
+| 17 | C | **Databases, part 4:** `sstable-merge`, `keyset-page`, `binary-record-lookup`, `partition-map-route`, `crc-verify` | `content/pb-databases-4` |
+| 18 | C | **Maths problems (C5), part 1:** the 8 problems for maths modules 1–2 (language of mathematics, arrays and tensors) | `content/pb-maths-1` |
+| 19 | D | **Labs, part 3:** `pca-projector`, `threshold-and-roc` | `content/labs-3` |
 
-After this batch: lane A goes to waves 4–5 (cloud infrastructure, more apps) and the `sd-queueing-simulator`. Lane B goes to Deep Learning Foundations module 1. Lane C goes to production ML part 2, databases parts 2–4, and the maths problems (C5).
+After this queue:
+- **Lane A:** the rest of wave 4 (compute, observability, data pipelines, platform, distributed systems) and wave 5, plus the next simulators (`sd-llm-serving-simulator`, `sd-dispatch-map`).
+- **Lane B:** DLF modules 4–7, then Transformers and Language Models.
+- **Lane C:** the rest of the maths problems (C5) and C4.
+- **Lane D:** labs for your DLF lessons as you write them. Every new lab key starts with your course prefix, for example `dlf-…`. Record each key in the PR, then follow the lane D rules.
 
-### Lane D: labs (new; you own these 6 lab keys)
+### Things the reviews keep catching (read before each PR)
+
+1. A test named after a mistake that the mistake still passes. **Run the wrong approach yourself** and confirm it fails.
+2. Integer inputs that make a float pitfall disappear, because int64 stays exact. Use non-integer inputs when a test is about floating point.
+3. Symbols listed in `notation` but never used in the text, or used in the text but not listed.
+4. Labs: use `useAnnouncer`, never `aria-live` on a summary that changes on every step. Add every new lab to the a11y and 360 px e2e lists.
+
+### Lane D: labs (you own these 6 lab keys, plus any new `<course-prefix>-…` lab keys for your own courses)
 
 These are the interactive widgets your ML Fundamentals lessons list under "Labs needed". The maintainer is no longer building them; **they are yours.**
 

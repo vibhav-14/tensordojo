@@ -1,0 +1,29 @@
+slug: block-table-alloc
+title: "Paged KV Cache Allocation"
+difficulty: hard
+tags: [ai-infra, system-design]
+function:
+  name: block_table_alloc
+  parameters:
+    - name: requests
+      type: "list[list[int]]"
+      description: "Requests as [arrival_ms, release_ms, tokens]. The zero-based input index is the request ID."
+      example: "[[0, 4, 3], [1, 6, 4], [4, 8, 5]]"
+    - name: num_blocks
+      type: "int"
+      description: "Number of physical blocks in the cache."
+      example: "3"
+    - name: block_size
+      type: "int"
+      description: "Number of token positions in one physical block."
+      example: "4"
+  returns:
+    type: "dict[str, list[list[int]] | list[int]]"
+    description: "Block tables in input order and rejected request IDs in processing order."
+tolerance:
+  rtol: 0
+  atol: 0
+is_premium: false
+visualization: null
+related: [kv-cache-memory, continuous-batching, longest-cached-prefix]
+notation: [cardinality, minimum]

@@ -1,0 +1,37 @@
+slug: batched-lora
+title: "Batched LoRA Adapters"
+difficulty: medium
+tags: [ai-infra, system-design, linear-algebra]
+function:
+  name: batched_lora
+  parameters:
+    - name: x
+      type: "list[list[float]]"
+      description: "Batch of input row vectors, shape (batch, width)."
+      example: "[[2, -1], [1, 3]]"
+    - name: weights
+      type: "list[list[float]]"
+      description: "Shared projection matrix, shape (width, outputs)."
+      example: "[[1, 2], [-1, 0]]"
+    - name: a
+      type: "list[list[list[float]]]"
+      description: "One down-projection per row. Matrix a[i] has shape (width, rank_i)."
+      example: "[[[1], [1]], [[2], [-1]]]"
+    - name: b
+      type: "list[list[list[float]]]"
+      description: "One up-projection per row. Matrix b[i] has shape (rank_i, outputs)."
+      example: "[[[2, -4]], [[1, 2]]]"
+    - name: scales
+      type: "list[float]"
+      description: "One final adapter multiplier per row, in batch order."
+      example: "[0.5, 2]"
+  returns:
+    type: "list[list[float]]"
+    description: "Rows of the adapted projection in input order."
+tolerance:
+  rtol: 1.0e-6
+  atol: 1.0e-8
+is_premium: false
+visualization: null
+related: [tiled-matmul, quantize-dequantize, kv-cache-append]
+notation: [vector-bold, matrix-bold, matrix-product]

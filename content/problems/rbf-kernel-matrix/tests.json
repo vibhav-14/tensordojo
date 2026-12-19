@@ -81,10 +81,10 @@
     "name": "expanding squared norms cancels a small difference on a large offset",
     "inputs": {
       "left": [
-        [1000000000, 1000000000]
+        [999999999.5, 999999999.5]
       ],
       "right": [
-        [999999999, 1000000000]
+        [999999998.5, 999999999.5]
       ],
       "gamma": 1.0
     },

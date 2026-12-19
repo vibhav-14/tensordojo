@@ -15,11 +15,11 @@ const COURSES_DIR = "courses";
 const COURSE_FILE = "course.yaml";
 const MODULE_FILE = "module.yaml";
 const ROADMAPS_DIR = "roadmaps";
-const YAML_SUFFIX = ".yaml";
+export const YAML_SUFFIX = ".yaml";
 const LESSON_SUFFIX = ".md";
 const FRONT_MATTER_FENCE = "---";
 
-type KeySpec = Record<string, boolean>;
+export type KeySpec = Record<string, boolean>;
 const LAB_KEYS: KeySpec = { key: true, title: true, summary: true, category: true, position: true };
 const NOTATION_KEYS: KeySpec = {
   slug: true,
@@ -185,9 +185,9 @@ export interface LoadedStudyContent {
   roadmaps: LoadedRoadmap[];
 }
 
-type Mapping = Record<string, unknown>;
+export type Mapping = Record<string, unknown>;
 
-class Checker {
+export class Checker {
   readonly errors: string[] = [];
   check(ok: boolean, message: string): boolean {
     if (!ok) this.errors.push(message);
@@ -196,7 +196,7 @@ class Checker {
 }
 
 /** One Checker per content file label, in the order the files were visited. */
-class Issues {
+export class Issues {
   private readonly byLabel = new Map<string, Checker>();
   at(label: string): Checker {
     let checker = this.byLabel.get(label);
@@ -213,11 +213,11 @@ class Issues {
   }
 }
 
-const isMapping = (v: unknown): v is Mapping =>
+export const isMapping = (v: unknown): v is Mapping =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 // YAML is parsed with integers as BigInt, so `1.0` (a float to YAML) is not an integer.
-const isInt = (v: unknown): v is bigint => typeof v === "bigint";
+export const isInt = (v: unknown): v is bigint => typeof v === "bigint";
 const isPosition = (v: unknown): v is bigint => isInt(v) && v >= 0n && v <= BigInt(MAX_POSITION);
 const isShortAnswer = (v: unknown): v is string => isText(v) && [...v].length <= MAX_SHORT_ANSWER;
 
@@ -239,7 +239,7 @@ function linkDestinationOk(destination: string): boolean {
   return ![":", "&", "\\"].some((ch) => head.includes(ch));
 }
 const isKebab = (v: unknown): v is string => typeof v === "string" && KEBAB_RE.test(v);
-const has = (m: object, key: string) => Object.hasOwn(m, key);
+export const has = (m: object, key: string) => Object.hasOwn(m, key);
 
 function sha256(...parts: (string | number)[]): string {
   const hash = createHash("sha256");
@@ -259,7 +259,7 @@ async function kindOf(target: string): Promise<EntryKind | null> {
 }
 
 /** Non-hidden entries of a directory with their kind, sorted; none when it does not exist. */
-async function visible(dir: string): Promise<{ name: string; kind: EntryKind | null }[]> {
+export async function visible(dir: string): Promise<{ name: string; kind: EntryKind | null }[]> {
   let names: string[];
   try {
     names = await readdir(dir);
@@ -332,7 +332,7 @@ function parseYamlSubset(
   return unsupported.length > 0 ? { ok: false } : { ok: true, value: doc.toJS() };
 }
 
-function checkKeys(c: Checker, m: Mapping, spec: KeySpec, at: string): void {
+export function checkKeys(c: Checker, m: Mapping, spec: KeySpec, at: string): void {
   for (const [key, required] of Object.entries(spec)) {
     if (required) c.check(has(m, key), `${at}${key}: is required`);
   }
@@ -340,19 +340,19 @@ function checkKeys(c: Checker, m: Mapping, spec: KeySpec, at: string): void {
   for (const key of Object.keys(m)) c.check(has(spec, key), `${where}unknown key "${key}"`);
 }
 
-function checkSlug(c: Checker, m: Mapping, expected: string, what: string): void {
+export function checkSlug(c: Checker, m: Mapping, expected: string, what: string): void {
   c.check(isKebab(m.slug), "slug: must be kebab-case");
   if (typeof m.slug === "string") {
     c.check(m.slug === expected, `slug "${m.slug}" must equal the ${what} "${expected}"`);
   }
 }
 
-function checkTextFields(c: Checker, m: Mapping, keys: string[], at = ""): void {
+export function checkTextFields(c: Checker, m: Mapping, keys: string[], at = ""): void {
   for (const key of keys) c.check(isText(m[key]), `${at}${key}: must be a non-empty string`);
 }
 
 /** The lesson body's Markdown rules, for text fields the web app renders as Markdown. */
-function checkMarkdownFields(c: Checker, m: Mapping, keys: string[], at = ""): void {
+export function checkMarkdownFields(c: Checker, m: Mapping, keys: string[], at = ""): void {
   for (const key of keys) {
     const value = m[key];
     if (typeof value === "string") checkMarkdownText(c, value, `${at}${key}`);
@@ -382,7 +382,7 @@ async function parseListFile(c: Checker, file: string, what: string): Promise<un
   return data;
 }
 
-async function parseMappingFile(
+export async function parseMappingFile(
   c: Checker,
   file: string,
 ): Promise<{ meta: Mapping; source: string } | null> {

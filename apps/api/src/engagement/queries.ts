@@ -1,9 +1,11 @@
 // Per-user engagement data: stars, notes and the problem of the day. Like the catalogue, every
 // query selects only the columns a DTO needs and maps rows field by field, and archived
-// problems are invisible: they cannot be starred, noted or picked, and drop out of lists.
+// problems are invisible: they cannot be starred, noted or picked, and drop out of lists. So
+// are problems hidden by a contest that has not started, at the request's `now`.
 import type { NoteDto, ProblemSummaryDto, StarredProblemDto } from "@tensordojo/shared";
 import { and, asc, count, desc, eq, exists, inArray, sql, type SQL } from "drizzle-orm";
 import type { Db } from "../db/index.js";
+import { notHiddenByContest } from "../contests/visibility.js";
 import { note, problem, problemTag, solved, star, tag } from "../db/schema/index.js";
 import { potdIndex } from "./potd.js";
 
@@ -11,6 +13,9 @@ import { potdIndex } from "./potd.js";
 export const MAX_STARS_LISTED = 200;
 
 const notArchived = eq(problem.isArchived, false);
+
+/** Problems a user may see at `now`: live, and not hidden by a contest. */
+const visible = (db: Db, now: Date): SQL => and(notArchived, notHiddenByContest(db, now))!;
 
 /** True when `userId` solved the outer query's problem; constant false when anonymous. */
 function solvedBy(db: Db, userId: string | null): SQL<boolean> {
@@ -68,12 +73,12 @@ function toProblemSummary(row: SummaryRow, tags: string[]): ProblemSummaryDto {
   };
 }
 
-/** The id of the non-archived problem `slug`, or null when there is none. */
-export async function findProblemId(db: Db, slug: string): Promise<string | null> {
+/** The id of the problem `slug` visible at `now`, or null when there is none. */
+export async function findProblemId(db: Db, slug: string, now: Date): Promise<string | null> {
   const [row] = await db
     .select({ id: problem.id })
     .from(problem)
-    .where(and(eq(problem.slug, slug), notArchived));
+    .where(and(eq(problem.slug, slug), visible(db, now)));
   return row?.id ?? null;
 }
 
@@ -96,13 +101,13 @@ export async function isStarred(db: Db, userId: string, problemId: string): Prom
   return row !== undefined;
 }
 
-/** The user's starred, non-archived problems, newest star first (slug breaks ties). */
-export async function listStars(db: Db, userId: string): Promise<StarredProblemDto[]> {
+/** The user's starred problems visible at `now`, newest star first (slug breaks ties). */
+export async function listStars(db: Db, userId: string, now: Date): Promise<StarredProblemDto[]> {
   const rows = await db
     .select({ ...summaryColumns(db, userId), starredAt: star.createdAt })
     .from(star)
     .innerJoin(problem, eq(problem.id, star.problemId))
-    .where(and(eq(star.userId, userId), notArchived))
+    .where(and(eq(star.userId, userId), visible(db, now)))
     .orderBy(desc(star.createdAt), sql`${problem.slug} collate "C" asc`)
     .limit(MAX_STARS_LISTED);
   const tags = await tagSlugsByProblem(
@@ -160,15 +165,17 @@ export async function deleteNote(db: Db, userId: string, problemId: string): Pro
 // --- Problem of the day -------------------------------------------------------------------
 
 /**
- * The problem of `date`, picked from the non-archived, free problems ordered by slug, or null
- * when there are none. The pick depends only on the date and that ordered set.
+ * The problem of `date`, picked from the free problems visible at `now`, ordered by slug, or
+ * null when there are none. The pick depends only on the date and that ordered set, so the
+ * day's pick can change when a contest starts and its problems join the set.
  */
 export async function problemOfTheDay(
   db: Db,
   date: string,
   userId: string | null,
+  now: Date,
 ): Promise<ProblemSummaryDto | null> {
-  const candidates = and(notArchived, eq(problem.isPremium, false));
+  const candidates = and(visible(db, now), eq(problem.isPremium, false));
   const [counted] = await db.select({ n: count() }).from(problem).where(candidates);
   const total = counted?.n ?? 0;
   if (total === 0) return null;

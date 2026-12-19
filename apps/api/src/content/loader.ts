@@ -9,6 +9,13 @@ import { LineCounter, parseDocument, parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type { OutputChecker, ProblemKind, ProgrammingLanguage } from "@tensordojo/shared";
 import type { FunctionMetadata, JsonValue, ProgramSpec } from "../db/schema/index.js";
+import {
+  type LoadedContest,
+  linkedProblems,
+  loadContestsFromDisk,
+  type ProblemLinks,
+  unlinkedContestIssues,
+} from "./contest-loader.js";
 import { ContentError, type ContentIssue, subsetErrors, SYNC_FORMAT_VERSION } from "./format.js";
 import {
   loadStudyContentFromDisk,
@@ -714,6 +721,7 @@ export interface LoadedStudyPlan {
 export interface LoadedContent extends LoadedStudyContent {
   problems: LoadedProblem[];
   studyPlans: LoadedStudyPlan[];
+  contests: LoadedContest[];
 }
 
 /** sha256 over the sync format version and a study plan file's text. */
@@ -843,22 +851,57 @@ function unknownProblemNotation(
   );
 }
 
+/** Every link to a problem in the loaded content, for unlinkedContestIssues. */
+function problemLinks(
+  problems: LoadedProblem[],
+  studyPlans: LoadedStudyPlan[],
+  study: LoadedStudyContent,
+): ProblemLinks {
+  return {
+    studyPlans: studyPlans.map((plan) => ({
+      slug: plan.slug,
+      problemSlugs: [
+        ...linkedProblems(plan.description),
+        ...plan.sections.flatMap((section) => [
+          ...section.problemSlugs,
+          ...linkedProblems(section.description),
+        ]),
+      ],
+    })),
+    lessons: study.courses.flatMap((course) =>
+      course.modules.flatMap((module) =>
+        module.lessons.map((lesson) => ({
+          label: `courses/${course.slug}/${module.slug}/${lesson.slug}.md`,
+          problemSlugs: [...lesson.problemSlugs, ...linkedProblems(lesson.bodyMd)],
+        })),
+      ),
+    ),
+    problems: problems.map((p) => ({
+      slug: p.slug,
+      relatedSlugs: p.relatedSlugs,
+      statementLinks: linkedProblems(p.statementMd),
+    })),
+  };
+}
+
 /**
- * Loads problems, study plans and the study section together, so a seed reports every issue
- * in all of them before writing anything. Throws one ContentError holding all of them.
+ * Loads problems, study plans, the study section and contests together, so a seed reports
+ * every issue in all of them before writing anything. Throws one ContentError holding all of
+ * them.
  */
 export async function loadContentFromDisk(
   contentDir: string = defaultContentDir(),
 ): Promise<LoadedContent> {
-  const [problems, studyPlans, study] = await Promise.allSettled([
+  const [problems, studyPlans, study, contests] = await Promise.allSettled([
     loadProblemsFromDisk(contentDir),
     loadStudyPlansFromDisk(contentDir),
     problemFolders(contentDir).then((slugs) =>
       loadStudyContentFromDisk(contentDir, new Set(slugs)),
     ),
+    problemFolders(contentDir).then((slugs) => loadContestsFromDisk(contentDir, new Set(slugs))),
   ]);
   const issues: ContentIssue[] = [];
-  for (const result of [problems, studyPlans, study]) {
+  for (const result of [problems, studyPlans, study, contests]) {
     if (result.status === "rejected") {
       if (!(result.reason instanceof ContentError)) throw result.reason;
       issues.push(...result.reason.issues);
@@ -867,10 +910,24 @@ export async function loadContentFromDisk(
   if (problems.status === "fulfilled" && study.status === "fulfilled") {
     issues.push(...unknownProblemNotation(problems.value, study.value));
   }
+  if (issues.length === 0) {
+    issues.push(
+      ...unlinkedContestIssues(
+        (contests as PromiseFulfilledResult<LoadedContest[]>).value,
+        problemLinks(
+          (problems as PromiseFulfilledResult<LoadedProblem[]>).value,
+          (studyPlans as PromiseFulfilledResult<LoadedStudyPlan[]>).value,
+          (study as PromiseFulfilledResult<LoadedStudyContent>).value,
+        ),
+        new Date(),
+      ),
+    );
+  }
   if (issues.length > 0) throw new ContentError(issues);
   return {
     problems: (problems as PromiseFulfilledResult<LoadedProblem[]>).value,
     studyPlans: (studyPlans as PromiseFulfilledResult<LoadedStudyPlan[]>).value,
     ...(study as PromiseFulfilledResult<LoadedStudyContent>).value,
+    contests: (contests as PromiseFulfilledResult<LoadedContest[]>).value,
   };
 }

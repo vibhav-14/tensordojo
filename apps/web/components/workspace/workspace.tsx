@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { ProblemDetailDto, ProblemSummaryDto, ProgrammingLanguage } from "@tensordojo/shared";
+import type {
+  ProblemDetailDto,
+  ProblemSummaryDto,
+  ProgrammingLanguage,
+  SubmitResultDto,
+} from "@tensordojo/shared";
 import { CodeEditor } from "@/components/editor/code-editor";
 import { NotesPanel } from "@/components/engagement/notes-panel";
 import { isAuthRequired, starStateQuery, UNKNOWN_VIEWER } from "@/components/engagement/queries";
@@ -66,8 +71,24 @@ function useHydrated(): boolean {
   );
 }
 
+/** Where Submit sends code instead of the problem's own endpoint, as a contest does. */
+export interface SubmitTarget {
+  /** Keep it stable (useCallback): a new function restarts the execution hooks. */
+  /** `language` is set for a program problem, as the picker chose it. */
+  submit: (code: string, language?: ProgrammingLanguage) => Promise<SubmitResultDto>;
+  /** Why Submit is off right now (outside a contest's window, say), or null when it is on. */
+  blockedReason: string | null;
+}
+
+interface WorkspaceProps {
+  slug: string;
+  /** Shown above the statement and the editor, such as a contest's timer. */
+  banner?: ReactNode;
+  submitTarget?: SubmitTarget;
+}
+
 /** The problem page's client side: statement, editor, console. The server hydrates the problem. */
-export function Workspace({ slug }: { slug: string }) {
+export function Workspace({ slug, banner, submitTarget }: WorkspaceProps) {
   const { data: problem } = useQuery(problemDetailQuery(slug));
   if (!problem) {
     return (
@@ -76,10 +97,14 @@ export function Workspace({ slug }: { slug: string }) {
       </div>
     );
   }
-  return <WorkspaceView problem={problem} />;
+  return <WorkspaceView problem={problem} banner={banner} submitTarget={submitTarget} />;
 }
 
-function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
+function WorkspaceView({
+  problem,
+  banner,
+  submitTarget,
+}: Omit<WorkspaceProps, "slug"> & { problem: ProblemDetailDto }) {
   const { slug } = problem;
   const session = useSession();
   const hydrated = useHydrated();
@@ -94,7 +119,11 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
     codeStorageKey(slug, program ? language : undefined),
     problem.kind === "program" ? (problem.starterCodes[language] ?? "") : problem.starterCode,
   );
-  const { outcome, running, submitting, solvedNow, run, submit } = useExecution(slug);
+  const { outcome, running, submitting, solvedNow, run, submit } = useExecution(
+    slug,
+    submitTarget?.submit,
+  );
+  const submitBlocked = submitTarget?.blockedReason ?? null;
   const parameterNames = useMemo(
     () => (problem.kind === "function" ? problem.parameters.map((p) => p.name) : []),
     [problem],
@@ -169,7 +198,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
   };
 
   const handleSubmit = () => {
-    if (submitting || !canExecute()) return;
+    if (submitting || submitBlocked !== null || !canExecute()) return;
     lastAction.current = "submit";
     showConsoleTab("results");
     void submit(code, program ? language : undefined);
@@ -238,7 +267,8 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
             <Button
               size="sm"
               onClick={handleSubmit}
-              disabled={sessionLoading}
+              disabled={sessionLoading || submitBlocked !== null}
+              title={submitBlocked ?? undefined}
               loading={submitting}
               aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
             >
@@ -348,6 +378,7 @@ function WorkspaceView({ problem }: { problem: ProblemDetailDto }) {
 
   return (
     <div data-full-height className="flex h-[calc(100dvh-3.5rem-1px)] min-h-[30rem] flex-col">
+      {banner}
       <ResizableSplit
         left={<ProblemStatement problem={problem} solved={problem.solved || solvedNow} />}
         right={editorPane}
