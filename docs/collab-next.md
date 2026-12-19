@@ -6,6 +6,24 @@ The ordered to-do list for the collaborator. Work from the top. When you finish 
 
 ## Do these next (updated 2026-12-10)
 
+## Right now (2026-12-19): your next moves, in order
+
+1. **Fix and finish your two open drafts** (both are rebased on main and green):
+   - **[#16](https://github.com/vibhav-14/tensordojo/pull/16), evaluation:** the 4 should-fix items in its review comment. These are three ECE tests that don't catch their named mistake, and one wrong sentence in the precision/recall statement.
+   - **[#18](https://github.com/vibhav-14/tensordojo/pull/18), labs 2:** the 3 blockers. They are the same fixes you already made in #19: `useAnnouncer` instead of `aria-live`, adding both labs to the a11y and 360 px e2e lists, and scrambling the seed. Plus the two stronger tests.
+2. **Then open one PR in each lane at the same time:**
+
+| Lane | Open now | Branch |
+|---|---|---|
+| A | Study plan `system-design-in-practice.yaml` | `content/sd-study-plan` |
+| B | MLF module 5, unsupervised learning (+ `kmeans-step`, `gmm-responsibilities`, `zscore-outliers`) | `content/mlf-m05-unsupervised-learning` |
+| C | Production ML part 1 (`chunk-text`, `fit-context`, `recall-at-k`, `reciprocal-rank-fusion`, `product-quantize`) | `content/pb-production-1` |
+| D | Labs part 3 (`pca-projector`, `threshold-and-roc`), checked against the "things the reviews keep catching" list | `content/labs-3` |
+
+3. As each one merges, take the next row for that lane in the queue below.
+
+**New on main you can use:** program problems (stdin/stdout, Python and C++; see "Program problems" in `content/README.md`) and contests (`content/contests/`). Program problems are a good fit for the database and system-design simulations, but keep using function problems unless the brief says otherwise.
+
 **Status (2026-12-14).** 14 of your PRs are merged (#1–#14). #15–#18 are drafts in review; the maintainer merged `main` into them, so CI should go green. Below is everything still on your list, **in order per lane**. Keep at most one open PR per lane (four at a time), and never merge your own.
 
 ### First: follow-ups owed from post-merge reviews (small; do these first)

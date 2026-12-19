@@ -1,6 +1,6 @@
 # TensorDojo content
 
-This directory holds the practice problems served by TensorDojo. Most problems ask the user to implement one small NumPy or ML function in the browser editor (*function problems*): a server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. [Program problems](#program-problems) are competitive-programming style instead: the user writes a whole program in Python or C++ that reads stdin and writes stdout. Study plans group existing problems into guided sequences. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, notation entries (explained inline on the lessons and problems that use them) and roadmaps.
+This directory holds the practice problems served by TensorDojo. Most problems ask the user to implement one small NumPy or ML function in the browser editor (*function problems*): a server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. [Program problems](#program-problems) are competitive-programming style instead: the user writes a whole program in Python or C++ that reads stdin and writes stdout. Study plans group existing problems into guided sequences, and [contests](#contest-format) group them into timed rounds. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, notation entries (explained inline on the lessons and problems that use them) and roadmaps.
 
 Everything in this directory is plain files: you can add or fix a problem, a study plan or a lesson without touching application code.
 
@@ -13,10 +13,12 @@ content/
   notation/<category>.yaml  notation entries, one file per category
   courses/<course>/         one folder per course, holding its modules and lessons
   roadmaps/<slug>.yaml      one file per roadmap
+  contests/<slug>.yaml      one file per contest (format below)
   tools/
     gen_expected.py         fills in expected values by running solution.py
     validate.py             checks all content against the formats below
     study_content.py        the study section rules validate.py applies
+    contest_content.py      the contest rules validate.py applies
     content_lib.py          helpers shared by the tools
 ```
 
@@ -547,6 +549,53 @@ Nothing is ever deleted. A lab, notation entry, course, module, lesson or roadma
 
 Like study plans, a seed refuses to archive every live row of a kind at once: if `labs/`, `notation/`, `courses/` or `roadmaps/` is missing or empty while the database still has live rows of that kind, it fails with a message about `CONTENT_DIR`. To retire a whole kind on purpose, pass the matching flag: `--allow-empty-labs`, `--allow-empty-notation`, `--allow-empty-courses` or `--allow-empty-roadmaps` (for example `pnpm --filter @tensordojo/api db:seed -- --allow-empty-roadmaps`).
 
+## Contest format
+
+A contest is a timed round over an ordered set of existing problems, scored ICPC style: entrants are ranked by problems solved, then by penalty time. Each contest is one file, `content/contests/<slug>.yaml`:
+
+```yaml
+slug: warm-up-round-1
+title: "Warm-up Round 1"
+summary: "A short, unrated round to try the contest format.\n\nThree problems in two hours."
+starts_at: 2026-11-28T16:00:00Z
+ends_at: 2026-11-28T18:00:00Z
+format: icpc
+rated: false
+problems:
+  - label: A
+    slug: sigmoid
+  - label: B
+    slug: mean-squared-error
+    points: 100
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `slug` | yes | kebab-case id, equal to the file name without `.yaml` |
+| `title` | yes | display title |
+| `summary` | yes | non-empty markdown string, with the same Markdown rules as a lesson body |
+| `starts_at` | yes | start time in UTC, written exactly as `YYYY-MM-DDTHH:MM:SSZ` (whole seconds, a `Z`, a year from 2000 to 2099) |
+| `ends_at` | yes | end time in the same form; after `starts_at`, and at most 7 days after it |
+| `format` | yes | `icpc` (the only format for now) |
+| `rated` | yes | `true` or `false`; whether the contest will count towards ratings once they exist |
+| `problems` | yes | non-empty list of problems, in contest order |
+| `problems[].label` | yes | one capital letter, `A` to `Z`, unique in the contest |
+| `problems[].slug` | yes | a folder in `content/problems/`, listed once per contest |
+| `problems[].points` | no | positive integer shown next to the problem; ICPC scoring ignores it |
+
+Rules and behaviour:
+
+- No unknown keys at the top level or in a problem. `contests/` holds only `<slug>.yaml` files (hidden files are ignored).
+- **Contest problems must be new.** A problem in a contest that has not started is hidden everywhere: the catalogue, its detail page, run and submit, stars and notes, study plans, lesson practice lists, `related` links and the problem of the day. It becomes public when the contest starts and stays public for good, even if a later contest lists it. (The sample `warm-up-round-1` reuses practice problems only because it is already over.) So:
+  - a problem slug may appear in at most one contest file;
+  - while a contest is still to start, nothing may link to its problems: no study plan, lesson `problems` list or other problem's `related`, and no Markdown link `](/problems/<slug>` in a study plan description, lesson body or problem statement (both validators check this against the current time);
+  - a seed refuses a contest still to start whose problems already have submissions or solves, rather than hide them from the people who practised them.
+- **Unpublished problems need a private store first.** Everything in this repository is public, including `content/problems/`, so a contest with original problems that must stay secret until it starts cannot use this tree yet. It waits for the private content store in open question 3 of [the Tensor Competes plan](../docs/plan-tensor-competes.md).
+- The problem of the day is picked from the visible problems, so the day's pick can change when a contest starts and its problems join the set.
+- The scoreboard counts only submissions made through the contest page while it runs. Penalty time per solved problem is the whole minutes from the start to the first accepted submission plus 20 minutes for each earlier wrong attempt; compile errors are not wrong attempts, and attempts after the first accepted one are ignored.
+- `validate.py` (through `tools/contest_content.py`) and the API's seed loader (`apps/api/src/content/contest-loader.ts`) apply the same rules with the same messages, and the API tests run both on the same broken files.
+- A contest is matched to the database by `slug`. Editing a contest replaces its problem list on the next seed; removing the file archives it (registrations and attempts are kept) and restoring the file brings it back. A seed refuses to archive every live contest at once unless you pass `--allow-empty-contests`.
+
 ## The tools
 
 ### gen_expected.py
@@ -575,8 +624,8 @@ For each problem it checks:
 - `solution.py` reproduces `expected` on every case (shape and tolerance);
 - `starter.py` returns `None` on the first case.
 
-Then, unless `--only` picks a single problem, it checks every file in `study-plans/` against the [study plan format](#study-plan-format): the text format rules, required and unknown keys, value types, `slug` equal to the file name, and the section and problem rules. After that it checks every file of the [study section](#study-section) against its format and the cross-reference rules.
+Then, unless `--only` picks a single problem, it checks every file in `study-plans/` against the [study plan format](#study-plan-format): the text format rules, required and unknown keys, value types, `slug` equal to the file name, and the section and problem rules. After that it checks every file of the [study section](#study-section) against its format and the cross-reference rules, and every file in `contests/` against the [contest format](#contest-format).
 
-It prints `OK` or `FAIL` with every reason for each problem, study plan and study section file, then one summary line per kind (`10/10 problems OK`, `2/2 study plans OK`, `1/1 lab files OK`, `2/2 notation files OK`, `8/8 course files OK`, `1/1 roadmap files OK`), and exits non-zero if anything fails.
+It prints `OK` or `FAIL` with every reason for each problem, study plan and study section file, then one summary line per kind (`10/10 problems OK`, `2/2 study plans OK`, `1/1 lab files OK`, `2/2 notation files OK`, `8/8 course files OK`, `1/1 roadmap files OK`, `1/1 contests OK`), and exits non-zero if anything fails.
 
-`--root` points both tools at another content directory (one that contains `problems/` and, optionally, `study-plans/` and the study section directories), which is useful for testing the tools on a scratch copy without touching the real content.
+`--root` points both tools at another content directory (one that contains `problems/` and, optionally, `study-plans/`, `contests/` and the study section directories), which is useful for testing the tools on a scratch copy without touching the real content.

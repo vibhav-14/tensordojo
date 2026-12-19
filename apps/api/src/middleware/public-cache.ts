@@ -16,7 +16,8 @@ export function cacheByViewer(anonymousMaxAgeSeconds: number) {
     await next();
     const cacheable =
       CACHEABLE_METHODS.has(c.req.method) &&
-      c.res.ok &&
+      // A 304 revalidates a cacheable answer, so it keeps the same header.
+      (c.res.ok || c.res.status === 304) &&
       c.get("user") === null &&
       !c.res.headers.has("set-cookie");
     c.res.headers.set(

@@ -4,6 +4,7 @@ import { LogoMark } from "./logo";
 // Every section, so a narrow screen (where the header shows only Problems) reaches them all.
 const FOOTER_LINKS = [
   { href: "/problems", label: "Problems" },
+  { href: "/compete", label: "Compete" },
   { href: "/learn", label: "Learn" },
   { href: "/roadmaps", label: "Roadmaps" },
   { href: "/study-plans", label: "Study plans" },
