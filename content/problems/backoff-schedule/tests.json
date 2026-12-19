@@ -1,0 +1,145 @@
+[
+  {
+    "id": "test-1",
+    "name": "full jitter across the first cap crossing",
+    "inputs": {
+      "base_ms": 12,
+      "cap_ms": 30,
+      "draws": [0.25, 0.75, 0.5, 0.125]
+    },
+    "expected": [3.0, 18.0, 15.0, 3.75],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "the first retry can already be capped",
+    "inputs": {
+      "base_ms": 16,
+      "cap_ms": 9,
+      "draws": [0.0, 0.5]
+    },
+    "expected": [0.0, 4.5],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one retry waits a fraction of the base",
+    "inputs": {
+      "base_ms": 15,
+      "cap_ms": 45,
+      "draws": [0.2]
+    },
+    "expected": [3.0],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no draws means no retries",
+    "inputs": {
+      "base_ms": 56,
+      "cap_ms": 93,
+      "draws": []
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "doubling before the first draw skips the initial window",
+    "inputs": {
+      "base_ms": 19,
+      "cap_ms": 81,
+      "draws": [0.75]
+    },
+    "expected": [14.25],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "capping after jitter gives too long a delay",
+    "inputs": {
+      "base_ms": 7,
+      "cap_ms": 20,
+      "draws": [0.25, 0.125, 0.25]
+    },
+    "expected": [1.75, 1.75, 5.0],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "capping only on the crossing lets later windows grow again",
+    "inputs": {
+      "base_ms": 5,
+      "cap_ms": 13,
+      "draws": [0.0, 0.5, 0.5, 0.75, 0.25]
+    },
+    "expected": [0.0, 5.0, 6.5, 9.75, 3.25],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "doubling the previous delay collapses after a zero draw",
+    "inputs": {
+      "base_ms": 13,
+      "cap_ms": 70,
+      "draws": [0.0, 0.25, 0.75]
+    },
+    "expected": [0.0, 6.5, 39.0],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "elapsed timestamps include earlier waits",
+    "inputs": {
+      "base_ms": 10,
+      "cap_ms": 95,
+      "draws": [0.5, 0.25, 0.125]
+    },
+    "expected": [5.0, 5.0, 5.0],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "rounding discards sub-millisecond delays",
+    "inputs": {
+      "base_ms": 1,
+      "cap_ms": 1,
+      "draws": [0.0007, 0.9999, 0.33]
+    },
+    "expected": [0.0007, 0.9999, 0.33],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "a zero cap also applies to the initial window",
+    "inputs": {
+      "base_ms": 17,
+      "cap_ms": 0,
+      "draws": [0.875, 0.625]
+    },
+    "expected": [0.0, 0.0],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "a zero base stays zero even with a positive cap",
+    "inputs": {
+      "base_ms": 0,
+      "cap_ms": 91,
+      "draws": [0.875, 0.125, 0.625]
+    },
+    "expected": [0.0, 0.0, 0.0],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "starting above the cap still scales the first draw",
+    "inputs": {
+      "base_ms": 100000,
+      "cap_ms": 29,
+      "draws": [0.25, 0.0625, 0.875]
+    },
+    "expected": [7.25, 1.8125, 25.375],
+    "is_public": false
+  }
+]

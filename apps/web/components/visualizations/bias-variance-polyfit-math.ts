@@ -24,14 +24,16 @@ function basis(degree: number) {
   return columns;
 }
 
-export function experiment(degree: number, seed: number) {
+export function experiment(degree: number, seed: number, labelNoiseVariance = noiseVariance) {
   const columns = basis(degree);
   // A fixed seed keeps the training sets identical while the degree changes.
-  let state = seed;
+  // Mix adjacent batch numbers before the first linear congruential step.
+  let state = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0;
+  const noiseWidth = Math.sqrt(12 * labelNoiseVariance);
   const fits = Array.from({ length: sampleCount }, () => {
     const labels = trainingX.map((x) => {
       state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-      return truth(x) + (state / 2 ** 32 - 0.5) * Math.sqrt(12 * noiseVariance);
+      return truth(x) + (state / 2 ** 32 - 0.5) * noiseWidth;
     });
     const predictions = grid.map(() => 0);
     for (const { train, test } of columns) {
@@ -45,5 +47,11 @@ export function experiment(degree: number, seed: number) {
   const average = grid.map((_, i) => mean(fits.map((f) => f[i]!)));
   const biasSquared = mean(average.map((v, i) => (v - target[i]!) ** 2));
   const variance = mean(fits.map((f) => mean(f.map((v, i) => (v - average[i]!) ** 2))));
-  return { fits, average, biasSquared, variance, total: biasSquared + variance + noiseVariance };
+  return {
+    fits,
+    average,
+    biasSquared,
+    variance,
+    total: biasSquared + variance + labelNoiseVariance,
+  };
 }

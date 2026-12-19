@@ -131,6 +131,8 @@ test("an unknown lab shows the not-found page", async ({ page }) => {
 const A11Y_PAGES = [
   { path: "/labs", ready: "article" },
   { path: "/labs/matrix-transform-2d", ready: 'svg[role="img"]' },
+  { path: "/labs/least-squares-fit", ready: 'svg[role="img"]' },
+  { path: "/labs/bias-variance-polyfit", ready: 'svg[role="img"]' },
 ];
 
 for (const theme of ["dark", "light"] as const) {
@@ -155,7 +157,13 @@ test("at 360 px nothing scrolls sideways; screenshots of each new lab in light",
     await expect(main(page).locator("article").first()).toBeVisible();
     await expectNoHorizontalScroll(page);
   }
-  for (const key of ["set-operations", "summation-explorer", "matrix-transform-2d"]) {
+  for (const key of [
+    "set-operations",
+    "summation-explorer",
+    "matrix-transform-2d",
+    "least-squares-fit",
+    "bias-variance-polyfit",
+  ]) {
     await page.goto(`/labs/${key}`);
     await expect(main(page).locator('svg[role="img"]')).toBeVisible();
     await expectNoHorizontalScroll(page);
