@@ -4,7 +4,9 @@ import { cn } from "@/lib/cn";
 /**
  * A plain semantic table; the wrapper scrolls horizontally on narrow screens. Give a table that
  * can be wider than a phone a `scrollLabel`: the wrapper then becomes a named, focusable region,
- * so keyboard users can scroll it too.
+ * so keyboard users can scroll it too. The wrapper is `relative` so screen-reader-only labels
+ * (absolutely positioned) inside cells past the edge are clipped with the table instead of
+ * widening the whole page.
  */
 export function Table({
   className,
@@ -15,7 +17,7 @@ export function Table({
     ? { role: "region", "aria-label": scrollLabel, tabIndex: 0 }
     : undefined;
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-border" {...scrollable}>
+    <div className="relative w-full overflow-x-auto rounded-lg border border-border" {...scrollable}>
       <table className={cn("w-full border-collapse text-sm", className)} {...props} />
     </div>
   );
