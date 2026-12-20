@@ -7,11 +7,13 @@
 import {
   IDENTIFIER,
   IdentifierRenamer,
+  type KnownNames,
   NEWLINE,
   STR,
   type Token,
   type TokenizeOptions,
   countNewlines,
+  isCalledOrMember,
   matchOperator,
   normaliseNumber,
   readSticky,
@@ -23,29 +25,33 @@ const KEYWORDS = words(`
   False None True and as assert async await break class
   continue def del elif else except finally for from global if
   import in is lambda nonlocal not or pass raise return try
-  while with yield self __name__ __main__ main
+  while with yield self __name__ __main__
 `);
 
-/** Builtins and standard library names competitive solutions use; kept, never renamed. */
-const KNOWN_NAMES = words(`
-  abs all any bin bool chr dict divmod enumerate filter float
-  format frozenset hex input int isinstance iter len list map
-  max min next object oct open ord pow print range repr
-  reversed round set slice sorted str sum super tuple type zip
-  Exception ValueError IndexError KeyError StopIteration RecursionError
-  sys stdin stdout readline readlines read write setrecursionlimit
-  math gcd lcm sqrt isqrt inf floor ceil log log2 comb perm
-  collections deque defaultdict Counter OrderedDict heapq heappush
-  heappop heapify heappushpop bisect bisect_left bisect_right insort
-  itertools accumulate permutations combinations product chain functools
-  lru_cache cache reduce cmp_to_key string ascii_lowercase ascii_uppercase
-  append appendleft pop popleft extend insert remove index count
-  sort reverse copy clear add discard update get items keys
-  values setdefault split strip rstrip lstrip join replace find
-  startswith endswith lower upper isdigit isalpha encode decode
+/** Builtins and standard library names that are rarely a variable's name. */
+const LIBRARY_NAMES = words(`
+  print input range len int float str bool list dict set tuple enumerate zip map sorted
+  reversed isinstance ord chr divmod frozenset object super sys stdin stdout math collections
+  heapq bisect itertools functools deque defaultdict Counter OrderedDict lru_cache
+  setrecursionlimit inf Exception ValueError IndexError KeyError StopIteration RecursionError
 `);
 
-const KNOWN = new Set([...KEYWORDS, ...KNOWN_NAMES]);
+/** Library functions and methods whose names double as variable names. */
+const CALLED_NAMES = words(`
+  abs all any bin filter format hex iter max min next oct open pow repr round slice sum type
+  readline readlines read write gcd lcm sqrt isqrt floor ceil log log2 comb perm heappush
+  heappop heapify heappushpop bisect_left bisect_right insort accumulate permutations
+  combinations product chain cache reduce cmp_to_key append appendleft pop popleft extend
+  insert remove index count sort reverse copy clear add discard update get items keys values
+  setdefault split strip rstrip lstrip join replace find startswith endswith lower upper
+  isdigit isalpha encode decode
+`);
+
+const KNOWN: KnownNames = {
+  always: new Set([...KEYWORDS, ...LIBRARY_NAMES]),
+  whenCalledOrMember: new Set(CALLED_NAMES),
+};
+const MEMBER_OPERATORS = new Set(["."]);
 
 const OPERATORS = sortLongestFirst(
   words(`
@@ -205,7 +211,9 @@ export function tokenizePython(source: string, options: TokenizeOptions = {}): T
       if (STRING_PREFIX.test(word) && isQuote(source[after])) {
         pos = pushString(pos, after);
       } else {
-        push(renamer.rename(word));
+        push(
+          renamer.rename(word, isCalledOrMember(source, after, tokens.at(-1), MEMBER_OPERATORS)),
+        );
         pos = after;
       }
     } else {

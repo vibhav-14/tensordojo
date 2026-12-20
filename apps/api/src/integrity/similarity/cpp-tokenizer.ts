@@ -7,10 +7,12 @@
 import {
   IDENTIFIER,
   IdentifierRenamer,
+  type KnownNames,
   STR,
   type Token,
   type TokenizeOptions,
   countNewlines,
+  isCalledOrMember,
   matchOperator,
   normaliseNumber,
   readSticky,
@@ -28,20 +30,27 @@ const KEYWORDS = words(`
   typeid typename union unsigned using virtual void volatile wchar_t while main
 `);
 
-/** Standard library names competitive solutions use; kept, never renamed. */
-const KNOWN_NAMES = words(`
-  std cin cout cerr endl ios ios_base sync_with_stdio tie printf scanf puts getchar putchar
-  freopen stdin stdout string vector array deque list map multimap set multiset
-  unordered_map unordered_set priority_queue queue stack pair tuple bitset greater less
-  make_pair make_tuple get first second push_back emplace_back pop_back push emplace pop
-  top front back insert erase find count size empty clear begin end rbegin rend
-  lower_bound upper_bound sort stable_sort reverse unique fill memset min max swap abs
-  accumulate iota gcd lcm sqrt pow llabs fabs floor ceil log2 numeric_limits to_string stoi
-  stoll getline size_t int64_t uint64_t int32_t uint32_t ll ull INT_MAX INT_MIN LLONG_MAX
-  LLONG_MIN
+/** Standard library names that are rarely a variable's name. */
+const LIBRARY_NAMES = words(`
+  std cin cout cerr endl ios ios_base sync_with_stdio printf scanf puts getchar putchar
+  freopen stdin stdout string vector array deque list map multimap set multiset unordered_map
+  unordered_set priority_queue queue stack pair tuple bitset greater less make_pair make_tuple
+  numeric_limits size_t int64_t uint64_t int32_t uint32_t INT_MAX INT_MIN LLONG_MAX LLONG_MIN
+  memset push_back emplace_back pop_back lower_bound upper_bound
 `);
 
-const KNOWN = new Set([...KEYWORDS, ...KNOWN_NAMES]);
+/** Library functions and members whose names double as variable names. */
+const CALLED_NAMES = words(`
+  tie get first second push emplace pop top front back insert erase find count size empty
+  clear begin end rbegin rend sort stable_sort reverse unique fill min max swap abs accumulate
+  iota gcd lcm sqrt pow llabs fabs floor ceil log2 to_string stoi stoll getline
+`);
+
+const KNOWN: KnownNames = {
+  always: new Set([...KEYWORDS, ...LIBRARY_NAMES]),
+  whenCalledOrMember: new Set(CALLED_NAMES),
+};
+const MEMBER_OPERATORS = new Set([".", "->", "::"]);
 
 const OPERATORS = sortLongestFirst(
   words(`
@@ -152,7 +161,9 @@ export function tokenizeCpp(source: string, options: TokenizeOptions = {}): Toke
       } else if (LITERAL_PREFIX.test(word) && !word.endsWith("R") && next === "'") {
         pushLiteral(pos, skipQuoted(source, after));
       } else {
-        push(renamer.rename(word));
+        push(
+          renamer.rename(word, isCalledOrMember(source, after, tokens.at(-1), MEMBER_OPERATORS)),
+        );
         pos = after;
       }
     } else {

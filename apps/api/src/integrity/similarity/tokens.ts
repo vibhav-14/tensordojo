@@ -28,19 +28,30 @@ export const PLACEHOLDER_PREFIX = "$";
 
 export const isPlaceholder = (text: string): boolean => text.startsWith(PLACEHOLDER_PREFIX);
 
+export interface KnownNames {
+  /** Kept wherever they appear: keywords, and names nobody picks for a variable (`print`). */
+  always: ReadonlySet<string>;
+  /**
+   * Kept only when called or used as a member (`max(`, `.count`), because the same word is
+   * often a variable too (`count = 0`), and a variable must rename like any other.
+   */
+  whenCalledOrMember: ReadonlySet<string>;
+}
+
 /**
  * Renames identifiers to positional placeholders ($0, $1, ...) in order of first use, the
- * same identifier always getting the same placeholder within one file. Known names (language
- * builtins and standard library names) are kept, because renaming `print` or `cout` hides
- * nothing and keeping them separates unrelated code.
+ * same identifier always getting the same placeholder within one file. Known library names
+ * are kept, because renaming `print` or `cout` hides nothing and keeping them separates
+ * unrelated code.
  */
 export class IdentifierRenamer {
   private readonly placeholders = new Map<string, string>();
 
-  constructor(private readonly known: ReadonlySet<string>) {}
+  constructor(private readonly known: KnownNames) {}
 
-  rename(identifier: string): string {
-    if (this.known.has(identifier)) return identifier;
+  rename(identifier: string, calledOrMember: boolean): string {
+    if (this.known.always.has(identifier)) return identifier;
+    if (calledOrMember && this.known.whenCalledOrMember.has(identifier)) return identifier;
     let placeholder = this.placeholders.get(identifier);
     if (placeholder === undefined) {
       placeholder = `${PLACEHOLDER_PREFIX}${this.placeholders.size}`;
@@ -48,6 +59,19 @@ export class IdentifierRenamer {
     }
     return placeholder;
   }
+}
+
+/** Whether the identifier ending at `after` is called, or follows a member operator. */
+export function isCalledOrMember(
+  source: string,
+  after: number,
+  previous: Token | undefined,
+  memberOperators: ReadonlySet<string>,
+): boolean {
+  if (previous !== undefined && memberOperators.has(previous.text)) return true;
+  let i = after;
+  while (source[i] === " " || source[i] === "\t") i++;
+  return source[i] === "(";
 }
 
 const DECIMAL_INTEGER = /^(?:0|[1-9]\d*)$/;
