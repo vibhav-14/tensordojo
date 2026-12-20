@@ -9,7 +9,7 @@ import type {
   ProgrammingLanguage,
   SubmitResultDto,
 } from "@tensordojo/shared";
-import { CodeEditor } from "@/components/editor/code-editor";
+import { CodeEditor, type CodeEditorProps } from "@/components/editor/code-editor";
 import { NotesPanel } from "@/components/engagement/notes-panel";
 import { isAuthRequired, starStateQuery, UNKNOWN_VIEWER } from "@/components/engagement/queries";
 import { StarButton } from "@/components/engagement/star-button";
@@ -85,10 +85,13 @@ interface WorkspaceProps {
   /** Shown above the statement and the editor, such as a contest's timer. */
   banner?: ReactNode;
   submitTarget?: SubmitTarget;
+  /** The contest editor's lock (see CodeEditorProps.locked); off on practice pages. */
+  locked?: boolean;
+  onBlockedInput?: CodeEditorProps["onBlockedInput"];
 }
 
 /** The problem page's client side: statement, editor, console. The server hydrates the problem. */
-export function Workspace({ slug, banner, submitTarget }: WorkspaceProps) {
+export function Workspace({ slug, ...view }: WorkspaceProps) {
   const { data: problem } = useQuery(problemDetailQuery(slug));
   if (!problem) {
     return (
@@ -97,13 +100,15 @@ export function Workspace({ slug, banner, submitTarget }: WorkspaceProps) {
       </div>
     );
   }
-  return <WorkspaceView problem={problem} banner={banner} submitTarget={submitTarget} />;
+  return <WorkspaceView problem={problem} {...view} />;
 }
 
 function WorkspaceView({
   problem,
   banner,
   submitTarget,
+  locked,
+  onBlockedInput,
 }: Omit<WorkspaceProps, "slug"> & { problem: ProblemDetailDto }) {
   const { slug } = problem;
   const session = useSession();
@@ -286,6 +291,8 @@ function WorkspaceView({
           onSubmit={handleSubmit}
           ariaLabel="Solution code"
           language={program ? language : "python"}
+          locked={locked}
+          onBlockedInput={onBlockedInput}
         />
       </div>
 

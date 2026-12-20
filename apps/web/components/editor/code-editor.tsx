@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { ProgrammingLanguage } from "@tensordojo/shared";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { BlockedInput } from "./locked";
 
 /** Tab indents inside the editor; this is the documented way out (CodeMirror's tab-focus mode). */
 export const EDITOR_EXIT_HINT = "Press Escape, then Tab, to leave the editor";
@@ -18,6 +19,13 @@ export interface CodeEditorProps {
   ariaLabel: string;
   /** Syntax mode; defaults to Python. */
   language?: ProgrammingLanguage;
+  /**
+   * The contest editor (see locked.ts): paste only from this editor, no drag-and-drop, and
+   * autocomplete from keywords and the buffer only. Off everywhere else.
+   */
+  locked?: boolean;
+  /** A locked editor refused a paste or a drop; it already showed the user why. */
+  onBlockedInput?: (kind: BlockedInput, detail: { chars?: number; files?: number }) => void;
 }
 
 function EditorSkeleton() {

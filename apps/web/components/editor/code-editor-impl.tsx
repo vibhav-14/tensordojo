@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import {
   EditorView,
@@ -23,6 +23,15 @@ import { python } from "@codemirror/lang-python";
 import type { ProgrammingLanguage } from "@tensordojo/shared";
 import { tags as t } from "@lezer/highlight";
 import { EDITOR_EXIT_HINT, type CodeEditorProps } from "./code-editor";
+import { createClipMemory, lockedEditor, type BlockedInput } from "./locked";
+
+/** How long the note about a refused paste or drop stays on screen. */
+const BLOCKED_NOTICE_MS = 5_000;
+
+const BLOCKED_NOTICES: Record<BlockedInput, string> = {
+  paste: "Pasting is off during the contest, except for code you copied from this editor.",
+  drop: "Dragging text or files into the editor is off during the contest.",
+};
 
 // Every colour is a design-token CSS variable, so a theme flip restyles the editor live
 // without reconfiguring CodeMirror.
@@ -86,21 +95,39 @@ export default function CodeEditorImpl({
   onSubmit,
   ariaLabel,
   language = "python",
+  locked = false,
+  onBlockedInput,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const readOnlyCompartment = useRef(new Compartment());
   const labelCompartment = useRef(new Compartment());
   const languageCompartment = useRef(new Compartment());
+  const lockedCompartment = useRef(new Compartment());
+  // Lives as long as the editor, so a copy still pastes after the language changes.
+  const clips = useRef(createClipMemory());
+  // `seq` restarts the timer when the same input is refused twice in a row.
+  const [notice, setNotice] = useState<{ kind: BlockedInput; seq: number } | null>(null);
   const hintId = useId();
   // Tab indents inside the editor, so screen-reader users need to hear how to leave it.
   const contentAttributes = (label: string) =>
     EditorView.contentAttributes.of({ "aria-label": label, "aria-describedby": hintId });
   // Latest callbacks, read by the keymap so the editor is never rebuilt when a handler changes.
-  const handlers = useRef({ onChange, onRun, onSubmit });
+  const handlers = useRef({ onChange, onRun, onSubmit, onBlockedInput });
   useEffect(() => {
-    handlers.current = { onChange, onRun, onSubmit };
+    handlers.current = { onChange, onRun, onSubmit, onBlockedInput };
   });
+  const lockedExtension = (on: boolean, lang: typeof language) =>
+    on
+      ? lockedEditor({
+          language: lang,
+          clips: clips.current,
+          onBlocked: (kind, detail) => {
+            setNotice((previous) => ({ kind, seq: (previous?.seq ?? 0) + 1 }));
+            handlers.current.onBlockedInput?.(kind, detail);
+          },
+        })
+      : [];
 
   useEffect(() => {
     const host = hostRef.current;
@@ -134,6 +161,7 @@ export default function CodeEditorImpl({
           tokenTheme,
           readOnlyCompartment.current.of(EditorState.readOnly.of(readOnly)),
           labelCompartment.current.of(contentAttributes(ariaLabel)),
+          lockedCompartment.current.of(lockedExtension(locked, language)),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) handlers.current.onChange(update.state.doc.toString());
           }),
@@ -145,7 +173,8 @@ export default function CodeEditorImpl({
       view.destroy();
       viewRef.current = null;
     };
-    // Created once per mount; value, readOnly, ariaLabel and language sync through the effects below.
+    // Created once per mount; value, readOnly, ariaLabel, language and locked sync through the
+    // effects below.
   }, []);
 
   // Controlled value: only push changes that did not come from the editor itself.
@@ -176,12 +205,37 @@ export default function CodeEditorImpl({
     });
   }, [language]);
 
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: lockedCompartment.current.reconfigure(lockedExtension(locked, language)),
+    });
+  }, [locked, language]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), BLOCKED_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
   return (
-    <>
+    <div className="relative h-full min-h-0 w-full">
       <span id={hintId} className="sr-only">
         {EDITOR_EXIT_HINT}
       </span>
       <div ref={hostRef} className="h-full min-h-0 w-full overflow-hidden" />
-    </>
+      {/* Present from the start in a locked editor, so screen readers announce what appears. */}
+      {locked ? (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-end"
+        >
+          {notice ? (
+            <p className="rounded-md border border-border bg-surface px-3 py-2 text-sm shadow-sm">
+              {BLOCKED_NOTICES[notice.kind]}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
