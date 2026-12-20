@@ -94,6 +94,8 @@ The anti-cheat claim we make publicly is "monitored and reviewed", never "unchea
 | **D5** | Ratings, virtual contests, editorials, and the practice archive for past contests | |
 | **D6** | Optional proctored mode | Opt-in, with a privacy policy before launch |
 
+**D2 is done.** The locked contest editor, the rated-contest notice with focus and fullscreen logging, the write-only integrity-event API and the solve route's CSP are in place; [contest-integrity.md](contest-integrity.md) describes them and what they cannot stop. Moderator review of the logs is D3.
+
 **Content.** Contest problems are original and written fresh for each contest. A problem-setting track (statements, tests, a checker, and an AI-resistance check) can go to the collaborator once D1 exists. Contest problems stay unpublished until their contest starts, so they live outside the public repo until then.
 
 **Open questions for the maintainer**
