@@ -187,7 +187,7 @@ def stack_limit_bytes(memory_mb: int) -> int:
     return min(memory_mb * MB // STACK_SHARE, MAX_STACK_MB * MB)
 
 
-def _limits(memory_mb: int | None, cpu_s: int | None) -> Any:
+def child_limits(memory_mb: int | None, cpu_s: int | None) -> Any:
     """A preexec function applying resource limits in the child (POSIX only).
 
     The stack may grow to a quarter of the memory limit, at most 256 MB, so a deep recursive
@@ -232,14 +232,14 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
     """
     kwargs: dict[str, Any] = {}
     if POSIX:
-        kwargs = {"start_new_session": True, "preexec_fn": _limits(memory_mb, cpu_s)}
+        kwargs = {"start_new_session": True, "preexec_fn": child_limits(memory_mb, cpu_s)}
     run = _Run()
     start = time.perf_counter()
     proc = subprocess.Popen(argv, cwd=workdir, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, close_fds=True, **kwargs)
 
     def kill() -> None:
-        _kill_group(proc)
+        kill_group(proc)
 
     assert proc.stdin and proc.stdout and proc.stderr
     out = _Reader(proc.stdout, stdout_limit, on_overflow=kill)
@@ -280,7 +280,7 @@ def _wait(proc: subprocess.Popen[bytes], timeout_s: float, run: _Run) -> int:
     threading.Thread(target=reap, daemon=True).start()
     if not ended.wait(max(timeout_s, 0)):
         run.timed_out = True
-        _kill_group(proc)
+        kill_group(proc)
         ended.wait()
     status, usage = outcome
     run.peak_kb = usage.ru_maxrss
@@ -288,7 +288,7 @@ def _wait(proc: subprocess.Popen[bytes], timeout_s: float, run: _Run) -> int:
     return proc.returncode
 
 
-def _kill_group(proc: subprocess.Popen[bytes]) -> None:
+def kill_group(proc: subprocess.Popen[bytes]) -> None:
     if POSIX:
         try:
             os.killpg(proc.pid, signal.SIGKILL)
@@ -414,7 +414,7 @@ def run_payload(payload: dict[str, Any], workdir: str) -> dict[str, Any]:
     return {"status": "ok", "error": None, "error_type": None, "cases": results}
 
 
-def _make_undumpable() -> None:
+def make_undumpable() -> None:
     """Stop same-user children reading this process through /proc (Linux; best effort)."""
     if not sys.platform.startswith("linux"):
         return
@@ -426,14 +426,14 @@ def _make_undumpable() -> None:
         pass
 
 
-def _write_all(fd: int, data: bytes) -> None:
+def write_all(fd: int, data: bytes) -> None:
     view = memoryview(data)
     while view:
         written = os.write(fd, view)
         view = view[written:]
 
 
-def _arm_backstop(seconds: float) -> None:
+def arm_backstop(seconds: float) -> None:
     """As PID 1, exit after `seconds` even if the service that should kill the run is gone.
 
     A timer thread, not SIGALRM, and SIGINT ignored (Python handles it by default): PID 1 then
@@ -448,16 +448,16 @@ def _arm_backstop(seconds: float) -> None:
 
 
 def main() -> None:
-    _make_undumpable()
+    make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
     nonce, key = payload["nonce"], payload["key"]
     if misplaced_sandbox_init():
         # No child has started yet, so nothing but this process can see the report.
         doc = {"status": "harness_error", "error_type": SANDBOX_INIT_ERROR, "cases": [],
                "error": f"{SANDBOX_INIT_ERROR}: the program harness is pid {os.getpid()}, not the container's PID 1"}
-        _write_all(1, frame(doc, nonce, key))
+        write_all(1, frame(doc, nonce, key))
         os._exit(0)
-    _arm_backstop(payload["backstop_s"])
+    arm_backstop(payload["backstop_s"])
     # Keep the real stdout private; nothing but the framed document is written to it.
     result_fd = os.dup(1)
     os.dup2(2, 1)
@@ -470,7 +470,7 @@ def main() -> None:
     finally:
         sweep()  # nothing but this process runs while the report is written
         shutil.rmtree(workdir, ignore_errors=True)
-    _write_all(result_fd, frame(doc, nonce, key))
+    write_all(result_fd, frame(doc, nonce, key))
     os._exit(0)
 
 
