@@ -17,10 +17,19 @@ it("updates the table, point and accessible description", () => {
   expect(screen.getByRole("cell", { name: "60" })).toBeVisible();
   const roc = screen.getByRole("img", { name: /ROC curve/ });
   expect(roc).toHaveAccessibleDescription(/Precision 22.1%/);
+  function expectMarker(x: number, y: number) {
+    const marker = roc.querySelector('circle[r="8"]');
+    expect(marker).toBeInTheDocument();
+    expect(Number(marker!.getAttribute("cx"))).toBeCloseTo(x);
+    expect(Number(marker!.getAttribute("cy"))).toBeCloseTo(y);
+  }
+  // At 0.50 the false positive rate is 6/20 and recall is 17/20.
+  expectMarker(143.4, 53.95);
   fireEvent.change(screen.getByRole("slider", { name: "Decision threshold" }), {
     target: { value: "100" },
   });
   expect(roc).toHaveAccessibleDescription(/undefined/);
+  expectMarker(48, 218);
   expect(liveStatus()).toBeEmptyDOMElement();
   act(() => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS));
   expect(liveStatus()).toHaveTextContent(/undefined/);
