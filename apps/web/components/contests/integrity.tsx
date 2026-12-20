@@ -51,6 +51,8 @@ export const useContestIntegrity = () => useContext(IntegrityContext);
 
 const isFullscreen = () => Boolean(document.fullscreenElement);
 
+const subscribeToNothing = () => () => {};
+
 function subscribeFullscreen(onChange: () => void) {
   document.addEventListener("fullscreenchange", onChange);
   return () => document.removeEventListener("fullscreenchange", onChange);
@@ -174,11 +176,8 @@ export const INTEGRITY_NOTICE_HEADING = "Before you start: this contest is monit
  */
 export function IntegrityNotice({ contestTitle }: { contestTitle: string }) {
   const integrity = useContestIntegrity();
-  const supported = useSyncExternalStore(
-    () => () => {},
-    fullscreenSupported,
-    () => true,
-  );
+  // Support never changes, so there is nothing to subscribe to; the server assumes it.
+  const supported = useSyncExternalStore(subscribeToNothing, fullscreenSupported, () => true);
   const [refused, setRefused] = useState(false);
   const canFullscreen = supported && !refused;
 
