@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ContestDetailDto, ProgrammingLanguage } from "@tensordojo/shared";
 import { ChevronLeftIcon } from "@/components/icons";
@@ -10,6 +10,7 @@ import { Workspace } from "@/components/workspace/workspace";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { ContestTimer } from "./contest-timer";
 import { contestPhase } from "./format";
+import { FullscreenBanner, IntegrityNotice, useContestIntegrity } from "./integrity";
 import { CONTESTS_PREFIX, contestQuery, submitContestCode } from "./queries";
 import { useServerNow } from "./use-server-now";
 
@@ -59,10 +60,30 @@ function ContestBar({
   );
 }
 
+const SOLVE_PATH = /^\/compete\/[^/]+\/[^/]+\/?$/;
+
+/**
+ * Whether this document was loaded on a contest problem's URL, and so carries the strict
+ * Content-Security-Policy next.config.ts sends for those URLs. A header applies to the
+ * document it arrived with, so a client-side navigation from elsewhere would keep the old
+ * document's (lack of) policy. Without the navigation entry we cannot tell, and assume yes
+ * rather than reload forever.
+ */
+function documentHasSolveCsp(): boolean {
+  const [entry] = performance.getEntriesByType("navigation");
+  return entry === undefined || SOLVE_PATH.test(new URL(entry.name).pathname);
+}
+
+const subscribeToNothing = () => () => {};
+
 /**
  * A contest problem in the normal workspace: Submit goes to the contest's endpoint and is off
  * outside the window (the API refuses it then too). Before the start there is no problem yet,
  * so the page shows the countdown and reloads itself when the contest opens.
+ *
+ * While the contest runs the editor is locked (paste from itself only, no drops, plain
+ * autocomplete). A rated contest also shows its integrity notice to a registered entrant
+ * before the editor opens, and logs focus and fullscreen changes after they start.
  */
 export function ContestSolve({
   slug,
@@ -76,6 +97,16 @@ export function ContestSolve({
   const router = useRouter();
   const queryClient = useQueryClient();
   const viewerId = useViewerId(serverViewerId);
+  const integrity = useContestIntegrity();
+  // The server cannot know, so it renders the page; the client checks once it is in charge.
+  const needsCspReload = useSyncExternalStore(
+    subscribeToNothing,
+    () => !documentHasSolveCsp(),
+    () => false,
+  );
+  useEffect(() => {
+    if (needsCspReload) window.location.replace(window.location.href);
+  }, [needsCspReload]);
   const { data: contest } = useQuery({
     ...contestQuery(slug, viewerId),
     placeholderData: keepPreviousData,
@@ -102,18 +133,35 @@ export function ContestSolve({
     [label, queryClient, slug],
   );
 
+  const { record } = integrity;
+  const onBlockedInput = useCallback(
+    (kind: "paste" | "drop", detail: { chars?: number; files?: number }) =>
+      record(kind === "paste" ? "paste_blocked" : "drop_blocked", detail),
+    [record],
+  );
+
   if (!contest) return null;
   const blockedReason = submitBlockedReason(phase, contest.registration !== null);
   const bar = (
     <ContestBar contest={contest} label={label} now={now} blockedReason={blockedReason} />
   );
+  const message = (text: string) => (
+    <div className="flex flex-1 flex-col">
+      {bar}
+      <p className="mx-auto max-w-md p-10 text-center text-fg-muted">{text}</p>
+    </div>
+  );
+  if (needsCspReload) return message("Opening the contest editor…");
   if (!problemSlug) {
+    return message("This problem opens when the contest starts. The page will load it then.");
+  }
+  const running = phase === "running";
+  const monitored = running && contest.rated && contest.registration !== null;
+  if (monitored && !integrity.started) {
     return (
       <div className="flex flex-1 flex-col">
         {bar}
-        <p className="mx-auto max-w-md p-10 text-center text-fg-muted">
-          This problem opens when the contest starts. The page will load it then.
-        </p>
+        <IntegrityNotice contestTitle={contest.title} />
       </div>
     );
   }
@@ -121,8 +169,15 @@ export function ContestSolve({
     <Workspace
       key={problemSlug}
       slug={problemSlug}
-      banner={bar}
+      banner={
+        <>
+          {bar}
+          {monitored ? <FullscreenBanner /> : null}
+        </>
+      }
       submitTarget={{ submit, blockedReason }}
+      locked={running}
+      onBlockedInput={onBlockedInput}
     />
   );
 }

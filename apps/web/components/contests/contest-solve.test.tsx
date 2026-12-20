@@ -1,0 +1,315 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ContestDetailDto, IntegrityEventInput, ProblemDetailDto } from "@tensordojo/shared";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { problemDetailKey } from "@/components/workspace/queries";
+import { ToastProvider } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
+import { ContestSolve } from "./contest-solve";
+import { FLUSH_EVERY_MS } from "./integrity-log";
+import { INTEGRITY_NOTICE_HEADING, IntegrityProvider } from "./integrity";
+import { contestQuery } from "./queries";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.setConfig({ testTimeout: 30_000 });
+
+const ADA: SessionUser = {
+  id: "ada",
+  email: "ada@example.com",
+  name: "Ada",
+  username: "ada",
+  plan: "free",
+};
+
+const PROBLEM: ProblemDetailDto = {
+  kind: "function",
+  slug: "sigmoid",
+  title: "Sigmoid Activation",
+  difficulty: "easy",
+  tags: [],
+  isPremium: false,
+  statementMd: "Squash every value.",
+  starterCode: "def sigmoid(x):\n    pass\n",
+  visualizationKey: null,
+  functionName: "sigmoid",
+  parameters: [{ name: "x", type: "float", description: "A number.", example: "0.0" }],
+  returns: { type: "float", description: "In (0, 1)." },
+  publicTestCases: [{ id: "test-1", name: "zero", inputs: { x: 0 } }],
+  related: [],
+  notation: [],
+  solved: false,
+  prevSlug: null,
+  nextSlug: null,
+};
+
+/** A contest running now (by the real clock) with problem A, the viewer registered. */
+function runningContest(overrides: Partial<ContestDetailDto> = {}): ContestDetailDto {
+  const now = Date.now();
+  return {
+    slug: "round-1",
+    title: "Round 1",
+    format: "icpc",
+    rated: true,
+    startsAt: new Date(now - 600_000).toISOString(),
+    endsAt: new Date(now + 3_600_000).toISOString(),
+    status: "running",
+    problemCount: 1,
+    registrantCount: 1,
+    registered: true,
+    summaryMd: "",
+    serverTime: new Date(now).toISOString(),
+    registration: { registeredAt: new Date(now - 900_000).toISOString() },
+    problems: [
+      {
+        label: "A",
+        title: PROBLEM.title,
+        points: null,
+        slug: PROBLEM.slug,
+        solvedCount: 0,
+        viewerStatus: "none",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+interface SentBatch {
+  path: string;
+  keepalive: boolean;
+  events: IntegrityEventInput[];
+}
+
+let sent: SentBatch[] = [];
+let fullscreenElement: Element | null = null;
+
+function setFullscreen(element: Element | null) {
+  fullscreenElement = element;
+  act(() => {
+    document.dispatchEvent(new Event("fullscreenchange"));
+  });
+}
+
+function setFullscreenSupport(supported: boolean) {
+  Object.defineProperty(document, "fullscreenEnabled", { value: supported, configurable: true });
+}
+
+function setVisibility(state: "hidden" | "visible") {
+  Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+const sentEvents = () => sent.flatMap((batch) => batch.events.map((e) => e.type));
+
+beforeEach(() => {
+  sent = [];
+  fullscreenElement = null;
+  setFullscreenSupport(true);
+  Object.defineProperty(document, "fullscreenElement", {
+    get: () => fullscreenElement,
+    configurable: true,
+  });
+  document.documentElement.requestFullscreen = vi.fn(async () => {
+    setFullscreen(document.documentElement);
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(String(input)).pathname;
+      if (path.endsWith("/integrity-events")) {
+        const { events } = JSON.parse(String(init?.body)) as { events: IntegrityEventInput[] };
+        sent.push({ path, keepalive: init?.keepalive === true, events });
+        return Response.json({ status: "success", data: { stored: events.length } });
+      }
+      return Response.json(
+        { status: "error", code: "NOT_FOUND", message: "No route" },
+        { status: 404 },
+      );
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+function renderSolve(detail: ContestDetailDto) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(SESSION_QUERY_KEY, ADA);
+  client.setQueryData(contestQuery(detail.slug, ADA.id).queryKey, detail);
+  client.setQueryData(problemDetailKey(PROBLEM.slug), PROBLEM);
+  const view = render(
+    <QueryClientProvider client={client}>
+      <TooltipProvider>
+        <ToastProvider>
+          <IntegrityProvider slug={detail.slug}>
+            <ContestSolve slug={detail.slug} label="A" serverViewerId={ADA.id} />
+          </IntegrityProvider>
+        </ToastProvider>
+      </TooltipProvider>
+    </QueryClientProvider>,
+  );
+  return { user: userEvent.setup(), ...view };
+}
+
+/** A paste of outside text into the solution editor. */
+function pasteOutsideText(text: string) {
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", { value: { getData: () => text } });
+  act(() => {
+    screen.getByRole("textbox", { name: "Solution code" }).dispatchEvent(event);
+  });
+}
+
+describe("ContestSolve in a running rated contest", () => {
+  // Catches: the editor opening before the contestant has seen what is logged, or starting
+  // without the fullscreen request that the start button exists to make.
+  it("shows the integrity notice first, then opens the editor in fullscreen", async () => {
+    const { user } = renderSolve(runningContest());
+
+    expect(screen.getByRole("heading", { name: INTEGRITY_NOTICE_HEADING })).toBeVisible();
+    expect(screen.getByText(/monitored and reviewed/)).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Solution code" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+
+    expect(document.documentElement.requestFullscreen).toHaveBeenCalled();
+    expect(await screen.findByRole("textbox", { name: "Solution code" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: INTEGRITY_NOTICE_HEADING })).toBeNull();
+  });
+
+  // Catches: exits going unlogged or unseen, the warning never escalating, or the log not
+  // leaving the page when the tab is hidden (the moment a contestant would look elsewhere).
+  it("warns after each fullscreen exit, escalates at the third, and logs it all", async () => {
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    setFullscreen(null);
+    expect(screen.getByText(/You left fullscreen/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Return to fullscreen" }));
+    expect(screen.queryByText(/You left fullscreen/)).toBeNull();
+    setFullscreen(null);
+    setFullscreen(document.documentElement);
+    setFullscreen(null);
+    expect(
+      screen.getByText(
+        "You have left fullscreen 3 times. Your attempt will be reviewed by a person.",
+      ),
+    ).toBeVisible();
+
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    setVisibility("hidden");
+
+    expect(sent.at(-1)!.keepalive).toBe(true);
+    expect(sent.at(-1)!.path).toBe("/api/contests/round-1/integrity-events");
+    expect(sentEvents()).toEqual([
+      "fullscreen_enter",
+      "fullscreen_exit",
+      "fullscreen_enter",
+      "fullscreen_exit",
+      "fullscreen_enter",
+      "fullscreen_exit",
+      "window_blur",
+      "visibility_hidden",
+    ]);
+    setVisibility("visible");
+  });
+
+  // Catches: a blocked paste not reaching the log reviewers read.
+  it("logs a blocked paste", async () => {
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    pasteOutsideText("print(42)");
+    setVisibility("hidden");
+
+    expect(sent.flatMap((b) => b.events)).toContainEqual(
+      expect.objectContaining({ type: "paste_blocked", meta: { chars: 9 } }),
+    );
+    setVisibility("visible");
+  });
+
+  // Catches: iPhone users (no fullscreen API) being locked out of a rated contest, or their
+  // entry going unexplained in the log.
+  it("lets a browser without fullscreen continue, and logs why", async () => {
+    setFullscreenSupport(false);
+    const { user } = renderSolve(runningContest());
+
+    expect(screen.queryByRole("button", { name: "Enter fullscreen and start" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Continue without fullscreen" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+    setVisibility("hidden");
+
+    expect(sent.flatMap((b) => b.events)[0]).toMatchObject({
+      type: "fullscreen_unavailable",
+      meta: { reason: "unsupported" },
+    });
+    setVisibility("visible");
+  });
+
+  // Catches: a browser that refuses fullscreen (a policy, a denied prompt) leaving the
+  // contestant stuck on the notice.
+  it("offers to continue when the browser refuses fullscreen", async () => {
+    document.documentElement.requestFullscreen = vi.fn(async () => {
+      throw new TypeError("Permissions check failed");
+    });
+    const { user } = renderSolve(runningContest());
+
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    expect(screen.getByText(/Your browser did not allow fullscreen/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Continue without fullscreen" }));
+
+    expect(await screen.findByRole("textbox", { name: "Solution code" })).toBeInTheDocument();
+  });
+
+  // Catches: the log only leaving the page when the tab is hidden, so a contestant who never
+  // switches tabs (but leaves fullscreen) would send nothing until the end.
+  it("sends what it logged every ten seconds", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+    setFullscreen(null);
+
+    expect(sent).toEqual([]);
+    act(() => {
+      vi.advanceTimersByTime(FLUSH_EVERY_MS);
+    });
+    expect(sentEvents()).toEqual(["fullscreen_enter", "fullscreen_exit"]);
+  });
+});
+
+describe("ContestSolve in other cases", () => {
+  // Catches: unrated contests getting the fullscreen requirement or any logging, which the
+  // plan promises they do not; they still get the locked editor.
+  it("locks the editor of an unrated contest without a notice or a log", async () => {
+    renderSolve(runningContest({ rated: false }));
+
+    expect(await screen.findByRole("textbox", { name: "Solution code" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: INTEGRITY_NOTICE_HEADING })).toBeNull();
+    pasteOutsideText("print(42)");
+    expect(screen.getByText(/Pasting is off during the contest/)).toBeVisible();
+    setVisibility("hidden");
+    setVisibility("visible");
+
+    expect(sent).toEqual([]);
+  });
+
+  // Catches: someone who has not registered (and so cannot submit) being asked to go
+  // fullscreen, or logged.
+  it("shows no notice to a viewer who has not registered", async () => {
+    renderSolve(runningContest({ registration: null, registered: false }));
+    expect(await screen.findByRole("textbox", { name: "Solution code" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: INTEGRITY_NOTICE_HEADING })).toBeNull();
+  });
+});
