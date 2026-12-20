@@ -275,3 +275,16 @@ describe("compareWithReferences", () => {
     expect(result).toEqual({ submissionId: "tiny", best: null, score: 0, flagged: false });
   });
 });
+
+describe("options", () => {
+  it("keeps the default for an option passed as undefined", () => {
+    const a = py("a", F.PY_KADANE);
+    const b = py("b", F.PY_KADANE_DISGUISED);
+    expect(comparePair(a, b, { k: undefined, w: undefined })).toEqual(comparePair(a, b));
+  });
+
+  it.each([{ k: 0 }, { w: -1 }, { k: 2.5 }])("rejects an unusable window size %o", (options) => {
+    // k = 0 would hash empty k-grams and match every file with every other.
+    expect(() => comparePair(py("a", "x = 1"), py("b", "y = 2"), options)).toThrow(RangeError);
+  });
+});

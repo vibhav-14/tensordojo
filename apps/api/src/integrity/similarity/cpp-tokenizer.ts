@@ -6,6 +6,7 @@
 // macros are part of what was copied.
 import {
   IDENTIFIER,
+  IDENTIFIER_START,
   IdentifierRenamer,
   type KnownNames,
   STR,
@@ -149,7 +150,7 @@ export function tokenizeCpp(source: string, options: TokenizeOptions = {}): Toke
       const lexeme = readSticky(NUMBER, source, pos)!;
       push(normaliseNumber(lexeme, options));
       pos += lexeme.length;
-    } else if (readSticky(IDENTIFIER, source, pos) !== undefined) {
+    } else if (IDENTIFIER_START.test(ch)) {
       const word = readSticky(IDENTIFIER, source, pos)!;
       const after = pos + word.length;
       const next = source[after];

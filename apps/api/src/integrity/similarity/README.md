@@ -49,7 +49,7 @@ The thresholds sit roughly halfway between the most similar independent pair (0.
 ## Limits
 
 - **It catches copy-and-rename, not semantic rewrites.** Renamed variables, reordered functions, changed comments and whitespace, re-wrapped lines and moved braces all still match. A solution rewritten by hand with a different loop structure, recursion instead of iteration, a different data structure, or one retyped by an AI model asked to "rewrite this differently" will not match. A determined cheater can beat it.
-- **Python and C++ are compared only with their own language.** The token shapes are close, but a solution ported by hand from one language to the other will not match.
+- **Cross-language copies are missed.** The token shapes of Python and C++ are close, but a solution ported by hand from one language to the other shares almost no k-grams with its source.
 - **Short programs are noisy.** A 10-line solution has few fingerprints, and standard idioms can make up most of them. `minSharedFingerprints` guards the worst of it. A reviewer should weigh a high score on a tiny program lightly.
 - **Standard algorithms look alike.** Two textbook Dijkstra solutions score higher than unrelated code (0.26 containment above) because the algorithm has one natural shape. On a problem whose intended solution is a single standard algorithm, expect more pairs near the threshold.
 - **Undeclared starter code makes false positives.** Always pass the problem's starter code and the common templates as `boilerplate`.
@@ -59,4 +59,4 @@ The thresholds sit roughly halfway between the most similar independent pair (0.
 
 ## Performance
 
-[performance.test.ts](performance.test.ts) runs `findSimilarPairs` on 2,000 synthetic Python submissions of about 60 lines each, with 10 disguised copies planted. It finds exactly the 10 planted pairs, in about 1.1 s on a 4-core i3-9100F. The test's limit is 10 s, leaving headroom for a loaded CI machine.
+[performance.test.ts](performance.test.ts) runs `findSimilarPairs` on 2,000 synthetic Python submissions of about 60 lines each, with 10 disguised copies planted. It finds exactly the 10 planted pairs, in about 1.1 s on a 4-core i3-9100F when run alone, and 3.5 s while the other integrity suites run beside it. The test's limit is 10 s, leaving headroom for a loaded CI machine.

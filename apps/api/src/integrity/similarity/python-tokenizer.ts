@@ -6,6 +6,7 @@
 // brackets are one logical line, as in Python itself.
 import {
   IDENTIFIER,
+  IDENTIFIER_START,
   IdentifierRenamer,
   type KnownNames,
   NEWLINE,
@@ -205,7 +206,7 @@ export function tokenizePython(source: string, options: TokenizeOptions = {}): T
       const lexeme = readSticky(NUMBER, source, pos)!;
       push(normaliseNumber(lexeme, options));
       pos += lexeme.length;
-    } else if (readSticky(IDENTIFIER, source, pos) !== undefined) {
+    } else if (IDENTIFIER_START.test(ch)) {
       const word = readSticky(IDENTIFIER, source, pos)!;
       const after = pos + word.length;
       if (STRING_PREFIX.test(word) && isQuote(source[after])) {

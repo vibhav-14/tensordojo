@@ -103,7 +103,15 @@ const TOKENIZERS: Record<Language, (source: string, options: TokenizeOptions) =>
 };
 
 function resolve(options: SimilarityOptions): Resolved {
-  return { ...DEFAULT_OPTIONS, ...options };
+  // An option passed as undefined (from an unset config value, say) keeps its default.
+  const given = Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined));
+  const resolved: Resolved = { ...DEFAULT_OPTIONS, ...given };
+  for (const name of ["k", "w"] as const) {
+    if (!Number.isInteger(resolved[name]) || resolved[name] < 1) {
+      throw new RangeError(`similarity option ${name} must be a positive integer`);
+    }
+  }
+  return resolved;
 }
 
 function tokenize(file: SourceFile, options: Resolved): Token[] {
@@ -284,7 +292,11 @@ export function findSimilarPairs(
   const flagged: PairEvidence[] = [];
   docs.forEach((doc, i) => {
     for (const hash of doc.hashes) {
-      for (const j of holders.get(hash)!) if (j > i && shared[j]++ === 0) touched.push(j);
+      for (const j of holders.get(hash)!) {
+        if (j <= i) continue;
+        if (shared[j] === 0) touched.push(j);
+        shared[j] = shared[j]! + 1;
+      }
     }
     for (const j of touched) {
       const other = docs[j]!;

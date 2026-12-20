@@ -112,6 +112,7 @@ export const NEWLINE = 0x0a;
 
 /** Identifiers in both languages: a letter or underscore, then letters, digits, underscores. */
 export const IDENTIFIER = /[\p{L}_][\p{L}\p{N}_]*/uy;
+export const IDENTIFIER_START = /[\p{L}_]/u;
 
 export function readSticky(pattern: RegExp, source: string, pos: number): string | undefined {
   pattern.lastIndex = pos;
