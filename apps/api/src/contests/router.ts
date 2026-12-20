@@ -310,6 +310,10 @@ export function contestsRouter({
     if (!(await findRegistration(db, row.id, userId))) {
       return fail("Register for this contest first", "VALIDATION", 403);
     }
+    // A JSON content type makes a cross-site request preflight, so only our origin can send one.
+    if (!c.req.header("content-type")?.startsWith("application/json")) {
+      return fail("Request body must be JSON", "VALIDATION", 415);
+    }
     let raw: unknown;
     try {
       raw = await c.req.json();

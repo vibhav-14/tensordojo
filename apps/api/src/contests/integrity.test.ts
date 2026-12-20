@@ -182,6 +182,22 @@ describe("POST /api/contests/:slug/integrity-events", () => {
     expect(await listIntegrityEvents(db, id, user.id)).toEqual([]);
   });
 
+  // Catches: a plain cross-site form or beacon (which skips the CORS preflight) writing to a
+  // signed-in entrant's log.
+  it("refuses a body not sent as JSON", async () => {
+    const { slug, id } = await insertContest();
+    const user = await registered(id);
+
+    const res = await client.post(
+      `/api/contests/${slug}/integrity-events`,
+      JSON.stringify({ events: [event()] }),
+      { cookie: user.cookie, headers: { "content-type": "text/plain" } },
+    );
+
+    expect(res.status).toBe(415);
+    expect(await listIntegrityEvents(db, id, user.id)).toEqual([]);
+  });
+
   it("accepts a full batch", async () => {
     const { slug, id } = await insertContest();
     const user = await registered(id);
