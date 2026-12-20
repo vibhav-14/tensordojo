@@ -7,6 +7,14 @@ prerequisites: [exp-log-and-sigmoid, expectation]
 problems: []
 labs: []
 notation: [information-content, entropy, log-base, natural-log, softmax-function]
+readings:
+  - kind: book
+    title: "Elements of Information Theory"
+    authors: ["Thomas M. Cover", "Joy A. Thomas"]
+    year: 2006
+    where: "Chapter 2, Entropy, Relative Entropy, and Mutual Information"
+    level: core
+    why: "The standard textbook definitions and properties of entropy, with careful proofs."
 ---
 
 When a classifier outputs $(0.98, 0.01, 0.01)$ and when it outputs $(0.4, 0.3, 0.3)$, we say the first is more confident. Information theory gives that word a number. It starts from one question: how surprised should you be when an event happens? The answer, averaged over a whole distribution, is the **entropy**, and it sits underneath the cross-entropy loss, KL divergence, perplexity and most of the rest of this module.

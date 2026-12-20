@@ -5,6 +5,23 @@ summary: "Extend Lagrange multipliers to inequality constraints with the KKT con
 estimated_minutes: 25
 prerequisites: [lagrange-multipliers, convexity]
 notation: [nonnegative-multiplier, complementary-slackness, dual-function, lagrangian-function, subject-to]
+readings:
+  - kind: book
+    title: "Mathematics for Machine Learning"
+    authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
+    year: 2020
+    where: "Section 7.2, Constrained Optimization and Lagrange Multipliers"
+    url: "https://mml-book.github.io/"
+    level: intro
+    why: "Builds the Lagrangian and the dual problem step by step, with ML in mind."
+  - kind: book
+    title: "Convex Optimization"
+    authors: ["Stephen Boyd", "Lieven Vandenberghe"]
+    year: 2004
+    where: "Chapter 5, Duality"
+    url: "https://web.stanford.edu/~boyd/cvxbook/"
+    level: advanced
+    why: "The full treatment of Lagrange duality, strong duality and the KKT conditions."
 ---
 
 Equality constraints say what must hold exactly. More often a limit is a bound: a weight must be non-negative, a norm at most $R$, a margin at least $1$. An inequality constraint $g(\mathbf{x}) \le 0$ is either **active** at the solution (the solution sits on its boundary, $g = 0$) or **inactive** (the solution is strictly inside, $g < 0$, and the constraint does nothing). The KKT conditions, named after Karush, Kuhn and Tucker, are Lagrange multipliers with the extra rules that this distinction requires.

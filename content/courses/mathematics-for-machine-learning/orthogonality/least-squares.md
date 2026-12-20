@@ -6,6 +6,15 @@ estimated_minutes: 25
 prerequisites: [gram-schmidt-and-qr]
 problems: [mean-squared-error]
 notation: [least-squares-solution, normal-equations, qr-factorisation, argmin, prediction-hat]
+readings:
+  - kind: book
+    title: "The Elements of Statistical Learning"
+    authors: ["Trevor Hastie", "Robert Tibshirani", "Jerome Friedman"]
+    year: 2009
+    where: "Section 3.2, Linear Regression Models and Least Squares"
+    url: "https://hastie.su.domains/ElemStatLearn/"
+    level: advanced
+    why: "Least squares as a statistical method: the geometry of the fit, the Gauss-Markov theorem and QR."
 ---
 
 Real data almost never satisfies a linear model exactly. We have more equations than unknowns, the equations disagree, and $\mathbf{A}\mathbf{x} = \mathbf{b}$ has no solution. Least squares is the standard answer: pick the $\mathbf{x}$ whose output $\mathbf{A}\mathbf{x}$ is as close to $\mathbf{b}$ as possible.

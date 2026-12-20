@@ -5,6 +5,15 @@ summary: "Add a velocity to gradient descent, read it as an exponential moving a
 estimated_minutes: 20
 prerequisites: [stochastic-gradient-descent, sequences-series-and-averages]
 notation: [momentum-update, momentum-coefficient, ema-update, learning-rate]
+readings:
+  - kind: paper
+    title: "Why Momentum Really Works"
+    authors: ["Gabriel Goh"]
+    year: 2017
+    where: "Distill"
+    url: "https://distill.pub/2017/momentum/"
+    level: core
+    why: "An interactive analysis of momentum on quadratics that makes the speed-up and its limits visible."
 ---
 
 On an ill-conditioned problem, plain gradient descent zig-zags across a steep valley while barely moving along its floor. The steps across the valley cancel each other; the steps along it are tiny but all point the same way. **Momentum** exploits exactly that difference: keep a running memory of past gradients, so components that agree add up and components that flip sign cancel.
