@@ -24,7 +24,7 @@ export function mergeReadings(rows: CitingLessonRow[]): LibraryReadingDto[] {
   const works = new Map<string, LibraryReadingDto>();
   for (const row of rows) {
     for (const reading of row.readings) {
-      const identity = readingIdentity(reading)!;
+      const identity = readingIdentity(reading);
       let work = works.get(identity);
       if (!work) {
         const { kind, title, authors, year, url } = reading;

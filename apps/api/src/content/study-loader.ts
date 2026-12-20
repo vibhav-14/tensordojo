@@ -831,8 +831,10 @@ function checkReadings(c: Checker, value: unknown): void {
       (READING_LEVELS as readonly unknown[]).includes(m.level),
       `${at}.level: must be one of ${READING_LEVELS.join(", ")}`,
     );
-    const identity = readingIdentity(m);
-    if (identity === null) continue;
+    // Like validate.py, only a string URL, or a string title with an integer year, has one.
+    const cited = typeof m.url === "string" ? m.url : null;
+    if (cited === null && !(typeof m.title === "string" && isInt(year))) continue;
+    const identity = readingIdentity({ url: cited, title: m.title as string, year: Number(year) });
     const earlier = seen.get(identity);
     if (!c.check(earlier === undefined, `${at}: cites the same work as readings.${earlier}`)) {
       continue;
@@ -849,16 +851,8 @@ function checkReadingText(c: Checker, value: unknown, where: string, limit: numb
 }
 
 /** What makes two readings the same work: the URL, else the normalised title and the year. */
-export function readingIdentity(m: {
-  url?: unknown;
-  title?: unknown;
-  year?: unknown;
-}): string | null {
-  if (typeof m.url === "string") return `url ${m.url}`;
-  if (typeof m.title === "string" && (isInt(m.year) || typeof m.year === "number")) {
-    return `title ${normalizeAnswer(m.title)} ${String(m.year)}`;
-  }
-  return null;
+export function readingIdentity(r: Pick<ReadingDto, "url" | "title" | "year">): string {
+  return r.url === null ? `title ${normalizeAnswer(r.title)} ${r.year}` : `url ${r.url}`;
 }
 
 /** Checks the Markdown after the front matter; `first` is the file line of body[0]. */
