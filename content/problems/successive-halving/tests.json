@@ -1,0 +1,168 @@
+[
+  {
+    "id": "test-1",
+    "name": "tie after reordering",
+    "inputs": {
+      "losses": [
+        [5, 0],
+        [2, 3],
+        [1, 3],
+        [6, 1]
+      ],
+      "factor": 2
+    },
+    "expected": [
+      [2, 1],
+      [1]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "one column",
+    "inputs": {
+      "losses": [
+        [4],
+        [2],
+        [3]
+      ],
+      "factor": 2
+    },
+    "expected": [
+      [1, 2]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "no candidates",
+    "inputs": {
+      "losses": [],
+      "factor": 3
+    },
+    "expected": [],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "resurrect eliminated rows",
+    "inputs": {
+      "losses": [
+        [1, 9],
+        [2, 8],
+        [3, 0],
+        [4, 1]
+      ],
+      "factor": 2
+    },
+    "expected": [
+      [0, 1],
+      [1]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "break tie by prior ranking",
+    "inputs": {
+      "losses": [
+        [2, 4],
+        [3, 4],
+        [1, 4],
+        [9, 3],
+        [8, 1],
+        [6, 5]
+      ],
+      "factor": 2
+    },
+    "expected": [
+      [2, 0, 1],
+      [0, 1]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "keep floor instead of ceiling",
+    "inputs": {
+      "losses": [
+        [7, 1],
+        [1, 5],
+        [9, 3],
+        [2, 6],
+        [0, 8],
+        [6, 9],
+        [5, 2]
+      ],
+      "factor": 3
+    },
+    "expected": [
+      [4, 1, 3],
+      [1]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "repeat final survivor for unused columns",
+    "inputs": {
+      "losses": [
+        [3, -1, 2]
+      ],
+      "factor": 2
+    },
+    "expected": [
+      [0]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "treat missing checkpoints as one cut",
+    "inputs": {
+      "losses": [
+        [],
+        []
+      ],
+      "factor": 3
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "drop every candidate with a large factor",
+    "inputs": {
+      "losses": [
+        [2],
+        [1],
+        [1]
+      ],
+      "factor": 10
+    },
+    "expected": [
+      [1]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "rank by best loss so far",
+    "inputs": {
+      "losses": [
+        [0, 7, 1],
+        [1, 3, 8],
+        [3, 4, 5],
+        [8, 6, 0],
+        [4, 9, 2]
+      ],
+      "factor": 2
+    },
+    "expected": [
+      [0, 1, 2],
+      [1, 2],
+      [2]
+    ],
+    "is_public": false
+  }
+]
