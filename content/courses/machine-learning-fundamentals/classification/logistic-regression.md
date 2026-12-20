@@ -5,6 +5,7 @@ summary: "Fit binary probabilities, derive the cross-entropy gradient and interp
 estimated_minutes: 25
 prerequisites: [regression-metrics, mathematics-for-machine-learning/gradients-of-ml-functions, mathematics-for-machine-learning/maximum-likelihood]
 problems: [sigmoid, binary-cross-entropy]
+labs: [decision-boundary]
 notation: [ml-log-odds, sigmoid-function, binary-cross-entropy-loss, logit-gradient, norm-l2]
 ---
 
@@ -88,4 +89,8 @@ question: 'You fix the fitted parameters and raise the flagging threshold from $
 choices: ['$0.8$', '$\log 4$', '$0$']
 answer: 1
 explanation: 'The boundary uses the log-odds of the threshold. Odds at $0.8$ are four to one. A score of $0.8$ gives a different probability, and score zero gives the original threshold of $0.5$.'
+```
+
+```lab
+key: decision-boundary
 ```
