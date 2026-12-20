@@ -77,12 +77,14 @@ def test_argv_carries_every_isolation_flag():
                  ("--pull", "never"), ("--log-driver", "none"), ("--name", "tensordojo-run-x")]:
         assert pair in _pairs(argv), pair
     assert {"-i", "--read-only"} <= set(argv)
-    for forbidden in ("-v", "--volume", "--mount", "-e", "--env", "--env-file", "--privileged", "--rm",
+    for forbidden in ("-v", "--volume", "--mount", "-e", "--env-file", "--privileged", "--rm",
                       "-p", "--publish", "--network=host", "--pid", "--userns"):
         assert forbidden not in argv
-    # After the image comes only the fixed command: an in-container KILL backstop around the harness.
-    image_at = argv.index(SETTINGS.runner_image)
-    assert argv[image_at + 1:] == ["timeout", "--signal=KILL", "6.0", *HARNESS_COMMAND]
+    # After the image comes only the fixed command: the function harness itself, as the container's
+    # PID 1 (no `timeout` wrapper), told so by the one environment variable it gets.
+    assert argv[argv.index(SETTINGS.runner_image) + 1:] == HARNESS_COMMAND
+    assert [argv[i + 1] for i, arg in enumerate(argv) if arg == "--env"] == ["TENSORDOJO_SANDBOX_INIT=1"]
+    assert argv.index("--init=false") < argv.index(SETTINGS.runner_image)
     assert "--runtime" not in argv
 
 

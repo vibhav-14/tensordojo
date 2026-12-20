@@ -5,6 +5,8 @@ picks how `docker run` behaves: ok, hang (until `docker kill`), oom,
 inspect_fail. Container state lives in <name>.state files.
 """
 
+import hashlib
+import hmac
 import json
 import os
 import sys
@@ -43,7 +45,10 @@ def run(args):
               "runtime_ms": 1} for c in request["cases"]]
     doc = json.dumps({"status": "ok", "error": None, "error_type": None, "cases": cases})
     nonce = request["nonce"]
-    sys.stdout.write(f"\n<<<TENSORDOJO-RESULT {nonce}>>>\n{doc}\n<<<TENSORDOJO-END {nonce}>>>\n")
+    # Signed as the harnesses sign their reports (program_harness.frame_mac).
+    mac = hmac.new(request["key"].encode(), doc.encode(), hashlib.sha256).hexdigest()
+    # Bytes, so Windows does not turn the newlines around the MAC into CRLF.
+    sys.stdout.buffer.write(f"\n<<<TENSORDOJO-RESULT {nonce}>>>\n{doc}\n{mac}\n<<<TENSORDOJO-END {nonce}>>>\n".encode())
     if MODE != "inspect_fail":
         write_state(name)
     return 0

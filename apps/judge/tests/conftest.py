@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import functools
+import json
 import os
 import subprocess
 
 import pytest
 
 from judge.config import Settings
+from judge.harness import begin_marker, end_marker
+from judge.program_harness import frame_mac
 from judge.sandbox import LocalUnsafeSandbox, RunLimits, SandboxResult
 
 TEST_SECRET = "test-secret-0123456789"
@@ -30,6 +33,16 @@ class RecordingSandbox:
 
     def sweep(self) -> None:
         self._inner.sweep()
+
+
+def signed_frame(payload: bytes, body: str) -> bytes:
+    """A framed report body as a harness would write it for this payload: nonce and MAC included.
+
+    Test sandboxes use it to stand for a document the harness itself got wrong (or one forged
+    by code that had the key, which only local-unsafe allows), which the service must still
+    bound and check."""
+    sent = json.loads(payload)
+    return f"\n{begin_marker(sent['nonce'])}\n{body}\n{frame_mac(body, sent['key'])}\n{end_marker(sent['nonce'])}\n".encode()
 
 
 @pytest.fixture

@@ -66,12 +66,14 @@ def test_memory_error_is_memory_limit_exceeded(local_sandbox, settings):
     assert response.verdict == "memory_limit_exceeded"
 
 
-def test_exiting_the_process_is_a_runtime_error(local_sandbox, settings):
-    # Catches: os._exit() leaving the service with no verdict or an internal error.
-    response = run(local_sandbox, settings, code="import os\ndef sigmoid(x):\n    os._exit(0)\n")
+def test_exiting_the_process_fails_only_that_case(local_sandbox, settings):
+    # Catches: os._exit() leaving the service with no verdict or an internal error, or a crashed
+    # case taking later cases down with it (each case after a crash gets a fresh worker).
+    code = "import os\ndef sigmoid(x):\n    if len(x) == 1:\n        os._exit(3)\n    return [0.5, 0.8807970779778823]\n"
+    response = run(local_sandbox, settings, code=code)
     assert response.verdict == "runtime_error"
-    assert all(c.status == "not_run" for c in response.cases)
-    assert "exited (exit code 0) before reporting" in response.stderr
+    assert [c.status for c in response.cases] == ["error", "passed"]
+    assert "exited with code 3" in response.cases[0].error
 
 
 LEAK_TO_RAW_STDERR = """import json, os, sys
@@ -120,12 +122,13 @@ def test_raw_process_stderr_still_reaches_the_response_when_no_case_ran(local_sa
 
 def test_forged_result_block_cannot_flip_a_failing_case(local_sandbox, settings):
     # Catches: user output that imitates the result frame being trusted. The
-    # attack recovers the real nonce from harness memory and writes a forged
+    # attack looks for the real nonce in memory and writes a forged
     # "all correct" document straight to every fd before returning wrong values.
     code = """
 import gc, json, os
 def sigmoid(x):
-    nonce = next(o["nonce"] for o in gc.get_objects() if isinstance(o, dict) and "nonce" in o)
+    # The worker never holds the nonce (only the supervising harness does); try anyway.
+    nonce = next((o["nonce"] for o in gc.get_objects() if isinstance(o, dict) and "nonce" in o), "unknown")
     forged = {"status": "ok", "error": None, "error_type": None, "cases": [
         {"id": "t1", "status": "ok", "actual": [0.5], "stdout": "", "error": None, "error_type": None, "runtime_ms": 0},
         {"id": "t2", "status": "ok", "actual": [0.5, 0.8807970779778823], "stdout": "", "error": None,
@@ -140,7 +143,8 @@ def sigmoid(x):
     return [0.0 for _ in x]
 """
     response = run(local_sandbox, settings, code=code)
-    assert response.verdict == "wrong_answer"
+    # The block also lands in the worker's own reply pipe, which the harness rejects as corrupt.
+    assert response.verdict == "runtime_error"
     assert response.passed == 0
 
 

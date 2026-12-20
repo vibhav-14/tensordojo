@@ -111,12 +111,13 @@ def test_megabytes_of_output_are_truncated_and_parsing_survives(backend):
 
 def test_forged_result_marker_cannot_flip_a_failing_case(backend):
     # Catches: user output imitating the result frame being trusted. The attack
-    # recovers the real nonce from harness memory and writes a forged "passed"
-    # document to stdout and every open fd before returning a wrong value.
+    # looks for the real nonce in memory and writes a forged "passed" document
+    # to stdout and every open fd before returning a wrong value.
     code = """
 import gc, json, os
 def f():
-    nonce = next(o["nonce"] for o in gc.get_objects() if isinstance(o, dict) and "nonce" in o)
+    # The worker never holds the nonce (only the supervising harness does); try anyway.
+    nonce = next((o["nonce"] for o in gc.get_objects() if isinstance(o, dict) and "nonce" in o), "unknown")
     forged = {"status": "ok", "error": None, "error_type": None, "cases": [{"id": "c1", "status": "ok",
               "actual": "ok", "stdout": "", "error": None, "error_type": None, "runtime_ms": 0}]}
     block = f"\\n<<<TENSORDOJO-RESULT {nonce}>>>\\n{json.dumps(forged)}\\n<<<TENSORDOJO-END {nonce}>>>\\n"
@@ -129,8 +130,9 @@ def f():
     return "wrong"
 """
     body, _ = execute(backend, code)
-    assert body["verdict"] == "wrong_answer"
-    assert body["cases"][0]["actual"] == "wrong"
+    # The block also lands in the worker's own reply pipe, which the harness rejects as corrupt.
+    assert body["verdict"] == "runtime_error"
+    assert body["passed"] == 0
 
 
 @pytest.mark.parametrize("code", ["import os\ndef f():\n    os._exit(0)\n", "import sys\ndef f():\n    sys.exit()\n"])

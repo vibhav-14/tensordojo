@@ -12,7 +12,8 @@ import json
 import pytest
 
 from judge.executor import execute
-from judge.harness import TIME_LIMIT_ERROR, begin_marker, end_marker
+from conftest import signed_frame
+from judge.harness import TIME_LIMIT_ERROR
 from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
 
@@ -40,9 +41,7 @@ class DocSandbox:
         self._doc, self._wall_ms = doc, wall_ms
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
-        nonce = json.loads(payload)["nonce"]
-        out = f"\n{begin_marker(nonce)}\n{json.dumps(self._doc)}\n{end_marker(nonce)}\n".encode()
-        return SandboxResult(stdout=out, exit_code=0, wall_ms=self._wall_ms)
+        return SandboxResult(stdout=signed_frame(payload, json.dumps(self._doc)), exit_code=0, wall_ms=self._wall_ms)
 
     def health(self) -> tuple[bool, bool]:
         return True, True

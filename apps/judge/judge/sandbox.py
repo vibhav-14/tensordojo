@@ -43,16 +43,13 @@ NATIVE_WORKDIR = "/work"
 # Owned by the runner user, mode 0700: a tmpfs is root-owned 0755 by default, so the runner
 # could not write its source or binary there.
 NATIVE_WORKDIR_TMPFS = f"{NATIVE_WORKDIR}:rw,exec,nosuid,size=64m,uid=10001,gid=10001,mode=0700"
-# Tells the program harness it is PID 1 of a Docker sandbox (program_harness.SANDBOX_INIT_ENV).
-PROGRAM_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
+# Tells a harness it is PID 1 of a Docker sandbox (program_harness.SANDBOX_INIT_ENV).
+SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
 STDOUT_KEEP_BYTES = 2 * 1024 * 1024
 STDERR_KEEP_BYTES = 10 * 1024
 DOCKER_COMMAND_TIMEOUT_S = 30
 HEALTH_TIMEOUT_S = 5
 HEALTH_CACHE_S = 5.0
-# Extra seconds the in-container `timeout` waits beyond the service deadline;
-# it only matters if the service dies mid-run and cannot kill the container.
-BACKSTOP_EXTRA_S = 5
 STOPPED_STATES = ("created", "exited", "dead")
 
 
@@ -164,7 +161,6 @@ class DockerSandbox:
     def build_argv(self, name: str, limits: RunLimits) -> list[str]:
         """The `docker run` command. Only service-controlled values: user input goes to stdin."""
         memory = f"{limits.memory_mb}m"
-        backstop_s = (limits.time_ms + self._settings.startup_grace_ms) / 1000 + BACKSTOP_EXTRA_S
         argv = [
             "docker", "run", "-i",
             "--name", name,
@@ -188,16 +184,12 @@ class DockerSandbox:
             argv += ["--tmpfs", NATIVE_WORKDIR_TMPFS, "--env", f"TMPDIR={NATIVE_WORKDIR}"]
         if self._settings.docker_runtime:
             argv += ["--runtime", self._settings.docker_runtime]
-        if limits.harness == "program":
-            # The program harness runs as PID 1 (no `timeout` wrapper): then nothing dumpable holds
-            # the container's stdout, the kernel shields it from signals sent from inside, and it
-            # kills and reaps every other process between cases. It keeps its own backstop.
-            # --init=false overrides a daemon default ("init": true) that would put tini at PID 1.
-            argv += ["--init=false", "--env", f"{PROGRAM_INIT_ENV}=1",
-                     self._settings.runner_image, *PROGRAM_HARNESS_COMMAND]
-        else:
-            argv += [self._settings.runner_image,
-                     "timeout", "--signal=KILL", f"{backstop_s:.1f}", *HARNESS_COMMAND]
+        # Either harness runs as PID 1 (no `timeout` wrapper): then nothing dumpable holds the
+        # container's stdout, the kernel shields it from signals sent from inside, and it kills
+        # and reaps every other process when it discards user code. It keeps its own backstop.
+        # --init=false overrides a daemon default ("init": true) that would put tini at PID 1.
+        command = PROGRAM_HARNESS_COMMAND if limits.harness == "program" else HARNESS_COMMAND
+        argv += ["--init=false", "--env", f"{SANDBOX_INIT_ENV}=1", self._settings.runner_image, *command]
         return argv
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
