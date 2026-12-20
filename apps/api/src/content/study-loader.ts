@@ -47,6 +47,17 @@ const LESSON_KEYS: KeySpec = {
   problems: false,
   labs: false,
   notation: false,
+  readings: false,
+};
+const READING_KEYS: KeySpec = {
+  kind: true,
+  title: true,
+  authors: true,
+  year: true,
+  where: true,
+  url: false,
+  level: true,
+  why: true,
 };
 const CHECK_KEYS: KeySpec = {
   question: true,
@@ -73,6 +84,16 @@ const MAX_CHOICES = 6;
 const MAX_SHORT_ANSWER = 100;
 const MAX_ACCEPTED = 10;
 const MAX_POSITION = 1_000_000;
+const READING_KINDS = ["book", "paper", "notes", "video"] as const;
+const READING_LEVELS = ["intro", "core", "advanced"] as const;
+const MAX_READINGS = 8;
+const MAX_READING_TEXT = 200;
+const MIN_AUTHORS = 1;
+const MAX_AUTHORS = 20;
+const MAX_AUTHOR = 100;
+const MIN_YEAR = 1700;
+const MAX_YEAR = 2100;
+const MAX_URL = 500;
 
 const SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*";
 const KEBAB_RE = new RegExp(`^${SLUG}$`);
@@ -94,9 +115,29 @@ const IMAGE_RE = /(?<!\\)!\[/;
 const LINK_RE = /\]\(\s*(<[^>\n]*>|[^\s)]*)/g;
 const REFERENCE_RE = /^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^>\n]*>|\S+)/;
 const ALLOWED_SCHEME_RE = /^(?:https?|mailto):/i;
+// An https URL of a dotted host, an optional port, and RFC 3986 characters only, so no
+// whitespace, quotes, angle brackets or backslashes; ASCII classes read the same in Python and JS.
+const HTTPS_URL_RE =
+  /^https:\/\/[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::[0-9]{1,5})?(?:[/?#][A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)?$/;
 
 export type StudySectionValue = (typeof COURSE_SECTIONS)[number];
 export type RoadmapSectionValue = (typeof ROADMAP_SECTIONS)[number];
+export type ReadingKindValue = (typeof READING_KINDS)[number];
+export type ReadingLevelValue = (typeof READING_LEVELS)[number];
+
+/** A further reading a lesson recommends: a book, paper, course notes or a video. */
+export interface LoadedReading {
+  kind: ReadingKindValue;
+  title: string;
+  authors: string[];
+  year: number;
+  /** The chapter or section, or the venue. */
+  where: string;
+  /** Absent only for a book. */
+  url: string | null;
+  level: ReadingLevelValue;
+  why: string;
+}
 
 /** A lesson named by its course and its slug, unique across the study section. */
 export interface LessonRef {
@@ -138,6 +179,7 @@ export interface LoadedLesson {
   problemSlugs: string[];
   labKeys: string[];
   notationSlugs: string[];
+  readings: LoadedReading[];
   /** sha256 of the file, its course, module and position, and the sync format version. */
   contentHash: string;
 }
@@ -698,6 +740,7 @@ async function validateLesson(
   checkRefs(c, value("problems"), "problems", known.problems, "unknown problem slug");
   const labs = checkRefs(c, value("labs"), "labs", known.labs, "unknown lab key");
   checkRefs(c, value("notation"), "notation", known.notation, "unknown notation slug");
+  checkReadings(c, value("readings"));
   const body = lines.slice(end + 1);
   checkBody(c, body, end + 2, labs);
   return { meta, source, body, prerequisites };
@@ -744,6 +787,87 @@ function checkRefs(
     seen.push(r);
   }
   return seen;
+}
+
+/** The lesson's further readings: at most MAX_READINGS, each a distinct, well-formed work. */
+function checkReadings(c: Checker, value: unknown): void {
+  if (!c.check(Array.isArray(value), "readings: must be a list")) return;
+  const items = value as unknown[];
+  c.check(
+    items.length <= MAX_READINGS,
+    `readings: a lesson may list at most ${MAX_READINGS} readings`,
+  );
+  const seen = new Map<string, number>();
+  for (const [i, item] of items.entries()) {
+    const at = `readings.${i}`;
+    if (!c.check(isMapping(item), `${at}: must be a mapping`)) continue;
+    const m = item as Mapping;
+    checkKeys(c, m, READING_KEYS, `${at}.`);
+    const kindOk = (READING_KINDS as readonly unknown[]).includes(m.kind);
+    c.check(kindOk, `${at}.kind: must be one of ${READING_KINDS.join(", ")}`);
+    for (const key of ["title", "where", "why"]) {
+      checkReadingText(c, m[key], `${at}.${key}`, MAX_READING_TEXT);
+    }
+    const authors = m.authors;
+    const valid =
+      Array.isArray(authors) && authors.length >= MIN_AUTHORS && authors.length <= MAX_AUTHORS;
+    if (
+      c.check(
+        valid,
+        `${at}.authors: must be a list of ${MIN_AUTHORS} to ${MAX_AUTHORS} names, ` +
+          `each a non-empty string of at most ${MAX_AUTHOR} characters`,
+      )
+    ) {
+      for (const [j, author] of (authors as unknown[]).entries()) {
+        checkReadingText(c, author, `${at}.authors.${j}`, MAX_AUTHOR);
+      }
+    }
+    const year = m.year;
+    c.check(
+      isInt(year) && year >= BigInt(MIN_YEAR) && year <= BigInt(MAX_YEAR),
+      `${at}.year: must be an integer from ${MIN_YEAR} to ${MAX_YEAR}`,
+    );
+    if (has(m, "url")) {
+      const url = m.url;
+      c.check(
+        typeof url === "string" && [...url].length <= MAX_URL && HTTPS_URL_RE.test(url),
+        `${at}.url: must be an https URL of at most ${MAX_URL} characters`,
+      );
+    } else if (kindOk) {
+      c.check(m.kind === "book", `${at}.url: is required unless kind is book`);
+    }
+    c.check(
+      (READING_LEVELS as readonly unknown[]).includes(m.level),
+      `${at}.level: must be one of ${READING_LEVELS.join(", ")}`,
+    );
+    const identity = readingIdentity(m);
+    if (identity === null) continue;
+    const earlier = seen.get(identity);
+    if (!c.check(earlier === undefined, `${at}: cites the same work as readings.${earlier}`)) {
+      continue;
+    }
+    seen.set(identity, i);
+  }
+}
+
+/** A plain-text reading field: bounded, and held to the Markdown fields' safety rules. */
+function checkReadingText(c: Checker, value: unknown, where: string, limit: number): void {
+  const ok = isText(value) && [...value].length <= limit;
+  if (!c.check(ok, `${where}: must be a non-empty string of at most ${limit} characters`)) return;
+  checkMarkdownText(c, value as string, where);
+}
+
+/** What makes two readings the same work: the URL, else the normalised title and the year. */
+export function readingIdentity(m: {
+  url?: unknown;
+  title?: unknown;
+  year?: unknown;
+}): string | null {
+  if (typeof m.url === "string") return `url ${m.url}`;
+  if (typeof m.title === "string" && (isInt(m.year) || typeof m.year === "number")) {
+    return `title ${normalizeAnswer(m.title)} ${String(m.year)}`;
+  }
+  return null;
 }
 
 /** Checks the Markdown after the front matter; `first` is the file line of body[0]. */
@@ -1014,6 +1138,19 @@ function toRef(key: string): LessonRef {
   return { courseSlug, slug };
 }
 
+function buildReading(r: Mapping): LoadedReading {
+  return {
+    kind: r.kind as ReadingKindValue,
+    title: r.title as string,
+    authors: r.authors as string[],
+    year: num(r.year),
+    where: r.where as string,
+    url: has(r, "url") ? (r.url as string) : null,
+    level: r.level as ReadingLevelValue,
+    why: r.why as string,
+  };
+}
+
 function buildLab(e: Mapping): LoadedLab {
   const lab = {
     key: e.key as string,
@@ -1075,6 +1212,7 @@ function buildCourse(course: CourseScan, lessons: ReadonlyMap<string, ParsedLess
           problemSlugs: strings(meta, "problems"),
           labKeys: strings(meta, "labs"),
           notationSlugs: strings(meta, "notation"),
+          readings: has(meta, "readings") ? (meta.readings as Mapping[]).map(buildReading) : [],
           contentHash: sha256(
             `format ${SYNC_FORMAT_VERSION}`,
             "lesson",

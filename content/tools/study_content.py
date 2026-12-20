@@ -53,6 +53,17 @@ LESSON_KEYS = {
     "problems": False,
     "labs": False,
     "notation": False,
+    "readings": False,
+}
+READING_KEYS = {
+    "kind": True,
+    "title": True,
+    "authors": True,
+    "year": True,
+    "where": True,
+    "url": False,
+    "level": True,
+    "why": True,
 }
 CHECK_KEYS = {"question": True, "choices": False, "answer": True, "accept": False, "explanation": True}
 ROADMAP_KEYS = {"slug": True, "title": True, "summary": True, "section": True, "position": True, "steps": True}
@@ -64,6 +75,14 @@ MIN_CHOICES, MAX_CHOICES = 2, 6
 MAX_SHORT_ANSWER = 100
 MAX_ACCEPTED = 10
 MAX_POSITION = 1_000_000
+READING_KINDS = ("book", "paper", "notes", "video")
+READING_LEVELS = ("intro", "core", "advanced")
+MAX_READINGS = 8
+MAX_READING_TEXT = 200
+MIN_AUTHORS, MAX_AUTHORS = 1, 20
+MAX_AUTHOR = 100
+MIN_YEAR, MAX_YEAR = 1700, 2100
+MAX_URL = 500
 
 _SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 LESSON_REF_RE = re.compile(rf"^{_SLUG}(?:/{_SLUG})?$")
@@ -85,6 +104,11 @@ IMAGE_RE = re.compile(r"(?<!\\)!\[")
 LINK_RE = re.compile(r"\]\(\s*(<[^>\n]*>|[^\s)]*)")
 REFERENCE_RE = re.compile(r"^ {0,3}\[[^\]\n]+\]:[ \t]*(<[^>\n]*>|\S+)")
 ALLOWED_SCHEME_RE = re.compile(r"^(?:https?|mailto):", re.IGNORECASE)
+# An https URL of a dotted host, an optional port, and RFC 3986 characters only, so no
+# whitespace, quotes, angle brackets or backslashes; ASCII classes read the same in Python and JS.
+HTTPS_URL_RE = re.compile(
+    r"^https://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::[0-9]{1,5})?(?:[/?#][A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]*)?$"
+)
 
 # The validate.py summary: label prefix -> what its files are called.
 STUDY_KINDS = ((LABS_DIR, "lab files"), (NOTATION_DIR, "notation files"), (COURSES_DIR, "course files"), (ROADMAPS_DIR, "roadmap files"))
@@ -418,6 +442,7 @@ def validate_lesson(c: Checker, lesson: LessonFile, known: Known) -> list[str] |
     check_refs(c, meta, "problems", known.problems, "unknown problem slug")
     labs = check_refs(c, meta, "labs", known.labs, "unknown lab key")
     check_refs(c, meta, "notation", known.notation, "unknown notation slug")
+    check_readings(c, meta.get("readings", []))
     check_body(c, lines[end + 1 :], end + 2, labs)
     return prerequisites
 
@@ -453,6 +478,70 @@ def check_refs(c: Checker, meta: dict, key: str, known: set[str], unknown: str) 
             continue
         seen.append(ref)
     return seen
+
+
+def check_readings(c: Checker, value: Any) -> None:
+    """The lesson's further readings: at most MAX_READINGS, each a distinct, well-formed work."""
+    if not c.check(isinstance(value, list), "readings: must be a list"):
+        return
+    c.check(len(value) <= MAX_READINGS, f"readings: a lesson may list at most {MAX_READINGS} readings")
+    seen: dict[str, int] = {}
+    for i, item in enumerate(value):
+        at = f"readings.{i}"
+        if not c.check(isinstance(item, dict), f"{at}: must be a mapping"):
+            continue
+        check_keys(c, item, READING_KEYS, f"{at}.")
+        kind = item.get("kind")
+        c.check(kind in READING_KINDS, f"{at}.kind: must be one of {', '.join(READING_KINDS)}")
+        for key in ("title", "where", "why"):
+            check_reading_text(c, item.get(key), f"{at}.{key}", MAX_READING_TEXT)
+        authors = item.get("authors")
+        valid = isinstance(authors, list) and MIN_AUTHORS <= len(authors) <= MAX_AUTHORS
+        if c.check(
+            valid,
+            f"{at}.authors: must be a list of {MIN_AUTHORS} to {MAX_AUTHORS} names, "
+            f"each a non-empty string of at most {MAX_AUTHOR} characters",
+        ):
+            for j, author in enumerate(authors):
+                check_reading_text(c, author, f"{at}.authors.{j}", MAX_AUTHOR)
+        year = item.get("year")
+        c.check(is_int(year) and MIN_YEAR <= year <= MAX_YEAR, f"{at}.year: must be an integer from {MIN_YEAR} to {MAX_YEAR}")
+        if "url" in item:
+            url = item["url"]
+            c.check(
+                isinstance(url, str) and len(url) <= MAX_URL and bool(HTTPS_URL_RE.fullmatch(url)),
+                f"{at}.url: must be an https URL of at most {MAX_URL} characters",
+            )
+        elif kind in READING_KINDS:
+            c.check(kind == "book", f"{at}.url: is required unless kind is book")
+        c.check(item.get("level") in READING_LEVELS, f"{at}.level: must be one of {', '.join(READING_LEVELS)}")
+        identity = reading_identity(item)
+        if identity is None:
+            continue
+        if not c.check(identity not in seen, f"{at}: cites the same work as readings.{seen.get(identity)}"):
+            continue
+        seen[identity] = i
+
+
+def check_reading_text(c: Checker, value: Any, where: str, limit: int) -> None:
+    """A plain-text reading field: bounded, and held to the Markdown fields' safety rules."""
+    if not c.check(
+        non_empty_string(value) and len(value) <= limit,
+        f"{where}: must be a non-empty string of at most {limit} characters",
+    ):
+        return
+    check_markdown_text(c, value, where)
+
+
+def reading_identity(item: dict) -> str | None:
+    """What makes two readings the same work: the URL, else the normalised title and the year."""
+    url = item.get("url")
+    if isinstance(url, str):
+        return f"url {url}"
+    title, year = item.get("title"), item.get("year")
+    if isinstance(title, str) and is_int(year):
+        return f"title {normalize_answer(title)} {year}"
+    return None
 
 
 def check_body(c: Checker, body: list[str], first: int, labs: list[str]) -> None:

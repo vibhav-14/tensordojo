@@ -447,8 +447,40 @@ A function is a rule that sends each member of one set to exactly one member of 
 | `problems` | no | problem slugs (folders in `problems/`) that practise the lesson. Link only problems that genuinely exercise it. |
 | `labs` | no | lab keys from `labs/labs.yaml` that the lesson uses |
 | `notation` | no | notation slugs the lesson introduces or relies on |
+| `readings` | no | up to 8 books, papers, notes or videos for going deeper; see [Readings](#readings) |
 
 Each list defaults to empty and may not name the same item twice. Prerequisites must not form a cycle, a lesson cannot be its own prerequisite, and every reference must exist.
+
+#### Readings
+
+`readings` lists the best places to go deeper. The lesson page shows them under "Go deeper", grouped by level, and the `/library` page collects every reading across courses, with the lessons that cite it.
+
+```yaml
+readings:
+  - kind: book
+    title: "Mathematics for Machine Learning"
+    authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
+    year: 2020
+    where: "Chapter 2, Linear Algebra"
+    url: "https://mml-book.github.io/"
+    level: intro
+    why: "A careful first pass over vectors, matrices and linear maps, aimed at ML."
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `kind` | yes | `book`, `paper`, `notes` (lecture or course notes) or `video` |
+| `title` | yes | the work's title, at most 200 characters |
+| `authors` | yes | 1 to 20 names, each at most 100 characters |
+| `year` | yes | integer from 1700 to 2100: the edition or publication year |
+| `where` | yes | the chapter or section that covers the lesson, or the venue for a paper; at most 200 characters |
+| `url` | for all but books | an `https://` URL of at most 500 characters, to a legal copy |
+| `level` | yes | `intro`, `core` or `advanced` |
+| `why` | yes | one short sentence, in our own words, on what the reader gets from it; at most 200 characters |
+
+All text is plain text (the site shows it as written), held to the Markdown fields' rules: no raw HTML, images or unsafe links. A URL must be `https`, with a dotted host and only URL characters (no spaces, quotes, `<`, `>` or `\`). A lesson may not cite the same work twice: two readings are the same work when they share a URL, or, without one, the same title (compared like a check answer: trimmed, whitespace collapsed, lower-cased) and year. The Library merges readings across lessons the same way, showing the first citation's title, authors and year, so cite a work with the same details everywhere.
+
+Link only to legal, official copies: author- or publisher-hosted free editions, arXiv, open-access proceedings, open course notes, or the publisher's page for a paid book. Never a mirror or a scanned copy. Cite only works you have checked exist, with the right authors, year and chapter; leave out a reading you are unsure of.
 
 The body is Markdown with KaTeX maths: `$...$` inline and `$$...$$` for display. Use `##` and `###` headings (the page renders the title), fenced code blocks, lists, tables and links.
 
