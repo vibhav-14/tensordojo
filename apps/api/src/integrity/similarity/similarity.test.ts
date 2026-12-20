@@ -47,13 +47,52 @@ const reorderedBinarySearch = () => {
 describe("comparePair finds disguised copies", () => {
   // Each row is a disguise a copier really uses; all must leave the copy flagged.
   it.each([
-    ["python, renamed", py("a", F.PY_BFS_MATRIX), py("b", rename(F.PY_BFS_MATRIX, { grid: "board", dist: "d", queue: "q", rows: "H", cols: "W", nr: "y2", nc: "x2", main: "run" }))],
+    [
+      "python, renamed",
+      py("a", F.PY_BFS_MATRIX),
+      py(
+        "b",
+        rename(F.PY_BFS_MATRIX, {
+          grid: "board",
+          dist: "d",
+          queue: "q",
+          rows: "H",
+          cols: "W",
+          nr: "y2",
+          nc: "x2",
+          main: "run",
+        }),
+      ),
+    ],
     ["python, reordered functions", py("a", F.PY_KADANE), py("b", reorderedKadane())],
-    ["python, comments and whitespace", py("a", F.PY_BFS_MATRIX), py("b", addNoise(F.PY_BFS_MATRIX, "python"))],
+    [
+      "python, comments and whitespace",
+      py("a", F.PY_BFS_MATRIX),
+      py("b", addNoise(F.PY_BFS_MATRIX, "python")),
+    ],
     ["python, all of them at once", py("a", F.PY_KADANE), py("b", F.PY_KADANE_DISGUISED)],
-    ["c++, renamed", cpp("a", F.CPP_DIJKSTRA), cpp("b", rename(F.CPP_DIJKSTRA, { adj: "g", dist: "best", pq: "heap", INF: "BIG", u: "from", v: "to", w: "len" }))],
+    [
+      "c++, renamed",
+      cpp("a", F.CPP_DIJKSTRA),
+      cpp(
+        "b",
+        rename(F.CPP_DIJKSTRA, {
+          adj: "g",
+          dist: "best",
+          pq: "heap",
+          INF: "BIG",
+          u: "from",
+          v: "to",
+          w: "len",
+        }),
+      ),
+    ],
     ["c++, reordered functions", cpp("a", F.CPP_BINARY_SEARCH), cpp("b", reorderedBinarySearch())],
-    ["c++, comments and whitespace", cpp("a", F.CPP_DIJKSTRA), cpp("b", addNoise(F.CPP_DIJKSTRA, "cpp"))],
+    [
+      "c++, comments and whitespace",
+      cpp("a", F.CPP_DIJKSTRA),
+      cpp("b", addNoise(F.CPP_DIJKSTRA, "cpp")),
+    ],
     ["c++, all of them at once", cpp("a", F.CPP_WINDOW), cpp("b", F.CPP_WINDOW_DISGUISED)],
   ])("%s", (_name, a, b) => {
     const pair = comparePair(a, b);
@@ -119,7 +158,10 @@ describe("boilerplate suppression", () => {
   });
 
   it("still flags a copy of the part written by the contestant", () => {
-    const copy = py("copy", rename(F.PY_STARTER_FILLED_COUNTING, { tally: "cnt", running: "acc", at_most: "le" }));
+    const copy = py(
+      "copy",
+      rename(F.PY_STARTER_FILLED_COUNTING, { tally: "cnt", running: "acc", at_most: "le" }),
+    );
     const options = { boilerplate: [{ language: "python" as const, source: F.PY_STARTER }] };
     expect(findSimilarPairs([counting, copy], options)).toHaveLength(1);
   });
@@ -127,7 +169,10 @@ describe("boilerplate suppression", () => {
 
 describe("containment", () => {
   it("flags a solution pasted inside a much longer file, which Jaccard alone misses", () => {
-    const padding = F.PY_BFS_MATRIX.replace("def main():", "def unused_helper():").replace(/\nmain\(\)\n$/, "\n");
+    const padding = F.PY_BFS_MATRIX.replace("def main():", "def unused_helper():").replace(
+      /\nmain\(\)\n$/,
+      "\n",
+    );
     const host = py("host", padding + "\n" + F.PY_KADANE_DISGUISED);
     const pair = comparePair(py("kadane", F.PY_KADANE), host);
     expect(pair.containmentAInB).toBeGreaterThanOrEqual(0.9);
@@ -212,7 +257,11 @@ describe("compareWithReferences", () => {
       references,
     );
     const [top, ...rest] = results;
-    expect([top!.submissionId, top!.best?.b, top!.flagged]).toEqual(["from-model", "model-3", true]);
+    expect([top!.submissionId, top!.best?.b, top!.flagged]).toEqual([
+      "from-model",
+      "model-3",
+      true,
+    ]);
     expect(top!.score).toBeGreaterThan(0.9);
     expect(rest.map((r) => r.submissionId).sort()).toEqual(["honest-bfs", "honest-kadane"]);
     for (const honest of rest) {

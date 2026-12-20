@@ -11,12 +11,25 @@ describe("winnowing", () => {
     // The algorithm's guarantee: a copied stretch this long can never slip through.
     const random = seededRandom(7);
     const stream = (length: number) => Array.from({ length }, () => pick(random, VOCABULARY));
-    for (const [k, w] of [[5, 4], [3, 2], [8, 6]] as const) {
+    for (const [k, w] of [
+      [5, 4],
+      [3, 2],
+      [8, 6],
+    ] as const) {
       for (let trial = 0; trial < 200; trial++) {
         const run = stream(w + k - 1);
-        const a = [...stream(Math.floor(random() * 40)), ...run, ...stream(Math.floor(random() * 40))];
-        const b = [...stream(Math.floor(random() * 40)), ...run, ...stream(Math.floor(random() * 40))];
-        const hashesOf = (s: string[]) => new Set(fingerprint(tokens(s.join(" ")), { k, w }).map((f) => f.hash));
+        const a = [
+          ...stream(Math.floor(random() * 40)),
+          ...run,
+          ...stream(Math.floor(random() * 40)),
+        ];
+        const b = [
+          ...stream(Math.floor(random() * 40)),
+          ...run,
+          ...stream(Math.floor(random() * 40)),
+        ];
+        const hashesOf = (s: string[]) =>
+          new Set(fingerprint(tokens(s.join(" ")), { k, w }).map((f) => f.hash));
         const inB = hashesOf(b);
         expect([...hashesOf(a)].some((h) => inB.has(h))).toBe(true);
       }

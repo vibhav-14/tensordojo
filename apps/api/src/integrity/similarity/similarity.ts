@@ -87,7 +87,7 @@ export const DEFAULT_OPTIONS = {
 export const COMMON_FINGERPRINT_MIN_SUBMISSIONS = 200;
 
 type Resolved = Required<Omit<SimilarityOptions, "boilerplate" | "keepIntegersUpTo">> &
-  Pick<SimilarityOptions, "keepIntegersUpTo">;
+  Pick<SimilarityOptions, "boilerplate" | "keepIntegersUpTo">;
 
 interface Prepared {
   id: string;
@@ -103,8 +103,7 @@ const TOKENIZERS: Record<Language, (source: string, options: TokenizeOptions) =>
 };
 
 function resolve(options: SimilarityOptions): Resolved {
-  const { boilerplate: _ignored, ...rest } = options;
-  return { ...DEFAULT_OPTIONS, ...rest };
+  return { ...DEFAULT_OPTIONS, ...options };
 }
 
 function tokenize(file: SourceFile, options: Resolved): Token[] {
@@ -112,9 +111,9 @@ function tokenize(file: SourceFile, options: Resolved): Token[] {
 }
 
 /** Every k-gram hash of the boilerplate files, not only the winnowed ones, so none slips by. */
-function boilerplateHashes(options: SimilarityOptions, resolved: Resolved): Set<number> {
+function boilerplateHashes(resolved: Resolved): Set<number> {
   const hashes = new Set<number>();
-  for (const file of options.boilerplate ?? []) {
+  for (const file of resolved.boilerplate ?? []) {
     for (const hash of kgramHashes(tokenize(file, resolved), resolved.k)) hashes.add(hash);
   }
   return hashes;
@@ -242,7 +241,7 @@ export function comparePair(
   options: SimilarityOptions = {},
 ): PairEvidence {
   const resolved = resolve(options);
-  const ignored = boilerplateHashes(options, resolved);
+  const ignored = boilerplateHashes(resolved);
   const pa = prepare(a, resolved, ignored);
   const pb = prepare(b, resolved, ignored);
   let shared = 0;
@@ -260,7 +259,7 @@ export function findSimilarPairs(
   options: SimilarityOptions = {},
 ): PairEvidence[] {
   const resolved = resolve(options);
-  const ignored = boilerplateHashes(options, resolved);
+  const ignored = boilerplateHashes(resolved);
   const docs = submissions.map((s) => prepare(s, resolved, ignored));
   const n = docs.length;
 
@@ -272,31 +271,29 @@ export function findSimilarPairs(
 
   const commonLimit =
     n >= COMMON_FINGERPRINT_MIN_SUBMISSIONS ? resolved.commonFraction * n : Infinity;
-  const sizes = docs.map((doc) => doc.hashes.size);
-  const sharedByPair = new Map<number, number>();
   for (const [hash, holding] of holders) {
-    if (holding.length > commonLimit) {
-      for (const index of holding) {
-        docs[index]!.hashes.delete(hash);
-        sizes[index]!--;
-      }
-      continue;
-    }
-    for (let x = 0; x < holding.length; x++) {
-      for (let y = x + 1; y < holding.length; y++) {
-        const key = holding[x]! * n + holding[y]!;
-        sharedByPair.set(key, (sharedByPair.get(key) ?? 0) + 1);
-      }
-    }
+    if (holding.length <= commonLimit) continue;
+    for (const index of holding) docs[index]!.hashes.delete(hash);
+    holders.delete(hash);
   }
 
+  // For each submission, count fingerprints shared with every later one in a dense array,
+  // touching only the submissions that share something.
+  const shared = new Uint32Array(n);
+  const touched: number[] = [];
   const flagged: PairEvidence[] = [];
-  for (const [key, shared] of sharedByPair) {
-    const i = Math.floor(key / n);
-    const j = key % n;
-    const s = scores(sizes[i]!, sizes[j]!, shared);
-    if (isFlagged(s, resolved)) flagged.push(evidence(docs[i]!, docs[j]!, s, resolved));
-  }
+  docs.forEach((doc, i) => {
+    for (const hash of doc.hashes) {
+      for (const j of holders.get(hash)!) if (j > i && shared[j]++ === 0) touched.push(j);
+    }
+    for (const j of touched) {
+      const other = docs[j]!;
+      const s = scores(doc.hashes.size, other.hashes.size, shared[j]!);
+      if (isFlagged(s, resolved)) flagged.push(evidence(doc, other, s, resolved));
+      shared[j] = 0;
+    }
+    touched.length = 0;
+  });
   return flagged.sort(byScoreThenJaccard);
 }
 
@@ -311,7 +308,7 @@ export function compareWithReferences(
   options: SimilarityOptions = {},
 ): ReferenceMatch[] {
   const resolved = resolve(options);
-  const ignored = boilerplateHashes(options, resolved);
+  const ignored = boilerplateHashes(resolved);
   const refs = references.map((r) => prepare(r, resolved, ignored));
   const holders = new Map<number, number[]>();
   refs.forEach((ref, index) => {
