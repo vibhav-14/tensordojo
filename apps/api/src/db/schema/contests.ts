@@ -7,11 +7,13 @@
 // writes submission rows and stays unaware of contests, and the scoreboard reads only the
 // attempts made through a contest's own submit route.
 import { sql } from "drizzle-orm";
+import type { IntegrityEventMeta } from "@tensordojo/shared";
 import {
   boolean,
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -112,4 +114,40 @@ export const contestSubmission = pgTable(
     submittedAt: timestamptz("submitted_at").notNull(),
   },
   (t) => [index("contest_submission_contest_id_idx").on(t.contestId)],
+);
+
+export const integrityEventTypeEnum = pgEnum("contest_integrity_event_type", [
+  "fullscreen_enter",
+  "fullscreen_exit",
+  "fullscreen_unavailable",
+  "visibility_hidden",
+  "visibility_visible",
+  "window_blur",
+  "window_focus",
+  "paste_blocked",
+  "drop_blocked",
+]);
+
+/**
+ * What a rated contest's view logged about one entrant: fullscreen exits, tab and window
+ * switches, blocked pastes and drops. Evidence for people to review, never acted on by itself.
+ * `serverTs` is when the API received it and is the time that counts; `clientTs` is the
+ * browser's own clock, kept for context only.
+ */
+export const contestIntegrityEvent = pgTable(
+  "contest_integrity_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    contestId: uuid("contest_id")
+      .notNull()
+      .references(() => contest.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: integrityEventTypeEnum("type").notNull(),
+    clientTs: timestamptz("client_ts").notNull(),
+    serverTs: timestamptz("server_ts").notNull(),
+    meta: jsonb("meta").$type<IntegrityEventMeta>(),
+  },
+  (t) => [index("contest_integrity_event_contest_id_user_id_idx").on(t.contestId, t.userId)],
 );

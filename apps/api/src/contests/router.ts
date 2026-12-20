@@ -9,15 +9,24 @@ import {
   type ContestScoreboardDto,
   type ContestStatus,
   type ContestSummaryDto,
+  type IntegrityEventsStoredDto,
   type SubmitResultDto,
 } from "@tensordojo/shared";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { etag } from "hono/etag";
 import type { Db } from "../db/index.js";
 import type { AppEnv } from "../env.js";
+import { createRateLimiter, type RateLimit } from "../execution/rate-limit.js";
 import { cacheByViewer } from "../middleware/public-cache.js";
 import { requireUser } from "../middleware/session.js";
 import { type IcpcAttempt, icpcStandings, type IcpcStanding } from "./icpc.js";
+import {
+  DEFAULT_INTEGRITY_EVENT_LIMIT,
+  insertIntegrityEvents,
+  integrityBatchSchema,
+  MAX_INTEGRITY_BODY_BYTES,
+} from "./integrity.js";
 import { createResultsCache } from "./results-cache.js";
 import {
   type ContestProblemRow,
@@ -144,7 +153,14 @@ export interface ContestsDeps {
    * rate limit unchanged.
    */
   submit: (req: Request) => Response | Promise<Response>;
+  /** Per-user limit on integrity-event batches (tests shorten it). */
+  integrityEventLimit?: RateLimit;
 }
+
+const limitIntegrityBody = bodyLimit({
+  maxSize: MAX_INTEGRITY_BODY_BYTES,
+  onError: () => fail("Request body is too large", "VALIDATION", 413),
+});
 
 /**
  * Contests, mounted under /api. Every time comes from the request's clock (`c.get("clock")`),
@@ -153,10 +169,19 @@ export interface ContestsDeps {
  *  - GET  /contests/:slug                          detail, problems and the caller's registration;
  *  - POST /contests/:slug/register                 signed in, before the end;
  *  - POST /contests/:slug/problems/:label/submit   registered, while running;
- *  - GET  /contests/:slug/scoreboard               ICPC standings, cached for a few seconds.
+ *  - GET  /contests/:slug/scoreboard               ICPC standings, cached for a few seconds;
+ *  - POST /contests/:slug/integrity-events         a rated contest's focus and fullscreen log,
+ *                                                  registered, while running. Write-only.
+ *
+ * Integrity batches are rate-limited per user in this process's memory, like the run/submit
+ * limits: each API process counts on its own, so move it to shared storage before scaling out.
  */
-export function contestsRouter({ submit }: ContestsDeps): Hono<AppEnv> {
+export function contestsRouter({
+  submit,
+  integrityEventLimit = DEFAULT_INTEGRITY_EVENT_LIMIT,
+}: ContestsDeps): Hono<AppEnv> {
   const router = new Hono<AppEnv>();
+  const integrityLimiter = createRateLimiter(integrityEventLimit);
   // Results by contest id, computed at most once per SCOREBOARD_MAX_AGE_SECONDS and shared
   // by the scoreboard and the detail; a recorded attempt invalidates its contest's entry so
   // the submitter sees it at once.
@@ -258,6 +283,49 @@ export function contestsRouter({ submit }: ContestsDeps): Hono<AppEnv> {
       resultsCache.invalidate(row.id);
     }
     return res;
+  });
+
+  router.post("/contests/:slug/integrity-events", requireUser, limitIntegrityBody, async (c) => {
+    const db = c.get("db");
+    // The receipt time is the one reviewers trust; the client's own times are only context.
+    const serverTs = c.get("clock")();
+    const userId = c.get("user").id;
+    const slot = integrityLimiter.take(userId);
+    if (!slot.ok) {
+      const res = fail(
+        `Too many requests. Try again in ${slot.retryAfterSeconds} s.`,
+        "RATE_LIMITED",
+        429,
+      );
+      res.headers.set("Retry-After", String(slot.retryAfterSeconds));
+      return res;
+    }
+    const row = await findContest(db, c.req.param("slug"));
+    if (!row) return contestNotFound();
+    // Unrated contests are not monitored, so there is nothing to store for them.
+    if (!row.rated) return fail("This contest is not monitored", "VALIDATION", 409);
+    if (contestStatus(row, serverTs) !== "running") {
+      return fail("This contest is not running", "VALIDATION", 409);
+    }
+    if (!(await findRegistration(db, row.id, userId))) {
+      return fail("Register for this contest first", "VALIDATION", 403);
+    }
+    let raw: unknown;
+    try {
+      raw = await c.req.json();
+    } catch {
+      return fail("Request body must be JSON", "VALIDATION", 400);
+    }
+    const parsed = integrityBatchSchema.safeParse(raw);
+    if (!parsed.success) {
+      const detail = parsed.error.issues
+        .map((i) => `${i.path.join(".") || "body"}: ${i.message}`)
+        .join("; ");
+      return fail(`Invalid request: ${detail}`, "VALIDATION", 400);
+    }
+    const { events } = parsed.data;
+    await insertIntegrityEvents(db, { contestId: row.id, userId, serverTs }, events);
+    return ok<IntegrityEventsStoredDto>({ stored: events.length });
   });
 
   router.get(

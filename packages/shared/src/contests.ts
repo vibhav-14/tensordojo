@@ -86,3 +86,44 @@ export interface ContestScoreboardDto {
   labels: string[];
   rows: ScoreboardRowDto[];
 }
+
+// Integrity events (rated contests only): what the contest view logs about focus, fullscreen
+// and blocked input, for people to review. The API stores its own receipt time next to the
+// client's; the client's clock is kept for context but never trusted.
+
+export const INTEGRITY_EVENT_TYPES = [
+  "fullscreen_enter",
+  "fullscreen_exit",
+  "fullscreen_unavailable",
+  "visibility_hidden",
+  "visibility_visible",
+  "window_blur",
+  "window_focus",
+  "paste_blocked",
+  "drop_blocked",
+] as const;
+
+export type IntegrityEventType = (typeof INTEGRITY_EVENT_TYPES)[number];
+
+/** A few small facts about an event, such as how many characters a blocked paste held. */
+export type IntegrityEventMeta = Record<string, string | number | boolean>;
+
+export interface IntegrityEventInput {
+  type: IntegrityEventType;
+  /** When the client saw it, ISO 8601 from the client's clock. */
+  clientTs: string;
+  meta?: IntegrityEventMeta;
+}
+
+/** The most events one POST /api/contests/:slug/integrity-events may carry. */
+export const MAX_INTEGRITY_EVENTS_PER_BATCH = 50;
+
+/** POST /api/contests/:slug/integrity-events body. */
+export interface IntegrityEventBatchDto {
+  events: IntegrityEventInput[];
+}
+
+/** POST /api/contests/:slug/integrity-events response. */
+export interface IntegrityEventsStoredDto {
+  stored: number;
+}

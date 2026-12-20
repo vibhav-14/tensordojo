@@ -43,6 +43,13 @@
       "when": 1797264916746,
       "tag": "0005_contests",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797774127153,
+      "tag": "0006_contest_integrity_events",
+      "breakpoints": true
     }
   ]
 }

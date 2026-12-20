@@ -10,6 +10,7 @@ import type { Db } from "./db/index.js";
 import { engagementRouter } from "./engagement/router.js";
 import { systemClock, type AppEnv, type Clock, type Env } from "./env.js";
 import type { JudgeClient } from "./execution/judge-client.js";
+import type { RateLimit } from "./execution/rate-limit.js";
 import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
 import { labsRouter } from "./labs/router.js";
 import { sessionMiddleware } from "./middleware/session.js";
@@ -39,6 +40,8 @@ export interface AppDeps {
   judge?: JudgeClient;
   /** Overrides the per-user run/submit rate limits (tests). */
   rateLimits?: ExecutionRateLimits;
+  /** Overrides the per-user limit on contest integrity-event batches (tests). */
+  integrityEventLimit?: RateLimit;
   /** The server's clock for contest windows and hidden problems (tests inject one). */
   clock?: Clock;
 }
@@ -85,7 +88,13 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   app.route("/api", labsRouter);
   // A contest submit goes through the app again, so it runs the normal submit pipeline with
   // its validation and rate limit.
-  app.route("/api", contestsRouter({ submit: (req) => app.fetch(req) }));
+  app.route(
+    "/api",
+    contestsRouter({
+      submit: (req) => app.fetch(req),
+      integrityEventLimit: deps.integrityEventLimit,
+    }),
+  );
 
   app.get("/api/health", () => ok({ ok: true }));
 
