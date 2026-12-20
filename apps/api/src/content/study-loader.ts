@@ -5,6 +5,13 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import {
+  READING_KINDS,
+  READING_LEVELS,
+  type ReadingDto,
+  type ReadingKind,
+  type ReadingLevel,
+} from "@tensordojo/shared";
 import { LineCounter, parseDocument } from "yaml";
 import { ContentError, type ContentIssue, subsetErrors, SYNC_FORMAT_VERSION } from "./format.js";
 
@@ -84,8 +91,6 @@ const MAX_CHOICES = 6;
 const MAX_SHORT_ANSWER = 100;
 const MAX_ACCEPTED = 10;
 const MAX_POSITION = 1_000_000;
-const READING_KINDS = ["book", "paper", "notes", "video"] as const;
-const READING_LEVELS = ["intro", "core", "advanced"] as const;
 const MAX_READINGS = 8;
 const MAX_READING_TEXT = 200;
 const MIN_AUTHORS = 1;
@@ -122,22 +127,8 @@ const HTTPS_URL_RE =
 
 export type StudySectionValue = (typeof COURSE_SECTIONS)[number];
 export type RoadmapSectionValue = (typeof ROADMAP_SECTIONS)[number];
-export type ReadingKindValue = (typeof READING_KINDS)[number];
-export type ReadingLevelValue = (typeof READING_LEVELS)[number];
-
-/** A further reading a lesson recommends: a book, paper, course notes or a video. */
-export interface LoadedReading {
-  kind: ReadingKindValue;
-  title: string;
-  authors: string[];
-  year: number;
-  /** The chapter or section, or the venue. */
-  where: string;
-  /** Absent only for a book. */
-  url: string | null;
-  level: ReadingLevelValue;
-  why: string;
-}
+/** A further reading a lesson recommends, exactly as the API serves it. */
+export type LoadedReading = ReadingDto;
 
 /** A lesson named by its course and its slug, unique across the study section. */
 export interface LessonRef {
@@ -1140,13 +1131,13 @@ function toRef(key: string): LessonRef {
 
 function buildReading(r: Mapping): LoadedReading {
   return {
-    kind: r.kind as ReadingKindValue,
+    kind: r.kind as ReadingKind,
     title: r.title as string,
     authors: r.authors as string[],
     year: num(r.year),
     where: r.where as string,
     url: has(r, "url") ? (r.url as string) : null,
-    level: r.level as ReadingLevelValue,
+    level: r.level as ReadingLevel,
     why: r.why as string,
   };
 }

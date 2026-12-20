@@ -363,6 +363,47 @@ export interface LabSummaryDto {
 export interface LabDetailDto extends LabSummaryDto {
   lessons: LessonRefDto[];
 }
+export const READING_KINDS = ["book", "paper", "notes", "video"] as const;
+export type ReadingKind = (typeof READING_KINDS)[number];
+/** Reading levels, easiest first: the order the lesson page and the library group them in. */
+export const READING_LEVELS = ["intro", "core", "advanced"] as const;
+export type ReadingLevel = (typeof READING_LEVELS)[number];
+/** A book, paper, course notes or video a lesson recommends for going deeper. */
+export interface ReadingDto {
+  kind: ReadingKind;
+  title: string;
+  authors: string[];
+  year: number;
+  /** The chapter or section, or the venue. */
+  where: string;
+  /** Null only for a book. */
+  url: string | null;
+  level: ReadingLevel;
+  /** One plain-text sentence on what the reader gets from it. */
+  why: string;
+}
+/** One lesson citing a library reading, with what that lesson says about it. */
+export interface LibraryCitationDto {
+  courseSlug: string;
+  courseTitle: string;
+  lessonSlug: string;
+  lessonTitle: string;
+  where: string;
+  level: ReadingLevel;
+  why: string;
+}
+/**
+ * GET /api/library item: one work, merged across lessons by URL (or title and year when it has
+ * none), with the details of its first citation in course order and every live lesson citing it.
+ */
+export interface LibraryReadingDto {
+  kind: ReadingKind;
+  title: string;
+  authors: string[];
+  year: number;
+  url: string | null;
+  citations: LibraryCitationDto[];
+}
 /** GET /api/courses/:course/lessons/:lesson. */
 export interface LessonDto {
   courseSlug: string;
@@ -378,6 +419,8 @@ export interface LessonDto {
   problems: ProblemSummaryDto[];
   labs: LabSummaryDto[];
   notation: NotationNoteDto[];
+  /** In file order; empty when the lesson lists none. */
+  readings: ReadingDto[];
   completed: boolean;
   prev: LessonRefDto | null;
   next: LessonRefDto | null;

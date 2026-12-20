@@ -43,6 +43,13 @@
       "when": 1797264916746,
       "tag": "0005_contests",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797775532477,
+      "tag": "0006_lesson_readings",
+      "breakpoints": true
     }
   ]
 }

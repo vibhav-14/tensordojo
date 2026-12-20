@@ -191,6 +191,7 @@ export async function getLesson(
       summary: lesson.summary,
       bodyMd: lesson.bodyMd,
       estimatedMinutes: lesson.estimatedMinutes,
+      readings: lesson.readings,
     })
     .from(lesson)
     .innerJoin(course, and(eq(course.id, lesson.courseId), courseLive))
@@ -272,6 +273,7 @@ export async function getLesson(
     problems: problems.map((p) => toProblemSummary(p, tags.get(p.id) ?? [])),
     labs: labs.map(toLabSummary),
     notation: chips.map(toNotationNote),
+    readings: row.readings,
     completed: sequence[index]?.completed ?? false,
     prev: neighbour(index - 1),
     next: neighbour(index + 1),
