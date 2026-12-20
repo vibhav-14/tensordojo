@@ -1,0 +1,95 @@
+// The normalised token stream both tokenisers produce, and the pieces they share.
+//
+// A token keeps only what survives a copy-and-rename: keywords, operators, known library
+// names, and placeholders for everything the author named. Every token remembers the line it
+// started on, so a fingerprint match can be shown as line ranges in the original file.
+
+export type Language = "python" | "cpp";
+
+export interface Token {
+  /** The normalised text: a keyword, operator, known name, NUM, STR or a placeholder. */
+  text: string;
+  /** 1-based line of the token's first character in the original source. */
+  line: number;
+}
+
+export interface TokenizeOptions {
+  /**
+   * Keep integer literals from 0 up to this value as themselves instead of NUM, so `i + 1`
+   * and `i + 2` differ. Unset (the default) turns every number into NUM.
+   */
+  keepIntegersUpTo?: number;
+}
+
+export const NUM = "NUM";
+export const STR = "STR";
+/** Starts every identifier placeholder; no keyword or known name starts with it. */
+export const PLACEHOLDER_PREFIX = "$";
+
+export const isPlaceholder = (text: string): boolean => text.startsWith(PLACEHOLDER_PREFIX);
+
+/**
+ * Renames identifiers to positional placeholders ($0, $1, ...) in order of first use, the
+ * same identifier always getting the same placeholder within one file. Known names (language
+ * builtins and standard library names) are kept, because renaming `print` or `cout` hides
+ * nothing and keeping them separates unrelated code.
+ */
+export class IdentifierRenamer {
+  private readonly placeholders = new Map<string, string>();
+
+  constructor(private readonly known: ReadonlySet<string>) {}
+
+  rename(identifier: string): string {
+    if (this.known.has(identifier)) return identifier;
+    let placeholder = this.placeholders.get(identifier);
+    if (placeholder === undefined) {
+      placeholder = `${PLACEHOLDER_PREFIX}${this.placeholders.size}`;
+      this.placeholders.set(identifier, placeholder);
+    }
+    return placeholder;
+  }
+}
+
+const DECIMAL_INTEGER = /^(?:0|[1-9]\d*)$/;
+
+/** NUM, or the literal's value when it is a small decimal integer the caller asked to keep. */
+export function normaliseNumber(lexeme: string, options: TokenizeOptions): string {
+  const { keepIntegersUpTo } = options;
+  if (keepIntegersUpTo === undefined) return NUM;
+  // Digit separators (Python `_`, C++ `'`) and C++ integer suffixes do not change the value.
+  const digits = lexeme.replace(/['_]/g, "").replace(/[uUlLzZ]+$/, "");
+  if (!DECIMAL_INTEGER.test(digits)) return NUM;
+  const value = Number(digits);
+  return value <= keepIntegersUpTo ? String(value) : NUM;
+}
+
+/** The longest operator in `operators` (sorted longest first) that starts at `pos`. */
+export function matchOperator(
+  source: string,
+  pos: number,
+  operators: readonly string[],
+): string | undefined {
+  return operators.find((op) => source.startsWith(op, pos));
+}
+
+/** Splits a whitespace-separated word list, so long name lists stay compact. */
+export const words = (list: string): string[] => list.trim().split(/\s+/);
+
+export const sortLongestFirst = (operators: readonly string[]): string[] =>
+  [...operators].sort((a, b) => b.length - a.length);
+
+export function countNewlines(source: string, from: number, to: number): number {
+  let count = 0;
+  for (let i = from; i < to; i++) if (source.charCodeAt(i) === NEWLINE) count++;
+  return count;
+}
+
+export const NEWLINE = 0x0a;
+
+/** Identifiers in both languages: a letter or underscore, then letters, digits, underscores. */
+export const IDENTIFIER = /[\p{L}_][\p{L}\p{N}_]*/uy;
+
+export function readSticky(pattern: RegExp, source: string, pos: number): string | undefined {
+  pattern.lastIndex = pos;
+  return pattern.exec(source)?.[0];
+}
