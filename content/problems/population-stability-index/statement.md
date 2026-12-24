@@ -1,4 +1,4 @@
-A model team monitors the lengths of incoming support requests. A new batch has more requests than the historical sample. Implement `population_stability_index` to measure how the distribution across fixed length bins has changed.
+A model team monitors the lengths of incoming support requests. The two batches can contain different numbers of requests. Implement `population_stability_index` to measure how the distribution across fixed length bins has changed.
 
 ## Formula
 

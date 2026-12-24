@@ -51,7 +51,7 @@
   },
   {
     "id": "test-6",
-    "name": "discard categories seen by one reviewer",
+    "name": "drop entire clips containing a category used by only one reviewer",
     "inputs": {
       "left": [4, 4, 5, 5],
       "right": [4, 5, 5, 8]
@@ -71,7 +71,7 @@
   },
   {
     "id": "test-8",
-    "name": "treat sparse labels as consecutive indices",
+    "name": "sparse and negative label IDs",
     "inputs": {
       "left": [-900000, 10, 1000000, 10, 10],
       "right": [-900000, 1000000, 1000000, 10, 10]

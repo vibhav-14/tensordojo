@@ -47,7 +47,7 @@ The colon and comma separate the two matches. The final exclamation mark stays i
 {"text": "note@x.io. x000-010-0022 ([EMAIL])", "emails": 1, "phones": 0}
 ```
 
-The first token ends with an extra dot, and the second has an extra letter. Only the token between the brackets matches.
+The first token ends with an extra dot, and the second has an extra letter. Only the token in parentheses matches.
 
 ## Constraints
 

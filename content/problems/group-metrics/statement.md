@@ -55,5 +55,5 @@ Site 2 has only clean items and makes one mistake. Its accuracy counts toward th
 ## Constraints
 
 - The three lists have the same length from 0 to 10,000.
-- Site IDs are integers in `[0, 1000000]`. The other two lists contain only the integers 0 and 1.
+- Site IDs are integers in `[0, 99999]`. The other two lists contain only the integers 0 and 1.
 - Keep results unrounded. The judge uses relative tolerance `1e-6` and absolute tolerance `1e-8`.

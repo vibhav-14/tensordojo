@@ -184,9 +184,9 @@
   },
   {
     "id": "test-11",
-    "name": "skip groups that appear far apart",
+    "name": "split one site into separate runs",
     "inputs": {
-      "groups": [1000000, 2, 7, 1000000],
+      "groups": [81739, 2, 7, 81739],
       "actual": [1, 1, 1, 1],
       "predicted": [1, 1, 0, 0]
     },
@@ -194,7 +194,7 @@
       "rows": [
         [2, 1.0, 1.0],
         [7, 0.0, 0.0],
-        [1000000, 0.5, 0.5]
+        [81739, 0.5, 0.5]
       ],
       "accuracy_gap": 1.0,
       "recall_gap": 1.0
