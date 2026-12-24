@@ -1,0 +1,250 @@
+[
+  {
+    "id": "test-1",
+    "name": "two delivery zones",
+    "inputs": {
+      "points": [
+        [1, 4],
+        [2, 2],
+        [9, 7]
+      ],
+      "centres": [
+        [0, 3],
+        [8, 8]
+      ]
+    },
+    "expected": {
+      "labels": [0, 0, 1],
+      "centres": [
+        [1.5, 3.0],
+        [9.0, 7.0]
+      ]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "midpoint tie",
+    "inputs": {
+      "points": [
+        [0],
+        [4],
+        [8]
+      ],
+      "centres": [
+        [0],
+        [8]
+      ]
+    },
+    "expected": {
+      "labels": [0, 0, 1],
+      "centres": [
+        [2.0],
+        [8.0]
+      ]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "unoccupied depot",
+    "inputs": {
+      "points": [
+        [2, 3]
+      ],
+      "centres": [
+        [0, 0],
+        [5, 7]
+      ]
+    },
+    "expected": {
+      "labels": [0],
+      "centres": [
+        [2.0, 3.0],
+        [5.0, 7.0]
+      ]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty input must preserve all centres",
+    "inputs": {
+      "points": [],
+      "centres": [
+        [9, 2],
+        [-3, 1]
+      ]
+    },
+    "expected": {
+      "labels": [],
+      "centres": [
+        [9, 2],
+        [-3, 1]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "coincident centres must not split tied rows",
+    "inputs": {
+      "points": [
+        [4],
+        [6],
+        [8]
+      ],
+      "centres": [
+        [5],
+        [5],
+        [20]
+      ]
+    },
+    "expected": {
+      "labels": [0, 0, 0],
+      "centres": [
+        [6.0],
+        [5.0],
+        [20.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "later points must not see running means",
+    "inputs": {
+      "points": [
+        [4],
+        [6],
+        [10]
+      ],
+      "centres": [
+        [0],
+        [10]
+      ]
+    },
+    "expected": {
+      "labels": [0, 1, 1],
+      "centres": [
+        [4.0],
+        [8.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "do not return reassigned labels after moving",
+    "inputs": {
+      "points": [
+        [3],
+        [4],
+        [5],
+        [6],
+        [15]
+      ],
+      "centres": [
+        [0],
+        [10]
+      ]
+    },
+    "expected": {
+      "labels": [0, 0, 0, 1, 1],
+      "centres": [
+        [4.0],
+        [10.5]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "duplicate points must retain multiplicity",
+    "inputs": {
+      "points": [
+        [2],
+        [2],
+        [7]
+      ],
+      "centres": [
+        [8]
+      ]
+    },
+    "expected": {
+      "labels": [0, 0, 0],
+      "centres": [
+        [3.6666666666666665]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "Manhattan distance selects the wrong depot",
+    "inputs": {
+      "points": [
+        [0, 0]
+      ],
+      "centres": [
+        [5, 0],
+        [3, 3]
+      ]
+    },
+    "expected": {
+      "labels": [1],
+      "centres": [
+        [5.0, 0.0],
+        [0.0, 0.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "reordering updated centres breaks the original cluster indices",
+    "inputs": {
+      "points": [
+        [3, -8, 4],
+        [-6, 2, 7],
+        [2, -9, 5]
+      ],
+      "centres": [
+        [4, -9, 3],
+        [17, 2, 3],
+        [-6, 3, 8]
+      ]
+    },
+    "expected": {
+      "labels": [0, 2, 0],
+      "centres": [
+        [2.5, -8.5, 4.5],
+        [17.0, 2.0, 3.0],
+        [-6.0, 2.0, 7.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "squared distances exceed signed 32-bit range",
+    "inputs": {
+      "points": [
+        [900000],
+        [-990000]
+      ],
+      "centres": [
+        [800000],
+        [-950000]
+      ]
+    },
+    "expected": {
+      "labels": [0, 1],
+      "centres": [
+        [900000.0],
+        [-990000.0]
+      ]
+    },
+    "is_public": false
+  }
+]

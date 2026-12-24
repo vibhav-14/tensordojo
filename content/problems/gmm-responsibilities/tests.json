@@ -1,0 +1,159 @@
+[
+  {
+    "id": "test-1",
+    "name": "midpoint with unequal weights",
+    "inputs": {
+      "values": [3],
+      "weights": [0.25, 0.75],
+      "means": [2, 4],
+      "variances": [1, 1]
+    },
+    "expected": [
+      [0.25, 0.7499999999999999]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "unequal spreads at the same centre",
+    "inputs": {
+      "values": [5],
+      "weights": [0.5, 0.5],
+      "means": [5, 5],
+      "variances": [1, 4]
+    },
+    "expected": [
+      [0.6666666666666666, 0.3333333333333333]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "two rows with one component",
+    "inputs": {
+      "values": [7, -3],
+      "weights": [1],
+      "means": [2],
+      "variances": [4]
+    },
+    "expected": [
+      [1.0],
+      [1.0]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty batch has zero rows",
+    "inputs": {
+      "values": [],
+      "weights": [0.6, 0.4],
+      "means": [4, 9],
+      "variances": [4, 5]
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "raw densities underflow for all components",
+    "inputs": {
+      "values": [800],
+      "weights": [0.5, 0.5],
+      "means": [0, 0.001],
+      "variances": [1, 1]
+    },
+    "expected": [
+      [0.31002562583055066, 0.6899743741694494]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "one global shift loses the distant row",
+    "inputs": {
+      "values": [0, 900],
+      "weights": [0.4, 0.6],
+      "means": [0, -0.001],
+      "variances": [0.5, 0.5]
+    },
+    "expected": [
+      [0.400000240000024, 0.5999997599999759],
+      [0.8013153852316021, 0.198684614768398]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "include the variance normaliser at equal means",
+    "inputs": {
+      "values": [-2],
+      "weights": [0.5, 0.5],
+      "means": [-2, -2],
+      "variances": [9, 1]
+    },
+    "expected": [
+      [0.25, 0.7499999999999999]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "do not square the supplied variances",
+    "inputs": {
+      "values": [2.5],
+      "weights": [0.5, 0.5],
+      "means": [0, 4],
+      "variances": [4, 4]
+    },
+    "expected": [
+      [0.3775406687981454, 0.6224593312018547]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "weights are not logits",
+    "inputs": {
+      "values": [4],
+      "weights": [0.05, 0.15, 0.8],
+      "means": [3, 3, 3],
+      "variances": [3, 3, 3]
+    },
+    "expected": [
+      [0.05, 0.15, 0.8]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "normalise by observation rather than component",
+    "inputs": {
+      "values": [-4, 0, 3, 5],
+      "weights": [0.2, 0.3, 0.5],
+      "means": [-3, 2, 5],
+      "variances": [2, 0.5, 4]
+    },
+    "expected": [
+      [0.999909065746064, 8.93416631022902e-16, 9.093425393510712e-05],
+      [0.4428233699000444, 0.23085348971863762, 0.326323140381318],
+      [5.6714935183790155e-05, 0.5071945170620183, 0.49274876800279793],
+      [6.364617444752512e-08, 0.00020938951591883428, 0.9997905468379068]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "nearest mean alone ignores a broad tail",
+    "inputs": {
+      "values": [8],
+      "weights": [0.7, 0.3],
+      "means": [7, 2],
+      "variances": [0.1, 36]
+    },
+    "expected": [
+      [0.32967615463077554, 0.6703238453692244]
+    ],
+    "is_public": false
+  }
+]
