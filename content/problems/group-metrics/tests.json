@@ -1,0 +1,219 @@
+[
+  {
+    "id": "test-1",
+    "name": "interleaved sites",
+    "inputs": {
+      "groups": [8, 3, 8, 8, 3],
+      "actual": [1, 0, 0, 1, 1],
+      "predicted": [1, 0, 0, 0, 1]
+    },
+    "expected": {
+      "rows": [
+        [3, 1.0, 1.0],
+        [8, 0.6666666666666666, 0.5]
+      ],
+      "accuracy_gap": 0.33333333333333337,
+      "recall_gap": 0.5
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "undefined recall at one site",
+    "inputs": {
+      "groups": [2, 2, 9],
+      "actual": [0, 0, 1],
+      "predicted": [1, 0, 1]
+    },
+    "expected": {
+      "rows": [
+        [2, 0.5, -1.0],
+        [9, 1.0, 1.0]
+      ],
+      "accuracy_gap": 0.5,
+      "recall_gap": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one site",
+    "inputs": {
+      "groups": [7, 7],
+      "actual": [0, 1],
+      "predicted": [0, 0]
+    },
+    "expected": {
+      "rows": [
+        [7, 0.5, 0.0]
+      ],
+      "accuracy_gap": 0.0,
+      "recall_gap": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "sort IDs as strings",
+    "inputs": {
+      "groups": [10, 2, 100, 1],
+      "actual": [1, 1, 1, 1],
+      "predicted": [0, 1, 1, 0]
+    },
+    "expected": {
+      "rows": [
+        [1, 0.0, 0.0],
+        [2, 1.0, 1.0],
+        [10, 0.0, 0.0],
+        [100, 1.0, 1.0]
+      ],
+      "accuracy_gap": 1.0,
+      "recall_gap": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "use precision in place of recall",
+    "inputs": {
+      "groups": [0, 0, 0, 0, 1],
+      "actual": [1, 0, 0, 1, 1],
+      "predicted": [1, 1, 1, 0, 1]
+    },
+    "expected": {
+      "rows": [
+        [0, 0.25, 0.5],
+        [1, 1.0, 1.0]
+      ],
+      "accuracy_gap": 0.75,
+      "recall_gap": 0.5
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "include undefined recall in the gap",
+    "inputs": {
+      "groups": [4, 5, 6, 6],
+      "actual": [0, 1, 1, 1],
+      "predicted": [0, 1, 0, 1]
+    },
+    "expected": {
+      "rows": [
+        [4, 1.0, -1.0],
+        [5, 1.0, 1.0],
+        [6, 0.5, 0.5]
+      ],
+      "accuracy_gap": 0.5,
+      "recall_gap": 0.5
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "drop sites without defects from accuracy",
+    "inputs": {
+      "groups": [2, 2, 9, 9],
+      "actual": [0, 0, 1, 1],
+      "predicted": [1, 1, 1, 1]
+    },
+    "expected": {
+      "rows": [
+        [2, 0.0, -1.0],
+        [9, 1.0, 1.0]
+      ],
+      "accuracy_gap": 1.0,
+      "recall_gap": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "compare only adjacent site IDs",
+    "inputs": {
+      "groups": [2, 5, 5, 7],
+      "actual": [1, 1, 1, 1],
+      "predicted": [0, 1, 0, 1]
+    },
+    "expected": {
+      "rows": [
+        [2, 0.0, 0.0],
+        [5, 0.5, 0.5],
+        [7, 1.0, 1.0]
+      ],
+      "accuracy_gap": 1.0,
+      "recall_gap": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "discard a valid zero recall",
+    "inputs": {
+      "groups": [21, 7, 21, 21],
+      "actual": [0, 1, 1, 1],
+      "predicted": [0, 1, 0, 0]
+    },
+    "expected": {
+      "rows": [
+        [7, 1.0, 1.0],
+        [21, 0.3333333333333333, 0.0]
+      ],
+      "accuracy_gap": 0.6666666666666667,
+      "recall_gap": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "all sites have undefined recall",
+    "inputs": {
+      "groups": [1, 4, 4],
+      "actual": [0, 0, 0],
+      "predicted": [0, 1, 0]
+    },
+    "expected": {
+      "rows": [
+        [1, 1.0, -1.0],
+        [4, 0.5, -1.0]
+      ],
+      "accuracy_gap": 0.5,
+      "recall_gap": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "skip groups that appear far apart",
+    "inputs": {
+      "groups": [1000000, 2, 7, 1000000],
+      "actual": [1, 1, 1, 1],
+      "predicted": [1, 1, 0, 0]
+    },
+    "expected": {
+      "rows": [
+        [2, 1.0, 1.0],
+        [7, 0.0, 0.0],
+        [1000000, 0.5, 0.5]
+      ],
+      "accuracy_gap": 1.0,
+      "recall_gap": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "empty batch",
+    "inputs": {
+      "groups": [],
+      "actual": [],
+      "predicted": []
+    },
+    "expected": {
+      "rows": [],
+      "accuracy_gap": 0.0,
+      "recall_gap": 0.0
+    },
+    "is_public": false
+  }
+]

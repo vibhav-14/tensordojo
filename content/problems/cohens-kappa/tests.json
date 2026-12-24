@@ -1,0 +1,122 @@
+[
+  {
+    "id": "test-1",
+    "name": "three categories",
+    "inputs": {
+      "left": [4, 4, 4, 7, 7, 9],
+      "right": [4, 4, 7, 7, 9, 9]
+    },
+    "expected": 0.5,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "complete reversal",
+    "inputs": {
+      "left": [2, 5],
+      "right": [5, 2]
+    },
+    "expected": -1.0,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "perfect agreement across categories",
+    "inputs": {
+      "left": [3, 8, 8],
+      "right": [3, 8, 8]
+    },
+    "expected": 1.0,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "return the raw match fraction",
+    "inputs": {
+      "left": [1, 1, 1, 1],
+      "right": [1, 1, 1, 0]
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "pool both label histograms",
+    "inputs": {
+      "left": [1, 1, 1, 0, 0],
+      "right": [1, 1, 1, 1, 0]
+    },
+    "expected": 0.5454545454545454,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "discard categories seen by one reviewer",
+    "inputs": {
+      "left": [4, 4, 5, 5],
+      "right": [4, 5, 5, 8]
+    },
+    "expected": 0.2,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "clip negative scores to zero",
+    "inputs": {
+      "left": [2, 3, 3, 3],
+      "right": [3, 2, 2, 3]
+    },
+    "expected": -0.5,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "treat sparse labels as consecutive indices",
+    "inputs": {
+      "left": [-900000, 10, 1000000, 10, 10],
+      "right": [-900000, 1000000, 1000000, 10, 10]
+    },
+    "expected": 0.6875,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "empty batch",
+    "inputs": {
+      "left": [],
+      "right": []
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a single shared category",
+    "inputs": {
+      "left": [5, 5, 5],
+      "right": [5, 5, 5]
+    },
+    "expected": 1.0,
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "different constant categories",
+    "inputs": {
+      "left": [11, 11],
+      "right": [2, 2]
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "one recording",
+    "inputs": {
+      "left": [-1],
+      "right": [-1]
+    },
+    "expected": 1.0,
+    "is_public": false
+  }
+]

@@ -1,0 +1,22 @@
+slug: cohens-kappa
+title: "Cohen's Kappa for Two Annotators"
+difficulty: easy
+tags: [production-ml, metrics]
+function:
+  name: cohens_kappa
+  parameters:
+    - name: left
+      type: "list[int]"
+      description: "Category assigned to each clip by the first reviewer."
+      example: "[4, 4, 4, 7, 7, 9]"
+    - name: right
+      type: "list[int]"
+      description: "Category assigned to the same clips by the second reviewer."
+      example: "[4, 4, 7, 7, 9, 9]"
+  returns:
+    type: "float"
+    description: "Measure agreement beyond chance for two lists of category labels."
+is_premium: false
+visualization: null
+related: [group-metrics, accuracy-score]
+notation: [summation]

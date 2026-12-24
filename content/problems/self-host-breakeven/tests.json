@@ -1,0 +1,134 @@
+[
+  {
+    "id": "test-1",
+    "name": "exact tie before the first saving",
+    "inputs": {
+      "fleet_cents": 360,
+      "api_rate": 540,
+      "local_rate": 300
+    },
+    "expected": 1500001,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "fractional crossing",
+    "inputs": {
+      "fleet_cents": 1,
+      "api_rate": 11,
+      "local_rate": 8
+    },
+    "expected": 333334,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "same unit price",
+    "inputs": {
+      "fleet_cents": 12,
+      "api_rate": 20,
+      "local_rate": 20
+    },
+    "expected": -1,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "accept equality as a saving",
+    "inputs": {
+      "fleet_cents": 47,
+      "api_rate": 52,
+      "local_rate": 5
+    },
+    "expected": 1000001,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "round up a fractional crossing then add one",
+    "inputs": {
+      "fleet_cents": 23,
+      "api_rate": 94,
+      "local_rate": 77
+    },
+    "expected": 1352942,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "ignore the local variable cost",
+    "inputs": {
+      "fleet_cents": 381,
+      "api_rate": 400,
+      "local_rate": 399
+    },
+    "expected": 381000001,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "equal rates with no fixed cost",
+    "inputs": {
+      "fleet_cents": 0,
+      "api_rate": 11,
+      "local_rate": 11
+    },
+    "expected": -1,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "free fleet still ties at zero volume",
+    "inputs": {
+      "fleet_cents": 0,
+      "api_rate": 45,
+      "local_rate": 0
+    },
+    "expected": 1,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "negative variable saving",
+    "inputs": {
+      "fleet_cents": 700,
+      "api_rate": 0,
+      "local_rate": 100
+    },
+    "expected": -1,
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "round the bills to cents",
+    "inputs": {
+      "fleet_cents": 1,
+      "api_rate": 13,
+      "local_rate": 12
+    },
+    "expected": 1000001,
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "convert to thousands of tokens",
+    "inputs": {
+      "fleet_cents": 1000000,
+      "api_rate": 1000000,
+      "local_rate": 999999
+    },
+    "expected": 1000000000001,
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "free variable usage",
+    "inputs": {
+      "fleet_cents": 4,
+      "api_rate": 999999,
+      "local_rate": 0
+    },
+    "expected": 5,
+    "is_public": false
+  }
+]

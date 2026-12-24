@@ -1,0 +1,184 @@
+[
+  {
+    "id": "test-1",
+    "name": "both kinds beside punctuation",
+    "inputs": {
+      "text": "Send:ivy+3@R2.test, 000-010-0022!"
+    },
+    "expected": {
+      "text": "Send:[EMAIL], [PHONE]!",
+      "emails": 1,
+      "phones": 1
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "whole tokens only",
+    "inputs": {
+      "text": "note@x.io. x000-010-0022 (ok@z.io)"
+    },
+    "expected": {
+      "text": "note@x.io. x000-010-0022 ([EMAIL])",
+      "emails": 1,
+      "phones": 0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "repeat contacts",
+    "inputs": {
+      "text": "id@a.test;id@a.test"
+    },
+    "expected": {
+      "text": "[EMAIL];[EMAIL]",
+      "emails": 2,
+      "phones": 0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "count unique phone tokens",
+    "inputs": {
+      "text": "011-111-1111,011-111-1111,011-111-1111"
+    },
+    "expected": {
+      "text": "[PHONE],[PHONE],[PHONE]",
+      "emails": 0,
+      "phones": 3
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "find a phone inside an email",
+    "inputs": {
+      "text": "010-111-0000@x.io"
+    },
+    "expected": {
+      "text": "[EMAIL]",
+      "emails": 1,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "allow Unicode digits or letters",
+    "inputs": {
+      "text": "\uff1900-100-1000 \u00e9@x.io mail@x.\u03b4\u03bf"
+    },
+    "expected": {
+      "text": "\uff1900-100-1000 \u00e9@x.io mail@x.\u03b4\u03bf",
+      "emails": 0,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "collapse whitespace",
+    "inputs": {
+      "text": "\tMR_1@x.Dev\r\n  (023-000-0007)\t"
+    },
+    "expected": {
+      "text": "\t[EMAIL]\r\n  ([PHONE])\t",
+      "emails": 1,
+      "phones": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "ignore the suffix length bounds",
+    "inputs": {
+      "text": "q@x.a q@x.ab q@x.abcdef q@x.abcdefg"
+    },
+    "expected": {
+      "text": "q@x.a [EMAIL] [EMAIL] q@x.abcdefg",
+      "emails": 2,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "let any character stand for a dot",
+    "inputs": {
+      "text": "bad@aXio bad@x_io ok@q.io"
+    },
+    "expected": {
+      "text": "bad@aXio bad@x_io [EMAIL]",
+      "emails": 1,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "search for matching substrings",
+    "inputs": {
+      "text": "a.b@x.io;foo@a.b.dev;z@x.io?;000-000-00000;*012-012-0123"
+    },
+    "expected": {
+      "text": "a.b@x.io;foo@a.b.dev;z@x.io?;000-000-00000;*012-012-0123",
+      "emails": 0,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "miss plus and hyphen in the local part",
+    "inputs": {
+      "text": "+-_@7.us!Pay-Team+2@1.co"
+    },
+    "expected": {
+      "text": "[EMAIL]![EMAIL]",
+      "emails": 2,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "accept arbitrary phone separators",
+    "inputs": {
+      "text": "200 900 3456;200.900.3456;200-900-3456"
+    },
+    "expected": {
+      "text": "200 900 3456;200.900.3456;[PHONE]",
+      "emails": 0,
+      "phones": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "count replacement markers as contacts",
+    "inputs": {
+      "text": "[EMAIL] [PHONE] x@q.co 012-345-6789"
+    },
+    "expected": {
+      "text": "[EMAIL] [PHONE] [EMAIL] [PHONE]",
+      "emails": 1,
+      "phones": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "empty log",
+    "inputs": {
+      "text": ""
+    },
+    "expected": {
+      "text": "",
+      "emails": 0,
+      "phones": 0
+    },
+    "is_public": false
+  }
+]
