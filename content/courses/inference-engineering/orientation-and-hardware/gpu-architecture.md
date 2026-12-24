@@ -4,7 +4,7 @@ title: "GPU architecture for inference"
 summary: "How a GPU executes work, what its memory levels cost, and how it compares with other accelerators and with CPUs."
 estimated_minutes: 30
 prerequisites: [inference-arithmetic]
-notation: [ie-streaming-multiprocessor, ie-high-bandwidth-memory, ie-static-ram, ie-teraflops-per-second, ie-gigabytes-per-second]
+notation: [ie-flops, ie-streaming-multiprocessor, ie-high-bandwidth-memory, ie-static-ram, ie-teraflops-per-second, ie-gigabytes-per-second]
 ---
 
 The last lesson treated a GPU as two numbers: a peak arithmetic rate and a memory bandwidth. Those bounds only tell you what is possible. To get near them you need to know how the machine is organised, why some code reaches its peak and other code reaches a tenth of it, and what you give up by running on something else.

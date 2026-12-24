@@ -1,4 +1,4 @@
 slug: orientation-and-hardware
 title: "Orientation and hardware"
 summary: "What inference engineering covers, the layers a request passes through, the arithmetic that bounds speed, and the hardware you will run it on."
-lessons: [what-is-inference-engineering, inference-stack, inference-arithmetic, gpu-architecture]
+lessons: [what-is-inference-engineering, inference-stack, inference-arithmetic, gpu-architecture, gpu-machine-setup]
