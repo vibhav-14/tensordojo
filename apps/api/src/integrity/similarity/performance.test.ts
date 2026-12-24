@@ -79,12 +79,13 @@ describe("findSimilarPairs at contest scale", () => {
     }
 
     const started = performance.now();
-    const flagged = findSimilarPairs(submissions);
+    const { pairs: flagged, unscorable } = findSimilarPairs(submissions);
     const elapsed = performance.now() - started;
     console.info(`findSimilarPairs: ${SUBMISSIONS} submissions in ${Math.round(elapsed)} ms`);
 
     const planted = Array.from({ length: PLANTED_COPIES }, (_, i) => `s${i}~copy-of-s${i}`);
     expect(flagged.map((p) => `${p.a}~${p.b}`).sort()).toEqual(planted.sort());
+    expect(unscorable).toEqual([]);
     expect(elapsed).toBeLessThan(TIME_LIMIT_MS);
   });
 });

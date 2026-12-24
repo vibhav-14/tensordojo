@@ -6,16 +6,17 @@
 // macros are part of what was copied.
 import {
   IDENTIFIER,
-  IDENTIFIER_START,
   IdentifierRenamer,
   type KnownNames,
   STR,
   type Token,
   type TokenizeOptions,
+  codePointAt,
   countNewlines,
   isCalledOrMember,
   matchOperator,
   normaliseNumber,
+  normaliseSource,
   readSticky,
   sortLongestFirst,
   words,
@@ -64,8 +65,16 @@ const NUMBER =
   /(?:0[xX][0-9a-fA-F']*(?:\.[0-9a-fA-F']*)?(?:[pP][+-]?\d+)?|0[bB][01']+|(?:\d[\d']*(?:\.[\d']*)?|\.\d[\d']*)(?:[eE][+-]?\d+)?)[uUlLfFzZ]*/y;
 /** Encoding prefixes, with R for a raw string: u8"", L"", R"()", u8R"()" and so on. */
 const LITERAL_PREFIX = /^(?:u8|u|U|L)?R?$/;
-const DIRECTIVE = /#\s*([A-Za-z_]+)/y;
-const INCLUDE_TARGET = /\s*(<[^>\n]*>|"[^"\n]*")/y;
+const DIRECTIVE = /#[ \t]*([A-Za-z_]+)/y;
+const INCLUDE_TARGET = /[ \t]*(<[^>\n]*>|"[^"\n]*")/y;
+/** A line splice: a backslash, optional trailing blanks (GCC accepts them), a newline. */
+const SPLICE = /\\[ \t]*\n/y;
+/** The standard caps a raw string's delimiter at 16 characters from a restricted set. */
+const RAW_DELIMITER = /[^\s()\\]{0,16}\(/y;
+
+/** The length of a line splice starting at `pos`, or 0. */
+const spliceLength = (source: string, pos: number): number =>
+  readSticky(SPLICE, source, pos)?.length ?? 0;
 
 /** The index just past a quoted literal starting at `quoteAt`; stops at an unescaped newline. */
 function skipQuoted(source: string, quoteAt: number): number {
@@ -73,7 +82,7 @@ function skipQuoted(source: string, quoteAt: number): number {
   let i = quoteAt + 1;
   while (i < source.length) {
     const ch = source[i];
-    if (ch === "\\") i += 2;
+    if (ch === "\\") i += spliceLength(source, i) || 2;
     else if (ch === quote) return i + 1;
     else if (ch === "\n") return i;
     else i++;
@@ -81,17 +90,22 @@ function skipQuoted(source: string, quoteAt: number): number {
   return source.length;
 }
 
-/** The index just past a raw string `R"delim( ... )delim"` whose `"` is at `quoteAt`. */
+/**
+ * The index just past a raw string `R"delim( ... )delim"` whose `"` is at `quoteAt`. A
+ * malformed delimiter is read as an ordinary string, so no stray `(` far away is mistaken
+ * for one.
+ */
 function skipRawString(source: string, quoteAt: number): number {
-  const open = source.indexOf("(", quoteAt);
-  if (open === -1) return source.length;
-  const terminator = `)${source.slice(quoteAt + 1, open)}"`;
-  const close = source.indexOf(terminator, open + 1);
+  const opening = readSticky(RAW_DELIMITER, source, quoteAt + 1);
+  if (opening === undefined) return skipQuoted(source, quoteAt);
+  const terminator = `)${opening.slice(0, -1)}"`;
+  const close = source.indexOf(terminator, quoteAt + 1 + opening.length);
   return close === -1 ? source.length : close + terminator.length;
 }
 
 /** Normalises C++ source into tokens; see the file comment for what is kept. */
-export function tokenizeCpp(source: string, options: TokenizeOptions = {}): Token[] {
+export function tokenizeCpp(input: string, options: TokenizeOptions = {}): Token[] {
+  const source = normaliseSource(input);
   const tokens: Token[] = [];
   const renamer = new IdentifierRenamer(KNOWN);
   let pos = 0;
@@ -103,8 +117,11 @@ export function tokenizeCpp(source: string, options: TokenizeOptions = {}): Toke
 
   /** Pushes STR for the literal from `start` to `end` and moves past it. */
   const pushLiteral = (start: number, end: number) => {
-    push(STR);
+    const startLine = line;
     line += countNewlines(source, start, end);
+    tokens.push(
+      line === startLine ? { text: STR, line } : { text: STR, line: startLine, endLine: line },
+    );
     pos = end;
   };
 
@@ -118,18 +135,24 @@ export function tokenizeCpp(source: string, options: TokenizeOptions = {}): Toke
       line++;
       continue;
     }
-    if (ch === " " || ch === "\t" || ch === "\r" || ch === "\f" || ch === "\v") {
+    if (ch === " " || ch === "\t" || ch === "\f" || ch === "\v") {
       pos++;
       continue;
     }
-    if (ch === "\\" && (source[pos + 1] === "\n" || source.startsWith("\r\n", pos + 1))) {
-      // Line splice: the next physical line continues this one, in a macro or anywhere.
-      pos = source.indexOf("\n", pos) + 1;
+    const splice = spliceLength(source, pos);
+    if (splice > 0) {
+      // The next physical line continues this one, in a macro or anywhere.
+      pos += splice;
       line++;
       continue;
     }
     if (source.startsWith("//", pos)) {
-      while (pos < source.length && source[pos] !== "\n") pos++;
+      // A splice at the end of a line comment carries the comment onto the next line.
+      while (pos < source.length && source[pos] !== "\n") {
+        const commentSplice = spliceLength(source, pos);
+        if (commentSplice > 0) line++;
+        pos += commentSplice || 1;
+      }
       continue;
     }
     if (source.startsWith("/*", pos)) {
@@ -144,33 +167,37 @@ export function tokenizeCpp(source: string, options: TokenizeOptions = {}): Toke
     atLineStart = false;
     if (ch === "#" && wasAtLineStart) {
       pos = directive(pos);
-    } else if (ch === '"' || ch === "'") {
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
       pushLiteral(pos, skipQuoted(source, pos));
-    } else if (/\d/.test(ch) || (ch === "." && /\d/.test(source[pos + 1] ?? ""))) {
+      continue;
+    }
+    if (/\d/.test(ch) || (ch === "." && /\d/.test(source[pos + 1] ?? ""))) {
       const lexeme = readSticky(NUMBER, source, pos)!;
       push(normaliseNumber(lexeme, options));
       pos += lexeme.length;
-    } else if (IDENTIFIER_START.test(ch)) {
-      const word = readSticky(IDENTIFIER, source, pos)!;
-      const after = pos + word.length;
-      const next = source[after];
-      if (LITERAL_PREFIX.test(word) && next === '"') {
-        pushLiteral(
-          pos,
-          word.endsWith("R") ? skipRawString(source, after) : skipQuoted(source, after),
-        );
-      } else if (LITERAL_PREFIX.test(word) && !word.endsWith("R") && next === "'") {
-        pushLiteral(pos, skipQuoted(source, after));
-      } else {
-        push(
-          renamer.rename(word, isCalledOrMember(source, after, tokens.at(-1), MEMBER_OPERATORS)),
-        );
-        pos = after;
-      }
-    } else {
-      const op = matchOperator(source, pos, OPERATORS) ?? ch;
+      continue;
+    }
+    const word = readSticky(IDENTIFIER, source, pos);
+    if (word === undefined) {
+      const op = matchOperator(source, pos, OPERATORS) ?? codePointAt(source, pos);
       push(op);
       pos += op.length;
+      continue;
+    }
+    const after = pos + word.length;
+    const next = source[after];
+    if (LITERAL_PREFIX.test(word) && next === '"') {
+      pushLiteral(
+        pos,
+        word.endsWith("R") ? skipRawString(source, after) : skipQuoted(source, after),
+      );
+    } else if (LITERAL_PREFIX.test(word) && !word.endsWith("R") && next === "'") {
+      pushLiteral(pos, skipQuoted(source, after));
+    } else {
+      push(renamer.rename(word, isCalledOrMember(source, after, tokens.at(-1), MEMBER_OPERATORS)));
+      pos = after;
     }
   }
   if (inDirective) push(";");
@@ -178,20 +205,22 @@ export function tokenizeCpp(source: string, options: TokenizeOptions = {}): Toke
 
   /** Handles a directive at `at`; returns where tokenising continues. */
   function directive(at: number): number {
-    const name = readSticky(DIRECTIVE, source, at);
-    if (name === undefined) {
+    DIRECTIVE.lastIndex = at;
+    const match = DIRECTIVE.exec(source);
+    if (match === null) {
       push("#");
       return at + 1;
     }
-    const keyword = `#${name.replace(/^#\s*/, "")}`;
+    const keyword = `#${match[1]}`;
     push(keyword);
-    let next = at + name.length;
+    let next = at + match[0].length;
     if (keyword === "#include" || keyword === "#import") {
       // The header is one token: renaming `bits/stdc++.h` would only add noise.
-      const target = readSticky(INCLUDE_TARGET, source, next);
-      if (target !== undefined) {
-        push(target.trim());
-        next += target.length;
+      INCLUDE_TARGET.lastIndex = next;
+      const target = INCLUDE_TARGET.exec(source);
+      if (target !== null) {
+        push(target[1]!);
+        next += target[0].length;
       }
     }
     inDirective = true;

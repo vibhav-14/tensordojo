@@ -97,7 +97,7 @@ describe("comparePair finds disguised copies", () => {
   ])("%s", (_name, a, b) => {
     const pair = comparePair(a, b);
     expect(pair.jaccard).toBeGreaterThanOrEqual(DEFAULT_OPTIONS.jaccardThreshold);
-    expect(findSimilarPairs([a, b])).toHaveLength(1);
+    expect(findSimilarPairs([a, b]).pairs).toHaveLength(1);
   });
 });
 
@@ -116,7 +116,7 @@ describe("findSimilarPairs over a realistic problem set", () => {
   ];
 
   it("flags the copies and leaves independent solutions to the same problem below threshold", () => {
-    const flagged = findSimilarPairs(corpus).map((p) => `${p.a}~${p.b}`);
+    const flagged = findSimilarPairs(corpus).pairs.map((p) => `${p.a}~${p.b}`);
     expect(flagged.sort()).toEqual(["kadane~kadane-copy", "window~window-copy"]);
   });
 
@@ -135,7 +135,7 @@ describe("findSimilarPairs over a realistic problem set", () => {
 
   it("ranks the strongest evidence first", () => {
     const partial = py("kadane-partial", F.PY_KADANE.replace(/def main[\s\S]*/, F.PY_PREFIX_MIN));
-    const ranked = findSimilarPairs([...corpus, partial]);
+    const ranked = findSimilarPairs([...corpus, partial]).pairs;
     const scores = ranked.map(pairScore);
     expect(ranked.length).toBeGreaterThanOrEqual(3);
     expect(scores).toEqual([...scores].sort((x, y) => y - x));
@@ -148,12 +148,12 @@ describe("boilerplate suppression", () => {
 
   it("flags two independent fillings of the same starter code when it is not declared", () => {
     // The failure suppression exists to prevent: the starter alone makes them look copied.
-    expect(findSimilarPairs([bisect, counting])).toHaveLength(1);
+    expect(findSimilarPairs([bisect, counting]).pairs).toHaveLength(1);
   });
 
   it("ignores matches inside the declared starter code", () => {
     const options = { boilerplate: [{ language: "python" as const, source: F.PY_STARTER }] };
-    expect(findSimilarPairs([bisect, counting], options)).toEqual([]);
+    expect(findSimilarPairs([bisect, counting], options).pairs).toEqual([]);
     expect(comparePair(bisect, counting, options).jaccard).toBeLessThan(0.1);
   });
 
@@ -163,7 +163,7 @@ describe("boilerplate suppression", () => {
       rename(F.PY_STARTER_FILLED_COUNTING, { tally: "cnt", running: "acc", at_most: "le" }),
     );
     const options = { boilerplate: [{ language: "python" as const, source: F.PY_STARTER }] };
-    expect(findSimilarPairs([counting, copy], options)).toHaveLength(1);
+    expect(findSimilarPairs([counting, copy], options).pairs).toHaveLength(1);
   });
 });
 
@@ -177,7 +177,7 @@ describe("containment", () => {
     const pair = comparePair(py("kadane", F.PY_KADANE), host);
     expect(pair.containmentAInB).toBeGreaterThanOrEqual(0.9);
     expect(pair.jaccard).toBeLessThan(DEFAULT_OPTIONS.jaccardThreshold);
-    expect(findSimilarPairs([py("kadane", F.PY_KADANE), host])).toHaveLength(1);
+    expect(findSimilarPairs([py("kadane", F.PY_KADANE), host]).pairs).toHaveLength(1);
   });
 });
 
@@ -248,7 +248,7 @@ describe("compareWithReferences", () => {
   ];
 
   it("gives each submission its closest reference, strongest first, flagging only close ones", () => {
-    const results = compareWithReferences(
+    const { matches: results } = compareWithReferences(
       [
         py("honest-bfs", F.PY_BFS_LEVELS),
         cpp("from-model", rename(F.CPP_DIJKSTRA, { adj: "edges", dist: "d", pq: "heap" })),
@@ -271,7 +271,10 @@ describe("compareWithReferences", () => {
   });
 
   it("reports no reference for a submission that shares nothing with any", () => {
-    const [result] = compareWithReferences([cpp("tiny", "int main() { return 0; }")], references);
+    const [result] = compareWithReferences(
+      [cpp("tiny", "int main() { return 0; }")],
+      references,
+    ).matches;
     expect(result).toEqual({ submissionId: "tiny", best: null, score: 0, flagged: false });
   });
 });

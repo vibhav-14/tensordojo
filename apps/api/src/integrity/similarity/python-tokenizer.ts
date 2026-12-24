@@ -6,16 +6,17 @@
 // brackets are one logical line, as in Python itself.
 import {
   IDENTIFIER,
-  IDENTIFIER_START,
   IdentifierRenamer,
   type KnownNames,
   NEWLINE,
   STR,
   type Token,
   type TokenizeOptions,
+  codePointAt,
   countNewlines,
   isCalledOrMember,
   matchOperator,
+  normaliseSource,
   normaliseNumber,
   readSticky,
   sortLongestFirst,
@@ -70,29 +71,36 @@ const NUMBER =
 /** r, b, u, f, t and their two-letter mixes, in either case. */
 const STRING_PREFIX = /^(?:[rRbBuUfFtT]|[rR][bBfFtT]|[bBfFtT][rR])$/;
 const TAB_STOP = 8;
+/**
+ * f-strings nested deeper than this are read as plain strings: real code never nests more
+ * than two or three, and unbounded nesting would let one submission exhaust the stack.
+ */
+const MAX_FORMAT_NESTING = 8;
+/** A string prefix is at most two letters, so that is all the look-back a field needs. */
+const MAX_PREFIX_LENGTH = 2;
 
 const isQuote = (ch: string | undefined): ch is "'" | '"' => ch === "'" || ch === '"';
-const isNewline = (ch: string | undefined): boolean => ch === "\n" || ch === "\r";
 
 /**
  * The index just past a string literal whose prefix (possibly empty) ends at `quoteAt`.
  * An unterminated single-quoted string stops at the end of its line, as the reader of a
  * broken submission would; an unterminated triple-quoted one runs to the end of the file.
+ * `nesting` counts the f-strings this one sits inside.
  */
-function skipString(source: string, quoteAt: number, prefix: string): number {
+function skipString(source: string, quoteAt: number, prefix: string, nesting = 0): number {
   const quote = source[quoteAt]!;
   const triple = source.startsWith(quote.repeat(3), quoteAt);
-  const isFormat = /[fFtT]/.test(prefix);
+  const isFormat = /[fFtT]/.test(prefix) && nesting < MAX_FORMAT_NESTING;
   let i = quoteAt + (triple ? 3 : 1);
   while (i < source.length) {
     const ch = source[i];
     if (ch === "\\") {
       i += 2;
     } else if (isFormat && ch === "{") {
-      i = source[i + 1] === "{" ? i + 2 : skipFormatField(source, i + 1);
+      i = source[i + 1] === "{" ? i + 2 : skipFormatField(source, i + 1, nesting + 1);
     } else if (triple ? source.startsWith(quote.repeat(3), i) : ch === quote) {
       return i + (triple ? 3 : 1);
-    } else if (!triple && isNewline(ch)) {
+    } else if (!triple && ch === "\n") {
       return i;
     } else {
       i++;
@@ -102,14 +110,15 @@ function skipString(source: string, quoteAt: number, prefix: string): number {
 }
 
 /** Skips an f-string replacement field from just past its `{`; fields may hold strings. */
-function skipFormatField(source: string, from: number): number {
+function skipFormatField(source: string, from: number, nesting: number): number {
   let depth = 1;
   let i = from;
   while (i < source.length && depth > 0) {
     const ch = source[i];
     if (isQuote(ch)) {
-      const prefix = /[A-Za-z]{0,2}$/.exec(source.slice(from, i))?.[0] ?? "";
-      i = skipString(source, i, STRING_PREFIX.test(prefix) ? prefix : "");
+      const before = source.slice(Math.max(from, i - MAX_PREFIX_LENGTH), i);
+      const prefix = /[A-Za-z]*$/.exec(before)![0];
+      i = skipString(source, i, STRING_PREFIX.test(prefix) ? prefix : "", nesting);
       continue;
     }
     if (ch === "{") depth++;
@@ -120,7 +129,8 @@ function skipFormatField(source: string, from: number): number {
 }
 
 /** Normalises Python source into tokens; see the file comment for the block rules. */
-export function tokenizePython(source: string, options: TokenizeOptions = {}): Token[] {
+export function tokenizePython(input: string, options: TokenizeOptions = {}): Token[] {
+  const source = normaliseSource(input);
   const tokens: Token[] = [];
   const renamer = new IdentifierRenamer(KNOWN);
   const indents = [0];
@@ -158,7 +168,7 @@ export function tokenizePython(source: string, options: TokenizeOptions = {}): T
       else break;
     }
     const ch = source[pos];
-    if (ch === undefined || isNewline(ch) || ch === "#") return false;
+    if (ch === undefined || ch === "\n" || ch === "#") return false;
     if (column > indents.at(-1)!) {
       indents.push(column);
       openBlock();
@@ -192,11 +202,11 @@ export function tokenizePython(source: string, options: TokenizeOptions = {}): T
       }
       pos++;
       line++;
-    } else if (ch === " " || ch === "\t" || ch === "\r" || ch === "\f") {
+    } else if (ch === " " || ch === "\t" || ch === "\f") {
       pos++;
     } else if (ch === "#") {
       while (pos < source.length && source[pos] !== "\n") pos++;
-    } else if (ch === "\\" && isNewline(source[pos + 1])) {
+    } else if (ch === "\\" && source[pos + 1] === "\n") {
       // Explicit line joining: the next physical line continues this logical one.
       pos = source.indexOf("\n", pos) + 1 || source.length;
       line++;
@@ -206,30 +216,32 @@ export function tokenizePython(source: string, options: TokenizeOptions = {}): T
       const lexeme = readSticky(NUMBER, source, pos)!;
       push(normaliseNumber(lexeme, options));
       pos += lexeme.length;
-    } else if (IDENTIFIER_START.test(ch)) {
-      const word = readSticky(IDENTIFIER, source, pos)!;
-      const after = pos + word.length;
-      if (STRING_PREFIX.test(word) && isQuote(source[after])) {
+    } else {
+      const word = readSticky(IDENTIFIER, source, pos);
+      const after = pos + (word?.length ?? 0);
+      if (word === undefined) {
+        const op = matchOperator(source, pos, OPERATORS) ?? codePointAt(source, pos);
+        if (OPENING.has(op)) bracketDepth++;
+        else if (CLOSING.has(op)) bracketDepth = Math.max(0, bracketDepth - 1);
+        push(op);
+        pos += op.length;
+      } else if (STRING_PREFIX.test(word) && isQuote(source[after])) {
         pos = pushString(pos, after);
       } else {
-        push(
-          renamer.rename(word, isCalledOrMember(source, after, tokens.at(-1), MEMBER_OPERATORS)),
-        );
+        const calledOrMember = isCalledOrMember(source, after, tokens.at(-1), MEMBER_OPERATORS);
+        push(renamer.rename(word, calledOrMember));
         pos = after;
       }
-    } else {
-      const op = matchOperator(source, pos, OPERATORS) ?? ch;
-      if (OPENING.has(op)) bracketDepth++;
-      else if (CLOSING.has(op)) bracketDepth = Math.max(0, bracketDepth - 1);
-      push(op);
-      pos += op.length;
     }
   }
 
   function pushString(start: number, quoteAt: number): number {
     const end = skipString(source, quoteAt, source.slice(start, quoteAt));
-    push(STR);
+    const startLine = line;
     line += countNewlines(source, start, end);
+    tokens.push(
+      line === startLine ? { text: STR, line } : { text: STR, line: startLine, endLine: line },
+    );
     return end;
   }
 

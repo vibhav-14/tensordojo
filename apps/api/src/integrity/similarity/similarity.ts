@@ -4,11 +4,17 @@
 // problem's starter code and common templates) never count. Two scores come out of a pair:
 // the Jaccard index of the two sets, and the containment of each set in the other, which
 // stays high when one solution is pasted inside a longer one. Nothing here decides anything:
-// the output is a ranked list of evidence for a reviewer.
+// the output is ranked evidence for a reviewer.
+//
+// A batch never fails because of one submission: a submission that is too big, malformed or
+// breaks a tokeniser is listed as unscorable, with the reason, and the rest are compared.
 import { tokenizeCpp } from "./cpp-tokenizer.js";
 import { tokenizePython } from "./python-tokenizer.js";
+import { type RegionEvidence, matchedRegions } from "./regions.js";
 import type { Language, Token, TokenizeOptions } from "./tokens.js";
 import { type Fingerprint, type WinnowParameters, fingerprint, kgramHashes } from "./winnow.js";
+
+export type { LineRange, MatchedRegion, RegionEvidence } from "./regions.js";
 
 export interface SourceFile {
   language: Language;
@@ -17,6 +23,11 @@ export interface SourceFile {
 
 export interface Submission extends SourceFile {
   id: string;
+  /**
+   * Who wrote it. Two submissions by one author are never paired, and a fingerprint counts
+   * each author once. Unset, each submission is its own author.
+   */
+  userId?: string;
 }
 
 export interface SimilarityOptions extends Partial<WinnowParameters>, TokenizeOptions {
@@ -29,23 +40,21 @@ export interface SimilarityOptions extends Partial<WinnowParameters>, TokenizeOp
   /** Never flag a pair sharing fewer fingerprints than this, however high its scores. */
   minSharedFingerprints?: number;
   /**
-   * In all-pairs mode, a fingerprint found in more than this fraction of the submissions is
-   * treated as boilerplate nobody listed (the obvious way to read the input, say). It only
-   * applies from COMMON_FINGERPRINT_MIN_SUBMISSIONS submissions up.
+   * Opt-in, off by default. In findSimilarPairs, ignore a fingerprint held by more than this
+   * fraction of authors, as boilerplate nobody listed. Off because a large leak ring is
+   * exactly such a fingerprint, and sock puppets could push any fingerprint over the line.
    */
-  commonFraction?: number;
-}
-
-/** 1-based, inclusive line range in an original file. */
-export interface LineRange {
-  start: number;
-  end: number;
-}
-
-/** One stretch of matching code, as lines of the first file and of the second. */
-export interface MatchedRegion {
-  a: LineRange;
-  b: LineRange;
+  suppressCommonFraction?: number;
+  /**
+   * A fingerprint held by more than this fraction of authors (and by at least
+   * WIDELY_SHARED_MIN_AUTHORS) is reported in `widelyShared`, its own review signal.
+   */
+  widelySharedFraction?: number;
+  /**
+   * findSimilarPairs computes matched regions for this many of the strongest pairs; the rest
+   * carry `detail: null`, and comparePair gives any pair's regions on demand.
+   */
+  maxPairsWithRegions?: number;
 }
 
 export interface PairScores {
@@ -58,11 +67,41 @@ export interface PairScores {
   sharedFingerprints: number;
 }
 
-export interface PairEvidence extends PairScores {
+export interface PairEvidence extends PairScores, RegionEvidence {
   a: string;
   b: string;
-  /** Ordered by their position in a. */
-  regions: MatchedRegion[];
+}
+
+export interface FlaggedPair extends PairScores {
+  a: string;
+  b: string;
+  /** Matched regions, for the strongest `maxPairsWithRegions` pairs only. */
+  detail: RegionEvidence | null;
+}
+
+/** Submissions that share many fingerprints held by a large share of all authors. */
+export interface WidelySharedGroup {
+  submissionIds: string[];
+  /** How many such fingerprints exactly this group holds. */
+  sharedFingerprints: number;
+}
+
+export type UnscorableReason =
+  "contains-nul" | "too-large" | "line-too-long" | "too-many-tokens" | "tokenizer-error";
+
+export interface Unscorable {
+  id: string;
+  reason: UnscorableReason;
+  detail: string;
+}
+
+export interface SimilarityReport {
+  /** Flagged pairs, strongest first. */
+  pairs: FlaggedPair[];
+  /** Groups of submissions linked by flagged pairs, largest first; a ring shows up as one. */
+  clusters: string[][];
+  widelyShared: WidelySharedGroup[];
+  unscorable: Unscorable[];
 }
 
 export interface ReferenceMatch {
@@ -74,23 +113,49 @@ export interface ReferenceMatch {
   flagged: boolean;
 }
 
+export interface ReferenceReport {
+  /** One per scorable submission, strongest first. */
+  matches: ReferenceMatch[];
+  /** Submissions and references that could not be scored. */
+  unscorable: Unscorable[];
+}
+
 export const DEFAULT_OPTIONS = {
   k: 5,
   w: 4,
   jaccardThreshold: 0.5,
   containmentThreshold: 0.7,
   minSharedFingerprints: 8,
-  commonFraction: 0.1,
+  widelySharedFraction: 0.1,
+  maxPairsWithRegions: 100,
 } as const;
 
-/** Below this many submissions no fingerprint is too common to count. */
-export const COMMON_FINGERPRINT_MIN_SUBMISSIONS = 200;
+/** A fingerprint held by two is a pair, which pair scoring already covers. */
+export const WIDELY_SHARED_MIN_AUTHORS = 3;
 
-type Resolved = Required<Omit<SimilarityOptions, "boilerplate" | "keepIntegersUpTo">> &
-  Pick<SimilarityOptions, "boilerplate" | "keepIntegersUpTo">;
+/** Input limits: far beyond any real solution, and low enough to bound the work per file. */
+export const LIMITS = {
+  sourceChars: 256 * 1024,
+  lineChars: 10_000,
+  tokens: 100_000,
+} as const;
+
+/** Raised by comparePair for a submission that cannot be scored; batches list it instead. */
+export class UnscorableSubmissionError extends Error {
+  constructor(readonly unscorable: Unscorable) {
+    super(`submission ${unscorable.id} is unscorable (${unscorable.reason}): ${unscorable.detail}`);
+    this.name = "UnscorableSubmissionError";
+  }
+}
+
+type Resolved = Required<
+  Omit<SimilarityOptions, "boilerplate" | "keepIntegersUpTo" | "suppressCommonFraction">
+> &
+  Pick<SimilarityOptions, "boilerplate" | "keepIntegersUpTo" | "suppressCommonFraction">;
 
 interface Prepared {
   id: string;
+  owner: string;
   tokens: Token[];
   fingerprints: Fingerprint[];
   /** Distinct fingerprint hashes, boilerplate removed. */
@@ -102,16 +167,31 @@ const TOKENIZERS: Record<Language, (source: string, options: TokenizeOptions) =>
   cpp: tokenizeCpp,
 };
 
+const isFraction = (x: number) => Number.isFinite(x) && x >= 0 && x <= 1;
+const isCount = (x: number) => Number.isInteger(x) && x >= 0;
+
 function resolve(options: SimilarityOptions): Resolved {
   // An option passed as undefined (from an unset config value, say) keeps its default.
   const given = Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined));
-  const resolved: Resolved = { ...DEFAULT_OPTIONS, ...given };
-  for (const name of ["k", "w"] as const) {
-    if (!Number.isInteger(resolved[name]) || resolved[name] < 1) {
-      throw new RangeError(`similarity option ${name} must be a positive integer`);
-    }
+  const r: Resolved = { ...DEFAULT_OPTIONS, ...given };
+  const checks: [string, boolean][] = [
+    ["k", isCount(r.k) && r.k >= 1],
+    ["w", isCount(r.w) && r.w >= 1],
+    ["jaccardThreshold", isFraction(r.jaccardThreshold)],
+    ["containmentThreshold", isFraction(r.containmentThreshold)],
+    ["minSharedFingerprints", isCount(r.minSharedFingerprints)],
+    ["widelySharedFraction", isFraction(r.widelySharedFraction)],
+    ["maxPairsWithRegions", isCount(r.maxPairsWithRegions)],
+    [
+      "suppressCommonFraction",
+      r.suppressCommonFraction === undefined || isFraction(r.suppressCommonFraction),
+    ],
+    ["keepIntegersUpTo", r.keepIntegersUpTo === undefined || isCount(r.keepIntegersUpTo)],
+  ];
+  for (const [name, valid] of checks) {
+    if (!valid) throw new RangeError(`similarity option ${name} is out of range`);
   }
-  return resolved;
+  return r;
 }
 
 function tokenize(file: SourceFile, options: Resolved): Token[] {
@@ -127,15 +207,77 @@ function boilerplateHashes(resolved: Resolved): Set<number> {
   return hashes;
 }
 
-function prepare(submission: Submission, options: Resolved, ignored: Set<number>): Prepared {
-  const tokens = tokenize(submission, options);
+/** Whether any line is longer than the limit, in one linear pass (a regex would backtrack). */
+function hasLongLine(source: string): boolean {
+  let length = 0;
+  for (let i = 0; i < source.length; i++) {
+    const code = source.charCodeAt(i);
+    length = code === 0x0a || code === 0x0d ? 0 : length + 1;
+    if (length > LIMITS.lineChars) return true;
+  }
+  return false;
+}
+
+/** Why a source cannot be scored, checked before any tokenising; undefined if it can. */
+function inputProblem(source: string): Omit<Unscorable, "id"> | undefined {
+  if (source.includes("\0"))
+    return { reason: "contains-nul", detail: "the source holds a NUL character" };
+  if (source.length > LIMITS.sourceChars) {
+    return {
+      reason: "too-large",
+      detail: `${source.length} characters, over ${LIMITS.sourceChars}`,
+    };
+  }
+  if (hasLongLine(source)) {
+    return { reason: "line-too-long", detail: `a line is over ${LIMITS.lineChars} characters` };
+  }
+  return undefined;
+}
+
+/** The prepared submission, or why it cannot be scored. */
+function prepare(
+  submission: Submission,
+  options: Resolved,
+  ignored: Set<number>,
+): Prepared | Unscorable {
+  const { id } = submission;
+  const problem = inputProblem(submission.source);
+  if (problem !== undefined) return { id, ...problem };
+  let tokens: Token[];
+  try {
+    tokens = tokenize(submission, options);
+  } catch (error) {
+    return { id, reason: "tokenizer-error", detail: String(error) };
+  }
+  if (tokens.length > LIMITS.tokens) {
+    return {
+      id,
+      reason: "too-many-tokens",
+      detail: `${tokens.length} tokens, over ${LIMITS.tokens}`,
+    };
+  }
   const fingerprints = fingerprint(tokens, options).filter(({ hash }) => !ignored.has(hash));
   return {
-    id: submission.id,
+    id,
+    owner: submission.userId ?? id,
     tokens,
     fingerprints,
     hashes: new Set(fingerprints.map(({ hash }) => hash)),
   };
+}
+
+const isUnscorable = (p: Prepared | Unscorable): p is Unscorable => "reason" in p;
+
+/** Prepares a batch, setting aside what cannot be scored. */
+function prepareAll(items: readonly Submission[], options: Resolved, ignored: Set<number>) {
+  const prepared: Prepared[] = [];
+  const unscorable: Unscorable[] = [];
+  for (const item of items) {
+    const p = prepare(item, options, ignored);
+    if (isUnscorable(p)) unscorable.push(p);
+    else prepared.push(p);
+  }
+  return { prepared, unscorable };
 }
 
 function scores(sizeA: number, sizeB: number, shared: number): PairScores {
@@ -161,88 +303,15 @@ function isFlagged(s: PairScores, options: Resolved): boolean {
 const byScoreThenJaccard = (x: PairScores, y: PairScores) =>
   pairScore(y) - pairScore(x) || y.jaccard - x.jaccard;
 
-interface TokenSpan {
-  aStart: number;
-  aEnd: number;
-  bStart: number;
-  bEnd: number;
+function regionsOf(a: Prepared, b: Prepared, options: Resolved): RegionEvidence {
+  const shared = new Set([...a.hashes].filter((hash) => b.hashes.has(hash)));
+  return matchedRegions(a, b, shared, options);
 }
-
-/** A hash repeated more often than this in a pair is a repetitive idiom; it starts no region. */
-const MAX_OCCURRENCE_PAIRS = 16;
-
-const overlap = (start1: number, end1: number, start2: number, end2: number) =>
-  Math.max(0, Math.min(end1, end2) - Math.max(start1, start2) + 1);
 
 /**
- * The matched stretches of two files, as line ranges.
- *
- * Every shared fingerprint is a k-token match, at every place its hash occurs in each file.
- * Matches that continue each other in both files (the next starts within a window of the
- * last, moving forward in b too) chain into a stretch. Longest stretches are taken first, and
- * a stretch overlapping a taken one by k tokens or more, in either file, is dropped, so each
- * stretch of code is paired with at most one other.
+ * Scores and matched regions of one pair, whatever the thresholds. Throws
+ * UnscorableSubmissionError if either submission cannot be scored.
  */
-function matchedRegions(a: Prepared, b: Prepared, shared: Set<number>, options: Resolved) {
-  const { k, w } = options;
-  const startsByHash = (doc: Prepared) => {
-    const starts = new Map<number, number[]>();
-    for (const { hash, start } of doc.fingerprints) {
-      if (shared.has(hash)) (starts.get(hash) ?? starts.set(hash, []).get(hash)!).push(start);
-    }
-    return starts;
-  };
-  const inB = startsByHash(b);
-  const matches: TokenSpan[] = [];
-  for (const [hash, aStarts] of startsByHash(a)) {
-    const bStarts = inB.get(hash) ?? [];
-    if (aStarts.length * bStarts.length > MAX_OCCURRENCE_PAIRS) continue;
-    for (const aStart of aStarts) {
-      for (const bStart of bStarts) {
-        matches.push({ aStart, aEnd: aStart + k - 1, bStart, bEnd: bStart + k - 1 });
-      }
-    }
-  }
-  matches.sort((x, y) => x.aStart - y.aStart || x.bStart - y.bStart);
-
-  const chains: (TokenSpan & { lastBStart: number })[] = [];
-  for (const m of matches) {
-    const chain = chains.find(
-      (c) => m.aStart <= c.aEnd + w && m.bStart >= c.lastBStart && m.bStart <= c.bEnd + w,
-    );
-    if (chain === undefined) {
-      chains.push({ ...m, lastBStart: m.bStart });
-    } else {
-      chain.aEnd = Math.max(chain.aEnd, m.aEnd);
-      chain.bEnd = Math.max(chain.bEnd, m.bEnd);
-      chain.lastBStart = m.bStart;
-    }
-  }
-
-  const taken: TokenSpan[] = [];
-  for (const c of chains.sort((x, y) => y.aEnd - y.aStart - (x.aEnd - x.aStart))) {
-    const clashes = taken.some(
-      (t) =>
-        overlap(c.aStart, c.aEnd, t.aStart, t.aEnd) >= k ||
-        overlap(c.bStart, c.bEnd, t.bStart, t.bEnd) >= k,
-    );
-    if (!clashes) taken.push(c);
-  }
-  const lines = (tokens: Token[], start: number, end: number): LineRange => ({
-    start: tokens[start]!.line,
-    end: tokens[end]!.line,
-  });
-  return taken
-    .sort((x, y) => x.aStart - y.aStart)
-    .map((t) => ({ a: lines(a.tokens, t.aStart, t.aEnd), b: lines(b.tokens, t.bStart, t.bEnd) }));
-}
-
-function evidence(a: Prepared, b: Prepared, s: PairScores, options: Resolved): PairEvidence {
-  const shared = new Set([...a.hashes].filter((hash) => b.hashes.has(hash)));
-  return { a: a.id, b: b.id, ...s, regions: matchedRegions(a, b, shared, options) };
-}
-
-/** Scores and matched regions of one pair, whatever the thresholds. */
 export function comparePair(
   a: Submission,
   b: Submission,
@@ -250,50 +319,120 @@ export function comparePair(
 ): PairEvidence {
   const resolved = resolve(options);
   const ignored = boilerplateHashes(resolved);
-  const pa = prepare(a, resolved, ignored);
-  const pb = prepare(b, resolved, ignored);
+  const [pa, pb] = [a, b].map((s) => {
+    const p = prepare(s, resolved, ignored);
+    if (isUnscorable(p)) throw new UnscorableSubmissionError(p);
+    return p;
+  }) as [Prepared, Prepared];
   let shared = 0;
   for (const hash of pa.hashes) if (pb.hashes.has(hash)) shared++;
-  return evidence(pa, pb, scores(pa.hashes.size, pb.hashes.size, shared), resolved);
+  const s = scores(pa.hashes.size, pb.hashes.size, shared);
+  return { a: pa.id, b: pb.id, ...s, ...regionsOf(pa, pb, resolved) };
+}
+
+/** The index of the first element above `value` in an ascending list. */
+function firstAbove(list: readonly number[], value: number): number {
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (list[mid]! <= value) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Connected components of the flagged pairs (union-find), largest first. */
+function clustersOf(pairs: readonly FlaggedPair[]): string[][] {
+  const parent = new Map<string, string>();
+  const root = (x: string): string => {
+    let r = x;
+    while (parent.get(r) !== r) r = parent.get(r)!;
+    // Path compression keeps lookups short in a large ring.
+    for (let y = x; y !== r;) {
+      const next = parent.get(y)!;
+      parent.set(y, r);
+      y = next;
+    }
+    return r;
+  };
+  for (const { a, b } of pairs) {
+    if (!parent.has(a)) parent.set(a, a);
+    if (!parent.has(b)) parent.set(b, b);
+    parent.set(root(a), root(b));
+  }
+  const groups = new Map<string, string[]>();
+  for (const id of parent.keys()) {
+    const r = root(id);
+    (groups.get(r) ?? groups.set(r, []).get(r)!).push(id);
+  }
+  return [...groups.values()].sort((x, y) => y.length - x.length);
 }
 
 /**
- * Every pair of submissions above the thresholds, strongest first. An inverted index from
- * fingerprint to submissions counts shared fingerprints per pair, so pairs with nothing in
- * common cost nothing.
+ * Every pair of submissions above the thresholds, strongest first, with the clusters they
+ * form, the widely shared fingerprint groups, and what could not be scored. An inverted
+ * index from fingerprint to submissions counts shared fingerprints per pair, so pairs with
+ * nothing in common cost nothing.
  */
 export function findSimilarPairs(
   submissions: readonly Submission[],
   options: SimilarityOptions = {},
-): PairEvidence[] {
+): SimilarityReport {
   const resolved = resolve(options);
   const ignored = boilerplateHashes(resolved);
-  const docs = submissions.map((s) => prepare(s, resolved, ignored));
+  const { prepared: docs, unscorable } = prepareAll(submissions, resolved, ignored);
   const n = docs.length;
+  const authors = new Set(docs.map((d) => d.owner)).size;
 
   const holders = new Map<number, number[]>();
   docs.forEach((doc, index) => {
-    for (const hash of doc.hashes)
+    for (const hash of doc.hashes) {
       (holders.get(hash) ?? holders.set(hash, []).get(hash)!).push(index);
+    }
   });
 
-  const commonLimit =
-    n >= COMMON_FINGERPRINT_MIN_SUBMISSIONS ? resolved.commonFraction * n : Infinity;
+  const widelyShared = new Map<string, number>();
+  const widelySharedLimit = Math.max(
+    WIDELY_SHARED_MIN_AUTHORS - 1,
+    resolved.widelySharedFraction * authors,
+  );
+  const suppressLimit =
+    resolved.suppressCommonFraction === undefined
+      ? Infinity
+      : resolved.suppressCommonFraction * authors;
   for (const [hash, holding] of holders) {
-    if (holding.length <= commonLimit) continue;
-    for (const index of holding) docs[index]!.hashes.delete(hash);
-    holders.delete(hash);
+    if (holding.length <= Math.min(widelySharedLimit, suppressLimit)) continue;
+    const holdingAuthors = new Set(holding.map((i) => docs[i]!.owner)).size;
+    if (holdingAuthors > widelySharedLimit) {
+      const key = holding.join(",");
+      widelyShared.set(key, (widelyShared.get(key) ?? 0) + 1);
+    }
+    if (holdingAuthors > suppressLimit) {
+      for (const index of holding) docs[index]!.hashes.delete(hash);
+      holders.delete(hash);
+    }
   }
 
   // For each submission, count fingerprints shared with every later one in a dense array,
   // touching only the submissions that share something.
+  // Holder lists are in ascending order, so the later holders start just past i.
   const shared = new Uint32Array(n);
+  const ownerIndex = new Map<string, number>();
+  const owners = Int32Array.from(
+    docs,
+    (d) => ownerIndex.get(d.owner) ?? ownerIndex.set(d.owner, ownerIndex.size).get(d.owner)!,
+  );
   const touched: number[] = [];
-  const flagged: PairEvidence[] = [];
+  const pairs: FlaggedPair[] = [];
+  const pairDocs: [Prepared, Prepared][] = [];
   docs.forEach((doc, i) => {
+    const owner = owners[i];
     for (const hash of doc.hashes) {
-      for (const j of holders.get(hash)!) {
-        if (j <= i) continue;
+      const holding = holders.get(hash)!;
+      for (let x = firstAbove(holding, i); x < holding.length; x++) {
+        const j = holding[x]!;
+        if (owners[j] === owner) continue;
         if (shared[j] === 0) touched.push(j);
         shared[j] = shared[j]! + 1;
       }
@@ -301,12 +440,38 @@ export function findSimilarPairs(
     for (const j of touched) {
       const other = docs[j]!;
       const s = scores(doc.hashes.size, other.hashes.size, shared[j]!);
-      if (isFlagged(s, resolved)) flagged.push(evidence(doc, other, s, resolved));
+      if (isFlagged(s, resolved)) {
+        pairs.push({ a: doc.id, b: other.id, ...s, detail: null });
+        pairDocs.push([doc, other]);
+      }
       shared[j] = 0;
     }
     touched.length = 0;
   });
-  return flagged.sort(byScoreThenJaccard);
+
+  // Regions are the expensive part, so only the strongest pairs get them.
+  const order = pairs
+    .map((_, index) => index)
+    .sort((x, y) => byScoreThenJaccard(pairs[x]!, pairs[y]!));
+  const ranked = order.map((index, rank) => {
+    const pair = pairs[index]!;
+    if (rank >= resolved.maxPairsWithRegions) return pair;
+    const [a, b] = pairDocs[index]!;
+    return { ...pair, detail: regionsOf(a, b, resolved) };
+  });
+
+  return {
+    pairs: ranked,
+    clusters: clustersOf(ranked),
+    widelyShared: [...widelyShared]
+      .filter(([, count]) => count >= resolved.minSharedFingerprints)
+      .map(([key, count]) => ({
+        submissionIds: key.split(",").map((i) => docs[Number(i)]!.id),
+        sharedFingerprints: count,
+      }))
+      .sort((x, y) => y.sharedFingerprints - x.sharedFingerprints),
+    unscorable,
+  };
 }
 
 /**
@@ -318,38 +483,41 @@ export function compareWithReferences(
   submissions: readonly Submission[],
   references: readonly Submission[],
   options: SimilarityOptions = {},
-): ReferenceMatch[] {
+): ReferenceReport {
   const resolved = resolve(options);
   const ignored = boilerplateHashes(resolved);
-  const refs = references.map((r) => prepare(r, resolved, ignored));
+  const refs = prepareAll(references, resolved, ignored);
+  const subs = prepareAll(submissions, resolved, ignored);
   const holders = new Map<number, number[]>();
-  refs.forEach((ref, index) => {
-    for (const hash of ref.hashes)
+  refs.prepared.forEach((ref, index) => {
+    for (const hash of ref.hashes) {
       (holders.get(hash) ?? holders.set(hash, []).get(hash)!).push(index);
+    }
   });
 
-  return submissions
-    .map((submission): ReferenceMatch => {
-      const doc = prepare(submission, resolved, ignored);
-      const sharedByRef = new Map<number, number>();
-      for (const hash of doc.hashes) {
-        for (const index of holders.get(hash) ?? []) {
-          sharedByRef.set(index, (sharedByRef.get(index) ?? 0) + 1);
-        }
+  const matches = subs.prepared.map((doc): ReferenceMatch => {
+    const sharedByRef = new Map<number, number>();
+    for (const hash of doc.hashes) {
+      for (const index of holders.get(hash) ?? []) {
+        sharedByRef.set(index, (sharedByRef.get(index) ?? 0) + 1);
       }
-      let best: { index: number; scores: PairScores } | undefined;
-      for (const [index, shared] of sharedByRef) {
-        const s = scores(doc.hashes.size, refs[index]!.hashes.size, shared);
-        if (best === undefined || byScoreThenJaccard(s, best.scores) < 0)
-          best = { index, scores: s };
-      }
-      if (best === undefined) return { submissionId: doc.id, best: null, score: 0, flagged: false };
-      return {
-        submissionId: doc.id,
-        best: evidence(doc, refs[best.index]!, best.scores, resolved),
-        score: pairScore(best.scores),
-        flagged: isFlagged(best.scores, resolved),
-      };
-    })
-    .sort((x, y) => y.score - x.score);
+    }
+    let best: { index: number; scores: PairScores } | undefined;
+    for (const [index, shared] of sharedByRef) {
+      const s = scores(doc.hashes.size, refs.prepared[index]!.hashes.size, shared);
+      if (best === undefined || byScoreThenJaccard(s, best.scores) < 0) best = { index, scores: s };
+    }
+    if (best === undefined) return { submissionId: doc.id, best: null, score: 0, flagged: false };
+    const ref = refs.prepared[best.index]!;
+    return {
+      submissionId: doc.id,
+      best: { a: doc.id, b: ref.id, ...best.scores, ...regionsOf(doc, ref, resolved) },
+      score: pairScore(best.scores),
+      flagged: isFlagged(best.scores, resolved),
+    };
+  });
+  return {
+    matches: matches.sort((x, y) => y.score - x.score),
+    unscorable: [...subs.unscorable, ...refs.unscorable],
+  };
 }

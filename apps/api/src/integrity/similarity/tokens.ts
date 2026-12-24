@@ -11,6 +11,8 @@ export interface Token {
   text: string;
   /** 1-based line of the token's first character in the original source. */
   line: number;
+  /** 1-based line of its last character, when that differs (a multi-line string). */
+  endLine?: number;
 }
 
 export interface TokenizeOptions {
@@ -26,7 +28,10 @@ export const STR = "STR";
 /** Starts every identifier placeholder; no keyword or known name starts with it. */
 export const PLACEHOLDER_PREFIX = "$";
 
-export const isPlaceholder = (text: string): boolean => text.startsWith(PLACEHOLDER_PREFIX);
+const PLACEHOLDER = /^\$\d+$/;
+
+/** Only the renamer makes `$<n>`; a stray `$` in the source is an ordinary symbol. */
+export const isPlaceholder = (text: string): boolean => PLACEHOLDER.test(text);
 
 export interface KnownNames {
   /** Kept wherever they appear: keywords, and names nobody picks for a variable (`print`). */
@@ -110,9 +115,23 @@ export function countNewlines(source: string, from: number, to: number): number 
 
 export const NEWLINE = 0x0a;
 
-/** Identifiers in both languages: a letter or underscore, then letters, digits, underscores. */
+/**
+ * Identifiers in both languages: a letter or underscore, then letters, digits, underscores.
+ * The `u` flag reads whole code points, so a letter outside the Basic Multilingual Plane
+ * (`𝐱`) is a letter too, not two stray surrogates.
+ */
 export const IDENTIFIER = /[\p{L}_][\p{L}\p{N}_]*/uy;
-export const IDENTIFIER_START = /[\p{L}_]/u;
+
+/** The whole code point at `pos`, for a character no rule matched. */
+export const codePointAt = (source: string, pos: number): string =>
+  String.fromCodePoint(source.codePointAt(pos)!);
+
+/**
+ * One line-ending convention and no byte order mark, so a file saved with CR-only or CRLF
+ * endings tokenises exactly like the same file with LF endings.
+ */
+export const normaliseSource = (source: string): string =>
+  source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 
 export function readSticky(pattern: RegExp, source: string, pos: number): string | undefined {
   pattern.lastIndex = pos;
