@@ -9,7 +9,7 @@ TensorDojo is free and open source, and so is every lesson. All content is writt
 
 ## How the study section is organised
 
-The study section has two sections.
+The study section has three sections.
 
 **Learn** teaches the ideas, from mathematics up to current research and the systems that run models.
 
@@ -32,12 +32,25 @@ The study section has two sections.
 | 2 | [Production AI Systems](production-ai-systems.md) | `production-ai-systems` | 51 | 20 |
 | 3 | [ML Engineering and MLOps](ml-engineering-and-mlops.md) | `ml-engineering-and-mlops` | 18 | 10 |
 
-Total: 11 courses, 94 modules, 528 lessons, about 224 hours of reading and lab time before practice.
+**Robotics and autonomous systems** teaches the engineering of robots, drones and autonomous systems, with a live 3-D simulation in every lesson. It opens with [Robotics Foundations](robotics-foundations.md), listed under Learn above until the section exists in the platform, and continues with four courses. A fifth, Machine Learning for Robots, is planned in `workflow.md` and not yet written here.
+
+| Order | Course | Slug | Lessons | Hours (approx.) |
+| --- | --- | --- | --- | --- |
+| 1 | [Sensors and Calibration](sensors-and-calibration.md) | `sensors-and-calibration` | 32 | 15 |
+| 2 | [State Estimation and Sensor Fusion](state-estimation-and-sensor-fusion.md) | `state-estimation-and-sensor-fusion` | 34 | 17 |
+| 3 | [Aerial Robotics: Drones](aerial-robotics-drones.md) | `aerial-robotics-drones` | 32 | 15 |
+| 4 | [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md) | `safety-critical-autonomy` | 35 | 18 |
+
+The safety-critical autonomy course carries the scope line from `workflow.md` at its top: it teaches reliability, security, verification and law, and never weapon targeting, munition guidance, lethality, evading detection or countermeasures, or attack tactics.
+
+The robotics course files extend the entry format in three small ways: each module lists **Readings** (real, legally available books and papers, with a level and a reason), every lesson's **Labs** names a `sim-` key from labs.md, and lessons near the scope line carry a **Scope** bullet saying what they leave out.
+
+Total: 15 courses, 121 modules, 661 lessons, about 289 hours of reading and lab time before practice.
 
 Supporting documents:
 
 - [roadmaps.md](roadmaps.md): eight ordered paths across courses for different goals.
-- [labs.md](labs.md): the 60 interactive labs to build, each mapped to the lessons that embed it.
+- [labs.md](labs.md): the 60 interactive labs to build, each mapped to the lessons that embed it, and the 127 live 3-D robotics simulations.
 - [notation.md](notation.md): notation categories, the symbols each must cover, house conventions and the decoded-formula set.
 - [coverage.md](coverage.md): lesson counts and the coverage review behind this syllabus.
 
