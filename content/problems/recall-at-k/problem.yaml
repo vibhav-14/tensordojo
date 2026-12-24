@@ -1,0 +1,26 @@
+slug: recall-at-k
+title: "Approximate Search Recall at k"
+difficulty: easy
+tags: [production-ml, metrics]
+function:
+  name: recall_at_k
+  parameters:
+    - name: exact
+      type: "list[int]"
+      description: "True neighbours in increasing distance order."
+      example: "[8, 4, 7, 2]"
+    - name: approximate
+      type: "list[int]"
+      description: "IDs returned by an approximate index, best result first."
+      example: "[7, 9, 8, 4]"
+    - name: k
+      type: "int"
+      description: "Maximum number of ranks to inspect in each list."
+      example: "3"
+  returns:
+    type: "float"
+    description: "Measure the fraction of the exact top k recovered by the approximate top k."
+is_premium: false
+visualization: null
+related: [reciprocal-rank-fusion, product-quantize]
+notation: [cardinality, intersection]

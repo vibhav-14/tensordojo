@@ -6,7 +6,7 @@ estimated_minutes: 25
 prerequisites: [other-clustering, mathematics-for-machine-learning/principal-component-analysis, mathematics-for-machine-learning/kl-divergence]
 problems: []
 labs: [pca-projector]
-notation: [ml-neighbour-probability, ml-embedding-affinity, kl-divergence]
+notation: [ml-neighbour-probability, ml-embedding-affinity, kl-divergence, expectation, norm-l2]
 ---
 
 A museum records hundreds of light intensities for each fabric sample, one per wavelength. A curator wants a map of similar dyes. A two-dimensional plot suggests three islands with a dramatic empty channel between two of them. Is that evidence for three dye recipes? To answer, first find out what the map was asked to preserve.
@@ -15,7 +15,7 @@ A museum records hundreds of light intensities for each fabric sample, one per w
 
 A spectrum has as many coordinates as the instrument has channels. Some coordinates may move together because the same physical process affects a band of wavelengths. Imagine changing only dye concentration and time in sunlight. The resulting spectra might trace a curved sheet through the space of all possible measurements. The **manifold hypothesis** suggests that observations can be concentrated near such a lower-dimensional structure. Measurement noise can blur the sheet. A small number of controls need not produce a flat surface.
 
-Principal component analysis (PCA) centres the rows and finds perpendicular linear directions of greatest variance. Plotting two principal coordinates can give a useful first view. If a sheet folds back near itself, projection can superimpose parts of the sheet that are far apart along its surface. Also check whether brightness dominates the variance. The curator may care about spectral shape more than absolute intensity. Normalising each spectrum then changes the question, and can discard a useful clue about concentration. Document that choice before comparing plots.
+Principal component analysis (PCA) centres each feature by subtracting its mean across observations and finds perpendicular linear directions of greatest variance. Plotting two principal coordinates can give a useful first view. If a sheet folds back near itself, projection can superimpose parts of the sheet that are far apart along its surface. Also check whether brightness dominates the variance. The curator may care about spectral shape more than absolute intensity. Normalising each spectrum then changes the question, and can discard a useful clue about concentration. Document that choice before comparing plots.
 
 ## Keep many distances with a random projection
 
@@ -67,7 +67,7 @@ choices:
   - '16'
   - '4'
 answer: 2
-explanation: 'The entropy is two bits. Two raised to that entropy gives four. Sixteen uses the neighbour count itself as the exponent.'
+explanation: 'Two is the entropy in bits. Perplexity counts effective neighbours, so raise two to that entropy to get four. Sixteen uses the neighbour count itself as the exponent.'
 ```
 
 Symmetrise the conditional probabilities by defining $p_{ij}=(p_{j\mid i}+p_{i\mid j})/(2n)$ for distinct rows. In the map let $\mathbf{y}_i$ be the plotted position. The corresponding pair probability $q_{ij}$ is proportional to $(1+\|\mathbf{y}_i-\mathbf{y}_j\|^2)^{-1}$, normalised across all ordered distinct pairs. This heavy-tailed kernel gives moderately separated points more room than a narrow Gaussian kernel. The algorithm adjusts plotted positions to reduce
