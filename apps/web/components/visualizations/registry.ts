@@ -21,6 +21,7 @@ const LOADERS: Record<string, Loader> = {
   "bias-variance-polyfit": () => import("./bias-variance-polyfit"),
   "decision-boundary": () => import("./decision-boundary"),
   "gaussian-ellipse": () => import("./gaussian-ellipse"),
+  "vector-playground": () => import("./vector-playground"),
 };
 
 export const VISUALIZATION_KEYS: readonly string[] = Object.keys(LOADERS);

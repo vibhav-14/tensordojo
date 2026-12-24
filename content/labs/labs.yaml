@@ -48,3 +48,8 @@
   summary: "Move a Gaussian cloud and change its spread and correlation. Compare the covariance matrix, density contours and sampled points."
   category: probability
   position: 10
+- key: vector-playground
+  title: "Vector Playground"
+  summary: "Drag two vectors and see their sum, difference and scalings as arrows. Read the dot product as length times length times the cosine of the angle, project one vector onto the other, and compare the L1, L2 and max norms."
+  category: linear-algebra
+  position: 21

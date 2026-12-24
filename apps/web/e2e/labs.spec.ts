@@ -138,6 +138,7 @@ const A11Y_PAGES = [
     ready: 'button[aria-label="Add a point on the decision map"]',
   },
   { path: "/labs/gaussian-ellipse", ready: 'svg[role="img"]' },
+  { path: "/labs/vector-playground", ready: 'svg[role="img"]' },
 ];
 
 for (const theme of ["dark", "light"] as const) {
