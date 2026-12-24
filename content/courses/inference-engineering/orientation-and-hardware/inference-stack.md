@@ -23,6 +23,10 @@ A request for a chat completion travels down a stack and its tokens travel back 
 
 Different products draw the lines differently. Some bundle the scheduler, engine and runtime into one process. The names matter less than knowing which job is being done.
 
+## The way back
+
+The return path matters too. Each new token leaves the model as a number, is turned back into text by the engine, and is sent to the client while the next step is already running. Partial characters have to be held back until they form valid text, and a client that has disconnected should have its request cancelled, so that the GPU stops working on an answer nobody will read. A slow or buffering component on this path, such as a proxy that collects the whole response before forwarding it, can make a fast engine feel slow.
+
 ## Gateways and routers
 
 The **gateway** is the front door. It checks the caller's key, rejects malformed or oversized requests and enforces rate limits, so one client cannot swamp everyone else. A **router** picks which copy of the service, or **replica**, gets the request. A simple router takes turns. A smarter one looks at how busy each replica is, or sends requests that share a long common prompt to the same replica so that earlier work can be reused.

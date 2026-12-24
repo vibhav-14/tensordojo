@@ -113,6 +113,17 @@ A setup you cannot rebuild is one you cannot debug. Record:
 
 Keep these in version control next to your code. Put setup steps in a script, so a fresh machine needs one command rather than a memory of what you typed last time. Keep access tokens out of the repository and out of the image.
 
+## When the check fails
+
+Work from the bottom of the stack upwards, because each layer depends on the one below it.
+
+1. Run `nvidia-smi` on the host. If it fails, the driver is missing or broken, and nothing above it can work.
+2. Run it inside the container. If the host works and the container does not, look at the container toolkit and the flags that grant device access.
+3. Ask the framework whether it sees a GPU. If the container sees the card but the framework does not, you may have installed a CPU-only package, or one that needs a newer driver.
+4. Run the small computation. Errors about unsupported instructions or missing kernels usually mean the framework was not built for this GPU generation.
+
+Change one thing at a time and write down what you saw. Reinstalling everything at once may fix the problem, but it teaches you nothing and often hides the cause until it returns. Check free disk space too: a half-downloaded model file can produce errors that look like a broken installation.
+
 ## Control the cost
 
 A rented GPU bills while it is running, whether or not it works. At 2 dollars an hour, a machine left running from Friday at 18:00 to Monday at 10:00, which is 64 hours, costs 128 dollars for nothing. Stop or release machines when you finish, set an automatic shutdown, and put a billing alert on your account. Copy results and code you care about off the machine before releasing it.
