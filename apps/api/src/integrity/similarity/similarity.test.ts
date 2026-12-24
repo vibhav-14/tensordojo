@@ -286,8 +286,132 @@ describe("options", () => {
     expect(comparePair(a, b, { k: undefined, w: undefined })).toEqual(comparePair(a, b));
   });
 
-  it.each([{ k: 0 }, { w: -1 }, { k: 2.5 }])("rejects an unusable window size %o", (options) => {
-    // k = 0 would hash empty k-grams and match every file with every other.
+  it.each([
+    { k: 0 },
+    { w: -1 },
+    { k: 2.5 },
+    { jaccardThreshold: Number.NaN },
+    { containmentThreshold: 1.5 },
+    { minSharedFingerprints: -1 },
+    { suppressCommonFraction: -0.1 },
+    { keepIntegersUpTo: 1.5 },
+    { maxPairsWithRegions: Infinity },
+  ])("rejects an unusable option %o", (options) => {
+    // k = 0 would match every file with every other; a NaN threshold would flag nothing.
     expect(() => comparePair(py("a", "x = 1"), py("b", "y = 2"), options)).toThrow(RangeError);
+  });
+});
+
+/** Kadane with every name changed: a copy that must pair with PY_KADANE. */
+const kadaneCopy = (id: string, suffix: string) =>
+  py(
+    id,
+    F.PY_KADANE.replace(
+      /\b(values|best|running|v|n|read_ints|best_subarray)\b/g,
+      (name) => `${name}_${suffix}`,
+    ),
+  );
+
+describe("findSimilarPairs report", () => {
+  const ring = [
+    py("r0", F.PY_KADANE),
+    kadaneCopy("r1", "x"),
+    kadaneCopy("r2", "y"),
+    kadaneCopy("r3", "z"),
+  ];
+  const others = [py("bfs", F.PY_BFS_MATRIX), cpp("window", F.CPP_WINDOW)];
+
+  it("groups a ring of copies into one cluster", () => {
+    const report = findSimilarPairs([...ring, ...others]);
+    expect(report.pairs).toHaveLength(6);
+    expect(report.clusters.map((c) => [...c].sort())).toEqual([["r0", "r1", "r2", "r3"]]);
+  });
+
+  it("computes regions only for the strongest pairs it was asked to", () => {
+    // A ring of m copies has m(m - 1)/2 pairs; regions for all would not scale.
+    const { pairs } = findSimilarPairs(ring, { maxPairsWithRegions: 2 });
+    expect(pairs.map((p) => p.detail !== null)).toEqual([true, true, false, false, false, false]);
+    expect(pairs[0]!.detail!.regions.length).toBeGreaterThan(0);
+  });
+
+  it("never pairs two submissions by the same author", () => {
+    const sameAuthor = ring.slice(0, 2).map((s) => ({ ...s, userId: "u1" }));
+    expect(findSimilarPairs(sameAuthor).pairs).toEqual([]);
+  });
+});
+
+describe("widely shared fingerprints and opt-in suppression", () => {
+  // Four authors paste the same functions under different one-line mains; six others are
+  // unrelated. The shared code is held by 4 of 10 authors.
+  const shared = F.PY_KADANE.replace(/def main[\s\S]*/, "");
+  const mains = [
+    "print(1)",
+    "x = input()\nprint(x)",
+    "for i in range(3):\n    print(i)",
+    "import os",
+  ];
+  const holders = mains.map((main, i) => py(`h${i}`, `${shared}\n${main}\n`));
+  const unrelated = [
+    py("u0", F.PY_BFS_MATRIX),
+    py("u1", F.PY_BFS_LEVELS),
+    cpp("u2", F.CPP_WINDOW),
+    cpp("u3", F.CPP_BINARY_SEARCH),
+    cpp("u4", F.CPP_DIJKSTRA),
+    cpp("u5", F.CPP_DIJKSTRA_SET),
+  ];
+  const all = [...holders, ...unrelated];
+  const holderPairs = (fraction?: number) =>
+    findSimilarPairs(all, { suppressCommonFraction: fraction }).pairs.filter(
+      (p) => p.a.startsWith("h") && p.b.startsWith("h"),
+    );
+
+  it("keeps every fingerprint by default, so a leak ring is still paired", () => {
+    expect(holderPairs()).toHaveLength(6);
+  });
+
+  it.each([
+    // 4 holders is not more than 40% of 10 authors: kept.
+    [0.4, 6],
+    // 4 holders is more than 30%: suppressed, and the ring's pairs vanish.
+    [0.3, 0],
+  ])("suppresses at its boundary when opted in (fraction %d)", (fraction, pairs) => {
+    expect(holderPairs(fraction)).toHaveLength(pairs);
+  });
+
+  it("reports the group holding them as its own signal, suppressed or not", () => {
+    for (const fraction of [undefined, 0.3]) {
+      const { widelyShared } = findSimilarPairs(all, { suppressCommonFraction: fraction });
+      expect(widelyShared[0]!.submissionIds).toEqual(["h0", "h1", "h2", "h3"]);
+      expect(widelyShared[0]!.sharedFingerprints).toBeGreaterThanOrEqual(
+        DEFAULT_OPTIONS.minSharedFingerprints,
+      );
+    }
+  });
+});
+
+describe("region edges", () => {
+  it("end on the last line of a multi-line string", () => {
+    const body = [
+      "def banner(name, width):",
+      "    line = '=' * width",
+      "    title = name.upper().center(width)",
+      "    return line + title + '''",
+      "  footer text",
+      "'''",
+    ].join("\n");
+    const a = `${body}\nprint(banner('a', 3))\n`;
+    const b = `import sys\nflag = sys.argv\n${body}\nresult = 0\n`;
+    const [region] = comparePair(py("a", a), py("b", b)).regions;
+    expect(region).toEqual({ a: { start: 1, end: 6 }, b: { start: 3, end: 8 } });
+  });
+
+  it("count fingerprints too repetitive to place, while still scoring them", () => {
+    // Twenty copies of one line in each file: 400 ways to pair each repeated hash.
+    const lines = "    t += xs[0] * w\n".repeat(20);
+    const repeated = `def f(xs, w):\n    t = 0\n${lines}    return t\n`;
+    const pair = comparePair(py("a", repeated), py("b", repeated));
+    expect(pair.repetitiveFingerprints).toBeGreaterThan(0);
+    expect(pair.repetitiveFingerprints).toBeLessThan(pair.sharedFingerprints);
+    expect(pair.jaccard).toBe(1);
   });
 });

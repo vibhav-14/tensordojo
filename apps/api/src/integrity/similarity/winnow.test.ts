@@ -51,4 +51,40 @@ describe("winnowing", () => {
   it("keeps the rightmost minimum of each window, once", () => {
     expect(winnow([5, 1, 4, 1, 9, 2, 6], 3)).toEqual([1, 3, 5]);
   });
+
+  it("keeps about 2 / (w + 1) of the hashes, never leaving a gap wider than w", () => {
+    // Density is what the index costs; the gap bound is what makes the guarantee hold.
+    const random = seededRandom(11);
+    for (const w of [2, 4, 8]) {
+      const hashes = Array.from({ length: 20_000 }, () => Math.floor(random() * 2 ** 52));
+      const kept = winnow(hashes, w);
+      const density = kept.length / hashes.length;
+      expect(density).toBeGreaterThan(1.8 / (w + 1));
+      expect(density).toBeLessThan(2.2 / (w + 1));
+      for (let i = 1; i < kept.length; i++) expect(kept[i]! - kept[i - 1]!).toBeLessThanOrEqual(w);
+    }
+  });
+
+  it("gives distinct k-grams distinct, well-spread hashes", () => {
+    // A collision would match two files on code they do not share.
+    const random = seededRandom(13);
+    const names = Array.from({ length: 40 }, (_, i) => `t${i}`);
+    const grams = new Map<string, number>();
+    for (let i = 0; i < 100_000; i++) {
+      const text = Array.from({ length: 5 }, () => pick(random, names)).join(" ");
+      grams.set(text, kgramHashes(tokens(text), 5)[0]!);
+    }
+    const hashes = [...grams.values()];
+    expect(new Set(hashes).size).toBe(grams.size);
+    for (const bit of [0, 20, 21, 51]) {
+      const share = hashes.filter((h) => Math.floor(h / 2 ** bit) % 2 === 1).length / hashes.length;
+      expect(share).toBeGreaterThan(0.48);
+      expect(share).toBeLessThan(0.52);
+    }
+    expect(Math.max(...hashes)).toBeLessThan(Number.MAX_SAFE_INTEGER);
+  });
+
+  it("treats a raw $ as text, so it never matches a renamed identifier", () => {
+    expect(kgramHashes(tokens("$ = $ + $"), 5)).not.toEqual(kgramHashes(tokens("$0 = $0 + $0"), 5));
+  });
 });
