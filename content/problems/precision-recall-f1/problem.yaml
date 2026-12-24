@@ -1,0 +1,26 @@
+slug: precision-recall-f1
+title: "Per-class and Macro F1"
+difficulty: medium
+tags: [metrics, classification]
+function:
+  name: precision_recall_f1
+  parameters:
+    - name: y_true
+      type: "list[int]"
+      description: "True class IDs."
+      example: "[0, 0, 1, 0]"
+    - name: y_pred
+      type: "list[int]"
+      description: "Predicted IDs in the same order."
+      example: "[0, 1, 1, 0]"
+    - name: classes
+      type: "int"
+      description: "Number of class IDs, starting at zero."
+      example: "2"
+  returns:
+    type: "list[list[float]]"
+    description: "One row of [precision, recall, F1] per class in increasing ID order, followed by the three macro averages. The result has classes + 1 rows and three columns."
+is_premium: false
+visualization: null
+related: [accuracy-score, roc-auc]
+notation: [ml-f-beta]

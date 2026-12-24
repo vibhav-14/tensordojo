@@ -1,0 +1,22 @@
+slug: product-quantize
+title: "Product Quantisation of Vectors"
+difficulty: medium
+tags: [production-ml, linear-algebra]
+function:
+  name: product_quantize
+  parameters:
+    - name: vectors
+      type: "list[list[float]]"
+      description: "Rows of vectors to compress, with consecutive coordinate blocks."
+      example: "[[2, 1, -1, 1], [0, 0, 4, 4]]"
+    - name: codebooks
+      type: "list[list[list[float]]]"
+      description: "One ordered collection of candidate centroids per block."
+      example: "[[[0, 0], [3, 1]], [[-1, 0], [4, 5]]]"
+  returns:
+    type: "dict[str, list]"
+    description: "Encode each block by its nearest centroid and reconstruct the vectors."
+is_premium: false
+visualization: null
+related: [quantize-dequantize, recall-at-k]
+notation: [argmin, norm-l2]

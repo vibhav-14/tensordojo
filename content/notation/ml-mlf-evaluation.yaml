@@ -1,0 +1,75 @@
+- slug: ml-confusion-counts
+  symbol_latex: '\mathrm{TP},\mathrm{FP},\mathrm{TN},\mathrm{FN}'
+  reading: "true positives, false positives, true negatives and false negatives"
+  meaning: 'Count correct and incorrect predictions of the positive class first, then correct and incorrect predictions of the negative class.'
+  position: 1
+- slug: ml-precision
+  symbol_latex: 'P=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}}'
+  reading: "precision"
+  meaning: 'The fraction of positive predictions that are correct when at least one prediction is positive.'
+  position: 2
+- slug: ml-recall
+  symbol_latex: 'R=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}'
+  reading: "recall"
+  meaning: 'The fraction of actual positives detected when at least one positive exists.'
+  position: 3
+- slug: ml-f-beta
+  symbol_latex: 'F_\beta=\frac{(1+\beta^2)PR}{\beta^2P+R}'
+  reading: "F beta score"
+  meaning: 'A weighted harmonic mean of precision $P$ and recall $R$. Setting $\beta=1$ weights them equally.'
+  position: 4
+- slug: ml-roc-rates
+  symbol_latex: '\mathrm{TPR},\mathrm{FPR}'
+  reading: "true positive rate and false positive rate"
+  meaning: 'Of the actual positives and actual negatives respectively, the fractions predicted positive.'
+  position: 5
+- slug: ml-roc-auc
+  symbol_latex: '\mathrm{AUC}'
+  reading: "area under the ROC curve"
+  meaning: 'The probability that a random positive outscores a random negative plus half the probability of a tie.'
+  position: 6
+- slug: ml-average-precision
+  symbol_latex: '\mathrm{AP}'
+  reading: "average precision"
+  meaning: 'Sum precision after each score group times the increase in recall from including that group.'
+  position: 7
+- slug: ml-ece
+  symbol_latex: '\mathrm{ECE}'
+  reading: "expected calibration error"
+  meaning: 'Average the absolute differences between observed frequencies and mean forecasts in bins, weighted by their sample shares.'
+  position: 8
+- slug: ml-temperature
+  symbol_latex: '\operatorname{softmax}(\mathbf z/T)'
+  reading: "softmax of logits divided by temperature"
+  meaning: 'Rescale the score vector $\mathbf z$ by a shared positive temperature $T$ before normalising to probabilities.'
+  position: 9
+- slug: ml-brier
+  symbol_latex: '\frac{1}{N}\sum_i(p_i-y_i)^2'
+  reading: "binary Brier score"
+  meaning: 'The mean squared error between a forecast probability $p_i$ and binary outcome $y_i$ over $N$ cases.'
+  position: 10
+- slug: ml-class-weights
+  symbol_latex: 'w_k\propto 1/n_k'
+  reading: "class weight inversely proportional to class size"
+  meaning: 'For each observed class $k$, give each of its $n_k$ training rows weight $w_k$ so every class receives equal total weight.'
+  position: 11
+- slug: ml-focal-loss
+  symbol_latex: '\mathcal L_{\text{focal}}=-(1-p_t)^\gamma\log p_t'
+  reading: "focal loss"
+  meaning: 'Downweight easy rows using the probability $p_t$ assigned to the true label and focusing exponent $\gamma\ge 0$.'
+  position: 12
+- slug: ml-hyperparameters
+  symbol_latex: '\boldsymbol{\lambda}'
+  reading: "hyperparameter configuration"
+  meaning: 'The settings chosen for a training run, such as tree depth and learning rate.'
+  position: 13
+- slug: ml-validation-selection
+  symbol_latex: '\arg\min_{\boldsymbol{\lambda}}\hat R_{\text{val}}(\boldsymbol{\lambda})'
+  reading: "configuration minimising validation risk"
+  meaning: 'Select settings that achieve the lowest measured validation loss among those tried at a given budget.'
+  position: 14
+- slug: ml-covariate-shift
+  symbol_latex: 'p_{\text{train}}(\mathbf x)\ne p_{\text{test}}(\mathbf x)'
+  reading: "different training and test input distributions"
+  meaning: 'The distribution of features $\mathbf x$ differs. For pure covariate shift the conditional law of the label given those features stays fixed.'
+  position: 15
