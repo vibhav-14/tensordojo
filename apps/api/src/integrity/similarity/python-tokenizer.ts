@@ -140,7 +140,10 @@ export function tokenizePython(input: string, options: TokenizeOptions = {}): To
   let atLineStart = true;
   let logicalLineStart = 0;
 
-  const lastLine = () => tokens.at(-1)?.line ?? line;
+  const lastLine = () => {
+    const last = tokens.at(-1);
+    return last === undefined ? line : (last.endLine ?? last.line);
+  };
   const push = (text: string, at = line) => tokens.push({ text, line: at });
 
   const endLogicalLine = () => {
