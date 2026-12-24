@@ -5,9 +5,9 @@
   example_latex: '0.001 \times 8760\ \text{h} = 8.76\ \text{h}'
   position: 1
 - slug: sdf-latency-percentile
-  symbol_latex: 'p_{99}'
-  reading: "99th percentile"
-  meaning: 'The value that $99\%$ of measurements do not exceed. A $p_{99}$ latency of 800 ms means 99 requests in 100 finish within 800 ms.'
+  symbol_latex: 'p_{95},\ p_{99}'
+  reading: "95th and 99th percentile"
+  meaning: '$p_k$ is the value that $k\%$ of measurements do not exceed. A $p_{99}$ latency of 800 ms means 99 requests in 100 finish within 800 ms.'
   example_latex: 'p_{99} \le 800\ \text{ms}'
   position: 2
 - slug: sdf-qps
