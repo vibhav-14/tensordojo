@@ -1,4 +1,4 @@
 slug: ai-application-stack
 title: "The AI application stack"
 summary: "Every layer between a user and a model: the stack, one request traced end to end, model choice, prompts and the context window."
-lessons: [ai-engineering-landscape, anatomy-of-a-model-call, choosing-models]
+lessons: [ai-engineering-landscape, anatomy-of-a-model-call, choosing-models, prompt-design-for-applications]
