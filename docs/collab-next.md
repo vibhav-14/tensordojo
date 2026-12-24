@@ -26,7 +26,7 @@ The ordered to-do list for the collaborator. Work from the top. When you finish 
    - **C:** databases parts 1 to 4 (20 problems), then maths problems part 1 (C5).
    - **D:** `dlf-*` labs for your Deep Learning Foundations lessons as you write them.
 
-You have now merged **23 PRs**. Keep the same habits: open drafts, run the wrong approach yourself, check the notation in both directions, and leave the merging to the maintainer.
+**20 of your PRs** are merged so far. Keep the same habits: open drafts, run the wrong approach yourself, check the notation in both directions, and leave the merging to the maintainer.
 
 **Status (2026-12-14).** 14 of your PRs are merged (#1–#14). #15–#18 are drafts in review; the maintainer merged `main` into them, so CI should go green. Below is everything still on your list, **in order per lane**. Keep at most one open PR per lane (four at a time), and never merge your own.
 
