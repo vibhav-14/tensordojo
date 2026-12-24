@@ -310,7 +310,11 @@ class _Worker:
         except OSError as exc:
             raise WorkerFailure(f"could not start a worker: {exc}") from exc
         self._replies: queue.Queue[bytes | str] = queue.Queue()
+        # Requests go through one long-lived thread: a worker that stops reading cannot block this
+        # process, and no thread is started per case (that costs about 20 ms on Windows).
+        self._requests: queue.Queue[bytes | None] = queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()
+        threading.Thread(target=self._send, daemon=True).start()
         outcome, reply, _ = self.ask(None, WORKER_START_TIMEOUT_S)
         if outcome != "reply" or reply.get("kind") != "ready":
             self.close()
@@ -328,25 +332,24 @@ class _Worker:
                 return
             self._replies.put(line)
 
-    def _send(self, data: bytes) -> None:
+    def _send(self) -> None:
         assert self._proc.stdin
-        try:
-            self._proc.stdin.write(data)
-            self._proc.stdin.flush()
-        except (OSError, ValueError):
-            pass  # the worker is gone; its reply pipe says so
+        while (data := self._requests.get()) is not None:
+            try:
+                self._proc.stdin.write(data)
+                self._proc.stdin.flush()
+            except (OSError, ValueError):
+                return  # the worker is gone; its reply pipe says so
 
     def ask(self, message: dict[str, Any] | None, timeout_s: float) -> tuple[str, dict[str, Any], float]:
         """Send one request (or none) and wait up to `timeout_s` for one reply.
 
         Returns the outcome ("reply", "timeout", "exited", "overflow" or "corrupt"), the reply
-        ({} unless "reply") and the seconds this took by this process's clock. The request is
-        written from a thread, so a worker that stops reading cannot block this process.
+        ({} unless "reply") and the seconds this took by this process's clock.
         """
         start = time.perf_counter()
         if message is not None:
-            data = (encode(message) + "\n").encode()
-            threading.Thread(target=self._send, args=(data,), daemon=True).start()
+            self._requests.put((encode(message) + "\n").encode())
         try:
             item = self._replies.get(timeout=max(timeout_s, 0))
         except queue.Empty:
@@ -377,6 +380,7 @@ class _Worker:
 
     def close(self) -> None:
         """Kill the worker and what it started (in the sandbox: every other process)."""
+        self._requests.put(None)
         self._shared.kill_group(self._proc)
         self._proc.wait()
         self._shared.sweep()

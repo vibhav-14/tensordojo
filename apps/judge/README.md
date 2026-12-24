@@ -55,7 +55,7 @@ User code never runs in the function harness's own process (`judge/harness.py`).
 
 In Docker it is the container's PID 1 with the same measures as the program harness (below): started with `--env TENSORDOJO_SANDBOX_INIT=1`, `--init=false` and no `timeout` wrapper, non-dumpable, no signal handlers, a backstop timer, `kill(-1, SIGKILL)` and a reap whenever it discards a worker and before it writes its report, and an infrastructure error if it is not PID 1. Its report carries an HMAC-SHA256 under a per-run key, and the service rejects a report without it. The memory limit is the container's, as before: the worker holds it all but the harness's own few MB.
 
-Known costs: a case stopped at the time limit loses the output it printed (the worker is killed before it can send it), and one extra interpreter starts per run (about 0.1 s on Windows; see the timings in the change that introduced it).
+Known costs: a case stopped at the time limit loses the output it printed (the worker is killed before it can send it), and each run starts one more interpreter (the worker), about 0.7 s through a Windows virtualenv launcher (not yet measured in the runner image).
 
 ### `local-unsafe` backend: development only
 
