@@ -1,0 +1,361 @@
+[
+  {
+    "id": "test-1",
+    "name": "select independently in two blocks and two rows",
+    "inputs": {
+      "vectors": [
+        [2, 1, -1, 1],
+        [0, 0, 4, 4]
+      ],
+      "codebooks": [
+        [
+          [0, 0],
+          [3, 1]
+        ],
+        [
+          [-1, 0],
+          [4, 5]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1, 0],
+        [0, 1]
+      ],
+      "decoded": [
+        [3.0, 1.0, -1.0, 0.0],
+        [0.0, 0.0, 4.0, 5.0]
+      ]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "choose the lower index at a midpoint",
+    "inputs": {
+      "vectors": [
+        [4, -2],
+        [6, 1]
+      ],
+      "codebooks": [
+        [
+          [2],
+          [6]
+        ],
+        [
+          [-2],
+          [1]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [0, 0],
+        [1, 1]
+      ],
+      "decoded": [
+        [2.0, -2.0],
+        [6.0, 1.0]
+      ]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a single book reconstructs a full vector",
+    "inputs": {
+      "vectors": [
+        [2, 3]
+      ],
+      "codebooks": [
+        [
+          [0, 0],
+          [2.5, 3]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1]
+      ],
+      "decoded": [
+        [2.5, 3.0]
+      ]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty batches cannot be reshaped by inferring the width",
+    "inputs": {
+      "vectors": [],
+      "codebooks": [
+        [
+          [5],
+          [9]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [],
+      "decoded": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "reusing the first codebook corrupts later blocks",
+    "inputs": {
+      "vectors": [
+        [1, 10]
+      ],
+      "codebooks": [
+        [
+          [0],
+          [1]
+        ],
+        [
+          [10],
+          [11]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1, 0]
+      ],
+      "decoded": [
+        [1.0, 10.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "interleaving coordinates swaps the two middle features",
+    "inputs": {
+      "vectors": [
+        [0, 1, 2, 3]
+      ],
+      "codebooks": [
+        [
+          [0, 1],
+          [0, 2]
+        ],
+        [
+          [2, 3],
+          [1, 3]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [0, 0]
+      ],
+      "decoded": [
+        [0.0, 1.0, 2.0, 3.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "Manhattan distance prefers one large error over two smaller errors",
+    "inputs": {
+      "vectors": [
+        [0, 0]
+      ],
+      "codebooks": [
+        [
+          [3, 0],
+          [2, 2]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1]
+      ],
+      "decoded": [
+        [2.0, 2.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "discarding fractional coordinates changes the nearest code",
+    "inputs": {
+      "vectors": [
+        [0.5, 0.5]
+      ],
+      "codebooks": [
+        [
+          [0, 0],
+          [0.5, 0.5]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1]
+      ],
+      "decoded": [
+        [0.5, 0.5]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "taking the last tied minimum misses the first nearest centroid",
+    "inputs": {
+      "vectors": [
+        [0, 0]
+      ],
+      "codebooks": [
+        [
+          [9, 9],
+          [1, 1],
+          [1, 1],
+          [-1, 1]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1]
+      ],
+      "decoded": [
+        [1.0, 1.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a single centroid still reconstructs every block and row",
+    "inputs": {
+      "vectors": [
+        [1, 2, 3],
+        [-9, 0, 0]
+      ],
+      "codebooks": [
+        [
+          [4]
+        ],
+        [
+          [5]
+        ],
+        [
+          [6]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [0, 0, 0],
+        [0, 0, 0]
+      ],
+      "decoded": [
+        [4.0, 5.0, 6.0],
+        [4.0, 5.0, 6.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "batch-wide minimisation loses row-specific codes",
+    "inputs": {
+      "vectors": [
+        [1],
+        [3],
+        [2],
+        [0]
+      ],
+      "codebooks": [
+        [
+          [3],
+          [1],
+          [0]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1],
+        [0],
+        [0],
+        [2]
+      ],
+      "decoded": [
+        [1.0],
+        [3.0],
+        [3.0],
+        [0.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "squaring in 16-bit integers can wrap a large distance to zero",
+    "inputs": {
+      "vectors": [
+        [-1000, 1000]
+      ],
+      "codebooks": [
+        [
+          [792, -792],
+          [-999, 999]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1]
+      ],
+      "decoded": [
+        [-999.0, 999.0]
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "sharing one code per row loses different block selections",
+    "inputs": {
+      "vectors": [
+        [0, 2, 1, 0, 1, 4],
+        [1, 1, 3, 0, -2, 0]
+      ],
+      "codebooks": [
+        [
+          [1, 1],
+          [0, 2]
+        ],
+        [
+          [1, 0],
+          [3, 0]
+        ],
+        [
+          [-2, 0],
+          [1, 4]
+        ]
+      ]
+    },
+    "expected": {
+      "codes": [
+        [1, 0, 1],
+        [0, 1, 0]
+      ],
+      "decoded": [
+        [0.0, 2.0, 1.0, 0.0, 1.0, 4.0],
+        [1.0, 1.0, 3.0, 0.0, -2.0, 0.0]
+      ]
+    },
+    "is_public": false
+  }
+]

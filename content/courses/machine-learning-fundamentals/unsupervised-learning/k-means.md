@@ -5,7 +5,7 @@ summary: "Run Lloyd’s algorithm, diagnose poor starting centres and decide how
 estimated_minutes: 20
 prerequisites: [nearest-neighbours]
 problems: [kmeans-step]
-notation: [ml-centroid, ml-inertia, ml-silhouette]
+notation: [ml-centroid, ml-inertia, ml-silhouette, norm-l2]
 ---
 
 A ceramics workshop records the drying time of every tray in hours. The kiln controller has room for only two preset times. Each tray can use whichever preset is closer. Which two numbers would give the smallest average squared timing error? We have no labels for fast or slow trays. The groups themselves depend on where we put the presets.

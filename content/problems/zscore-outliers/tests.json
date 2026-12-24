@@ -135,13 +135,13 @@
   },
   {
     "id": "test-9",
-    "name": "independent columns need different masks",
+    "name": "pool the columns before standardising",
     "inputs": {
       "rows": [
-        [3, 500],
-        [4, 100],
-        [5, 100],
-        [4, 100]
+        [3, 504],
+        [4, 500],
+        [5, 500],
+        [4, 500]
       ],
       "threshold": 1.3
     },

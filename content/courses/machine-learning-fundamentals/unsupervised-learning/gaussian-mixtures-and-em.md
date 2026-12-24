@@ -85,6 +85,14 @@ answer: 0
 explanation: 'The complementary probabilities add to 0.2 plus 0.4 plus 0.8. The first printer gets 1.6. Counting only outright wins gives one.'
 ```
 
+## Check a complete iteration
+
+Return to the original printers with weights $0.6,0.4$, means $42,42$ and variances $1,4$. Use the same three widths $40,42,44$, but recompute the assignments from these parameters. Equal distances on either side of 42 give identical responsibilities. The first printer gets $0.4010,0.7500,0.4010$, so its effective count is about $1.5520$. The other printer gets the remaining $1.4480$.
+
+Dividing by three gives weights $0.5173$ and $0.4827$. Both means stay at 42 by symmetry. Only the two outer labels contribute to the weighted squared deviations. For the first printer the new variance is approximately $2(0.4010)(2^2)/1.5520=2.067$. For the second it is $2(0.5990)(2^2)/1.4480=3.309$ to three decimal places.
+
+Did the fit improve even though neither centre moved? Using the unrounded estimates, the new mixture densities at the three observations are about $0.11239,0.24940,0.11239$ per millimetre. Add their natural logarithms to get $-5.7603$, up from $-6.1739$ before the update. The model gives up some density at the middle label and gains enough at both outer labels to compensate.
+
 ## Why should the likelihood improve?
 
 Bundle the model parameters into $\theta$. For each row choose any trial distribution $q_i$ over the hidden IDs. Define a quantity $F$ using the joint density of a row and its component,

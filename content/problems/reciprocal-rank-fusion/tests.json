@@ -1,0 +1,172 @@
+[
+  {
+    "id": "test-1",
+    "name": "combine a shared hit with single-list results",
+    "inputs": {
+      "rankings": [
+        [9, 6, 4],
+        [6, 3]
+      ],
+      "k": 2
+    },
+    "expected": [6, 9, 3, 4],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "count only the first occurrence per list",
+    "inputs": {
+      "rankings": [
+        [8, 8, 2],
+        [2, 5]
+      ],
+      "k": 0
+    },
+    "expected": [2, 8, 5],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "equal contributions favour the smaller ID",
+    "inputs": {
+      "rankings": [
+        [13],
+        [4]
+      ],
+      "k": 10
+    },
+    "expected": [4, 13],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "an empty collection produces no ranking",
+    "inputs": {
+      "rankings": [],
+      "k": 3
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "several empty lists contribute no IDs",
+    "inputs": {
+      "rankings": [
+        [],
+        [],
+        []
+      ],
+      "k": 4
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "adding repeated votes within one list breaks a tie",
+    "inputs": {
+      "rankings": [
+        [51, 51],
+        [20]
+      ],
+      "k": 1
+    },
+    "expected": [20, 51],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "removing repeats before assigning ranks promotes a later ID",
+    "inputs": {
+      "rankings": [
+        [15, 15, 6],
+        [4, 8]
+      ],
+      "k": 1
+    },
+    "expected": [4, 15, 8, 6],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "ignoring the smoothing constant overvalues first place",
+    "inputs": {
+      "rankings": [
+        [10, 21],
+        [32, 43, 21]
+      ],
+      "k": 3
+    },
+    "expected": [21, 10, 32, 43],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "counting votes alone overvalues a pair of weak hits",
+    "inputs": {
+      "rankings": [
+        [1, 2],
+        [3, 4, 2]
+      ],
+      "k": 0
+    },
+    "expected": [1, 3, 2, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "first appearance breaks ties in the wrong order",
+    "inputs": {
+      "rankings": [
+        [22, 7],
+        [],
+        [7, 22]
+      ],
+      "k": 60
+    },
+    "expected": [7, 22],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "float sums break a tie between distinct pairs of ranks",
+    "inputs": {
+      "rankings": [
+        [1, 9],
+        [30, 31, 32, 33, 34, 35, 9, 36, 37, 38, 39, 40, 41, 42, 43, 44, 1]
+      ],
+      "k": 3
+    },
+    "expected": [1, 9, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "one-based ranks allow zero smoothing and ID zero",
+    "inputs": {
+      "rankings": [
+        [0, 8, 2],
+        [8],
+        [2, 0]
+      ],
+      "k": 0
+    },
+    "expected": [0, 8, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "sorting tied IDs as strings reverses numeric order",
+    "inputs": {
+      "rankings": [
+        [12],
+        [2],
+        [102]
+      ],
+      "k": 1
+    },
+    "expected": [2, 12, 102],
+    "is_public": false
+  }
+]
