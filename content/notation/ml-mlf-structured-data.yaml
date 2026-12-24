@@ -1,0 +1,55 @@
+- slug: ml-series-value
+  symbol_latex: 'y_t'
+  reading: "y at time t"
+  meaning: 'The observation at time $t$ in an ordered series. A lag of $j$ steps gives $y_{t-j}$.'
+  position: 1
+- slug: ml-forecast
+  symbol_latex: '\hat{y}_{t+h\mid t}'
+  reading: "forecast of y at t plus h given t"
+  meaning: 'A prediction for time $t+h$ made with the information available at the forecast origin $t$.'
+  position: 2
+- slug: ml-autocorrelation
+  symbol_latex: '\rho_k'
+  reading: "rho sub k"
+  meaning: 'The correlation between observations $k$ time steps apart in a weakly stationary series with positive variance.'
+  position: 3
+- slug: ml-autoregression
+  symbol_latex: '\operatorname{AR}(p)'
+  reading: "autoregression of order p"
+  meaning: 'A model for the current value using a constant, a linear combination of the previous $p$ observations and an unpredictable error.'
+  position: 4
+- slug: ml-moving-average
+  symbol_latex: '\operatorname{MA}(q)'
+  reading: "moving average model of order q"
+  meaning: 'A model for the current value using a constant, a current shock and a linear combination of the previous $q$ shocks.'
+  position: 5
+- slug: ml-rating-factorisation
+  symbol_latex: '\mathbf{R}\approx\mathbf{U}\mathbf{V}^{\top}'
+  reading: "rating matrix approximated by user factors times transposed item factors"
+  meaning: 'Rows of $\mathbf{U}$ describe users and rows of $\mathbf{V}$ describe items. Their product after transposing the item matrix estimates ratings, including for unseen pairs.'
+  position: 6
+- slug: ml-latent-score
+  symbol_latex: '\hat{r}_{ui}=\mathbf{u}_u^{\top}\mathbf{v}_i'
+  reading: "predicted rating of item i by user u"
+  meaning: 'The dot product of the user and item vectors in a factor model without bias terms.'
+  position: 7
+- slug: ml-precision-at-k
+  symbol_latex: '\operatorname{Precision}@k'
+  reading: "precision at k"
+  meaning: 'Among the $k$ displayed items, the fraction considered relevant for this user.'
+  position: 8
+- slug: ml-recall-at-k
+  symbol_latex: '\operatorname{Recall}@k'
+  reading: "recall at k"
+  meaning: 'The fraction of relevant candidates retrieved in the first $k$ positions when at least one candidate is relevant.'
+  position: 9
+- slug: ml-dcg-at-k
+  symbol_latex: '\operatorname{DCG}@k'
+  reading: "discounted cumulative gain at k"
+  meaning: 'Sum of relevance gains through rank $k$, discounting lower positions. This course uses gain $2^r-1$ for grade $r$ and divides by $\log_2(j+1)$ at rank $j$, starting at one.'
+  position: 10
+- slug: ml-ndcg-at-k
+  symbol_latex: '\operatorname{NDCG}@k'
+  reading: "normalised discounted cumulative gain at k"
+  meaning: 'Discounted cumulative gain divided by the highest possible gain at the same cutoff for the same candidates. This course assigns zero when the ideal gain is zero.'
+  position: 11
