@@ -5,7 +5,7 @@ summary: "Score unusual observations, compare detection methods and set an alert
 estimated_minutes: 20
 prerequisites: [gaussian-mixtures-and-em, roc-and-pr-curves]
 problems: [zscore-outliers]
-notation: [ml-anomaly-score, z-score-standardisation, covariance-matrix, mahalanobis-distance]
+notation: [ml-anomaly-score, z-score-standardisation, covariance-matrix, mahalanobis-distance, norm-l2]
 ---
 
 A greenhouse company receives one summary from each irrigation pump every night. Technicians can inspect only a few pumps the next morning. One report shows normal pressure and normal flow when each reading is checked on its own, yet the combination is unusual. How can we find cases like this without first collecting a catalogue of every possible failure?
@@ -20,7 +20,7 @@ Let $s(\mathbf{x})$ be a score with larger values indicating more unusual observ
 
 ## Start with an interpretable baseline
 
-For a single measurement $x$ with reference mean $\bar{x}$ and positive sample standard deviation $s$, the **z-score** is $z=(x-\bar{x})/s$. Here $s$ without an argument denotes spread. A reading of 37 against a mean of 31 and a deviation of 2 gives $z=3$. Use the absolute value if departures in either direction matter. For several features, taking the maximum absolute score lets any one measurement trigger review.
+For a single measurement $x$ with reference mean $\bar{x}$ and positive sample standard deviation $\hat{\sigma}$, the **z-score** is $z=(x-\bar{x})/\hat{\sigma}$. A reading of 37 against a mean of 31 and a deviation of 2 gives $z=3$. Use the absolute value if departures in either direction matter. For several features, taking the maximum absolute score lets any one measurement trigger review.
 
 This rule needs care. A maximum over many sensors has more chances to be large. A few gross faults can move the mean and inflate the standard deviation enough to hide themselves. For a quick example, take a batch of four pressures $12,12,12,60$. The mean is 24 and the sample deviation is 24. The largest reading gets a score of only 1.5. Compare with a trusted historical reference, or investigate a median and a robust estimate of spread. The exercise deliberately scores a batch against itself so you can see this effect.
 
