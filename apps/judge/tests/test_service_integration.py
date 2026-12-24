@@ -12,7 +12,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
+from conftest import RUNNER_IMAGE, TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
 from judge.app import create_app
 from judge.config import Settings
 
@@ -26,7 +26,8 @@ def backend(request):
     # local-unsafe is only allowed in development; docker runs as in production.
     environment = "development" if request.param == "local-unsafe" else "production"
     settings = Settings(environment=environment, secret=TEST_SECRET, sandbox=request.param,
-                        startup_grace_ms=GRACE_MS[request.param], allowed_hosts=TEST_HOSTS)
+                        startup_grace_ms=GRACE_MS[request.param], allowed_hosts=TEST_HOSTS,
+                        runner_image=RUNNER_IMAGE)
     if request.param == "docker":
         require_docker(settings.runner_image)
     with TestClient(create_app(settings)) as client:

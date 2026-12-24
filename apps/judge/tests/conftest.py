@@ -13,6 +13,9 @@ from judge.program_harness import frame_mac
 from judge.sandbox import LocalUnsafeSandbox, RunLimits, SandboxResult
 
 TEST_SECRET = "test-secret-0123456789"
+# The runner image the Docker tests use: JUDGE_RUNNER_IMAGE, as for scripts/build-runner, so a
+# branch can test its own image without replacing the shared default tag.
+RUNNER_IMAGE = os.environ.get("JUDGE_RUNNER_IMAGE", Settings.runner_image)
 # Host names the in-process test clients send (TestClient and httpx base URLs).
 TEST_HOSTS = ("testserver", "judge")
 

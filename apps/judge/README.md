@@ -8,10 +8,10 @@ It runs untrusted code by design. Read the threat model before you deploy it.
 
 1. The API calls `POST /execute` with the user's code, the function name, the cases and limits.
 2. Cases without an `expected` value are first run against the trusted `reference_code`, in a separate sandbox run, to compute it.
-3. The user's code runs in a fresh sandbox. A harness inside it calls the function once per case with the inputs as keyword arguments and writes a single result document framed by a per-run random nonce.
+3. The user's code runs in a fresh sandbox. A harness inside it starts a worker process that loads the code and calls the function once per case with the inputs as keyword arguments, and writes a single result document framed by a per-run random nonce and signed with a per-run key (see [The function harness](#the-function-harness)).
 4. The service compares each result with the expected value (numpy `allclose` for numbers) and decides the verdict.
 
-`expected` values and `reference_code` never enter the sandbox that runs user code. Comparison always happens in the service, so tampering with the harness from inside cannot make a wrong value pass. Everything else the harness reports is the user's word: code can read every case's inputs and the nonce from memory, patch the harness or forge its whole result document, choosing per-case runtimes, statuses, error types and the document status. The service bounds or checks each of those (below), and a caller that hides some inputs must never show anything from a run that held them except what it has decided to accept as a channel.
+`expected` values and `reference_code` never enter the sandbox that runs user code. Comparison always happens in the service, so nothing user code does can make a wrong value pass. In Docker, user code cannot reach the harness, its report or the inputs of cases it has not been given yet, but it still chooses what each case returns, raises (`MemoryError` reads as a memory limit) or prints, and it can remember the inputs of the cases it has run and crash or exit at will. On `local-unsafe` it can also read the harness's memory and forge the whole document. The service bounds or checks every field either way (below), and a caller that hides some inputs must never show anything from a run that held them except what it has decided to accept as a channel.
 
 ## Threat model
 
@@ -19,16 +19,16 @@ It runs untrusted code by design. Read the threat model before you deploy it.
 
 Each run gets a new container from `tensordojo-runner:py312` (Python 3.12, numpy, g++, the two harnesses, a non-root user, nothing else), launched with:
 
-| Flag                                                     | Stops                                                                       |
-| -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `--network none`, `--ipc none`                           | network access: exfiltration, calling internal services, downloads          |
-| `--read-only`, `--tmpfs /tmp:...,noexec,size=16m`        | changing the image, filling the disk, running dropped binaries              |
-| `--memory N --memory-swap N`                             | exhausting host memory (the container is OOM-killed instead)                |
-| `--pids-limit 64`, `--cpus 1`                            | fork and thread bombs, hogging every CPU                                    |
-| `--cap-drop ALL`, `no-new-privileges`, `--user`          | root inside the container, setuid escalation                                |
-| `--ulimit nofile=256`, `--log-driver none`               | file-descriptor exhaustion, container logs filling the host disk            |
-| no mounts, no `-e`, `--pull never`                       | reading host files or service secrets, pulling an unexpected image          |
-| service deadline + `docker kill`, `timeout` in-container | runaway code; the in-container `timeout` still stops it if the service dies |
+| Flag                                                     | Stops                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `--network none`, `--ipc none`                           | network access: exfiltration, calling internal services, downloads       |
+| `--read-only`, `--tmpfs /tmp:...,noexec,size=16m`        | changing the image, filling the disk, running dropped binaries           |
+| `--memory N --memory-swap N`                             | exhausting host memory (the container is OOM-killed instead)             |
+| `--pids-limit 64`, `--cpus 1`                            | fork and thread bombs, hogging every CPU                                 |
+| `--cap-drop ALL`, `no-new-privileges`, `--user`          | root inside the container, setuid escalation                             |
+| `--ulimit nofile=256`, `--log-driver none`               | file-descriptor exhaustion, container logs filling the host disk         |
+| no mounts, no `-e`, `--pull never`                       | reading host files or service secrets, pulling an unexpected image       |
+| service deadline + `docker kill`, the harness's backstop | runaway code; the harness's own timer still stops it if the service dies |
 
 A C++ program run also gets `--tmpfs /work:rw,exec,nosuid,size=64m,uid=10001,gid=10001,mode=0700` and `--env TMPDIR=/work`, the only place its compiled binary can execute from; `/tmp` stays `noexec` and Python runs get neither.
 
@@ -41,12 +41,25 @@ Every container has a unique `tensordojo-run-<instance>-*` name and is always re
 - **Do not share a host with the database or other services.** If the sandbox is ever escaped, everything on that host (database files, `.env` secrets, other containers) is exposed. Run the judge on its own machine or VM with nothing worth stealing and no credentials beyond its own secret.
 - **Side channels and resource timing.** Users can measure CPU time and see other load on the host. Results are not constant-time.
 - **CPU-heavy denial of service** is bounded per run (one CPU, time limit) and per service (`JUDGE_MAX_CONCURRENT`, `JUDGE_MAX_QUEUE`), not per user. Rate limiting belongs in the API.
-- **Hard crashes of the service.** If the judge process is SIGKILLed mid-run, the in-container `timeout` stops the workload, but the stopped container stays until the next start of the same instance sweeps it, which needs a stable `JUDGE_INSTANCE_ID`. Otherwise clean up with `docker ps -a --filter name=tensordojo-run- -q | xargs docker rm -f`.
+- **Hard crashes of the service.** If the judge process is SIGKILLed mid-run, the harness's backstop timer stops the workload, but the stopped container stays until the next start of the same instance sweeps it, which needs a stable `JUDGE_INSTANCE_ID`. Otherwise clean up with `docker ps -a --filter name=tensordojo-run- -q | xargs docker rm -f`.
 - **Fork bombs under memory pressure.** 64 forked interpreters overrun a 256 MB limit and the kernel's reclaim thrash slows the container's kill: measured 25 to 42 s on Docker Desktop before the request returned (5.7 s at 512 MB). The bomb stays contained; only the request is slow. A seccomp profile that denies process creation would fix it.
+
+### The function harness
+
+User code never runs in the function harness's own process (`judge/harness.py`). The harness checks that the code compiles, then starts a worker: a child process (`harness.py --worker`) that loads the code once and gets one case's inputs at a time on its stdin, answering each with one JSON line on a pipe. The worker never holds the nonce, the MAC key, the inputs of later cases or the container's stdout. The harness:
+
+- keeps the run's time budget (`limits.time_ms`, shared by loading the code and every case, as before) with its own clock and kills the worker when it is spent, so code that blocks `SIGALRM`, ignores signals or patches `time` is stopped at the limit, not at the service's deadline; it measures every runtime itself;
+- treats every reply as untrusted: it parses it with a size cap and rejects non-finite numbers, rebuilds the case result from checked fields, caps stdout and error text again and re-encodes the value under the output budget (only the conversion of the returned value to JSON, numpy included, happens in the worker, the one place the value exists);
+- discards a worker that crashes (`os._exit`, a signal, the OOM killer, which reads as a memory limit) or sends a malformed reply: that case is an error, and the next case gets a fresh worker. A case that spends the rest of the time budget, or the output cap, ends the run as before;
+- keeps the worker warm between cases that end normally, so numpy is imported once per run, and module state, threads and processes a case starts carry over to later cases, as they did when every case ran in one process.
+
+In Docker it is the container's PID 1 with the same measures as the program harness (below): started with `--env TENSORDOJO_SANDBOX_INIT=1`, `--init=false` and no `timeout` wrapper, non-dumpable, no signal handlers, a backstop timer, `kill(-1, SIGKILL)` and a reap whenever it discards a worker and before it writes its report, and an infrastructure error if it is not PID 1. Its report carries an HMAC-SHA256 under a per-run key, and the service rejects a report without it. The memory limit is the container's, as before: the worker holds it all but the harness's own few MB.
+
+Known costs: a case stopped at the time limit loses the output it printed (the worker is killed before it can send it), and one extra interpreter starts per run (about 0.1 s on Windows; see the timings in the change that introduced it).
 
 ### `local-unsafe` backend: development only
 
-`JUDGE_SANDBOX=local-unsafe` runs the same harness, payload, deadline, output caps and nonce framing in a plain subprocess, with **no isolation at all**. Submissions can read and write any file, use the network and start processes as the user running the judge. There is no memory limit. The child gets an empty working directory and a minimal environment, but same-user code can still read the judge's own environment (for example `/proc/<ppid>/environ` on Linux), so any secret the judge holds is readable. Everything the run starts is killed when it ends (a Job Object on Windows, a process group on POSIX, which `setsid` escapes). It only exists so the service can be developed and tested on a machine without Docker.
+`JUDGE_SANDBOX=local-unsafe` runs the same harness, payload, deadline, output caps and nonce framing in a plain subprocess (the function harness with its worker child), with **no isolation at all**: no PID 1, no `kill(-1)` sweep, and user code can read the harness's memory. Submissions can read and write any file, use the network and start processes as the user running the judge. There is no memory limit. The child gets an empty working directory and a minimal environment, but same-user code can still read the judge's own environment (for example `/proc/<ppid>/environ` on Linux), so any secret the judge holds is readable. Everything the run starts is killed when it ends (a Job Object on Windows, a process group on POSIX, which `setsid` escapes). It only exists so the service can be developed and tested on a machine without Docker.
 
 It refuses to start unless `JUDGE_ENV=development` and `JUDGE_ALLOW_UNSAFE_LOCAL=1` are set, only binds a loopback address, logs a warning on every start, and reports `"sandbox": "local-unsafe"` from `/health`. Never expose it to untrusted users, never use it in production.
 
@@ -96,8 +109,8 @@ JUDGE_SANDBOX=local-unsafe JUDGE_ALLOW_UNSAFE_LOCAL=1 pnpm --filter @tensordojo/
 pnpm --filter @tensordojo/judge test     # or: cd apps/judge && .venv/Scripts/python -m pytest
 ```
 
-- Unit tests need no Docker: comparator, harness, request validation, auth, the busy queue, and the check that expected values never reach the user's sandbox.
-- `tests/test_service_integration.py` runs the real service on both backends. The Docker half, and all of `tests/test_docker_integration.py` (network, filesystem, memory, pids, non-root), skip with the reason when the daemon or the runner image is missing. Build the image first to run them. Set `JUDGE_REQUIRE_DOCKER=1` (CI does) to make them fail instead of skip.
+- Unit tests need no Docker: comparator, harness, request validation, auth, the busy queue, and the check that expected values never reach the user's sandbox. `tests/test_function_worker.py` covers the function harness's worker: the time budget against code that tampers with signals and clocks, crashed and corrupt workers, and what a case can reach in memory.
+- `tests/test_service_integration.py` runs the real service on both backends. The Docker half, and all of `tests/test_docker_integration.py` (network, filesystem, memory, pids, non-root), skip with the reason when the daemon or the runner image is missing. Build the image first to run them. Set `JUDGE_REQUIRE_DOCKER=1` (CI does) to make them fail instead of skip. They use `JUDGE_RUNNER_IMAGE` when it is set, as `build:runner` does, so a branch can build and test its own image without replacing the shared tag.
 - `tests/test_docker_sandbox.py` drives `DockerSandbox` through a fake `docker` on PATH: every isolation flag, user input only on stdin, kill on deadline, OOM, inspect failure, always removing the container.
 
 ## API
@@ -179,8 +192,8 @@ Program verdicts: `compile_error` (C++ diagnostics, or a Python syntax error), `
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `compile_error`         | syntax error, or the function is missing or not callable (message in `stderr`)                                                                      |
 | `time_limit_exceeded`   | the run's total time budget was spent: the service killed the run, or the harness reported it and the measured wall time reached the limit          |
-| `memory_limit_exceeded` | the container was OOM-killed, or the code raised `MemoryError`                                                                                      |
-| `runtime_error`         | any case raised (including `SystemExit`), import-time failure, the process exited early, or it corrupted its result report                          |
+| `memory_limit_exceeded` | the container or the worker was OOM-killed (a worker killed by `SIGKILL`), or the code raised `MemoryError`                                         |
+| `runtime_error`         | any case raised (including `SystemExit`), import-time failure, the worker exited or crashed, or a reply or the result report was corrupt            |
 | `accepted`              | every case passed                                                                                                                                   |
 | `wrong_answer`          | otherwise                                                                                                                                           |
 | `internal_error`        | Docker or the image missing, a failing or non-finite `reference_code` result, a service bug. `stderr` is a generic message; details are only logged |
@@ -189,4 +202,4 @@ Program verdicts: `compile_error` (C++ diagnostics, or a Python syntax error), `
 
 Same nesting required (ragged values like `[[0.8, 0.1], 1.2]` are compared item by item); numbers via `np.allclose(rtol, atol)`, ints and floats mix and `-0.0 == 0`, two ints compare exactly; bools and strings exact (`true` is not `1`); dicts need the same keys; `null` matches only `null`. Non-finite returns are encoded as `{"$float": "nan" | "inf" | "-inf"}` and never match. Numpy arrays and scalars become lists and numbers, tuples become lists, and a value with no JSON form (or a dict with non-string keys) is a case error.
 
-Top-level `stderr` carries raw process output only for `compile_error` and load failures, when no case ran. Once any case has run it holds only the judge's own notes; whatever user code wrote to the process streams (for example via `sys.__stderr__` or `os.write`) is logged, never returned, because user code can read every case's inputs from memory. Each case's `stdout` holds its stdout and stderr interleaved. Per-case `runtime_ms` is reported by the harness (so forgeable) and capped at the time limit; the top-level `runtime_ms` is their sum capped at the measured wall time, or the wall time itself whenever there is no complete `ok` document (killed, exited, corrupt, compile or load failure).
+Top-level `stderr` carries raw process output only for `compile_error` and load failures, when no case ran. Once any case has run it holds only the judge's own notes; whatever user code wrote to the process streams (for example via `sys.__stderr__` or `os.write`) is logged, never returned, because user code can copy into them the inputs it was given. Each case's `stdout` holds its stdout and stderr interleaved. Per-case `runtime_ms` is measured by the harness outside user code (forgeable only on `local-unsafe`) and capped at the time limit; the top-level `runtime_ms` is their sum capped at the measured wall time, or the wall time itself whenever there is no complete `ok` document (killed, exited, corrupt, compile or load failure).

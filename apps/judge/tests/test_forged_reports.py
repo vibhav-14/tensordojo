@@ -13,7 +13,7 @@ import pytest
 
 from judge.executor import execute
 from conftest import signed_frame
-from judge.harness import TIME_LIMIT_ERROR
+from judge.harness import TIME_LIMIT_ERROR, begin_marker, end_marker
 from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
 
@@ -45,6 +45,34 @@ class DocSandbox:
 
     def health(self) -> tuple[bool, bool]:
         return True, True
+
+
+class UnsignedSandbox:
+    """Answers with a framed document whose MAC line is missing or made without the run's key."""
+
+    def __init__(self, mac: str | None) -> None:
+        self._mac = mac
+
+    def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
+        nonce = json.loads(payload)["nonce"]
+        body = json.dumps(ok_doc([case(1), case(2), case(3)]))
+        mac_line = "" if self._mac is None else f"{self._mac}\n"
+        out = f"\n{begin_marker(nonce)}\n{body}\n{mac_line}{end_marker(nonce)}\n".encode()
+        return SandboxResult(stdout=out, exit_code=0, wall_ms=50)
+
+    def health(self) -> tuple[bool, bool]:
+        return True, True
+
+
+@pytest.mark.parametrize("mac", [None, "0" * 64])
+def test_a_report_without_the_runs_mac_is_a_corrupt_report(settings, mac):
+    # Catches: the service taking a function report on the nonce alone, so code that learns
+    # the nonce (local-unsafe hides nothing) could forge an all-passing one.
+    response = execute(request(), UnsignedSandbox(mac), settings)
+
+    assert response.verdict == "runtime_error"
+    assert [c.status for c in response.cases] == ["not_run"] * 3
+    assert "corrupted its result report" in response.stderr
 
 
 def ok_doc(cases):

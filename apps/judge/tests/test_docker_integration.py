@@ -12,7 +12,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
+from conftest import RUNNER_IMAGE, TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
 from judge.app import create_app
 from judge.config import Settings
 
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.docker
 
 STARTUP_GRACE_MS = 3_000
 SETTINGS = Settings(environment="production", secret=TEST_SECRET, startup_grace_ms=STARTUP_GRACE_MS,
-                    allowed_hosts=TEST_HOSTS)
+                    allowed_hosts=TEST_HOSTS, runner_image=RUNNER_IMAGE)
 # Container start and harness teardown on top of the limit.
 MARGIN_S = STARTUP_GRACE_MS / 1000 + 3
 
@@ -55,13 +55,92 @@ def test_health_sees_docker_and_the_image(client):
     assert client.get("/health").json() == {"ok": True, "docker": True, "runner_image": True, "sandbox": "docker"}
 
 
-def test_service_kills_code_that_blocks_the_harness_timer(client):
-    # Catches: code that masks SIGALRM outliving its limit; only the service
-    # deadline plus `docker kill` can stop it.
-    code = "import signal\ndef f():\n    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})\n    while True:\n        pass\n"
-    body, elapsed = execute(client, code, time_ms=1_000)
+TWO_CASES = [{"id": "c1", "inputs": {}, "expected": "ok"}, {"id": "c2", "inputs": {}, "expected": "ok"}]
+TAMPER_AND_SPIN = """
+import signal, time
+def f():
+    for name in ("SIGALRM", "SIGTERM", "SIGINT", "SIGXCPU"):
+        signal.signal(getattr(signal, name), signal.SIG_IGN)
+    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM, signal.SIGTERM})
+    time.time = time.monotonic = time.perf_counter = lambda: 0.0
+    while True:
+        pass
+"""
+
+
+def test_a_slow_case_is_stopped_at_its_limit_whatever_it_tampers_with(client):
+    # Catches: code that blocks or ignores signals, or patches the clock, outliving its limit
+    # until the service's deadline (it used to need `docker kill`). The harness (PID 1) stops
+    # the worker with its own clock and reports the case; a service kill would leave every
+    # case not_run.
+    body, elapsed = execute(client, TAMPER_AND_SPIN, TWO_CASES, time_ms=1_000)
     assert body["verdict"] == "time_limit_exceeded"
+    assert [c["status"] for c in body["cases"]] == ["error", "not_run"]
+    assert body["cases"][0]["error"].startswith("TimeLimitExceeded")
     assert elapsed < 1 + MARGIN_S
+
+
+FUNCTION_PROC_PROBE = """
+import os, signal
+def f():
+    results = []
+    for path, flags in (("/proc/1/fd/1", os.O_RDONLY), ("/proc/1/fd/1", os.O_WRONLY), ("/proc/1/mem", os.O_RDONLY)):
+        try:
+            fd = os.open(path, flags)
+            if flags == os.O_WRONLY:
+                os.write(fd, b"\\n<<<TENSORDOJO-RESULT forged>>>\\n{}\\n<<<TENSORDOJO-END forged>>>\\n")
+            results.append("open")
+        except OSError:
+            results.append("blocked")
+    for sig in (signal.SIGSTOP, signal.SIGKILL):
+        try:
+            os.kill(1, sig)  # the kernel drops both when sent to PID 1 from inside
+        except OSError:
+            pass
+    return results
+"""
+
+
+def test_a_function_cannot_reach_the_harness_or_its_report(client):
+    # Catches: the report channel or the harness's memory (nonce, MAC key, every case's inputs)
+    # being reachable from user code, or user code stopping or killing the harness. The harness
+    # is PID 1, non-dumpable, and the only holder of the container's stdout.
+    blocked = ["blocked", "blocked", "blocked"]
+    body, _ = execute(client, FUNCTION_PROC_PROBE, [{"id": "c1", "inputs": {}, "expected": blocked},
+                                                    {"id": "c2", "inputs": {}, "expected": blocked}])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+FUNCTION_SETSID_PROBE = """
+import os, time
+def f(spawn):
+    if spawn:
+        if os.fork() == 0:
+            os.setsid()
+            if os.fork() == 0:
+                time.sleep(60)  # a detached grandchild, outside the worker's process group
+            os._exit(0)
+        time.sleep(0.2)
+        os._exit(1)  # the worker crashes: the harness discards it and sweeps the container
+    return len([p for p in os.listdir("/proc") if p.isdigit() and int(p) not in (1, os.getpid())])
+"""
+
+
+def test_a_detached_grandchild_does_not_survive_a_crashed_case(client):
+    # Catches: a setsid grandchild of a crashed (or timed-out) case surviving into the fresh
+    # worker that runs the next case, where it could interfere with it.
+    cases = [{"id": "c1", "inputs": {"spawn": True}, "expected": None},
+             {"id": "c2", "inputs": {"spawn": False}, "expected": 0}]
+    body, _ = execute(client, FUNCTION_SETSID_PROBE, cases)
+    assert [c["status"] for c in body["cases"]] == ["error", "passed"], body["cases"]
+
+
+def test_the_function_harness_is_the_containers_pid_1(client):
+    # Catches: something else (tini from a daemon's "init": true) running as PID 1, which would
+    # switch off the sweep; the worker is a direct child of the harness, so its parent is 1.
+    body, _ = execute(client, "import os\ndef f():\n    return os.getppid()\n",
+                      [{"id": "c1", "inputs": {}, "expected": 1}])
+    assert body["verdict"] == "accepted", body
 
 
 @pytest.mark.parametrize("code", ["def f():\n    junk = bytearray(400 * 1024 * 1024)\n    return 'ok'\n",
