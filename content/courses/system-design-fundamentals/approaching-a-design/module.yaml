@@ -1,4 +1,4 @@
 slug: approaching-a-design
 title: "Approaching a design"
 summary: "Turn a vague request into requirements, numbers and a first architecture."
-lessons: [clarifying-requirements, estimation-and-latency-numbers]
+lessons: [clarifying-requirements, estimation-and-latency-numbers, trade-offs-and-guarantees]
