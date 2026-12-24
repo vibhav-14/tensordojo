@@ -35,7 +35,7 @@ choices:
   - "400 QPS"
   - "34,560 QPS"
 answer: 2
-explanation: "8,640,000 divided by 86,400 seconds is 100 requests per second on average, and four times that is 400. 100 ignores the peak, 25 divides by the ratio instead of multiplying, and 34,560 treats the daily total as an hourly one before dividing by 1,000."
+explanation: "8,640,000 divided by 86,400 seconds is 100 requests per second on average, and four times that is 400. 100 ignores the peak, 25 divides by the ratio instead of multiplying, and 34,560 comes from dividing the daily total by 1,000 instead of by 86,400 before applying the factor of four."
 ```
 
 ## Storage growth
