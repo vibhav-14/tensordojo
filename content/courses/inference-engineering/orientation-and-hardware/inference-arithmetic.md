@@ -42,7 +42,7 @@ Most of a transformer's arithmetic is matrix multiplication by its weights. To g
 
 $$\text{FLOPs per token} \approx 2N,$$
 
-where $N$ is the parameter count. For the example model this is 16 GFLOP. The rule is approximate. The embedding table is read, not multiplied, and attention between the new token and all earlier tokens adds work that grows with the context length. For short contexts that extra is small.
+where $N$ is the parameter count. For the example model this is 16 GFLOP. The rule is approximate. Looking up the input embedding is a read, not a multiplication, and attention between the new token and all earlier tokens adds work that grows with the context length. For short contexts that extra is small.
 
 ## Bytes moved per step
 

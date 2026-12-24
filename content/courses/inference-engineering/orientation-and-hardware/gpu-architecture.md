@@ -33,7 +33,7 @@ explanation: "Threads in a warp issue instructions together, so the two branches
 
 Modern GPUs include **tensor cores**, units that compute a small block of a matrix multiply-and-add in one operation, not one number at a time. Most of the advertised peak TFLOP/s for AI work comes from them, so a matrix multiplication that uses them can be many times faster than the same maths written with ordinary instructions.
 
-Tensor cores accept particular formats. Common ones are 32-bit floating point, 16-bit formats (FP16 and BF16) and 8-bit integers, with newer generations adding 8-bit and other low-precision floating point. Which formats are supported, and how fast, depends on the generation. A model stored in a format the hardware cannot accelerate may be converted on the fly, or may fall back to slower units, so check the datasheet before choosing.
+Tensor cores accept particular formats. Common ones are 16-bit floating point (FP16 and BF16), 8-bit integers and TF32, a reduced-precision way of multiplying 32-bit inputs, with newer generations adding 8-bit and other low-precision floating point. Which formats are supported, and how fast, depends on the generation. A model stored in a format the hardware cannot accelerate may be converted on the fly, or may fall back to slower units, so check the datasheet before choosing.
 
 Tensor cores also only help when work is large and regular. A tiny matrix, or an operation that touches one element at a time, cannot fill them.
 
