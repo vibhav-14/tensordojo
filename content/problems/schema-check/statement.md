@@ -54,4 +54,5 @@ The first row contains a fractional count. The second has too few cells. The las
 
 - There are 0 to 512 rows. Each row and the schema contain 0 to 32 entries.
 - Each cell is a finite number, a boolean, a string of at most 128 characters or `null`. All rules are valid. The lower bound is at most the upper bound.
+- Across all rows, string cells contain at most 100,000 characters in total.
 - Numerical inputs are integers or multiples of 0.25 between -1,000,000 and 1,000,000. The judge compares the index list exactly.
