@@ -38,7 +38,7 @@ Module slug: `sensor-models`. Goal: describe any sensor as a measurement model w
 
 **Readings:**
 - Thrun, Burgard and Fox (2005), *Probabilistic Robotics*, MIT Press, chapter 6 (robot perception). Core. A clear account of measurement models as probability distributions over readings.
-- Barfoot (2017), *State Estimation for Robotics*, Cambridge University Press, part I; free PDF from the author. Core. Batch least squares and the treatment of biases that this module builds on.
+- Barfoot (2024), *State Estimation for Robotics*, 2nd edition, Cambridge University Press, part I; free PDF from the author. Core. Batch least squares and the treatment of biases that this module builds on.
 - El-Sheimy, Hou and Niu (2008), "Analysis and modeling of inertial sensors using Allan variance", *IEEE Transactions on Instrumentation and Measurement*. Core. The standard practical reference for reading an Allan deviation plot.
 - Smith (1999), *The Scientist and Engineer's Guide to Digital Signal Processing*, 2nd edition, California Technical Publishing; free from the author at dspguide.com, chapters 8 and 9. Intro. The discrete Fourier transform and its use for spectra and frequency response, with no advanced mathematics.
 
@@ -105,7 +105,7 @@ Module slug: `inertial-and-magnetic`. Goal: calibrate accelerometers, gyroscopes
 **Readings:**
 - Tedaldi, Pretto and Menegatti (2014), "A robust and easy to implement method for IMU calibration without external equipments", IEEE International Conference on Robotics and Automation (ICRA). Core. A multi-position procedure that calibrates without a turntable.
 - Groves (2013), *Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems*, 2nd edition, Artech House, the inertial sensor chapter. Core. Error models for accelerometers and gyros and how they are specified.
-- Vasconcelos, Elkaim, Silvestre, Oliveira and Cardeira (2011), "Geometric approach to strapdown magnetometer calibration in sensor frame", *IEEE Transactions on Aerospace and Electronic Systems*. Advanced. Ellipsoid fitting for hard- and soft-iron effects with a clear geometric view.
+- Vasconcelos, Elkaim, Silvestre, Oliveira and Cardeira (2011), "Geometric approach to strapdown magnetometer calibration in sensor frame", *IEEE Transactions on Aerospace and Electronic Systems* 47(2), pp. 1293-1306, doi:10.1109/TAES.2011.5751259. Advanced. Ellipsoid fitting for hard- and soft-iron effects with a clear geometric view.
 
 #### 2.1 `accelerometer-model` — What an accelerometer measures
 - **Objective:** Explain that an accelerometer measures specific force, not acceleration, and use a static reading to recover tilt. Write the full accelerometer error model.

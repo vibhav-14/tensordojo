@@ -45,7 +45,7 @@ Module slug: `multirotor-fundamentals`. Goal: model how a multirotor produces an
 **Readings:**
 - Mahony, Kumar and Corke (2012), "Multirotor aerial vehicles: modeling, estimation, and control of quadrotor", *IEEE Robotics and Automation Magazine*. Core. A tutorial on exactly this module's dynamics, with notes on aerodynamics.
 - Lynch and Park (2017), *Modern Robotics: Mechanics, Planning, and Control*, Cambridge University Press; free PDF from the authors, chapter 8. Intro. Rigid-body dynamics in a consistent notation.
-- Corke (2023), *Robotics, Vision and Control: Fundamental Algorithms in Python*, 3rd edition, Springer, the aerial robots material. Intro. A worked quadrotor model with code.
+- Corke (2023), *Robotics, Vision and Control: Fundamental Algorithms in Python*, 3rd edition, Springer, doi:10.1007/978-3-031-06469-2, the aerial robots material. Intro. A worked quadrotor model with code.
 
 #### 1.1 `how-multirotors-fly` — How a multirotor flies
 - **Objective:** Explain how differences in propeller speed produce thrust, roll, pitch and yaw, why a multirotor is underactuated, and how hover sets the operating point.
@@ -196,7 +196,7 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 **Readings:**
 - Åström and Hägglund (2006), *Advanced PID Control*, ISA. Core. Practical PID: anti-windup, derivative filtering, tuning rules.
 - Åström and Murray (2021), *Feedback Systems*, 2nd edition, Princeton University Press; free from the authors, the PID and loop-shaping chapters. Core.
-- Lee, Leok and McClamroch (2010), "Geometric tracking control of a quadrotor UAV on SE(3)", IEEE Conference on Decision and Control, arXiv:1003.2005. Advanced. A controller that works directly on rotations and handles large angles.
+- Lee, Leok and McClamroch (2010), "Geometric tracking control of a quadrotor UAV on SE(3)", IEEE Conference on Decision and Control, pp. 5420-5425, arXiv:1003.2005v1 (later arXiv versions carry a different title). Advanced. A controller that works directly on rotations and handles large angles.
 
 #### 4.1 `pid-for-flight` — PID control for rate loops
 - **Objective:** Design a PID body-rate controller for one axis, and handle the practical issues of derivative noise, integrator windup and feed-forward.
@@ -260,7 +260,7 @@ Module slug: `trajectories-and-missions`. Goal: plan smooth, feasible flight pat
 
 **Readings:**
 - Mellinger and Kumar (2011), "Minimum snap trajectory generation and control for quadrotors", ICRA. Core. Differential flatness and polynomial trajectories for multirotors.
-- Faessler, Franchi and Scaramuzza (2018), "Differential flatness of quadrotor dynamics subject to rotor drag for accurate tracking of high-speed trajectories", *IEEE Robotics and Automation Letters*. Advanced. Extends flatness-based control to include drag.
+- Faessler, Franchi and Scaramuzza (2018), "Differential flatness of quadrotor dynamics subject to rotor drag for accurate tracking of high-speed trajectories", *IEEE Robotics and Automation Letters* 3(2), pp. 620-626, arXiv:1712.02402. Advanced. Extends flatness-based control to include drag.
 
 #### 5.1 `multirotor-trajectories` — Trajectories for multirotors
 - **Objective:** Generate smooth trajectories through waypoints with piecewise polynomials, check them against thrust and rate limits, and feed them forward to the controller.
@@ -300,7 +300,7 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 **Readings:**
 - European Union (2019), Commission Implementing Regulation (EU) 2019/947 on the rules and procedures for the operation of unmanned aircraft, with EASA's *Easy Access Rules for Unmanned Aircraft Systems*. Core. The European framework of open, specific and certified categories.
 - United States, 14 CFR Part 107, *Small Unmanned Aircraft Systems*, Federal Aviation Administration. Core. The US rules for commercial small-drone operation.
-- UK Civil Aviation Authority, CAP 722, *Unmanned Aircraft System Operations in UK Airspace: Guidance and Policy* (current edition). Core. Practical guidance on safety cases and operations.
+- UK Civil Aviation Authority, CAP 722, *Unmanned Aircraft System Operations in UK Airspace: Guidance*, version 9.2 (April 2024), or the current version on the CAA's page. Core. Practical guidance on safety cases and operations.
 - Learners elsewhere must use their own national aviation authority's rules; the lessons teach how to read them, not a substitute for them.
 
 #### 6.1 `pre-flight-checks` — Pre-flight checks
@@ -369,7 +369,7 @@ Module slug: `simulation-and-logs`. Goal: test in simulation and hardware-in-the
 
 **Readings:**
 - Shah, Dey, Lovett and Kapoor (2017), "AirSim: High-fidelity visual and physical simulation for autonomous vehicles", Field and Service Robotics, arXiv:1705.05065. Core. How a photoreal drone simulator is built and what it is good for.
-- Furrer, Burri, Achtelik and Siegwart (2016), "RotorS: A modular Gazebo MAV simulator framework", in *Robot Operating System (ROS): The Complete Reference (Volume 1)*, Springer. Core. A modular open simulator for multirotors.
+- Furrer, Burri, Achtelik and Siegwart (2016), "RotorS: A modular Gazebo MAV simulator framework", in *Robot Operating System (ROS): The Complete Reference (Volume 1)*, Springer, pp. 595-625, doi:10.1007/978-3-319-26054-9_23. Core. A modular open simulator for multirotors.
 - PX4 and ArduPilot user guides (open-source project documentation, current editions), the simulation and log-analysis pages. Intro. Setup notes for learners who want to run software-in-the-loop locally.
 
 #### 7.1 `simulation-for-drones` — Simulation and software-in-the-loop

@@ -43,7 +43,7 @@ Module slug: `probabilistic-estimation`. Goal: describe estimation as maintainin
 
 **Readings:**
 - Thrun, Burgard and Fox (2005), *Probabilistic Robotics*, MIT Press, chapters 2, 5 and 6. Core. Recursive state estimation and the motion and measurement models used throughout this course.
-- Särkkä (2013), *Bayesian Filtering and Smoothing*, Cambridge University Press; the author hosts a free PDF. Core. A compact, rigorous account of the Bayesian filtering equations.
+- Särkkä and Svensson (2023), *Bayesian Filtering and Smoothing*, 2nd edition, Cambridge University Press; the author hosts a PDF that is free for personal use. Core. A compact, rigorous account of the Bayesian filtering equations.
 - Bar-Shalom, Li and Kirubarajan (2001), *Estimation with Applications to Tracking and Navigation*, Wiley. Advanced. The standard reference for filter consistency tests, which are all this course uses it for.
 
 #### 1.1 `state-estimation-problem` — The state estimation problem
@@ -99,8 +99,8 @@ Module slug: `kalman-filters`. Goal: derive, implement, tune and harden the line
 
 **Readings:**
 - Kalman (1960), "A new approach to linear filtering and prediction problems", *Journal of Basic Engineering*. Core. The original paper; short and readable once the module is done.
-- Barfoot (2017), *State Estimation for Robotics*, Cambridge University Press, part I; free PDF from the author. Core. Linear-Gaussian estimation derived both as a filter and as batch least squares.
-- Särkkä (2013), *Bayesian Filtering and Smoothing*, Cambridge University Press, the Kalman filter and Rauch-Tung-Striebel smoother chapters. Core.
+- Barfoot (2024), *State Estimation for Robotics*, 2nd edition, Cambridge University Press, part I; free PDF from the author. Core. Linear-Gaussian estimation derived both as a filter and as batch least squares.
+- Särkkä and Svensson (2023), *Bayesian Filtering and Smoothing*, 2nd edition, Cambridge University Press, sections 6.3 (Kalman filter) and 12.2 (Rauch-Tung-Striebel smoother). Core.
 
 #### 2.1 `kalman-filter-1d` — The Kalman filter in one dimension
 - **Objective:** Derive the scalar Kalman filter from fusing a prediction with a measurement, and explain the gain as a balance between trusting the model and trusting the sensor.
@@ -329,7 +329,7 @@ Module slug: `factor-graphs`. Goal: treat estimation as sparse optimisation over
 **Readings:**
 - Dellaert and Kaess (2017), "Factor graphs for robot perception", *Foundations and Trends in Robotics*. Core. The clearest introduction to factor graphs, sparsity and incremental smoothing.
 - Kaess, Johannsson, Roberts, Ila, Leonard and Dellaert (2012), "iSAM2: Incremental smoothing and mapping using the Bayes tree", *International Journal of Robotics Research*. Advanced. How factor graphs are solved incrementally in real time.
-- Barfoot (2017), *State Estimation for Robotics*, Cambridge University Press, the batch nonlinear estimation and pose-graph material; free PDF from the author. Core.
+- Barfoot (2024), *State Estimation for Robotics*, 2nd edition, Cambridge University Press, sections 4.3 (batch nonlinear estimation) and 9.3 (pose-graph relaxation); free PDF from the author. Core.
 
 #### 6.1 `estimation-as-optimisation` — Estimation as optimisation
 - **Objective:** Write maximum a posteriori estimation over a trajectory as nonlinear least squares, and compare batch estimation with filtering on the same data.

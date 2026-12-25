@@ -58,9 +58,9 @@ Module slug: `system-safety-engineering`. Goal: find what can go wrong with an a
 
 **Readings:**
 - Leveson (2011), *Engineering a Safer World: Systems Thinking Applied to Safety*, MIT Press; open access from the publisher. Core. Safety as a control problem, and the basis of STPA.
-- Leveson and Thomas (2018), *STPA Handbook*, MIT Partnership for Systems Approaches to Safety and Security; free from the authors. Core. Step-by-step system-theoretic hazard analysis.
+- Leveson and Thomas (2018), *STPA Handbook*, MIT Partnership for Systems Approaches to Safety and Security; free for non-commercial use in unaltered form under its copyright notice (confirm the MIT-hosted link before a lesson cites it). Core. Step-by-step system-theoretic hazard analysis.
 - Ericson (2015), *Hazard Analysis Techniques for System Safety*, 2nd edition, Wiley. Core. FMEA, fault trees and the other classical techniques in one place.
-- Assurance Case Working Group (2021), *Goal Structuring Notation Community Standard*, version 3, Safety-Critical Systems Club. Core. The notation used for the safety-case lessons.
+- Assurance Case Working Group (2021), *Goal Structuring Notation Community Standard*, version 3, document SCSC-141C, Safety-Critical Systems Club; free from scsc.uk. Core. The notation used for the safety-case lessons.
 
 #### 1.1 `safety-and-autonomy` — Why autonomy changes safety engineering
 - **Objective:** Explain what makes autonomous and learning-enabled systems harder to make safe than conventional machines, and map the course's disciplines (safety, V&V, security, human factors, law) onto one system.
@@ -126,7 +126,7 @@ Module slug: `runtime-assurance`. Goal: catch unsafe behaviour while the system 
 - Sha (2001), "Using simplicity to control complexity", *IEEE Software*. Core. The simplex idea behind runtime assurance.
 - Ames, Coogan, Egerstedt, Notomista, Sreenath and Tabuada (2019), "Control barrier functions: theory and applications", European Control Conference, arXiv:1903.11199. Core. Safety filters that minimally modify a command.
 - Alshiekh, Bloem, Ehlers, Könighofer, Niekum and Topcu (2018), "Safe reinforcement learning via shielding", AAAI, arXiv:1708.08611. Advanced. Shields that block unsafe actions of a learned policy.
-- Isermann (2006), *Fault-Diagnosis Systems: An Introduction from Fault Detection to Fault Tolerance*, Springer. Core. Residual-based fault detection.
+- Isermann (2006), *Fault-Diagnosis Systems: An Introduction from Fault Detection to Fault Tolerance*, Springer, doi:10.1007/3-540-30368-5. Core. Residual-based fault detection.
 
 #### 2.1 `runtime-monitors` — Runtime monitors
 - **Objective:** Specify safety properties as checkable rules over signals, and build a runtime monitor that detects violations early enough to act.
@@ -172,7 +172,7 @@ Module slug: `ml-verification-and-validation`. Goal: produce evidence that a lea
 
 **Readings:**
 - Ashmore, Calinescu and Paterson (2021), "Assuring the machine learning lifecycle: desiderata, methods, and challenges", *ACM Computing Surveys*, arXiv:1905.04223. Core. Assurance activities across data, training, verification and deployment.
-- Hawkins, Paterson, Picardi, Jia, Calinescu and Habli (2021), *Guidance on the Assurance of Machine Learning in Autonomous Systems (AMLAS)*, University of York Assuring Autonomy International Programme. Core. A step-by-step process for an ML safety case.
+- Hawkins, Paterson, Picardi, Jia, Calinescu and Habli (2021), *Guidance on the Assurance of Machine Learning in Autonomous Systems (AMLAS)*, University of York Assuring Autonomy International Programme, arXiv:2102.01564. Core. A step-by-step process for an ML safety case.
 - Hendrycks and Gimpel (2017), "A baseline for detecting misclassified and out-of-distribution examples in neural networks", ICLR, arXiv:1610.02136. Core.
 - Katz, Barrett, Dill, Julian and Kochenderfer (2017), "Reluplex: An efficient SMT solver for verifying deep neural networks", Computer Aided Verification (CAV), arXiv:1702.01135. Advanced.
 
@@ -353,8 +353,8 @@ Module slug: `assurance-and-testing`. Goal: know the frameworks that govern safe
 **Readings:**
 - Koopman and Wagner (2016), "Challenges in autonomous vehicle testing and validation", *SAE International Journal of Transportation Safety*. Core. Why testing alone cannot validate autonomy, and what to do instead.
 - Kalra and Paddock (2016), "Driving to safety: how many miles of driving would it take to demonstrate autonomous vehicle reliability?", *Transportation Research Part A*. Core. The statistics of rare-event evidence.
-- Fremont, Dreossi, Ghosh, Yue, Sangiovanni-Vincentelli and Seshia (2019), "Scenic: a language for scenario specification and scene generation", PLDI. Advanced. Scenario description for simulation-based testing.
-- Standards to know by scope (publishers' pages; paid documents): IEC 61508 (functional safety, 2010), ISO 26262 (road vehicles, 2018), ISO 21448 (safety of the intended functionality, 2022), UL 4600 (evaluation of autonomous products), RTCA DO-178C (airborne software, 2011) and SAE ARP4754A (aircraft development, 2010). Core. For ground robots, arms and machinery: ISO 10218-1 and ISO 10218-2 (industrial robots, and robot applications and cells, both 2025), ISO 13482 (personal care robots, 2014), ISO 3691-4 (driverless industrial trucks, 2023), ISO 13849-1 (safety-related parts of control systems, 2023) and the IEC 62443 series (security of industrial automation and control systems). The lesson explains what each covers; it does not reproduce their contents, and it checks each edition against the publisher's page because several are being revised.
+- Fremont, Dreossi, Ghosh, Yue, Sangiovanni-Vincentelli and Seshia (2019), "Scenic: a language for scenario specification and scene generation", PLDI, pp. 63-78, arXiv:1809.09310. Advanced. Scenario description for simulation-based testing.
+- Standards to know by scope (publishers' pages; paid documents): IEC 61508 (functional safety, 2010), ISO 26262 (road vehicles, 2018), ISO 21448 (safety of the intended functionality, 2022), UL 4600 (evaluation of autonomous products, 3rd edition, 2023), RTCA DO-178C (airborne software, 2011) and SAE ARP4754B (development of civil aircraft and systems, 2023). Core. For ground robots, arms and machinery: ISO 10218-1 and ISO 10218-2 (industrial robots, and robot applications and cells, both 2025), ISO 13482 (personal care robots, 2014), ISO 3691-4 (driverless industrial trucks, 2023), ISO 13849-1 (safety-related parts of control systems, 2023) and the IEC 62443 series (security of industrial automation and control systems). The lesson explains what each covers; it does not reproduce their contents, and it checks each edition against the publisher's page because several are being revised.
 - European Union, Regulation (EU) 2024/1689 (the Artificial Intelligence Act) and Regulation (EU) 2023/1230 (machinery), both as amended; free on EUR-Lex. Core. Law that applies to AI components and to machines, including robots, placed on the EU market.
 
 #### 6.1 `assurance-frameworks` — Assurance and certification frameworks
