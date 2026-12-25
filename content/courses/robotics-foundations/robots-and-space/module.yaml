@@ -1,0 +1,4 @@
+slug: robots-and-space
+title: "Robots and space"
+summary: "Meet the parts of a robot, then learn to describe where things are and how they are oriented, using rotations, quaternions and rigid-body transforms."
+lessons: [what-is-a-robot, rotations-and-orientation, rigid-body-transforms]
