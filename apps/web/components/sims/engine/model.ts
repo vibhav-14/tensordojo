@@ -1,30 +1,39 @@
-import type { Faults } from "./faults";
+import type { Faults, Vec3 } from "./faults";
+import type { Integrator } from "./integrators";
 import type { Rng } from "./prng";
 
-/** Named numbers a sim exposes each step, for plots and the readout. NaN means "no value". */
-export type Channels = Record<string, number>;
+/** Named numbers a sim exposes, for the scene, the plots and the readout. NaN means "no value". */
+export type Channels<K extends string = string> = Record<K, number>;
+
+/** What the loop tells a model about the step it is about to take. */
+export interface StepContext {
+  /** Simulated time at the start of the step, in seconds. */
+  t: number;
+  /** The disturbance force over this step (N, world frame): the steady one plus any gust. */
+  force: Vec3;
+}
 
 /**
  * A pure simulation model: no DOM, no three.js, so it runs in a worker and in unit tests alike.
- * `step` advances `state` by exactly `dt` seconds; every random draw comes from `rng`.
+ * `step` advances it by exactly `dt` seconds; every random draw comes from `rng`.
  */
-export interface SimModel<S, P, I> {
-  readonly state: S;
-  readonly params: P;
-  step(dt: number, inputs: I, rng: Rng): void;
-  channels(): Channels;
+export interface SimModel<I, K extends string = string> {
+  step(dt: number, inputs: I, rng: Rng, context: StepContext): void;
+  channels(): Channels<K>;
 }
 
-/** Everything the learner may change while a run plays. Every sim takes the fault hooks. */
+/** What the learner may change while any sim plays: the fault hooks and the integrator. */
 export interface BaseInputs {
   faults: Faults;
+  integrator: Integrator;
 }
 
 /** A sim the runtime can load: its fixed step, defaults and a factory for fresh models. */
-export interface SimDefinition<S, P, I extends BaseInputs> {
+export interface SimDefinition<I extends BaseInputs, K extends string = string> {
   /** Fixed physics step in seconds. */
   dt: number;
-  params: P;
+  /** Physics steps per sample sent to the page; also how far the Step button moves. */
+  sampleEvery: number;
   inputs: I;
-  create(params: P): SimModel<S, P, I>;
+  create(): SimModel<I, K>;
 }

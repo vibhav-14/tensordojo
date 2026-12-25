@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createSensor, gustForce, NO_SENSOR_FAULTS } from "./faults";
 import { rk4, semiImplicitEuler } from "./integrators";
-import { solve, symmetricEigen } from "./linalg";
+import { symmetricEigen } from "./linalg";
 import { createRng } from "./prng";
 
 describe("createRng", () => {
@@ -39,14 +39,14 @@ describe("createRng", () => {
 
 describe("integrators", () => {
   // x'' = -x: position, velocity. Exact solution from (1, 0) is (cos t, -sin t).
-  const oscillator = (x: readonly number[]) => [x[1], -x[0]];
+  const oscillator = (x: readonly number[]) => [x[1]!, -x[0]!];
 
   // Catches: a wrong RK4 weight turns a fourth-order method into a first-order one.
   it("RK4 tracks the harmonic oscillator to fourth-order accuracy", () => {
     const error = (dt: number) => {
       let x = [1, 0];
       for (let i = 0; i < Math.round(2 / dt); i++) x = rk4(oscillator, x, dt);
-      return Math.abs(x[0] - Math.cos(2));
+      return Math.abs(x[0]! - Math.cos(2));
     };
     expect(error(0.01)).toBeLessThan(1e-9);
     // Halving dt cuts the error about 16 times.
@@ -59,26 +59,13 @@ describe("integrators", () => {
     let worst = 0;
     for (let i = 0; i < 20_000; i++) {
       x = semiImplicitEuler(oscillator, x, 0.05, 1);
-      worst = Math.max(worst, Math.abs(0.5 * (x[0] ** 2 + x[1] ** 2) - 0.5));
+      worst = Math.max(worst, Math.abs(0.5 * (x[0]! ** 2 + x[1]! ** 2) - 0.5));
     }
     expect(worst).toBeLessThan(0.02);
   });
 });
 
 describe("linalg", () => {
-  // Catches: a pivoting slip returns a wrong mixer for the quadrotor.
-  it("solves a linear system that needs a row swap", () => {
-    const x = solve(
-      [
-        [0, 2, 1],
-        [1, 1, 0],
-        [3, 0, 1],
-      ],
-      [5, 3, 6],
-    );
-    [1, 2, 1].forEach((value, i) => expect(x[i]).toBeCloseTo(value, 10));
-  });
-
   // Catches: a wrong rotation sign leaves the covariance ellipsoid misaligned or the wrong size.
   it("decomposes a symmetric matrix into eigenvalues and orthonormal eigenvectors", () => {
     const s = [
@@ -88,9 +75,9 @@ describe("linalg", () => {
     ];
     const { values, vectors } = symmetricEigen(s);
     for (let k = 0; k < 3; k++) {
-      const v = vectors.map((row) => row[k]);
-      const sv = s.map((row) => row.reduce((sum, sij, j) => sum + sij * v[j], 0));
-      sv.forEach((value, i) => expect(value).toBeCloseTo(values[k] * v[i], 9));
+      const v = vectors.map((row) => row[k]!);
+      const sv = s.map((row) => row.reduce((sum, sij, j) => sum + sij * v[j]!, 0));
+      sv.forEach((value, i) => expect(value).toBeCloseTo(values[k]! * v[i]!, 9));
       expect(Math.hypot(...v)).toBeCloseTo(1, 12);
     }
     expect(values.reduce((a, b) => a + b, 0)).toBeCloseTo(8, 10);

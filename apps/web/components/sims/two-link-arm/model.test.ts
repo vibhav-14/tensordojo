@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { NO_FAULTS } from "../engine/faults";
-import { replay, SimLoop } from "../engine/loop";
 import { createRng } from "../engine/prng";
+import { finalChannels, run, type Schedule } from "../engine/testing";
 import {
-  ARM_DT,
-  ARM_INPUTS,
   ARM_PARAMS,
   armDefinition,
   createArm,
@@ -13,13 +11,6 @@ import {
   kineticEnergy,
   type ArmInputs,
 } from "./model";
-
-const run = (inputs: ArmInputs, seconds: number, seed = 1) => {
-  const model = createArm();
-  const rng = createRng(seed);
-  for (let i = 0; i < Math.round(seconds / ARM_DT); i++) model.step(ARM_DT, inputs, rng);
-  return model;
-};
 
 describe("two-link arm kinematics", () => {
   // Catches: a sign slip in IK sends the arm to the mirror point or the wrong elbow branch.
@@ -61,46 +52,59 @@ describe("two-link arm dynamics and control", () => {
   // Catches: a wrong Coriolis or inertia term, which makes a free arm gain or lose energy.
   it("conserves kinetic energy with no torque and no friction", () => {
     const params = { ...ARM_PARAMS, damping: 0 };
-    const model = createArm(params);
-    model.state.qd[0] = 2;
-    model.state.qd[1] = -3;
-    const inputs: ArmInputs = { ...ARM_INPUTS, gains: { kp: 0, ki: 0, kd: 0 } };
-    const start = kineticEnergy(params, model.state);
+    const arm = createArm(params);
+    arm.state.qd = [2, -3];
+    const inputs = { ...armDefinition.inputs, gains: { kp: 0, ki: 0, kd: 0 } };
+    const start = kineticEnergy(params, arm.state);
     const rng = createRng(1);
-    for (let i = 0; i < 2000; i++) model.step(ARM_DT, inputs, rng);
-    expect(kineticEnergy(params, model.state)).toBeCloseTo(start, 6);
+    for (let i = 0; i < 2000; i++) {
+      arm.step(armDefinition.dt, inputs, rng, { t: 0, force: [0, 0, 0] });
+    }
+    expect(kineticEnergy(params, arm.state)).toBeCloseTo(start, 6);
+    expect(arm.state.qd).not.toEqual([2, -3]);
   });
 
-  // Catches: a PID that never settles (wrong sign, missing I term) or settles off target.
-  it.each(["up", "down"] as const)(
-    "joint PID brings the tip to the target with elbow %s",
-    (elbow) => {
-      const model = run({ ...ARM_INPUTS, target: [-0.6, 1.2], elbow }, 6);
-      expect(model.channels().tipError).toBeLessThan(1e-3);
-      expect(Math.abs(model.state.qd[0]) + Math.abs(model.state.qd[1])).toBeLessThan(1e-2);
-    },
-  );
+  // Catches: a PID that never settles (wrong sign, windup) or settles off target, on either
+  // elbow or with either integrator.
+  it.each([
+    ["up", "rk4"],
+    ["down", "rk4"],
+    ["up", "semi-implicit-euler"],
+  ] as const)("the PID holds the tip on the target: elbow %s, %s", (elbow, integrator) => {
+    const samples = run(armDefinition, 6, { target: [-0.6, 1.2], elbow, integrator });
+    const at = (t: number) => samples[Math.round(t / armDefinition.dt) - 1]!.channels;
+    expect(at(2).tipError).toBeLessThan(0.03);
+    expect(at(6).tipError).toBeLessThan(1e-3);
+    expect(at(6).tipX).toBeCloseTo(-0.6, 2);
+    expect(at(6).tipY).toBeCloseTo(1.2, 2);
+  });
 
   // Catches: the sensor-fault hook not reaching the controller; a biased encoder must leave a
-  // steady-state error equal to the bias, because the PID drives the reading, not the truth.
+  // steady error equal to the bias, because the PID drives the reading, not the truth.
   it("settles off target by the encoder bias", () => {
     const faults = { ...NO_FAULTS, sensor: { ...NO_FAULTS.sensor, bias: 0.05 } };
-    const model = run({ ...ARM_INPUTS, faults }, 6);
-    expect(model.state.qTarget[0] - model.state.q[0]).toBeCloseTo(0.05, 3);
-    expect(model.state.qTarget[1] - model.state.q[1]).toBeCloseTo(0.05, 3);
+    const end = finalChannels(armDefinition, 10, { faults });
+    expect(end.q1Target - end.q1).toBeCloseTo(0.05, 3);
+    expect(end.q2Target - end.q2).toBeCloseTo(0.05, 3);
+  });
+
+  // Catches: a wrong tip Jacobian. A static push F needs joint torque -J^T F to hold.
+  it("holds a steady push at the tip with the torque statics asks for", () => {
+    const faults = { ...NO_FAULTS, disturbance: [0, 3, 0] as const };
+    const end = finalChannels(armDefinition, 10, { faults });
+    // With F along +y, tau1 = -F x_tip and tau2 = -F (x_tip - x_elbow).
+    expect(end.torque1).toBeCloseTo(-3 * end.tipX, 2);
+    expect(end.torque2).toBeCloseTo(-3 * (end.tipX - Math.cos(end.q1)), 2);
   });
 
   // Catches: hidden state (a Math.random, a wall clock) that makes a replayed run diverge.
-  it("replays a run with mid-run input changes exactly", () => {
-    const loop = new SimLoop(armDefinition, 9);
-    const noisy = { ...NO_FAULTS, sensor: { bias: 0, noise: 0.01, dropout: 0.2, delay: 0.01 } };
-    loop.setInputs({ faults: noisy });
-    const live = [];
-    for (let i = 0; i < 1500; i++) {
-      if (i === 500) loop.setInputs({ target: [0.2, 1.4], elbow: "down" });
-      live.push(loop.step());
-    }
-    expect(replay(armDefinition, 9, loop.log, 1500)).toEqual(live);
-    expect(replay(armDefinition, 10, loop.log, 1500)).not.toEqual(live);
+  it("replays a noisy run with mid-run input changes exactly", () => {
+    const sensor = { bias: 0, noise: 0.01, dropout: 0.2, delay: 0.01 };
+    const schedule: Schedule<ArmInputs> = { 500: { target: [0.2, 1.4], elbow: "down" } };
+    const play = (seed: number) =>
+      run(armDefinition, 3, { faults: { ...NO_FAULTS, sensor } }, { seed, schedule });
+    const first = play(9);
+    expect(play(9)).toEqual(first);
+    expect(play(10)).not.toEqual(first);
   });
 });

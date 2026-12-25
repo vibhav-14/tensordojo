@@ -1,5 +1,5 @@
 import { createSensor, NO_FAULTS } from "../engine/faults";
-import { integrate, type Integrator } from "../engine/integrators";
+import { integrate } from "../engine/integrators";
 import type { BaseInputs, SimDefinition, SimModel } from "../engine/model";
 
 /** Two uniform rods on a horizontal table, so gravity does not act in the arm's plane. */
@@ -27,7 +27,6 @@ export interface ArmInputs extends BaseInputs {
   target: readonly [number, number];
   elbow: Elbow;
   gains: Gains;
-  integrator: Integrator;
 }
 
 export interface ArmState {
@@ -112,7 +111,7 @@ export function kineticEnergy(p: ArmParams, s: Pick<ArmState, "q" | "qd">): numb
  */
 export function armAcceleration(
   p: ArmParams,
-  [q1, q2, w1, w2]: readonly number[],
+  { q: [q1, q2], qd: [w1, w2] }: Pick<ArmState, "q" | "qd">,
   torque: readonly [number, number],
   tipForce: readonly [number, number],
 ): [number, number] {
@@ -132,30 +131,55 @@ export function armAcceleration(
 }
 
 /** Physics and control both run at 500 Hz. */
-export const ARM_DT = 1 / 500;
+const DT = 1 / 500;
+
+const HOME: readonly [number, number] = [Math.PI / 4, Math.PI / 3];
+
+/** Joint error, rad, within which the I term integrates. */
+const INTEGRAL_ZONE = 0.2;
 
 const clamp = (value: number, limit: number) => Math.min(limit, Math.max(-limit, value));
 
-export function createArm(params: ArmParams = ARM_PARAMS): SimModel<ArmState, ArmParams, ArmInputs> {
-  const encoders = [createSensor(ARM_DT, 0), createSensor(ARM_DT, 0)];
+/** Wraps to (-pi, pi], so the PID turns the short way round. */
+export function wrapAngle(angle: number): number {
+  return angle - 2 * Math.PI * Math.ceil((angle - Math.PI) / (2 * Math.PI));
+}
+
+export type ArmChannel =
+  | "q1"
+  | "q2"
+  | "q1Target"
+  | "q2Target"
+  | "tipX"
+  | "tipY"
+  /** Distance from the tip to the point IK aims for, metres. */
+  | "tipError"
+  | "torque1"
+  | "torque2"
+  /** 1 while IK can reach the target, 0 while it can only point at it. */
+  | "reachable";
+
+export function createArm(
+  params: ArmParams = ARM_PARAMS,
+): SimModel<ArmInputs, ArmChannel> & { readonly state: ArmState } {
+  const encoders = [createSensor(DT, 0), createSensor(DT, 0)] as const;
   const state: ArmState = {
-    q: [Math.PI / 4, Math.PI / 3],
+    q: [...HOME],
     qd: [0, 0],
     integral: [0, 0],
-    measured: [Math.PI / 4, Math.PI / 3],
-    qTarget: [Math.PI / 4, Math.PI / 3],
+    measured: [...HOME],
+    qTarget: [...HOME],
     reachable: true,
     torque: [0, 0],
   };
   return {
     state,
-    params,
-    step(dt, inputs, rng) {
+    step(dt, inputs, rng, { force }) {
       const ik = inverseKinematics(params, inputs.target, inputs.elbow);
       state.qTarget = ik.q;
       state.reachable = ik.reachable;
-      // Joint PID on the measured angles, with the D term on measured velocity (no derivative
-      // kick when the target jumps). A lost or late reading keeps the last one.
+      // Joint PID on the measured angles, with the D term on joint velocity (a tachometer), so
+      // a jump of the target gives no derivative kick. A lost or late reading keeps the last one.
       const { kp, ki, kd } = inputs.gains;
       for (const j of [0, 1] as const) {
         const reading = encoders[j].read(state.q[j], inputs.faults.sensor, rng);
@@ -163,22 +187,26 @@ export function createArm(params: ArmParams = ARM_PARAMS): SimModel<ArmState, Ar
         const error = wrapAngle(state.qTarget[j] - state.measured[j]);
         const raw = kp * error + ki * state.integral[j] - kd * state.qd[j];
         state.torque[j] = clamp(raw, params.maxTorque);
-        // Anti-windup: integrate only while the actuator is not saturated.
-        if (Math.abs(raw) < params.maxTorque) state.integral[j] += error * dt;
+        // Anti-windup: the I term is there to remove the last bit of steady error, so it holds
+        // still during a big move and while the motor is at its limit.
+        const nearTarget = Math.abs(error) < INTEGRAL_ZONE;
+        if (nearTarget && Math.abs(raw) < params.maxTorque) state.integral[j] += error * dt;
       }
-      const force: [number, number] = [inputs.faults.disturbance[0], inputs.faults.disturbance[1]];
-      const next = integrate(
+      const [q1, q2, w1, w2] = integrate(
         inputs.integrator,
-        (x) => [x[2], x[3], ...armAcceleration(params, x, state.torque, force)],
+        ([a1, a2, b1, b2]) => {
+          const at = { q: [a1!, a2!], qd: [b1!, b2!] } satisfies Pick<ArmState, "q" | "qd">;
+          return [b1!, b2!, ...armAcceleration(params, at, state.torque, [force[0], force[1]])];
+        },
         [...state.q, ...state.qd],
         dt,
         2,
       );
-      state.q = [next[0], next[1]];
-      state.qd = [next[2], next[3]];
+      state.q = [q1!, q2!];
+      state.qd = [w1!, w2!];
     },
     channels() {
-      const tip = forwardKinematics(params, state.q).tip;
+      const { tip } = forwardKinematics(params, state.q);
       const goal = forwardKinematics(params, state.qTarget).tip;
       return {
         q1: state.q[0],
@@ -190,27 +218,21 @@ export function createArm(params: ArmParams = ARM_PARAMS): SimModel<ArmState, Ar
         tipError: Math.hypot(tip[0] - goal[0], tip[1] - goal[1]),
         torque1: state.torque[0],
         torque2: state.torque[1],
+        reachable: state.reachable ? 1 : 0,
       };
     },
   };
 }
 
-/** Wraps to (-pi, pi], so the PID turns the short way round. */
-export function wrapAngle(angle: number): number {
-  return angle - 2 * Math.PI * Math.ceil((angle - Math.PI) / (2 * Math.PI));
-}
-
-export const ARM_INPUTS: ArmInputs = {
-  target: [1.1, 0.9],
-  elbow: "up",
-  gains: { kp: 40, ki: 8, kd: 8 },
-  integrator: "rk4",
-  faults: NO_FAULTS,
-};
-
-export const armDefinition: SimDefinition<ArmState, ArmParams, ArmInputs> = {
-  dt: ARM_DT,
-  params: ARM_PARAMS,
-  inputs: ARM_INPUTS,
-  create: createArm,
+export const armDefinition: SimDefinition<ArmInputs, ArmChannel> = {
+  dt: DT,
+  sampleEvery: 10,
+  inputs: {
+    target: [1.1, 0.9],
+    elbow: "up",
+    gains: { kp: 80, ki: 60, kd: 20 },
+    integrator: "rk4",
+    faults: NO_FAULTS,
+  },
+  create: () => createArm(),
 };

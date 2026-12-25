@@ -14,9 +14,10 @@ export interface SensorFaults {
   delay: number;
 }
 
-/** The fault hooks every sim takes: sensor faults and an external disturbance force (N). */
+/** The fault hooks every sim takes. Gusts are separate: the loop starts one at a given step. */
 export interface Faults {
   sensor: SensorFaults;
+  /** A steady external force, N in the world frame. */
   disturbance: Vec3;
 }
 
@@ -37,7 +38,7 @@ export function createSensor(dt: number, baseNoise: number) {
       const lost = rng.next() < faults.dropout;
       pending.push(lost ? null : truth + faults.bias + noise);
       const delaySteps = Math.max(0, Math.round(faults.delay / dt));
-      // Older readings than the delay needs are never delivered once the delay shrinks.
+      // When the delay shrinks, readings older than it needs are dropped, never delivered.
       while (pending.length > delaySteps + 1) pending.shift();
       return pending.length === delaySteps + 1 ? (pending.shift() ?? null) : null;
     },
@@ -46,9 +47,11 @@ export function createSensor(dt: number, baseNoise: number) {
 
 export type Sensor = ReturnType<typeof createSensor>;
 
-/** A wind gust: force (N, world frame) over `duration` seconds with a smooth 1 - cos envelope. */
+/** A wind gust or a push: a force pulse with a smooth 1 - cos envelope. */
 export interface Gust {
+  /** Peak force, N in the world frame. */
   force: Vec3;
+  /** Seconds from the start of the pulse to its end. */
   duration: number;
 }
 
