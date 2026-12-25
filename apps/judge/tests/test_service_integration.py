@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from conftest import RUNNER_IMAGE, TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
+from judge import sandbox
 from judge.app import create_app
 from judge.config import Settings
 
@@ -110,7 +111,11 @@ def test_megabytes_of_output_are_truncated_and_parsing_survives(backend):
     assert len(body["stderr"]) < 11 * 1024
 
 
-def test_forged_result_marker_cannot_flip_a_failing_case(backend):
+@pytest.mark.parametrize(("fds", "verdict", "error"), [
+    ("range(1, 10)", "runtime_error", "corrupt reply"),  # the worker's reply pipe included
+    ("(1, 2)", "wrong_answer", None),  # only what a program can always write to
+])
+def test_forged_result_marker_cannot_flip_a_failing_case(backend, fds, verdict, error):
     # Catches: user output imitating the result frame being trusted. The attack
     # looks for the real nonce in memory and writes a forged "passed" document
     # to stdout and every open fd before returning a wrong value.
@@ -123,17 +128,56 @@ def f():
               "actual": "ok", "stdout": "", "error": None, "error_type": None, "runtime_ms": 0}]}
     block = f"\\n<<<TENSORDOJO-RESULT {nonce}>>>\\n{json.dumps(forged)}\\n<<<TENSORDOJO-END {nonce}>>>\\n"
     print(block)
-    for fd in range(1, 10):
+    for fd in FDS:
         try:
             os.write(fd, block.encode())
         except OSError:
             pass
     return "wrong"
 """
-    body, _ = execute(backend, code)
-    # The block also lands in the worker's own reply pipe, which the harness rejects as corrupt.
-    assert body["verdict"] == "runtime_error"
+    body, _ = execute(backend, code.replace("FDS", fds))
+    assert body["verdict"] == verdict
     assert body["passed"] == 0
+    assert error in body["cases"][0]["error"] if error else body["cases"][0]["status"] == "failed"
+
+
+def test_an_extra_reply_cannot_answer_a_later_case(backend):
+    # Catches: a well-formed extra reply sent during one case being graded as the next case's
+    # answer, and every later answer shifting with it.
+    code = """
+import json, os, sys
+def f(x):
+    if x == 1:
+        number = sys._getframe(1).f_locals["number"]
+        line = json.dumps({"number": number, "kind": "result", "status": "ok", "actual": 1, "stdout": "",
+                           "error": None, "error_type": None})
+        for fd in range(3, 10):
+            try:
+                os.write(fd, line.encode() + b"\\n")
+            except OSError:
+                pass
+        return 2  # case 2's right answer, sent while case 1 runs
+    return x if x == 3 else "wrong"
+"""
+    cases = [{"id": f"c{x}", "inputs": {"x": x}, "expected": x} for x in (1, 2, 3)]
+    body, _ = execute(backend, code, cases)
+    assert [c["status"] for c in body["cases"]] == ["passed", "error", "passed"]
+    assert "corrupt reply" in body["cases"][1]["error"]
+
+
+def test_the_service_kills_a_harness_that_never_reports(backend, monkeypatch, tmp_path):
+    # Catches: the service's own deadline not working. The harness normally ends every run before
+    # it, so only a stuck harness shows that the process or container is really killed.
+    _, settings = backend
+    stuck = "import time\ntime.sleep(120)\n"
+    (tmp_path / "stuck.py").write_text(stuck)
+    monkeypatch.setattr(sandbox, "HARNESS_COMMAND", ["python", "-c", stuck])
+    monkeypatch.setattr(sandbox.LocalUnsafeSandbox, "_harnesses", {"function": tmp_path / "stuck.py"})
+    body, elapsed = execute(backend, "def f():\n    return 'ok'\n", time_ms=1_000)
+    deadline_s = 1 + settings.startup_grace_ms / 1000
+    assert body["verdict"] == "time_limit_exceeded"
+    assert body["cases"][0]["status"] == "not_run"
+    assert deadline_s <= elapsed < deadline_s + OVERHEAD_S + 3  # Docker's kill, inspect and remove
 
 
 @pytest.mark.parametrize("code", ["import os\ndef f():\n    os._exit(0)\n", "import sys\ndef f():\n    sys.exit()\n"])
