@@ -4,6 +4,7 @@ title: "Total probability and Bayes' rule"
 summary: "Use the law of total probability and Bayes' rule to update beliefs with evidence, respect base rates, work with natural frequencies and odds, and see the same rule at work in classifiers and Bayesian inference."
 estimated_minutes: 18
 prerequisites: [conditional-probability]
+labs: [bayes-updater]
 notation: [bayes-rule, posterior-proportional, conditional-probability]
 ---
 
@@ -92,6 +93,12 @@ The denominator is the same for every $i$, so the posterior is the product likel
 | 0.20 | 0.2 | $1.80\times10^{-4}$ | $3.60\times10^{-5}$ | 0.321 |
 
 The observed rate of $3/20 = 0.15$ sits between the last two candidates, and the posterior moves weight toward them while keeping some on $0.05$. The data did not make us certain, and more impressions would sharpen the posterior further.
+
+The lab holds both examples of this lesson. Under **Fraud detector**, add **Flagged** and then **Device mismatch**, and watch the belief in fraud go from $0.5\%$ to $10.2\%$ to $61.3\%$. Add them in the other order and you end in the same place. Raise the base rate and see how much the same flag is worth. Under **Ad click rate**, load the $3$ clicks in $20$ views, then change the prior weights to see how far the prior still matters.
+
+```lab
+key: bayes-updater
+```
 
 ## Where this shows up in ML
 

@@ -112,6 +112,45 @@ test("matrix-transform-2d lab page: keyboard and drag both edit the matrix", asy
   await expect(plane).toHaveAccessibleDescription(/ĵ to \(−1\.00, 2\.00\)/);
 });
 
+// Catches: a drag that lands somewhere other than the pointer (scale, origin or a flipped y
+// axis), which the unit tests cannot see because jsdom has no layout. Both labs share the plane.
+for (const { key, name, unit, from, to, expected } of [
+  {
+    key: "vector-playground",
+    name: /two vectors u and v/i,
+    unit: 38,
+    from: { x: 2, y: 1 },
+    to: { x: -1, y: 2 },
+    expected: /^u = \(−1\.00, 2\.00\) and v = \(0\.50, 2\.00\)/,
+  },
+  {
+    key: "eigen-direction-finder",
+    name: /a unit vector x on the unit circle/i,
+    unit: 36,
+    from: { x: 1, y: 0 },
+    // Off the circle on purpose: only the direction counts.
+    to: { x: 0, y: 2 },
+    expected: /x = \(0\.00, 1\.00\) goes to A x = \(1\.00, 3\.00\)/,
+  },
+]) {
+  test(`${key} lab page: dragging a tip follows the pointer`, async ({ page }) => {
+    await page.goto(`/labs/${key}`);
+    const plane = page.getByRole("img", { name });
+    await expect(plane).toBeVisible();
+    // Measure with the whole plane on screen, clear of the sticky header.
+    await plane.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const box = (await plane.boundingBox())!;
+    const scale = (box.width / 360) * unit;
+    const at = (v: { x: number; y: number }) =>
+      [box.x + box.width / 2 + v.x * scale, box.y + box.height / 2 - v.y * scale] as const;
+    await page.mouse.move(...at(from));
+    await page.mouse.down();
+    await page.mouse.move(...at(to), { steps: 5 });
+    await page.mouse.up();
+    await expect(plane).toHaveAccessibleDescription(expected);
+  });
+}
+
 // Catches: old links to the removed notation library ending on a 404 instead of the courses
 // that now explain each symbol where it is used.
 test("the old notation page redirects to Learn", async ({ page, request }) => {

@@ -4,7 +4,7 @@ title: "Symmetric matrices and the spectral theorem"
 summary: "State the spectral theorem for real symmetric matrices, write A as Q Lambda Q transpose, picture it as rotate, stretch, rotate back, and use the Rayleigh quotient to find a matrix's extreme eigenvalues."
 estimated_minutes: 25
 prerequisites: [diagonalisation, transpose-and-symmetry, dot-product, orthonormal-bases]
-labs: [matrix-transform-2d]
+labs: [eigen-direction-finder]
 notation: [spectral-decomposition, rayleigh-quotient, eigenvalue-matrix]
 ---
 
@@ -66,10 +66,10 @@ Read $\mathbf{A}\mathbf{x} = \mathbf{Q}\boldsymbol{\Lambda}\mathbf{Q}^\top\mathb
 2. $\boldsymbol{\Lambda}$ scales each coordinate by its eigenvalue.
 3. $\mathbf{Q}$ turns everything back.
 
-The unit circle therefore becomes an ellipse whose axes point along the eigenvectors, with semi-axis lengths $|\lambda_i|$. For the example the ellipse has half-length $6$ along $(2, 1)$ and $1$ along $(1, -2)$. The lab draws the image of the unit square rather than the circle and accepts entries from $-3$ to $3$, so enter $\begin{pmatrix} 2.5 & 1 \\ 1 & 1 \end{pmatrix}$ (symmetric, eigenvalues $3$ and $0.5$) and look for the two perpendicular eigenvector lines, along $(2, 1)$ and $(1, -2)$, that the grid stretches by $3$ and squeezes by $0.5$.
+The unit circle therefore becomes an ellipse whose axes point along the eigenvectors, with semi-axis lengths $|\lambda_i|$. For the example the ellipse has half-length $6$ along $(2, 1)$ and $1$ along $(1, -2)$. The lab accepts entries from $-3$ to $3$, so pick **Symmetric**, which is $\begin{pmatrix} 2.5 & 1 \\ 1 & 1 \end{pmatrix}$ with eigenvalues $3$ and $0.5$, and tick **Show the eigen-directions**: the lines along $(2, 1)$ and $(1, -2)$ are the axes of the ellipse. Tick **Keep A symmetric** too and change the entries. The two lines turn, but they always meet at a right angle.
 
 ```lab
-key: matrix-transform-2d
+key: eigen-direction-finder
 ```
 
 ## A sum of rank-one pieces

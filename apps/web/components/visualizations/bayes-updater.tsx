@@ -70,12 +70,12 @@ function buildScenario(key: ScenarioKey, s: Settings): Scenario {
         hypotheses: ["Fraud", "Legitimate"],
         values: null,
         prior: [s.baseRate, 1 - s.baseRate],
-        outcomes: ["Flagged", "Not flagged", "New device", "Known device"],
+        outcomes: ["Flagged", "Not flagged", "Device mismatch", "Device match"],
         table: [
           [s.detection, 1 - s.detection, MISMATCH.fraud, 1 - MISMATCH.fraud],
           [s.falseAlarm, 1 - s.falseAlarm, MISMATCH.legitimate, 1 - MISMATCH.legitimate],
         ],
-        example: { label: "Flagged, then a new device", history: [0, 2] },
+        example: { label: "Flagged, then a mismatch", history: [0, 2] },
       };
     case "clicks":
       return {

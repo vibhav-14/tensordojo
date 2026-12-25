@@ -41,8 +41,8 @@ describe("BayesUpdater", () => {
   it("carries the posterior into the next update and takes evidence back", () => {
     render(<BayesUpdater />);
     press("Flagged");
-    press("New device");
-    described("Evidence: 1 × Flagged, 1 × New device");
+    press("Device mismatch");
+    described("Evidence: 1 × Flagged, 1 × Device mismatch");
     described("Posterior belief: Fraud 61.3%");
     press("Take the last back");
     described("Posterior belief: Fraud 10.2%");

@@ -60,9 +60,9 @@ describe("update", () => {
 });
 
 describe("updateAll", () => {
-  // Catches: the second update starting from the original prior again. The lesson: 0.61.
+  // Catches: the second update starting from the original prior again. The lesson: 0.61 (0.00315 / 0.00514).
   it("uses each posterior as the next prior", () => {
-    expect(updateAll(PRIOR, TABLE, [0, 2])!.after![0]).toBeCloseTo(0.6129, 4);
+    expect(updateAll(PRIOR, TABLE, [0, 2])!.after![0]).toBeCloseTo(0.6128, 4);
   });
 
   // Catches: an update that depends on the order in which the evidence arrives.

@@ -4,6 +4,7 @@ title: "Conditional probability and independence"
 summary: "Compute probabilities given partial information, chain them with the multiplication rule, test events for independence and conditional independence, and spot the common errors that come from conditioning on the wrong thing."
 estimated_minutes: 20
 prerequisites: [probability-foundations]
+labs: [bayes-updater]
 notation: [conditional-probability, independent-events, conditionally-independent]
 ---
 
@@ -66,6 +67,12 @@ start
 ```
 
 Probabilities on the branches leaving any node add to $1$, and the leaves together carry total probability $1$.
+
+The lab builds a two-step tree for a detector, first the true class and then the detector's answer. Set it close to the moderation table: a base rate of $12\%$, $75\%$ of the positive class flagged and $7\%$ of the rest. Add the evidence **Flagged** and read the table of the last update. Each product is one path, such as $0.12 \cdot 0.75 = 0.09$, and dividing it by the total over both paths gives $P(V \mid F) \approx 0.59$, near the $0.6$ found by counting.
+
+```lab
+key: bayes-updater
+```
 
 ## Independence
 
