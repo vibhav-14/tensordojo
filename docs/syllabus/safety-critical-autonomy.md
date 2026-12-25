@@ -28,9 +28,15 @@ The engineering that lets autonomous systems be trusted around people: system sa
 ## Prerequisites
 
 - `robotics-foundations/robot-safety`, `robotics-foundations/feedback-control-and-pid`, `robotics-foundations/state-space-control`.
-- `state-estimation-and-sensor-fusion` modules 1-3 (consistency tests, gating, GNSS-inertial fusion) for the fault-detection and spoofing-detection lessons.
+- `state-estimation-and-sensor-fusion` modules 1-3 (consistency tests, gating, GNSS-inertial fusion) for the fault-detection and interference-detection lessons.
+- `sensors-and-calibration` module 3 (GNSS quality) and module 6 (validating a calibration and watching it in service) for the degradation, tamper-detection and interference-detection lessons.
+- `aerial-robotics-drones` modules 6 and 7 (failsafes, safe testing, simulation) for the link-security and testing lessons.
 - `deep-learning-foundations/adversarial-examples`, `machine-learning-fundamentals/calibration`, `machine-learning-fundamentals/evaluation-pitfalls`, `production-ai-systems/red-teaming` for the ML assurance modules.
 - `mathematics-for-machine-learning`: `conditional-probability`, `discrete-distributions`, `concentration-inequalities`, `hypothesis-testing`, `confidence-intervals`, `monte-carlo`, `convexity`. Individual lessons list exactly what they need.
+
+## Conventions
+
+Frames, transforms and quaternions follow the other robotics courses: $z$-up world, forward-left-up body, Hamilton scalar-first quaternions from body to world (see the robotics conventions in [notation.md](notation.md)).
 
 ## Modules
 
@@ -146,7 +152,7 @@ Module slug: `runtime-assurance`. Goal: catch unsafe behaviour while the system 
 - **Prerequisites:** `runtime-monitors`, `state-estimation-and-sensor-fusion/outliers-and-gating`, `mathematics-for-machine-learning/hypothesis-testing`
 - **Practice:** new problem idea: `chi-square-fault-test` (flag samples whose normalised residual exceeds a chi-square threshold, with a persistence count); new problem idea: `cusum-detector` (two-sided CUSUM alarm index for a mean shift)
 - **Labs:** `sim-imu-fault-detection`: a drone with dual IMUs; the learner injects stuck, bias-jump and noise faults into one IMU and tunes the detector so it isolates the bad unit and switches before the attitude estimate is corrupted.
-- **Notation:** $S_k = \max(0, S_{k-1} + r_k - \kappa)$, $P_{\text{FA}}$, $P_{\text{MD}}$
+- **Notation:** $S_k^{+} = \max(0, S_{k-1}^{+} + r_k - \kappa)$, $S_k^{-} = \max(0, S_{k-1}^{-} - r_k - \kappa)$ (two-sided CUSUM), $P_{\text{FA}}$, $P_{\text{MD}}$
 - **Length:** 30 min
 
 #### 2.4 `graceful-degradation` — Graceful degradation and minimal-risk conditions
@@ -253,7 +259,7 @@ Module slug: `robustness`. Goal: measure and improve how learned components beha
 - **Practice:** new problem idea: `smoothing-certified-radius` (certified radius from a lower bound on the top-class probability and noise level)
 - **Labs:** `sim-randomized-smoothing`: the learner sets the smoothing noise on the toy classifier and sees certified radii, clean accuracy and certified accuracy trade off, alongside a system-level plausibility check that catches what the model misses.
 - **Scope:** defences are compared by robust, certified and clean accuracy on the toy classifier, all measured by the sim's built-in evaluator. A defence that fails is reported as failing; the lesson does not say how to break it.
-- **Notation:** $R = \sigma\,\Phi^{-1}(\underline{p_A})$
+- **Notation:** $R = \sigma\,\Phi^{-1}(\underline{p_A})$ (certified $\ell_2$ radius)
 - **Length:** 30 min
 
 #### 4.4 `sensor-redundancy-and-cross-checks` — Sensor redundancy and plausibility checks
@@ -348,16 +354,17 @@ Module slug: `assurance-and-testing`. Goal: know the frameworks that govern safe
 - Koopman and Wagner (2016), "Challenges in autonomous vehicle testing and validation", *SAE International Journal of Transportation Safety*. Core. Why testing alone cannot validate autonomy, and what to do instead.
 - Kalra and Paddock (2016), "Driving to safety: how many miles of driving would it take to demonstrate autonomous vehicle reliability?", *Transportation Research Part A*. Core. The statistics of rare-event evidence.
 - Fremont, Dreossi, Ghosh, Yue, Sangiovanni-Vincentelli and Seshia (2019), "Scenic: a language for scenario specification and scene generation", PLDI. Advanced. Scenario description for simulation-based testing.
-- Standards to know by scope (publishers' pages; paid documents): IEC 61508 (functional safety, 2010), ISO 26262 (road vehicles, 2018), ISO 21448 (safety of the intended functionality, 2022), UL 4600 (evaluation of autonomous products), RTCA DO-178C (airborne software, 2011) and SAE ARP4754A (aircraft development, 2010). Core. The lesson explains what each covers; it does not reproduce their contents.
+- Standards to know by scope (publishers' pages; paid documents): IEC 61508 (functional safety, 2010), ISO 26262 (road vehicles, 2018), ISO 21448 (safety of the intended functionality, 2022), UL 4600 (evaluation of autonomous products), RTCA DO-178C (airborne software, 2011) and SAE ARP4754A (aircraft development, 2010). Core. For ground robots, arms and machinery: ISO 10218-1 and ISO 10218-2 (industrial robots, and robot applications and cells, both 2025), ISO 13482 (personal care robots, 2014), ISO 3691-4 (driverless industrial trucks, 2023), ISO 13849-1 (safety-related parts of control systems, 2023) and the IEC 62443 series (security of industrial automation and control systems). The lesson explains what each covers; it does not reproduce their contents, and it checks each edition against the publisher's page because several are being revised.
+- European Union, Regulation (EU) 2024/1689 (the Artificial Intelligence Act) and Regulation (EU) 2023/1230 (machinery), both as amended; free on EUR-Lex. Core. Law that applies to AI components and to machines, including robots, placed on the EU market.
 
 #### 6.1 `assurance-frameworks` — Assurance and certification frameworks
-- **Objective:** Explain what the main functional-safety, intended-functionality, autonomy and aviation frameworks require, how they fit together, and where ML components sit in them today.
-- **Concepts:** functional safety and integrity levels; safety of the intended functionality; autonomy-specific safety-case standards; airborne software and system development assurance; certification versus self-assessment; ML guidance from regulators in outline; choosing applicable frameworks for a product.
+- **Objective:** Explain what the main functional-safety, robot and machinery, intended-functionality, autonomy and aviation frameworks require, how they fit together, and where ML components sit in them today.
+- **Concepts:** functional safety and integrity levels; performance levels for machine controls; industrial, personal-care and driverless-truck robot standards, and which one a given robot falls under; safety of the intended functionality; autonomy-specific safety-case standards; airborne software and system development assurance; control-system security standards; voluntary standards versus law (machinery and AI regulation); certification versus self-assessment; choosing applicable frameworks for a product.
 - **Prerequisites:** `safety-cases`, `vv-fundamentals`
 - **Practice:** new problem idea: `lifecycle-gaps` (artefacts required by a simplified lifecycle checklist that a project has not produced)
 - **Labs:** `sim-assurance-lifecycle`: a robot product moves through lifecycle stages in a 3-D "factory floor" view; the learner attaches artefacts at each gate and sees which gates block for missing evidence.
 - **Notation:** none new
-- **Length:** 30 min
+- **Length:** 35 min
 
 #### 6.2 `simulation-based-testing` — Simulation-based testing and falsification
 - **Objective:** Generate test scenarios systematically, search for failures with falsification and adaptive sampling, and measure scenario coverage.
@@ -456,7 +463,7 @@ Module slug: `humans-ethics-and-law`. Goal: keep humans meaningfully in control 
 #### 7.6 `capstone-assurance-case` — Capstone: an assurance case for an autonomous robot
 - **Objective:** Assemble a complete assurance case for a civilian autonomous robot: hazard analysis, safety architecture with runtime monitors, V&V evidence for its learned perception, security controls, human-control design and a release review.
 - **Concepts:** integrating the course; evidence selection and sufficiency; residual risks and assumptions; presenting a case to a reviewer; responding to challenges.
-- **Prerequisites:** `export-controls-and-responsible-release`, `international-humanitarian-law`, `statistical-evidence`, `security-monitoring-and-response`
+- **Prerequisites:** `export-controls-and-responsible-release`, `international-humanitarian-law`, `statistical-evidence`, `security-monitoring-and-response`, `uncertainty-and-ood-detection`, `sensor-redundancy-and-cross-checks`
 - **Practice:** none (capstone)
 - **Labs:** `sim-capstone-assurance`: a hospital delivery robot with learned perception; the learner adds monitors, safety filters, fault detectors and security controls, runs the hidden test campaign, and links every claim in their case to passing evidence.
 - **Scope:** the limits of every lesson it draws on apply. Security evidence is that protections and detectors work on the hidden presets; nothing in the case describes how to get past them.

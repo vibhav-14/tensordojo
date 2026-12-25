@@ -16,9 +16,13 @@ How a multirotor drone flies, and how to make one fly well and safely. Learners 
 ## Prerequisites
 
 - `robotics-foundations`: `rotations-and-orientation`, `rigid-body-transforms`, `robot-dynamics`, `feedback-control-and-pid`, `state-space-control`, `trajectory-generation`, `robot-safety`.
-- `sensors-and-calibration` module 2 (IMU and magnetometer) and module 3 (barometer and GNSS).
-- `state-estimation-and-sensor-fusion` module 4 (attitude estimation) for the onboard-estimation lesson.
+- `sensors-and-calibration` module 1 (noise, frequency response and sampling), module 2 (IMU and magnetometer) and module 3 (barometer and GNSS).
+- `state-estimation-and-sensor-fusion` module 3 (nonlinear filters and fusion) and module 4 (attitude estimation) for the onboard-estimation lesson and everything that builds on it.
 - `mathematics-for-machine-learning`: `matrix-inverse`, `jacobians`, `taylor-approximation`, `linear-dynamics`, `least-squares`. Individual lessons list exactly what they need.
+
+## Conventions
+
+The world frame is right-handed with $z$ up (east-north-up) and the body frame is forward-left-up with thrust along $+z$. $\mathbf{R}$ and $\mathbf{q}$ take body coordinates to world coordinates, quaternions are Hamilton and scalar first, and attitude errors are actual minus desired in body axes. PX4 and ArduPilot use north-east-down and forward-right-down, where thrust and altitude change sign; `flight-controller-architecture` teaches the conversion and `flight-log-analysis` uses it.
 
 ## Modules
 
@@ -139,7 +143,7 @@ Module slug: `flight-controller`. Goal: understand what runs on a flight control
 
 #### 3.1 `flight-controller-architecture` — Flight-controller architecture
 - **Objective:** Trace data from sensors through estimation, control and mixing to the motors, and identify the modules, rates and interfaces of a typical open flight stack.
-- **Concepts:** hardware (microcontroller, IMU, barometer, magnetometer, GNSS, radio, ESC outputs); real-time operating systems; publish-subscribe messaging on board; estimator, controllers and mixer as modules; parameters; companion computers.
+- **Concepts:** hardware (microcontroller, IMU, barometer, magnetometer, GNSS, radio, ESC outputs); real-time operating systems; publish-subscribe messaging on board; estimator, controllers and mixer as modules; parameters; frame conventions in flight software (north-east-down and forward-right-down) and converting to and from this course's; companion computers.
 - **Prerequisites:** `mixing-and-control-allocation`, `robotics-foundations/robot-software-stack`
 - **Practice:** new problem idea: `topic-rate-check` (find modules whose observed message rate falls below their configured rate)
 - **Labs:** `sim-flight-stack-dataflow`: a quadrotor flies while the flight-stack data flow is drawn as a live graph beside it; the learner clicks a module to see its inputs, outputs and rate, and can stall one to see the effect.
@@ -166,22 +170,22 @@ Module slug: `flight-controller`. Goal: understand what runs on a flight control
 - **Length:** 20 min
 
 #### 3.4 `loop-rates-and-latency` — Loop rates, latency and scheduling
-- **Objective:** Relate control-loop rate, sensor latency and jitter to achievable bandwidth and stability margin, and schedule tasks on a microcontroller.
-- **Concepts:** inner loops faster than outer loops; sample rate and phase lag; latency budgets from sensor to motor; jitter; task priorities and deadlines; overruns and watchdogs; logging timing.
-- **Prerequisites:** `flight-controller-architecture`, `robotics-foundations/feedback-control-and-pid`
-- **Practice:** new problem idea: `phase-lag-from-delay` (phase lag in degrees introduced by a time delay at a given frequency)
-- **Labs:** `sim-loop-latency`: the learner lowers loop rates and adds latency and jitter to a hovering quadrotor and watches it go from crisp to oscillating, with a latency budget chart.
-- **Notation:** $\phi_{\text{lag}} = 360^\circ f\,T_d$
-- **Length:** 25 min
+- **Objective:** Read phase margin and gain margin from a loop's open-loop frequency response, work out how much delay the loop can tolerate, relate control-loop rate, sensor latency and jitter to achievable bandwidth, and schedule tasks on a microcontroller.
+- **Concepts:** the open loop of controller, motor lag and rate dynamics; its gain and phase against frequency; gain crossover and bandwidth; why gain above one at 180 degrees of lag oscillates; phase margin, gain margin and delay margin; sample rate and phase lag; inner loops faster than outer loops; latency budgets from sensor to motor; jitter; task priorities and deadlines; overruns and watchdogs; logging timing.
+- **Prerequisites:** `flight-controller-architecture`, `escs-and-motor-response`, `robotics-foundations/feedback-control-and-pid`, `sensors-and-calibration/signals-and-frequency-response`
+- **Practice:** new problem idea: `phase-lag-from-delay` (phase lag in degrees introduced by a time delay at a given frequency); new problem idea: `phase-margin` (gain-crossover frequency, phase margin and tolerable extra delay from a sampled open-loop frequency response)
+- **Labs:** `sim-loop-latency`: the learner lowers loop rates and adds latency and jitter to a hovering quadrotor and watches it go from crisp to oscillating, with a latency budget chart and the open-loop frequency response showing the phase margin shrink.
+- **Notation:** $\phi_{\text{lag}} = 360^\circ f\,T_d$, $L(j\omega)$ (open loop), $\omega_{gc}$, $\phi_m = 180^\circ + \angle L(j\omega_{gc})$, $T_{\max} = \phi_m/\omega_{gc}$ ($\phi_m$ in radians)
+- **Length:** 35 min
 
 #### 3.5 `sensor-filtering-and-vibration` — Sensor filtering and vibration
 - **Objective:** Diagnose vibration from spectra of IMU data, and remove it with mechanical isolation, low-pass and notch filters without adding too much delay.
-- **Concepts:** vibration sources (propellers, motors, frame resonance); spectra and spectrograms; low-pass filter cut-off and delay; notch filters at motor frequencies; dynamic notches tracking motor speed; soft mounting; aliasing.
+- **Concepts:** vibration sources (propellers, motors, frame resonance); reading spectra and spectrograms of gyro data; low-pass filter cut-off and the phase it costs at the loop's crossover; notch filters at motor frequencies, their width and phase cost; dynamic notches tracking motor speed; soft mounting; aliasing.
 - **Prerequisites:** `loop-rates-and-latency`, `sensors-and-calibration/quantisation-saturation-and-sampling`
 - **Practice:** new problem idea: `dominant-frequency` (dominant frequency of a sampled signal from its discrete Fourier transform)
 - **Labs:** `sim-vibration-notch`: an unbalanced propeller shakes the frame; the learner reads the gyro spectrogram, places a notch filter and sees the noise and the control loop's motor output calm down.
 - **Notation:** $f_c$, $f_{\text{notch}}$, $Q$ (notch quality factor)
-- **Length:** 25 min
+- **Length:** 30 min
 
 ---
 
@@ -200,7 +204,7 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 - **Prerequisites:** `robotics-foundations/feedback-control-and-pid`, `loop-rates-and-latency`
 - **Practice:** new problem idea: `pid-step-anti-windup` (discrete PID output sequence with derivative filtering and clamped integrator)
 - **Labs:** `sim-quadrotor-attitude-pid` (rate mode): the quadrotor is held on a virtual gimbal that frees one axis; the learner writes or tunes the rate PID and sees the step response, overshoot and settling time against pass criteria.
-- **Notation:** $u = K_P e + K_I\int e\,dt - K_D\dot{y}$
+- **Notation:** $u = K_p e + K_i\int e\,dt - K_d\dot{y}$
 - **Length:** 30 min
 
 #### 4.2 `cascaded-control-loops` — Cascaded control loops
@@ -280,7 +284,7 @@ Module slug: `trajectories-and-missions`. Goal: plan smooth, feasible flight pat
 #### 5.3 `obstacle-awareness` — Obstacle awareness and collision avoidance
 - **Objective:** Keep a drone from hitting obstacles and people using range and depth sensing, safety margins and stop or slide behaviours.
 - **Concepts:** depth sensors and range finders on drones; obstacle maps; braking distance from speed and deceleration limits; stop versus slide versus replan; safety margins around people and structures; failure of sensing in poor light.
-- **Prerequisites:** `waypoint-missions`, `state-estimation-and-sensor-fusion/mapping-representations`
+- **Prerequisites:** `waypoint-missions`, `robotics-foundations/localisation-and-slam`
 - **Practice:** new problem idea: `braking-distance` (stopping distance from speed, deceleration limit and reaction latency)
 - **Labs:** `sim-obstacle-stop`: a quadrotor with a simulated depth camera flies toward walls, poles and a moving pedestrian; the learner sets margins and speed limits and checks it always stops in time.
 - **Scope:** sensing is used to stop, hold or steer clear. People and vehicles are only ever things to keep away from; no following, approaching, intercepting or identifying them.
@@ -399,7 +403,7 @@ Module slug: `simulation-and-logs`. Goal: test in simulation and hardware-in-the
 #### 7.4 `capstone-tune-and-fly` — Capstone: tune, test and fly a mission
 - **Objective:** Take a new airframe from uncalibrated to a validated autonomous inspection mission: calibrate, tune, test failsafes, plan within the rules, fly in simulation and analyse the log.
 - **Concepts:** the full workflow; documented calibration and tune; failsafe tests; mission plan and rule check; flight in varied seeded weather; log-based acceptance; a short flight report.
-- **Prerequisites:** `flight-log-analysis`, `safe-testing-practice`, `hardware-in-the-loop`
+- **Prerequisites:** `flight-log-analysis`, `safe-testing-practice`, `hardware-in-the-loop`, `disturbance-and-wind-rejection`, `sensors-and-calibration/six-position-calibration`
 - **Practice:** none (capstone)
 - **Labs:** `sim-capstone-mission`: an uncalibrated quadrotor and a bridge-inspection task; the learner must pass hidden acceptance tests for calibration, tracking, gust rejection and failsafe behaviour before the mission counts.
 - **Notation:** none new

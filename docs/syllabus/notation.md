@@ -33,6 +33,8 @@ Lessons, labs and the library use one consistent style, and the library notes wh
 - Superscripts in parentheses index examples ($\mathbf{x}^{(i)}$) or layers ($\mathbf{h}^{(l)}$); subscripts index components or time steps ($x_j$, $\mathbf{h}_t$).
 - $\log$ is the natural logarithm unless a base is written.
 - Gradients use denominator layout: $\nabla_\mathbf{x} f$ has the same shape as $\mathbf{x}$.
+- Robotics frames are right-handed. The world (navigation) frame has $z$ up (east-north-up) and body frames are forward-left-up; camera frames are $x$ right, $y$ down, $z$ forward. ${}^A\mathbf{T}_B$ and ${}^A\mathbf{R}_B$ take coordinates in $B$ to $A$, and an unlabelled $\mathbf{R}$ or $\mathbf{q}$ takes body to world. The library notes the north-east-down and forward-right-down frames that flight software uses.
+- Quaternions are Hamilton and scalar first, $\mathbf{q} = (w, x, y, z)$, and small attitude errors multiply on the right, $\mathbf{R} = \hat{\mathbf{R}}\operatorname{Exp}(\delta\boldsymbol{\theta})$. The library notes the JPL and scalar-last conventions.
 - Probability uses $p(\cdot)$ for densities and mass functions and $P(\cdot)$ or $\Pr(\cdot)$ for probabilities of events.
 
 ## Categories

@@ -15,9 +15,13 @@ How a robot's sensors actually behave and how to make their numbers trustworthy.
 - `mathematics-for-machine-learning`: `least-squares`, `pseudoinverse`, `jacobians`, `newton-methods`, `multivariate-gaussian`, `covariance-and-correlation`, `computing-the-svd`. Individual lessons list exactly what they need.
 - Python with NumPy.
 
+## Conventions
+
+The world (navigation) frame $n$ is right-handed with $z$ up (east-north-up) and body frames are forward-left-up, so gravity is $\mathbf{g}^n = (0, 0, -g)$ and a level accelerometer at rest reads $+g$ on $z$. ${}^{a}\mathbf{T}_{b}$ and ${}^{a}\mathbf{R}_{b}$ take coordinates in frame $b$ to frame $a$. Camera frames are $x$ right, $y$ down, $z$ forward. Datasheets, flight stacks and papers often use north-east-down and forward-right-down instead; lessons that meet them convert once, at the boundary, and say so.
+
 ## Modules
 
-1. Sensor models and noise (5 lessons)
+1. Sensor models and noise (6 lessons)
 2. Inertial and magnetic sensors (6)
 3. Altitude and global position (4)
 4. Cameras (6)
@@ -36,6 +40,7 @@ Module slug: `sensor-models`. Goal: describe any sensor as a measurement model w
 - Thrun, Burgard and Fox (2005), *Probabilistic Robotics*, MIT Press, chapter 6 (robot perception). Core. A clear account of measurement models as probability distributions over readings.
 - Barfoot (2017), *State Estimation for Robotics*, Cambridge University Press, part I; free PDF from the author. Core. Batch least squares and the treatment of biases that this module builds on.
 - El-Sheimy, Hou and Niu (2008), "Analysis and modeling of inertial sensors using Allan variance", *IEEE Transactions on Instrumentation and Measurement*. Core. The standard practical reference for reading an Allan deviation plot.
+- Smith (1999), *The Scientist and Engineer's Guide to Digital Signal Processing*, 2nd edition, California Technical Publishing; free from the author at dspguide.com, chapters 8 and 9. Intro. The discrete Fourier transform and its use for spectra and frequency response, with no advanced mathematics.
 
 #### 1.1 `why-calibrate` — What calibration is and why it matters
 - **Objective:** Distinguish intrinsic, extrinsic and temporal calibration, and trace how an uncalibrated parameter turns into position, heading or map error downstream. Build an error budget for a small sensor rig.
@@ -64,16 +69,25 @@ Module slug: `sensor-models`. Goal: describe any sensor as a measurement model w
 - **Notation:** $\sigma_A^2(\tau)$, $\tau$ (cluster time), $N$ (random-walk coefficient), $B$ (bias instability)
 - **Length:** 30 min
 
-#### 1.4 `quantisation-saturation-and-sampling` — Quantisation, saturation and sampling
+#### 1.4 `signals-and-frequency-response` — Signals, spectra and frequency response
+- **Objective:** Break a sampled signal into sinusoids with the discrete Fourier transform, read a spectrum and a spectrogram, and describe a filter by what it does to the size and timing of each frequency.
+- **Concepts:** amplitude, frequency and phase of a sinusoid; the discrete Fourier transform as dot products with sampled cosines and sines, and the complex exponential as shorthand for the pair; frequency bins, resolution and recording length; leakage and windowing; averaged spectra and spectrograms; frequency response as gain and phase at each frequency; the first-order low-pass filter, its time constant and cut-off, and the matching high-pass; decibels and log-frequency plots; a pure delay as a phase lag that grows with frequency.
+- **Prerequisites:** `measurement-models`, `mathematics-for-machine-learning/functions-and-graphs`, `mathematics-for-machine-learning/orthogonal-projection`
+- **Practice:** new problem idea: `dft-magnitude` (magnitude of each non-negative frequency bin of a real signal, from the definition); new problem idea: `first-order-response` (gain in decibels and phase in degrees of a first-order low-pass filter at given frequencies)
+- **Labs:** `sim-sampling-aliasing` (spectrum mode): the same motor mount shakes at a speed the learner sets, with the accelerometer trace and its live spectrum side by side; a low-pass filter or a delay can be switched in, and each spectral peak is seen to shrink or shift in phase.
+- **Notation:** $X_k = \sum_{n=0}^{N-1} x_n e^{-j2\pi kn/N}$, $f_k = k f_s/N$, $H(f)$, $|H|$, $\angle H$, $f_c = 1/(2\pi\tau)$
+- **Length:** 40 min
+
+#### 1.5 `quantisation-saturation-and-sampling` — Quantisation, saturation and sampling
 - **Objective:** Explain how analogue-to-digital conversion, measurement range, sample rate and anti-aliasing filters shape what a sensor reports, and choose settings that keep the signal of interest intact.
 - **Concepts:** resolution and quantisation noise; full-scale range and clipping; sample rate and the Nyquist limit; aliasing of vibration; anti-aliasing and digital low-pass filters; group delay; decimation.
-- **Prerequisites:** `measurement-models`
+- **Prerequisites:** `signals-and-frequency-response`
 - **Practice:** new problem idea: `alias-frequency` (the apparent frequency of a tone sampled at a given rate); new problem idea: `quantise-adc` (quantise readings for a given bit depth and range, with clipping)
 - **Labs:** `sim-sampling-aliasing`: an accelerometer bolted to a vibrating motor mount; the learner changes motor speed, sample rate, range and filter cut-off and sees aliased vibration and clipping appear in the readings.
 - **Notation:** $f_s$, $f_{\text{Nyquist}} = f_s/2$, $\Delta = \text{range}/2^{n}$
 - **Length:** 25 min
 
-#### 1.5 `estimating-calibration-parameters` — Estimating calibration parameters
+#### 1.6 `estimating-calibration-parameters` — Estimating calibration parameters
 - **Objective:** Pose calibration as linear or nonlinear least squares, solve it with Gauss-Newton or Levenberg-Marquardt, and judge from the parameter covariance whether the data excited every parameter.
 - **Concepts:** residuals and cost functions; linear least squares for linear models; Gauss-Newton and Levenberg-Marquardt; Jacobians of measurement models; parameter covariance from the information matrix; observability and excitation; conditioning and scaling of parameters; robust losses for outliers.
 - **Prerequisites:** `measurement-models`, `mathematics-for-machine-learning/least-squares`, `mathematics-for-machine-learning/newton-methods`, `mathematics-for-machine-learning/jacobians`
@@ -99,7 +113,7 @@ Module slug: `inertial-and-magnetic`. Goal: calibrate accelerometers, gyroscopes
 - **Prerequisites:** `measurement-models`, `robotics-foundations/rotations-and-orientation`
 - **Practice:** new problem idea: `tilt-from-accel` (roll and pitch from a static accelerometer reading)
 - **Labs:** `sim-imu-six-position` (explore mode): an IMU on a gimbal the learner rotates freely; the gravity vector, the true and measured specific-force vectors and the inferred tilt are drawn in the 3-D scene.
-- **Notation:** $\mathbf{f}^b = \mathbf{R}_{bn}(\mathbf{a}^n - \mathbf{g}^n)$, $\phi$, $\theta$
+- **Notation:** $\mathbf{f}^b = {}^{b}\mathbf{R}_{n}(\mathbf{a}^n - \mathbf{g}^n)$, $\phi$, $\theta$
 - **Length:** 20 min
 
 #### 2.2 `six-position-calibration` — Six-position accelerometer calibration
@@ -165,7 +179,7 @@ Module slug: `altitude-and-position`. Goal: use barometers and GNSS receivers kn
 - **Prerequisites:** `measurement-models`, `mathematics-for-machine-learning/exp-log-and-sigmoid`
 - **Practice:** new problem idea: `pressure-to-altitude` (altitude from pressure and a reference pressure using the standard-atmosphere formula)
 - **Labs:** `sim-barometer-altitude`: a drone climbs and hovers while weather pressure drifts and rotor wash changes; the learner sets the reference pressure and compares barometric altitude with ground truth.
-- **Notation:** $p$, $p_0$, $h = \frac{T_0}{L}\left(1 - (p/p_0)^{RL/g}\right)$
+- **Notation:** $p$, $p_0$, $h = \frac{T_0}{L}\left(1 - (p/p_0)^{R_{\text{air}}L/g}\right)$, $R_{\text{air}}$ (specific gas constant of dry air, about 287 J/(kg K)), $L$ (temperature lapse rate)
 - **Length:** 20 min
 
 #### 3.2 `gnss-fundamentals` — How GNSS positioning works
@@ -193,7 +207,7 @@ Module slug: `altitude-and-position`. Goal: use barometers and GNSS receivers kn
 - **Prerequisites:** `gnss-fundamentals`, `robotics-foundations/rigid-body-transforms`
 - **Practice:** new problem idea: `lever-arm-correction` (body-frame position from antenna position, attitude and lever arm)
 - **Labs:** `sim-gnss-lever-arm`: a vehicle with a mast-mounted antenna turns tight circles; the learner edits the assumed lever arm and watches the corrected track tighten onto ground truth.
-- **Notation:** $\mathbf{p}_{\text{ant}} = \mathbf{p}_b + \mathbf{R}_{nb}\,\boldsymbol{\ell}^b$, $\mathbf{v}_{\text{ant}} = \mathbf{v}_b + \mathbf{R}_{nb}(\boldsymbol{\omega}^b \times \boldsymbol{\ell}^b)$
+- **Notation:** $\mathbf{p}_{\text{ant}} = \mathbf{p}_b + {}^{n}\mathbf{R}_{b}\,\boldsymbol{\ell}^b$, $\mathbf{v}_{\text{ant}} = \mathbf{v}_b + {}^{n}\mathbf{R}_{b}(\boldsymbol{\omega}^b \times \boldsymbol{\ell}^b)$
 - **Length:** 20 min
 
 ---
@@ -379,7 +393,7 @@ Module slug: `time-and-validation`. Goal: put every measurement on the same cloc
 #### 6.5 `calibration-in-operation` — Calibration over a robot's life, and a capstone
 - **Objective:** Detect when a calibration has drifted in service, decide between online estimation and scheduled recalibration, and calibrate a complete simulated sensor rig end to end.
 - **Concepts:** online calibration and its risks; drift detection from residual monitoring; mechanical shocks and remounts; versioning calibration files with the hardware; calibration records and traceability; the full calibration workflow.
-- **Prerequisites:** `validating-a-calibration`
+- **Prerequisites:** `validating-a-calibration`, `magnetometer-in-the-field`, `gnss-errors-and-quality`, `lever-arms-and-antenna-offsets`, `stereo-calibration-and-rectification`
 - **Practice:** new problem idea: `cusum-drift-alarm` (one-sided cumulative-sum alarm on a residual stream, returning the first alarm index)
 - **Labs:** `sim-full-rig-calibration`: capstone; a delivery robot with an IMU, magnetometer, GNSS, stereo pair and LiDAR arrives uncalibrated, then takes a knock mid-mission; the learner calibrates everything, sets a drift monitor and must pass the hidden acceptance tests.
 - **Notation:** none new

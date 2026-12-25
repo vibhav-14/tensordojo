@@ -15,19 +15,23 @@ How a robot turns noisy, delayed and sometimes wrong measurements into a belief 
 
 ## Prerequisites
 
-- `sensors-and-calibration` modules 1 and 2 for sensor and noise models; module 5 for the visual-inertial lessons.
+- `sensors-and-calibration` modules 1 and 2 for sensor and noise models; module 3 and the clocks lesson of module 6 for GNSS-inertial fusion; modules 4 and 5 for the visual-inertial lessons.
 - `robotics-foundations`: `rotations-and-orientation`, `rigid-body-transforms`, `mobile-robot-kinematics`, `kalman-filters`, `particle-filters`, `localisation-and-slam`.
 - `mathematics-for-machine-learning`: `bayes-rule`, `multivariate-gaussian`, `transforming-random-variables`, `conditional-expectation`, `monte-carlo`, `jacobians`, `least-squares`, `newton-methods`, `cholesky-and-choosing-factorisations`. Individual lessons list exactly what they need.
+
+## Conventions
+
+The world frame is right-handed with $z$ up (east-north-up) and the body frame is forward-left-up. $\mathbf{R}$ and $\mathbf{q}$ take body coordinates to world coordinates. Quaternions are Hamilton and scalar first, $\mathbf{q} = (w, x, y, z)$, and attitude errors are applied on the right, in body axes: $\mathbf{R} = \hat{\mathbf{R}}\operatorname{Exp}(\delta\boldsymbol{\theta})$. The papers differ: the multi-state constraint Kalman filter paper in module 7 uses the JPL quaternion convention, and some attitude-filter papers estimate the world-to-body rotation. Each lesson that uses such a paper states the conversion.
 
 ## Modules
 
 1. Probabilistic state estimation (5 lessons)
 2. Kalman filters (6)
-3. Nonlinear filters and fusion architectures (5)
+3. Nonlinear filters and fusion architectures (7)
 4. Attitude estimation (3)
 5. Particle filters (4)
 6. Factor graphs and smoothing (5)
-7. Visual-inertial odometry and SLAM (6)
+7. Visual-inertial odometry and SLAM (7)
 
 Simulations: every lesson embeds a live 3-D simulation (three.js, seeded and replayable), listed under **Labs** by its `sim-` key. Learners can replace the starter estimator with their own Python code, run once per tick in the browser.
 
@@ -84,7 +88,7 @@ Module slug: `probabilistic-estimation`. Goal: describe estimation as maintainin
 - **Prerequisites:** `gaussians-and-linear-transforms`, `mathematics-for-machine-learning/hypothesis-testing`
 - **Practice:** new problem idea: `nees` (average normalised estimation error squared over runs with a chi-square pass flag); new problem idea: `nis-check` (normalised innovation squared per step and the fraction outside the bound)
 - **Labs:** `sim-filter-consistency`: the learner runs many seeded trials of a filter with wrongly set noise; NEES and NIS bands are plotted live beside the 3-D scene, where the reported ellipsoid visibly fails to contain the truth.
-- **Notation:** $\epsilon_k = \mathbf{e}_k^\top\mathbf{P}_k^{-1}\mathbf{e}_k$, $\nu_k^\top\mathbf{S}_k^{-1}\nu_k$
+- **Notation:** $\epsilon_k = \mathbf{e}_k^\top\mathbf{P}_k^{-1}\mathbf{e}_k$, $\boldsymbol{\nu}_k^\top\mathbf{S}_k^{-1}\boldsymbol{\nu}_k$
 - **Length:** 25 min
 
 ---
@@ -163,7 +167,9 @@ Module slug: `nonlinear-filters`. Goal: extend Gaussian filtering to nonlinear m
 - Julier and Uhlmann (2004), "Unscented filtering and nonlinear estimation", *Proceedings of the IEEE*. Core. The unscented transform and filter by their originators.
 - Solà (2017), "Quaternion kinematics for the error-state Kalman filter", arXiv:1711.02508. Core. A practical, self-contained guide to error-state filtering with quaternions.
 - Solà, Deray and Atchuthan (2018), "A micro Lie theory for state estimation in robotics", arXiv:1812.01537. Core. Just enough Lie theory to estimate rotations and poses correctly.
-- Groves (2013), *Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems*, 2nd edition, Artech House, the integration chapters. Advanced. Loosely and tightly coupled GNSS-inertial fusion.
+- Groves (2013), *Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems*, 2nd edition, Artech House, the inertial navigation and integration chapters. Advanced. Strapdown mechanisation, and loosely and tightly coupled GNSS-inertial fusion.
+- Woodman (2007), *An introduction to inertial navigation*, University of Cambridge Computer Laboratory technical report UCAM-CL-TR-696; free from the laboratory. Core. A short account of the strapdown equations and of how MEMS sensor errors grow into position error.
+- Julier and Uhlmann (1997), "A non-divergent estimation algorithm in the presence of unknown correlations", American Control Conference, pp. 2369-2373. Advanced. The origin of covariance intersection.
 
 #### 3.1 `extended-kalman-filter` — The extended Kalman filter
 - **Objective:** Linearise nonlinear process and measurement models about the current estimate to run an extended Kalman filter, and recognise when linearisation error breaks it.
@@ -201,15 +207,33 @@ Module slug: `nonlinear-filters`. Goal: extend Gaussian filtering to nonlinear m
 - **Notation:** $\boldsymbol{\mathcal{X}}_i$, $W_i^{(m)}$, $W_i^{(c)}$, $\lambda = \alpha^2(n + \kappa) - n$
 - **Length:** 30 min
 
-#### 3.5 `multi-sensor-fusion-architectures` — Fusing many sensors
-- **Objective:** Design a fusion architecture for asynchronous sensors at different rates, and compare loosely and tightly coupled GNSS-inertial integration.
-- **Concepts:** inertial navigation as the process model; loosely versus tightly coupled integration; asynchronous updates; measurement delay compensation; centralised versus decentralised fusion; covariance intersection for unknown correlation; health monitoring per sensor.
-- **Prerequisites:** `estimation-on-manifolds`, `outliers-and-gating`, `sensors-and-calibration/gnss-fundamentals`, `sensors-and-calibration/clocks-and-timestamps`
-- **Practice:** new problem idea: `covariance-intersection` (fuse two estimates with unknown cross-correlation, choosing the weight that minimises the trace)
+#### 3.5 `strapdown-inertial-navigation` — Strapdown inertial navigation
+- **Objective:** Turn gyro and accelerometer readings into attitude, velocity and position by strapdown mechanisation, start it from a known alignment, and predict how fast each sensor error grows into position error.
+- **Concepts:** the mechanisation loop (integrate attitude, rotate specific force into the world frame, add gravity, integrate velocity and position); initial levelling from gravity and heading from another source; removing bias estimates; integration step and rotation during the step; error growth (accelerometer bias with time squared, gyro bias with time cubed through tilt); Earth rotation and coning in outline, and when they can be ignored; why inertial navigation always needs an outside correction.
+- **Prerequisites:** `estimation-on-manifolds`, `sensors-and-calibration/accelerometer-model`, `sensors-and-calibration/gyroscope-bias-and-scale`
+- **Practice:** new problem idea: `strapdown-step` (one mechanisation step for attitude, velocity and position from bias-corrected rate and specific force)
+- **Labs:** `sim-gnss-ins-fusion` (inertial-only mode): the vehicle drives a loop on its IMU alone; the learner sets accelerometer and gyro bias and initial tilt error and sees the position error curve bend away from the truth, quadratically for one and cubically for the other.
+- **Notation:** $\dot{\mathbf{R}} = \mathbf{R}[\tilde{\boldsymbol{\omega}} - \mathbf{b}_g]_\times$, $\dot{\mathbf{v}} = \mathbf{R}(\tilde{\mathbf{f}} - \mathbf{b}_a) + \mathbf{g}$, $\dot{\mathbf{p}} = \mathbf{v}$, $\delta p \approx \tfrac{1}{2}b_a t^2$, $\delta p \approx \tfrac{1}{6}g\,b_g t^3$
+- **Length:** 35 min
+
+#### 3.6 `multi-sensor-fusion-architectures` — Fusing many sensors
+- **Objective:** Design a filter that corrects inertial navigation with asynchronous sensors at different rates and delays, and compare loosely and tightly coupled GNSS-inertial integration.
+- **Concepts:** inertial navigation as the process model with an error-state correction; loosely coupled (position and velocity) versus tightly coupled (pseudorange) integration, and what each does with fewer than four satellites; asynchronous updates; delayed measurements handled by a state buffer and re-prediction; lever arms; health monitoring per sensor.
+- **Prerequisites:** `strapdown-inertial-navigation`, `outliers-and-gating`, `sensors-and-calibration/lever-arms-and-antenna-offsets`, `sensors-and-calibration/clocks-and-timestamps`
+- **Practice:** new problem idea: `delayed-update` (apply a late measurement by restoring a buffered state, updating it and re-predicting to the present)
 - **Labs:** `sim-gnss-ins-fusion`: a vehicle drives through a tunnel and an urban canyon with IMU, wheel odometry and GNSS at different rates and delays; the learner toggles sensors, delay compensation and coupling and watches error growth and recovery.
 - **Scope:** GNSS outages and errors here come from tunnels, buildings and delay. Vehicles are ground robots and road vehicles estimating their own position.
 - **Notation:** $\delta\mathbf{x} = [\delta\mathbf{p}, \delta\mathbf{v}, \delta\boldsymbol{\theta}, \delta\mathbf{b}_a, \delta\mathbf{b}_g]$
 - **Length:** 35 min
+
+#### 3.7 `fusing-correlated-estimates` — Fusing estimates that share information
+- **Objective:** Recognise when two estimates are not independent, show why fusing them as if they were makes a filter overconfident, and combine them safely with covariance intersection.
+- **Concepts:** centralised versus decentralised fusion; shared information (a common process model, a measurement used twice, data passed round a network); double counting; fusion when the cross-covariance is known; covariance intersection when it is not; choosing the weight; the price in accuracy; checking consistency.
+- **Prerequisites:** `multi-sensor-fusion-architectures`, `consistency-and-evaluation`
+- **Practice:** new problem idea: `covariance-intersection` (fuse two estimates with unknown cross-correlation, choosing the weight that minimises the trace)
+- **Labs:** `sim-gaussian-propagation` (shared-information mode): two robots exchange estimates of the same landmark that share a hidden common error; the learner compares naive fusion with covariance intersection and sees which ellipsoid still contains the truth.
+- **Notation:** $\mathbf{P}^{-1} = \omega\mathbf{P}_a^{-1} + (1 - \omega)\mathbf{P}_b^{-1}$, $\mathbf{x} = \mathbf{P}\big(\omega\mathbf{P}_a^{-1}\mathbf{x}_a + (1 - \omega)\mathbf{P}_b^{-1}\mathbf{x}_b\big)$
+- **Length:** 25 min
 
 ---
 
@@ -224,11 +248,11 @@ Module slug: `attitude-estimation`. Goal: estimate orientation from an IMU and m
 
 #### 4.1 `complementary-filters` — Complementary filters
 - **Objective:** Fuse a gyro's good short-term behaviour with an accelerometer's good long-term behaviour using a complementary filter, and pick the crossover frequency.
-- **Concepts:** high-pass and low-pass views; the complementary filter for tilt; crossover frequency and time constant; gyro bias leakage; behaviour under linear acceleration; implementation in a few lines.
-- **Prerequisites:** `sensors-and-calibration/accelerometer-model`, `sensors-and-calibration/gyroscope-bias-and-scale`, `kalman-filter-1d`
+- **Concepts:** a low-pass and a high-pass filter whose responses add to one; the complementary filter for tilt; crossover frequency and time constant, and the blend factor they imply at a given step; gyro bias leakage; behaviour under linear acceleration; implementation in a few lines.
+- **Prerequisites:** `sensors-and-calibration/accelerometer-model`, `sensors-and-calibration/gyroscope-bias-and-scale`, `sensors-and-calibration/signals-and-frequency-response`, `kalman-filter-1d`
 - **Practice:** new problem idea: `complementary-filter-step` (one tilt-angle update from gyro rate, accelerometer angle and a blend factor)
 - **Labs:** `sim-complementary-vs-ekf` (complementary mode): a hand-held IMU rotated and shaken in 3-D; the learner slides the crossover frequency and sees drift at one extreme and acceleration-induced error at the other.
-- **Notation:** $\hat{\theta}_k = \alpha(\hat{\theta}_{k-1} + \omega_k\Delta t) + (1 - \alpha)\theta_{\text{acc}}$
+- **Notation:** $\hat{\theta}_k = \alpha(\hat{\theta}_{k-1} + \omega_k\Delta t) + (1 - \alpha)\theta_{\text{acc}}$, $\alpha = \tau/(\tau + \Delta t)$
 - **Length:** 25 min
 
 #### 4.2 `nonlinear-attitude-observers` — Nonlinear attitude observers
@@ -237,7 +261,7 @@ Module slug: `attitude-estimation`. Goal: estimate orientation from an IMU and m
 - **Prerequisites:** `complementary-filters`, `estimation-on-manifolds`, `sensors-and-calibration/magnetometer-in-the-field`
 - **Practice:** new problem idea: `quat-integrate-gyro` (integrate body rates into a unit quaternion over one step)
 - **Labs:** `sim-attitude-observer`: a drone frame turns quickly about all three axes; the learner tunes observer gains and watches estimated axes track the true ones, with a magnetic disturbance that should only affect yaw.
-- **Notation:** $\dot{\mathbf{q}} = \tfrac{1}{2}\mathbf{q} \otimes (0, \boldsymbol{\omega})$, $k_P$, $k_I$
+- **Notation:** $\dot{\mathbf{q}} = \tfrac{1}{2}\mathbf{q} \otimes (0, \boldsymbol{\omega})$, $k_p$, $k_i$ (observer gains)
 - **Length:** 30 min
 
 #### 4.3 `attitude-ekf-and-comparison` — The attitude EKF, and choosing a filter
@@ -266,7 +290,7 @@ Module slug: `particle-filters`. Goal: represent arbitrary beliefs with samples 
 - **Prerequisites:** `bayes-filter`, `robotics-foundations/particle-filters`, `mathematics-for-machine-learning/monte-carlo`
 - **Practice:** new problem idea: `importance-weights` (normalised importance weights and a weighted mean from samples and log-likelihoods)
 - **Labs:** `sim-particle-filter-1d`: particles drawn as small spheres along a rail track; the learner moves a train with a noisy landmark sensor and watches the cloud spread, reweight and collapse.
-- **Notation:** $\{\mathbf{x}^{[i]}, w^{[i]}\}_{i=1}^{M}$, $w^{[i]} \propto p(\mathbf{z} \mid \mathbf{x}^{[i]})$
+- **Notation:** $\{\mathbf{x}^{(i)}, w^{(i)}\}_{i=1}^{M}$, $w^{(i)} \propto p(\mathbf{z} \mid \mathbf{x}^{(i)})$
 - **Length:** 25 min
 
 #### 5.2 `monte-carlo-localisation` — Monte Carlo localisation
@@ -284,7 +308,7 @@ Module slug: `particle-filters`. Goal: represent arbitrary beliefs with samples 
 - **Prerequisites:** `importance-sampling-and-sir`
 - **Practice:** new problem idea: `systematic-resample` (indices chosen by systematic resampling with a given offset); new problem idea: `effective-sample-size` (ESS from unnormalised log-weights)
 - **Labs:** `sim-particle-resampling`: the learner makes the sensor very accurate and watches all weight fall on one particle; switching resampling scheme, threshold and roughening keeps diversity, shown by the cloud and an ESS plot.
-- **Notation:** $N_{\text{eff}} = 1/\sum_i (w^{[i]})^2$
+- **Notation:** $N_{\text{eff}} = 1/\sum_i (w^{(i)})^2$
 - **Length:** 25 min
 
 #### 5.4 `rao-blackwellised-filters` — Rao-Blackwellised particle filters
@@ -359,31 +383,41 @@ Module slug: `factor-graphs`. Goal: treat estimation as sparse optimisation over
 Module slug: `vio-and-slam`. Goal: estimate motion and build maps from cameras and IMUs, and evaluate the result honestly.
 
 **Readings:**
+- Fischler and Bolles (1981), "Random sample consensus: a paradigm for model fitting with applications to image analysis and automated cartography", *Communications of the ACM* 24(6), pp. 381-395. Core. The original account of RANSAC, readable and still accurate.
 - Cadena, Carlone, Carrillo, Latif, Scaramuzza, Neira, Reid and Leonard (2016), "Past, present, and future of simultaneous localization and mapping: toward the robust-perception age", *IEEE Transactions on Robotics*, arXiv:1606.05830. Core. A survey of the field and its open problems.
 - Forster, Carlone, Dellaert and Scaramuzza (2017), "On-manifold preintegration for real-time visual-inertial odometry", *IEEE Transactions on Robotics*, arXiv:1512.02363. Core. IMU preintegration as used by most optimisation-based VIO.
 - Mourikis and Roumeliotis (2007), "A multi-state constraint Kalman filter for vision-aided inertial navigation", ICRA. Core. The filter-based alternative to optimisation-based VIO.
 - Qin, Li and Shen (2018), "VINS-Mono: A robust and versatile monocular visual-inertial state estimator", *IEEE Transactions on Robotics*, arXiv:1708.03852. Advanced. A complete open system worth reading end to end.
 - Campos, Elvira, Gómez Rodríguez, Montiel and Tardós (2021), "ORB-SLAM3: An accurate open-source library for visual, visual-inertial and multi-map SLAM", *IEEE Transactions on Robotics*, arXiv:2007.11898. Advanced.
 
-#### 7.1 `visual-odometry` — Visual odometry
-- **Objective:** Estimate camera motion from tracked image features, and explain scale ambiguity, drift and the failure cases of purely visual methods.
-- **Concepts:** feature detection and tracking; epipolar constraints and the essential matrix; relative pose recovery; triangulation; monocular scale ambiguity; reprojection-error refinement; failure in low texture, blur and fast rotation.
-- **Prerequisites:** `pose-graph-optimisation`, `sensors-and-calibration/stereo-calibration-and-rectification`
+#### 7.1 `feature-matching-and-ransac` — Feature matching and RANSAC
+- **Objective:** Find and match distinctive points between two images, and fit a geometric model to matches that are partly wrong by random sample consensus.
+- **Concepts:** corners and why they can be localised; tracking versus detecting and matching; descriptors and distance; ratio and mutual-nearest checks; where wrong matches come from (repetition, moving objects, blur); minimal samples; inlier threshold from pixel noise; counting inliers; how many samples to draw; refitting on the inliers; degenerate samples; RANSAC compared with robust costs.
+- **Prerequisites:** `robust-costs-and-outliers`, `sensors-and-calibration/checkerboard-calibration`
+- **Practice:** new problem idea: `ransac-line` (fit a line to 2-D points with outliers from a given list of sample pairs, returning the inliers and the refitted line); new problem idea: `ransac-iterations` (samples needed for a given inlier ratio, sample size and confidence)
+- **Labs:** `sim-visual-odometry` (matching mode): two views of the corridor with matches drawn as lines; the learner changes the match test, the inlier threshold and the number of samples, steps RANSAC one sample at a time and sees wrong matches turn red.
+- **Notation:** $w$ (inlier ratio), $s$ (sample size), $N = \log(1 - p)/\log(1 - w^s)$
+- **Length:** 35 min
+
+#### 7.2 `visual-odometry` — Visual odometry
+- **Objective:** Estimate camera motion from matched image features with outliers removed, and explain scale ambiguity, drift and the failure cases of purely visual methods.
+- **Concepts:** epipolar constraints and the essential matrix; estimating it from inlier matches inside RANSAC; relative pose recovery and choosing the valid solution; triangulation; monocular scale ambiguity; reprojection-error refinement; failure in low texture, blur and fast rotation.
+- **Prerequisites:** `feature-matching-and-ransac`, `pose-graph-optimisation`, `sensors-and-calibration/stereo-calibration-and-rectification`
 - **Practice:** new problem idea: `triangulate-point` (linear triangulation of a 3-D point from two views and camera matrices)
 - **Labs:** `sim-visual-odometry`: a virtual camera rendered from the 3-D scene flies down a corridor; tracked features are drawn in the image and as triangulated points, and the learner sees drift and scale error grow as texture is removed.
-- **Notation:** $\mathbf{x}_2^\top\mathbf{E}\mathbf{x}_1 = 0$, $s$ (scale)
-- **Length:** 30 min
+- **Notation:** $\mathbf{x}_2^\top\mathbf{E}\mathbf{x}_1 = 0$, $\lambda$ (unknown scale)
+- **Length:** 35 min
 
-#### 7.2 `imu-preintegration` — IMU preintegration
+#### 7.3 `imu-preintegration` — IMU preintegration
 - **Objective:** Summarise many IMU samples between two camera frames as a single relative-motion constraint with its covariance, and correct it cheaply when bias estimates change.
 - **Concepts:** integrating rotation, velocity and position in the body frame; preintegrated measurements independent of the start state; noise propagation; first-order bias correction; gravity handling; the preintegrated IMU factor.
-- **Prerequisites:** `estimation-on-manifolds`, `factor-graphs`
+- **Prerequisites:** `strapdown-inertial-navigation`, `factor-graphs`
 - **Practice:** new problem idea: `preintegrate-imu` (preintegrated rotation, velocity and position deltas from a short IMU sequence)
 - **Labs:** `sim-imu-preintegration`: between two camera keyframes the learner sees raw IMU samples accumulate into a relative-motion arrow and uncertainty ellipsoid, and changes bias to see the first-order correction against full reintegration.
 - **Notation:** $\Delta\mathbf{R}_{ij}$, $\Delta\mathbf{v}_{ij}$, $\Delta\mathbf{p}_{ij}$
 - **Length:** 35 min
 
-#### 7.3 `visual-inertial-odometry` — Visual-inertial odometry
+#### 7.4 `visual-inertial-odometry` — Visual-inertial odometry
 - **Objective:** Combine camera and IMU constraints in a sliding-window estimator, explain what each sensor makes observable, and initialise the system reliably.
 - **Concepts:** filter-based and optimisation-based VIO; sliding windows and marginalisation; observable and unobservable directions (global position and yaw); scale and gravity from the IMU; initialisation; the effect of calibration and time-offset errors.
 - **Prerequisites:** `imu-preintegration`, `visual-odometry`, `sparsity-and-incremental-smoothing`, `sensors-and-calibration/camera-imu-extrinsics`
@@ -392,16 +426,16 @@ Module slug: `vio-and-slam`. Goal: estimate motion and build maps from cameras a
 - **Notation:** $\mathcal{W}$ (window), $\mathbf{g}^w$
 - **Length:** 35 min
 
-#### 7.4 `slam-front-and-back-ends` — SLAM: front end and back end
+#### 7.5 `slam-front-and-back-ends` — SLAM: front end and back end
 - **Objective:** Assemble a SLAM system from a front end that produces constraints and a back end that optimises them, including place recognition and loop-closure verification.
-- **Concepts:** front-end and back-end split; keyframe selection; local mapping; place recognition with appearance descriptors; geometric verification of loop closures; relocalisation; map management and multi-session maps.
+- **Concepts:** front-end and back-end split; keyframe selection; local mapping; place recognition with appearance descriptors; geometric verification of loop closures with RANSAC; relocalisation; map management and multi-session maps.
 - **Prerequisites:** `visual-inertial-odometry`, `robust-costs-and-outliers`, `robotics-foundations/localisation-and-slam`
 - **Practice:** new problem idea: `loop-closure-verify` (accept a candidate loop closure when enough matches agree with an estimated transform)
 - **Labs:** `sim-loop-closure`: a robot revisits a courtyard; candidate loop closures are drawn between keyframes, and the learner tunes recognition and verification thresholds to admit true closures and reject look-alikes.
 - **Notation:** none new
 - **Length:** 30 min
 
-#### 7.5 `mapping-representations` — Map representations
+#### 7.6 `mapping-representations` — Map representations
 - **Objective:** Choose a map representation (landmarks, point clouds, occupancy grids, signed distance fields) for a task, and update an occupancy grid from range data.
 - **Concepts:** sparse landmark maps; dense point clouds; occupancy grids and log-odds updates; inverse sensor models; voxel maps; signed distance fields in outline; memory and query cost; what planners need from a map.
 - **Prerequisites:** `slam-front-and-back-ends`
@@ -410,7 +444,7 @@ Module slug: `vio-and-slam`. Goal: estimate motion and build maps from cameras a
 - **Notation:** $l = \log\frac{p}{1 - p}$, $l_k = l_{k-1} + l_{\text{inv}}(\mathbf{z}_k) - l_0$
 - **Length:** 30 min
 
-#### 7.6 `evaluating-slam-systems` — Evaluating SLAM and VIO, and a capstone
+#### 7.7 `evaluating-slam-systems` — Evaluating SLAM and VIO, and a capstone
 - **Objective:** Evaluate a trajectory estimate against ground truth with absolute and relative error metrics after proper alignment, and build and evaluate a small estimator end to end.
 - **Concepts:** absolute trajectory error; relative pose error; trajectory alignment (rigid and similarity); datasets and ground truth; robustness, runtime and failure rates as metrics; reporting results fairly; the capstone estimator.
 - **Prerequisites:** `mapping-representations`, `consistency-and-evaluation`, `sensors-and-calibration/extrinsic-calibration-problem`
