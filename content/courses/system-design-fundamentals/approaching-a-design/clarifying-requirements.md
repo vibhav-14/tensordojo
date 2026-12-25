@@ -2,7 +2,7 @@
 slug: clarifying-requirements
 title: "Functional and non-functional requirements"
 summary: "Turn an open-ended product request into explicit behaviour and measurable targets for scale, latency, availability, durability, consistency and cost."
-estimated_minutes: 20
+estimated_minutes: 12
 notation: [sdf-availability-nines, sdf-latency-percentile, approximately-equal]
 ---
 
@@ -39,14 +39,14 @@ Tracing each path also exposes missing questions. To show search results you nee
 | Consistency | Who must see a change, and how soon? | No two confirmed bookings of one tool overlap; search may lag by 60 s |
 | Cost | What can be spent? | At most 40 dollars a month to run |
 
-Latency targets are usually stated as percentiles. $p_{95}$ is the value that 95% of measurements do not exceed. An average can look healthy while one user in twenty waits ten seconds, so a percentile says more about what people experience. Also say where you measure. A time measured inside the server leaves out the user's own network.
+Latency targets are usually stated as percentiles. $p_{95}$ is the value that 95% of measurements do not exceed. If nine searches in ten take 0.2 s and the tenth takes 4 s, the average is 0.58 s, which looks tolerable, but $p_{95}$ is 4 s. A percentile says more about what people experience. Also say where you measure. A time measured inside the server leaves out the user's own network.
 
 ```check
 question: "Which of these is a usable non-functional requirement for the search page?"
 choices:
   - "Search should feel instant to users"
   - "Search must be highly scalable"
-  - "95% of searches return within 500 ms, measured at the server, at up to 5 searches per second"
+  - "95% of searches return within 500 ms, measured at the server, at up to 1 search per second"
   - "Search results appear in a list sorted by distance"
 answer: 2
 explanation: "It names a measure, a threshold, where it is measured and the load it applies to, so a test can pass or fail it. The first two have no number, and sorting by distance describes behaviour, which makes it a functional requirement."
@@ -94,7 +94,7 @@ explanation: "Accepting a booking on stale data can confirm two overlapping loan
 
 Some facts limit you before you design anything: two part-time volunteers will maintain it, it must work on old phones, personal addresses must not be shown publicly. These are **constraints**. Other statements are **assumptions**: you believe there will be about 2,000 searches a day, but nobody has measured it. Write both down, with who can confirm each and what would change if it turned out false.
 
-A log entry can be one line: "Assumption: under 5 searches per second at peak. Owner: organiser. If wrong by ten times, revisit the single-server plan." This lets reviewers disagree with a specific line instead of with the whole design, and tells a future maintainer why a choice was reasonable at the time.
+A log entry can be one line: "Assumption: under 1 search per second at peak. Owner: organiser. If wrong by ten times, revisit the single-server plan." This lets reviewers disagree with a specific line instead of with the whole design, and tells a future maintainer why a choice was reasonable at the time.
 
 A useful order in practice is: restate the problem in your own words, list users and core use cases, mark read and write paths, attach numbers, record what you assumed, then ask the asker to correct it. Corrections at this stage cost a sentence. After the system is built, they can cost weeks.
 
@@ -108,3 +108,12 @@ choices:
 answer: 0
 explanation: "A 30-day month has 43,200 minutes, and 0.1% of that is 43.2 minutes. 4.3 minutes corresponds to 99.99%, 8.8 hours is the yearly allowance at 99.9%, and 7.2 hours is the monthly allowance at 99%."
 ```
+
+## Summary
+
+- Functional requirements say what the system does; non-functional requirements say how well, with a number, a unit and conditions.
+- List users and use cases, split core from deferred features and mark each path as a read or a write.
+- Availability (can it be used now) and durability (is saved data still there) are separate targets; each extra nine cuts allowed downtime to a tenth.
+- Decide consistency feature by feature, and write constraints and assumptions down with an owner.
+
+Next, **back-of-the-envelope estimation** turns these targets into request rates, storage and machine counts.
