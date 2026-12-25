@@ -76,7 +76,7 @@ explanation: "Small is below 90 percent. Medium and Large both now pass, and Med
 
 ## Using more than one model
 
-The two jobs need not share a model. You can also route within a job: send easy requests to a cheap model and hard ones to a stronger one. Suppose a cheap rule sends 70 percent of requests to Small and 30 percent to Medium. The average cost per 1,000 requests is 0.7 × 0.40 + 0.3 × 2.00 = 0.88 dollars, ignoring the cost of the rule. If you instead call Small first and call Medium again when Small's answer fails a check, every request pays for Small, giving 0.40 + 0.3 × 2.00 = 1.00 dollar, and escalated requests also wait for both calls. Routing only helps if you can tell the hard requests from the easy ones reliably, so evaluate the router together with the models.
+The two jobs need not share a model. You can also route within a job: send easy requests to a cheap model and hard ones to a stronger one. Suppose a cheap rule sends 70 percent of requests to Small and 30 percent to Medium. The average cost per 1,000 requests is 0.7 × 0.40 + 0.3 × 2.00 = 0.88 dollars, ignoring the cost of the rule. If you instead call Small first and then call Medium for the 30 percent of answers that fail a check, every request pays for Small, giving 0.40 + 0.3 × 2.00 = 1.00 dollar, and escalated requests also wait for both calls. Routing only helps if you can tell the hard requests from the easy ones reliably, so evaluate the router together with the models.
 
 ## Plan to decide again
 

@@ -46,7 +46,7 @@ Larkfield's request breaks down like this:
 | The new question, with message framing | 50 |
 | Total input | 1800 |
 
-The reply turns out to be 250 tokens. The customer typed about a dozen words, yet the company pays for 1800 tokens of input. Everything you add to the request is read, and billed, every time.
+The reply turns out to be 250 tokens. The customer typed nine words, yet the company pays for 1800 tokens of input. Everything you add to the request is read, and billed, every time.
 
 ```check
 question: "In a chat over a stateless API with no prompt caching, why does the fifth turn usually cost more input tokens than the first?"
@@ -109,7 +109,7 @@ total:                          0.0056 dollars
 
 Some models also generate **reasoning tokens** before the visible reply. These are usually billed as output and may count towards max_output_tokens even though the customer never sees them, so check the usage report rather than counting the visible text.
 
-Some providers bill repeated prompt prefixes at a lower **cached** rate. If 600 of the input tokens hit a cache with a 75 percent discount, the input charge is (1200 + 600 × 0.25) × 2 / 1,000,000 = 0.0027 dollars, and the total is 0.0047. Over 100,000 requests a month that is 560 dollars without the cache and 470 with it. Whether and how caching works depends on the provider, so read the terms.
+Some providers bill repeated prompt prefixes at a lower **cached** rate. If 600 of the input tokens hit a cache with a 75 percent discount, the input charge is (1200 + 600 × 0.25) × 2 / 1,000,000 = 0.0027 dollars, and the total is 0.0047. Over 100,000 requests a month that is 560 dollars without the cache and 470 with it. Whether and how caching works depends on the provider, so read the terms. Some also require a minimum prefix length or charge extra to write to the cache.
 
 Log, for every call, the model version, input, output and cached token counts, latency stages, and the **finish reason**. A reply cut off at max_output_tokens is returned as a success, and only the finish reason tells you it was truncated.
 

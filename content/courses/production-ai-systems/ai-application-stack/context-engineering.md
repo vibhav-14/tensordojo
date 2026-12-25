@@ -93,7 +93,7 @@ A tool often returns far more than the model needs. A booking lookup might retur
 As the input grows, accuracy on tasks that need one detail can fall, especially when there is much similar material nearby. This is often called **long-context degradation**. A large window tells you what can be sent, not what will be used well. Measure accuracy as you add material: if 8 passages score no better than 3 on your evaluation set, send 3.
 
 ```check
-question: "Your assistant answers 92 percent of test questions correctly with 3 retrieved passages and 87 percent with 20, using a model whose window easily holds 20. What should you conclude?"
+question: "Your assistant answers 92 percent correctly on a set of 1,000 questions with 3 retrieved passages and 87 percent with 20, using a model whose window easily holds 20. What should you conclude?"
 choices:
   - "The model is broken, because a window that holds 20 passages must use them perfectly"
   - "Send 20, since more evidence is always safer"

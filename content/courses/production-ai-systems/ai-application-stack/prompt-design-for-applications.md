@@ -23,7 +23,7 @@ The second tells the model what to do in the case that caused the problem. Write
 
 ## System and user parts
 
-Put standing instructions in the **system** message and the material for this request in the **user** message. Larkfield's system message holds the role, the rules and the output format. The user message holds the policy extract and the customer's words. This split keeps the fixed part identical between requests, which makes it easy to review and, with some providers, cheaper to cache.
+Put standing instructions in the **system** message and the material for this request in the **user** message. Larkfield's system message holds the role, the rules and the output format. The user message holds the policy extract and the customer's words. This split keeps the fixed part identical between requests, which makes it easy to review and, with some providers, cheaper to send, because the repeated prefix can be cached.
 
 A system message is not a security boundary. The model treats it with more weight, but clever input can still pull it off course.
 
@@ -88,7 +88,7 @@ explanation: "A schema fixes the shape: which fields exist and their types. It s
 
 ## Templates and versions
 
-The braces in the block above are **variables**. The prompt is a **template**, filled by code at request time. Treat it as source code:
+The names in braces in the delimiter example are **variables**. The prompt is a **template**, filled by code at request time. Treat it as source code:
 
 - Keep it in version control, not pasted into a dashboard that nobody reviews.
 - Give each version an identifier and log it with every request, along with the model name.

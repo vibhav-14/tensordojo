@@ -103,7 +103,7 @@ Small teams merge these roles, but the responsibilities still need owners.
 - A **machine learning engineer** trains or tunes models where a general one falls short.
 - A **platform engineer** runs deployment, monitoring and cost controls.
 
-The role most often left empty is the judge. If nobody owns the definition of a good answer, the team argues from anecdotes.
+The role that is easiest to leave empty is the judge. If nobody owns the definition of a good answer, the team argues from anecdotes.
 
 ```check
 question: "Which statement best describes AI engineering as used in this course?"
