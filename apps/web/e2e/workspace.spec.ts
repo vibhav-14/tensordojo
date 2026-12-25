@@ -186,7 +186,7 @@ async function signUpAndReturn(page: Page, slug: string) {
 }
 
 test("opens a problem from the catalogue with its statement and starter code", async ({ page }) => {
-  await page.goto("/problems");
+  await page.goto("/problems?q=sigmoid");
   await page.getByRole("link", { name: "Sigmoid Activation" }).click();
   await expect(page).toHaveURL(/\/problems\/sigmoid$/);
   await expect(page).toHaveTitle(/Sigmoid Activation/);

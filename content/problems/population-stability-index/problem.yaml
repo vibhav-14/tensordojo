@@ -1,0 +1,26 @@
+slug: population-stability-index
+title: "Population Stability Index"
+difficulty: easy
+tags: [production-ml, metrics, probability]
+function:
+  name: population_stability_index
+  parameters:
+    - name: reference
+      type: "list[int]"
+      description: "Historical counts in the agreed bin order."
+      example: "[9, 3]"
+    - name: current
+      type: "list[int]"
+      description: "Counts for the latest batch in exactly the same bin order."
+      example: "[4, 12]"
+    - name: epsilon
+      type: "float"
+      description: "Replacement proportion for a bin with zero observations."
+      example: "0.01"
+  returns:
+    type: "float"
+    description: "Compare two histograms after normalising each by its own total."
+is_premium: false
+visualization: null
+related: [group-metrics, cohens-kappa]
+notation: [summation, natural-log]

@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { useAnnouncer } from "./use-announcer";
 import { Button } from "@/components/ui/button";
-import { LiveStatus, Slider, Summary, useSvgId } from "./controls";
+import { GaussianMixture } from "./gaussian-mixture";
+import { SegmentedControl, LiveStatus, Slider, Summary, useSvgId } from "./controls";
 import { gaussian, normalPairs, type Gaussian } from "./gaussian-ellipse-math";
 
 const initial: Gaussian = { mx: 0, my: 0, sx: 1.2, sy: 0.8, rho: 0.65 };
@@ -17,6 +18,23 @@ const controls = [
 ] as const;
 
 export default function GaussianEllipse() {
+  const [mode, setMode] = useState<"single" | "mixture">("single");
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <SegmentedControl
+        legend="Model"
+        value={mode}
+        options={[
+          { value: "single", label: "Single Gaussian" },
+          { value: "mixture", label: "Mixture fitting" },
+        ]}
+        onChange={setMode}
+      />
+      {mode === "single" ? <SingleGaussian /> : <GaussianMixture />}
+    </div>
+  );
+}
+function SingleGaussian() {
   const id = useSvgId();
   const [params, setParams] = useState(initial);
   const [seed, setSeed] = useState(1);

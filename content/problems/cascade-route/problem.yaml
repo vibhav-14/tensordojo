@@ -1,0 +1,38 @@
+slug: cascade-route
+title: "Cost and Accuracy of a Model Cascade"
+difficulty: medium
+tags: [production-ml, metrics]
+function:
+  name: cascade_route
+  parameters:
+    - name: confidence
+      type: "list[float]"
+      description: "Confidence of the first model on each ticket."
+      example: "[0.3, 0.7, 0.9, 0.2]"
+    - name: first_correct
+      type: "list[int]"
+      description: "Whether the first model chose the right category, encoded as 1 or 0."
+      example: "[0, 0, 1, 0]"
+    - name: second_correct
+      type: "list[int]"
+      description: "Whether the second model would choose correctly on each original ticket."
+      example: "[1, 1, 0, 1]"
+    - name: threshold
+      type: "float"
+      description: "Minimum confidence to keep the first answer."
+      example: "0.7"
+    - name: first_cost
+      type: "int"
+      description: "Cost of one call to the first model in cents."
+      example: "2"
+    - name: second_cost
+      type: "int"
+      description: "Additional cost of one call to the second model in cents."
+      example: "9"
+  returns:
+    type: "dict[str, float]"
+    description: "Evaluate a two-stage cascade on a labelled batch of tickets."
+is_premium: false
+visualization: null
+related: [self-host-breakeven, group-metrics]
+notation: []

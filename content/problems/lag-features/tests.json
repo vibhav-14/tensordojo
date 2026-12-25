@@ -1,0 +1,167 @@
+[
+  {
+    "id": "test-1",
+    "name": "recent and seasonal history",
+    "inputs": {
+      "series": [7, 4, 9, 6, 8],
+      "lags": [1, 3]
+    },
+    "expected": [
+      [9, 7],
+      [6, 4]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "no complete history",
+    "inputs": {
+      "series": [5, 2],
+      "lags": [2]
+    },
+    "expected": [],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "no feature columns",
+    "inputs": {
+      "series": [3, 8],
+      "lags": []
+    },
+    "expected": [
+      [],
+      []
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "leak the current measurement into lag one",
+    "inputs": {
+      "series": [3, 7, 8, 11],
+      "lags": [1]
+    },
+    "expected": [
+      [3],
+      [7],
+      [8]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "sort the requested offsets",
+    "inputs": {
+      "series": [1, 9, 3, 8, 0, 5],
+      "lags": [3, 1, 2]
+    },
+    "expected": [
+      [1, 3, 9],
+      [9, 8, 3],
+      [3, 0, 8]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "deduplicate repeated offsets",
+    "inputs": {
+      "series": [8, -4, 2, 6, -1],
+      "lags": [1, 1, 2]
+    },
+    "expected": [
+      [-4, -4, 8],
+      [2, 2, -4],
+      [6, 6, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "use the column count instead of the maximum lag",
+    "inputs": {
+      "series": [3, 7, 8, 1, 9, 0],
+      "lags": [4, 1]
+    },
+    "expected": [
+      [3, 1],
+      [7, 9]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "append a forecast beyond the observed targets",
+    "inputs": {
+      "series": [8, 2, 6],
+      "lags": [2, 1]
+    },
+    "expected": [
+      [8, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "wrap negative indices when the lag exceeds the history",
+    "inputs": {
+      "series": [1, 2],
+      "lags": [3]
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "discard empty rows for zero features",
+    "inputs": {
+      "series": [8, 3, 7],
+      "lags": []
+    },
+    "expected": [
+      [],
+      [],
+      []
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "assume at least one observation",
+    "inputs": {
+      "series": [],
+      "lags": [1]
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "cast large signed measurements to float32",
+    "inputs": {
+      "series": [-999999999, 999999999, -2, 3],
+      "lags": [1, 2]
+    },
+    "expected": [
+      [999999999, -999999999],
+      [-2, 999999999]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "drop rows with zero-valued measurements",
+    "inputs": {
+      "series": [4, 0, 3, 0, 2],
+      "lags": [1]
+    },
+    "expected": [
+      [4],
+      [0],
+      [3],
+      [0]
+    ],
+    "is_public": false
+  }
+]

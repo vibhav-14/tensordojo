@@ -1,0 +1,197 @@
+[
+  {
+    "id": "test-1",
+    "name": "two sensors share a destination",
+    "inputs": {
+      "partitions": 4,
+      "frequencies": [
+        [5, 7],
+        [1, 2],
+        [8, 3]
+      ]
+    },
+    "expected": {
+      "loads": [3, 9, 0, 0],
+      "skew": 3.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "negative IDs and repeated batches",
+    "inputs": {
+      "partitions": 3,
+      "frequencies": [
+        [-1, 2],
+        [0, 4],
+        [-1, 2],
+        [4, 4]
+      ]
+    },
+    "expected": {
+      "loads": [4, 4, 4],
+      "skew": 1.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "empty report",
+    "inputs": {
+      "partitions": 2,
+      "frequencies": []
+    },
+    "expected": {
+      "loads": [0, 0],
+      "skew": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "averaging only used partitions hides a hotspot",
+    "inputs": {
+      "partitions": 5,
+      "frequencies": [
+        [3, 9]
+      ]
+    },
+    "expected": {
+      "loads": [0, 0, 0, 9, 0],
+      "skew": 5.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "counting rows instead of events hides unequal weights",
+    "inputs": {
+      "partitions": 2,
+      "frequencies": [
+        [2, 1],
+        [3, 8]
+      ]
+    },
+    "expected": {
+      "loads": [1, 8],
+      "skew": 1.7777777777777777
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "overwriting repeated keys loses a batch",
+    "inputs": {
+      "partitions": 2,
+      "frequencies": [
+        [9, 11],
+        [9, 3],
+        [2, 1]
+      ]
+    },
+    "expected": {
+      "loads": [1, 14],
+      "skew": 1.8666666666666667
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "taking the absolute key changes the destination",
+    "inputs": {
+      "partitions": 5,
+      "frequencies": [
+        [-8, 19],
+        [-1, 4]
+      ]
+    },
+    "expected": {
+      "loads": [0, 0, 19, 0, 4],
+      "skew": 4.130434782608695
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "division by zero with nonempty zero counts",
+    "inputs": {
+      "partitions": 4,
+      "frequencies": [
+        [6, 0],
+        [8, 0]
+      ]
+    },
+    "expected": {
+      "loads": [0, 0, 0, 0],
+      "skew": 0.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "integer division truncates the mean",
+    "inputs": {
+      "partitions": 3,
+      "frequencies": [
+        [1, 2],
+        [2, 3]
+      ]
+    },
+    "expected": {
+      "loads": [0, 2, 3],
+      "skew": 1.8
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "using the largest row misses collisions",
+    "inputs": {
+      "partitions": 3,
+      "frequencies": [
+        [2, 6],
+        [5, 7],
+        [1, 9]
+      ]
+    },
+    "expected": {
+      "loads": [0, 9, 13],
+      "skew": 1.7727272727272727
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "a single partition receives all keys",
+    "inputs": {
+      "partitions": 1,
+      "frequencies": [
+        [-1000000000, 1000000],
+        [1000000000, 999999]
+      ]
+    },
+    "expected": {
+      "loads": [1999999],
+      "skew": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "sorted loads lose partition IDs",
+    "inputs": {
+      "partitions": 4,
+      "frequencies": [
+        [0, 8],
+        [1, 2],
+        [2, 5],
+        [3, 1]
+      ]
+    },
+    "expected": {
+      "loads": [8, 2, 5, 1],
+      "skew": 2.0
+    },
+    "is_public": false
+  }
+]

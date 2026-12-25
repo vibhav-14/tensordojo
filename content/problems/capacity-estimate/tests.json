@@ -1,0 +1,236 @@
+[
+  {
+    "id": "test-1",
+    "name": "a fractional peak needs a second server",
+    "inputs": {
+      "daily_users": 10800,
+      "requests_per_user": 4,
+      "payload_bytes": 128,
+      "peak_factor": 5,
+      "server_rps": 2
+    },
+    "expected": {
+      "average_rps": 0.5,
+      "peak_rps": 2.5,
+      "yearly_bytes": 2018304000,
+      "servers": 2
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "peak exactly fills two servers",
+    "inputs": {
+      "daily_users": 86400,
+      "requests_per_user": 2,
+      "payload_bytes": 50,
+      "peak_factor": 3,
+      "server_rps": 3
+    },
+    "expected": {
+      "average_rps": 2.0,
+      "peak_rps": 6.0,
+      "yearly_bytes": 3153600000,
+      "servers": 2
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "no active recorders",
+    "inputs": {
+      "daily_users": 0,
+      "requests_per_user": 15,
+      "payload_bytes": 48,
+      "peak_factor": 6,
+      "server_rps": 80
+    },
+    "expected": {
+      "average_rps": 0.0,
+      "peak_rps": 0.0,
+      "yearly_bytes": 0,
+      "servers": 0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "rounding a small average to zero drops the only request",
+    "inputs": {
+      "daily_users": 1,
+      "requests_per_user": 1,
+      "payload_bytes": 1,
+      "peak_factor": 1,
+      "server_rps": 100000
+    },
+    "expected": {
+      "average_rps": 1.1574074074074073e-05,
+      "peak_rps": 1.1574074074074073e-05,
+      "yearly_bytes": 365,
+      "servers": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "multiplying annual storage by the peak factor overcounts clips",
+    "inputs": {
+      "daily_users": 2400,
+      "requests_per_user": 9,
+      "payload_bytes": 675,
+      "peak_factor": 11,
+      "server_rps": 3
+    },
+    "expected": {
+      "average_rps": 0.25,
+      "peak_rps": 2.75,
+      "yearly_bytes": 5321700000,
+      "servers": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "one extra daily upload defeats rounding the peak to nearest",
+    "inputs": {
+      "daily_users": 86401,
+      "requests_per_user": 1,
+      "payload_bytes": 20,
+      "peak_factor": 1,
+      "server_rps": 1
+    },
+    "expected": {
+      "average_rps": 1.000011574074074,
+      "peak_rps": 1.000011574074074,
+      "yearly_bytes": 630727300,
+      "servers": 2
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "zero bytes still need processing",
+    "inputs": {
+      "daily_users": 7200,
+      "requests_per_user": 18,
+      "payload_bytes": 0,
+      "peak_factor": 4,
+      "server_rps": 5
+    },
+    "expected": {
+      "average_rps": 1.5,
+      "peak_rps": 6.0,
+      "yearly_bytes": 0,
+      "servers": 2
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "zero uploads even with active recorders",
+    "inputs": {
+      "daily_users": 90,
+      "requests_per_user": 0,
+      "payload_bytes": 96,
+      "peak_factor": 2,
+      "server_rps": 1
+    },
+    "expected": {
+      "average_rps": 0.0,
+      "peak_rps": 0.0,
+      "yearly_bytes": 0,
+      "servers": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "32 bit products overflow before division",
+    "inputs": {
+      "daily_users": 10000000,
+      "requests_per_user": 500,
+      "payload_bytes": 4096,
+      "peak_factor": 30,
+      "server_rps": 100000
+    },
+    "expected": {
+      "average_rps": 57870.37037037037,
+      "peak_rps": 1736111.111111111,
+      "yearly_bytes": 7475200000000000,
+      "servers": 18
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "adding one server unconditionally wastes an exact fit",
+    "inputs": {
+      "daily_users": 14400,
+      "requests_per_user": 6,
+      "payload_bytes": 1,
+      "peak_factor": 8,
+      "server_rps": 4
+    },
+    "expected": {
+      "average_rps": 1.0,
+      "peak_rps": 8.0,
+      "yearly_bytes": 31536000,
+      "servers": 2
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "rounding the average up before scaling overprovisions",
+    "inputs": {
+      "daily_users": 21600,
+      "requests_per_user": 1,
+      "payload_bytes": 300,
+      "peak_factor": 12,
+      "server_rps": 4
+    },
+    "expected": {
+      "average_rps": 0.25,
+      "peak_rps": 3.0,
+      "yearly_bytes": 2365200000,
+      "servers": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "capacity from average alone misses the burst",
+    "inputs": {
+      "daily_users": 43200,
+      "requests_per_user": 2,
+      "payload_bytes": 7,
+      "peak_factor": 12,
+      "server_rps": 2
+    },
+    "expected": {
+      "average_rps": 1.0,
+      "peak_rps": 12.0,
+      "yearly_bytes": 220752000,
+      "servers": 6
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "roundoff from scaling a fractional average adds a spare server",
+    "inputs": {
+      "daily_users": 178560,
+      "requests_per_user": 1,
+      "payload_bytes": 32,
+      "peak_factor": 15,
+      "server_rps": 31
+    },
+    "expected": {
+      "average_rps": 2.066666666666667,
+      "peak_rps": 31.0,
+      "yearly_bytes": 2085580800,
+      "servers": 1
+    },
+    "is_public": false
+  }
+]
