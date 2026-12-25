@@ -15,9 +15,11 @@ How this syllabus keeps to it:
 
 - **Example systems are civilian or generic**: warehouse robots, delivery and inspection drones, agricultural vehicles, search-and-rescue robots, robot arms beside people. No lesson, lab, sim or practice problem models a weapon, a munition, a target or an engagement.
 - **Defence relevance comes only through assurance, security, human control and law**: how to show a system is safe, keep it under meaningful human control, protect it from interference, review it legally and control its export.
-- **Spoofing and jamming appear only as threats to detect and defend against.** Sims inject them as pre-built fault presets (a position jump, a lost signal, a clock inconsistency); no lesson explains how to generate, transmit or tune an interfering signal.
-- **Adversarial robustness is taught as evaluation and defence of the learner's own models**, on toy models inside the sim. No lesson provides a working attack on a fielded system, and no lesson covers evading detection.
-- Lessons that touch the line carry an extra **Scope** bullet saying what they leave out. Content batches for this course get the extra review the scope line requires.
+- **Spoofing and jamming appear only as threats to detect and defend against.** Sims inject them as fixed fault presets (a false position, a lost signal, a clock inconsistency) whose parameters are neither shown nor adjustable; no lesson explains how to generate, transmit or tune an interfering signal.
+- **Detectors of deliberate interference or tampering are reported by false-alarm rate and detection delay on the sim's presets, and nothing else.** No lesson, sim or problem shows what would slip past one: no tables or plots of undetected drift rates, signals, tamper events or message patterns, and no search for an input that stays under a threshold. Missed-detection rates are taught only for ordinary faults (a stuck IMU, fog, an unfamiliar object).
+- **Security is taught from the defender's side of the learner's own simulated system.** Attack categories are named so that they can be mitigated. No lesson gives exploitation steps, attack tools, or methods for getting past a protection on a real device, link, enclosure or fence.
+- **Adversarial robustness is taught as evaluation and defence of the learner's own models**, on toy models inside the sim. The perturbations come from the sim's built-in evaluator, and learners never write or tune one. No lesson provides a working attack on a fielded system, and no lesson covers evading detection.
+- Lessons that touch the line carry an extra **Scope** bullet saying what they leave out. It binds the lesson text, sim, problems, worked examples and links alike, and where an entry could be read two ways the narrower reading applies. Content batches for this course get the extra review the scope line requires.
 
 ## Summary
 
@@ -40,7 +42,7 @@ The engineering that lets autonomous systems be trusted around people: system sa
 6. Assurance frameworks and testing (4)
 7. Humans, ethics and law (6)
 
-Simulations: every lesson embeds a live 3-D simulation (three.js, seeded and replayable), listed under **Labs** by its `sim-` key. All of them are defensive: they inject faults, degradations and interference as presets and let the learner detect, contain and document them.
+Simulations: every lesson embeds a live 3-D simulation (three.js, seeded and replayable), listed under **Labs** by its `sim-` key. All of them are defensive: they inject faults, degradations and interference as fixed presets and let the learner detect, contain and document them.
 
 ---
 
@@ -221,8 +223,8 @@ Module slug: `robustness`. Goal: measure and improve how learned components beha
 
 **Readings:**
 - Hendrycks and Dietterich (2019), "Benchmarking neural network robustness to common corruptions and perturbations", ICLR, arXiv:1903.12261. Core. Corruption benchmarks and how to report robustness.
-- Carlini, Athalye, Papernot, Brendel, Rauber, Tsipras, Goodfellow, Madry and Kurakin (2019), "On evaluating adversarial robustness", arXiv:1902.06705. Core. How to evaluate a defence honestly.
-- Madry, Makelov, Schmidt, Tsipras and Vladu (2018), "Towards deep learning models resistant to adversarial attacks", ICLR, arXiv:1706.06083. Core. Adversarial training as robust optimisation.
+- Carlini, Athalye, Papernot, Brendel, Rauber, Tsipras, Goodfellow, Madry and Kurakin (2019), "On evaluating adversarial robustness", arXiv:1902.06705. Core. How to evaluate a defence honestly; the lessons use its principles and reporting checklist, not its attack recommendations.
+- Madry, Makelov, Schmidt, Tsipras and Vladu (2018), "Towards deep learning models resistant to adversarial attacks", ICLR, arXiv:1706.06083. Core. Adversarial training as robust optimisation; the lessons use the training objective and results.
 - Cohen, Rosenfeld and Kolter (2019), "Certified adversarial robustness via randomized smoothing", ICML, arXiv:1902.02918. Advanced.
 
 #### 4.1 `distribution-shift-and-corruption` — Distribution shift and sensor degradation
@@ -235,21 +237,22 @@ Module slug: `robustness`. Goal: measure and improve how learned components beha
 - **Length:** 30 min
 
 #### 4.2 `adversarial-robustness-evaluation` — Evaluating adversarial robustness
-- **Objective:** Treat deliberate input manipulation as a threat to one's own model, evaluate robustness against a stated threat model with standard tools, and avoid the common mistakes that make defences look stronger than they are.
-- **Concepts:** threat models (what an adversary controls and knows); perturbation budgets; robust accuracy; adaptive evaluation; gradient masking as a false sense of security; physical-world perturbations as a validation concern; reporting results.
+- **Objective:** Treat deliberate input manipulation as a threat to one's own model, read a robustness evaluation against a stated threat model, and recognise the common mistakes that make defences look stronger than they are.
+- **Concepts:** threat models (what an adversary controls and knows) as a statement of what a claim covers; perturbation budgets; robust accuracy; adaptive evaluation as a principle (a defence must be tested by an evaluator that knows about it); gradient masking as a false sense of security; natural physical variation (wear, dirt, lighting) as a validation concern; reporting results.
 - **Prerequisites:** `distribution-shift-and-corruption`, `deep-learning-foundations/adversarial-examples`, `production-ai-systems/red-teaming`
 - **Practice:** new problem idea: `robust-accuracy` (robust accuracy at each budget from per-example minimum successful perturbation sizes)
-- **Labs:** `sim-adversarial-robustness-eval`: a toy sign classifier inside the 3-D scene is evaluated against perturbations of growing budget generated by the sim's built-in evaluator; the learner reads the robustness curve and compares defended and undefended models.
-- **Scope:** evaluation of the learner's own toy models only; no attacks on fielded systems, no methods for physical attacks on real sensors and no evasion of detection.
+- **Labs:** `sim-adversarial-robustness-eval`: a toy classifier of invented floor symbols, resembling no real road or safety sign, is evaluated inside the 3-D scene by the sim's built-in evaluator at growing perturbation budgets; the learner reads the robustness curve and compares defended and undefended models.
+- **Scope:** evaluation of the learner's own toy model only. Adaptive evaluation is explained as a principle and run only by the sim's built-in evaluator: the lesson gives no steps for constructing, optimising or adapting a perturbation, against a defence or otherwise. No attacks on fielded systems, no methods for physical attacks on real sensors or signs, and no evasion of detection.
 - **Notation:** $\|\boldsymbol{\delta}\|_p \le \epsilon$, robust accuracy $\mathrm{acc}_\epsilon$
 - **Length:** 30 min
 
 #### 4.3 `certified-and-empirical-defences` — Certified and empirical defences
 - **Objective:** Compare adversarial training, input preprocessing, certified methods and system-level mitigations, and choose defences that hold up under adaptive evaluation.
-- **Concepts:** adversarial training as robust optimisation; randomised smoothing and certified radii; certified bounds from verification; why preprocessing defences often fail; system-level defences (sensor redundancy, plausibility checks, runtime monitors); cost in accuracy and compute.
+- **Concepts:** adversarial training as robust optimisation; randomised smoothing and certified radii; certified bounds from verification; why a defence can look stronger than it is; system-level defences (sensor redundancy, plausibility checks, runtime monitors); cost in accuracy and compute.
 - **Prerequisites:** `adversarial-robustness-evaluation`, `formal-verification-of-networks`, `mathematics-for-machine-learning/concentration-inequalities`
 - **Practice:** new problem idea: `smoothing-certified-radius` (certified radius from a lower bound on the top-class probability and noise level)
 - **Labs:** `sim-randomized-smoothing`: the learner sets the smoothing noise on the toy classifier and sees certified radii, clean accuracy and certified accuracy trade off, alongside a system-level plausibility check that catches what the model misses.
+- **Scope:** defences are compared by robust, certified and clean accuracy on the toy classifier, all measured by the sim's built-in evaluator. A defence that fails is reported as failing; the lesson does not say how to break it.
 - **Notation:** $R = \sigma\,\Phi^{-1}(\underline{p_A})$
 - **Length:** 30 min
 
@@ -258,7 +261,8 @@ Module slug: `robustness`. Goal: measure and improve how learned components beha
 - **Concepts:** independent sensing modalities; cross-sensor consistency (camera, LiDAR, radar, odometry); kinematic plausibility checks; voting and arbitration; diagnosing which sensor is wrong; cost and coverage of redundancy.
 - **Prerequisites:** `certified-and-empirical-defences`, `fault-detection-and-fallback`
 - **Practice:** new problem idea: `cross-sensor-consistency` (flag frames where object positions from two sensors disagree beyond a tolerance after alignment)
-- **Labs:** `sim-sensor-cross-check`: a robot fuses camera, LiDAR and wheel odometry; the learner injects a phantom object into one sensor and a frozen frame into another and tunes the cross-checks that reject them.
+- **Labs:** `sim-sensor-cross-check`: a robot fuses camera, LiDAR and wheel odometry; the learner picks a phantom object in one sensor and a frozen frame in another from the fault menu and tunes the cross-checks that reject them.
+- **Scope:** faults come only from the sim's fixed fault menu and are described by their effect on the data, never by how someone could cause them. No content on fooling a sensor, or on what a false reading would need to look like to pass the cross-checks.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -272,7 +276,7 @@ Module slug: `robot-security`. Goal: protect robots and their links from tamperi
 - Shostack (2014), *Threat Modeling: Designing for Security*, Wiley. Core. A practical method for finding threats in a design.
 - NIST (2018), SP 800-193, *Platform Firmware Resiliency Guidelines*. Core. Protect, detect and recover for firmware, the basis of the secure-boot lesson.
 - NIST (2023), SP 800-82 Revision 3, *Guide to Operational Technology (OT) Security*. Core. Security for systems that control physical processes.
-- Psiaki and Humphreys (2016), "GNSS spoofing and detection", *Proceedings of the IEEE*. Advanced. A survey whose detection and defence sections inform lesson 5.5; the lesson uses only the defensive material.
+- US Department of Homeland Security, Science and Technology Directorate, and CISA (2022), *Resilient Positioning, Navigation, and Timing (PNT) Conformance Framework*, version 2.0; free from dhs.gov. Core. What resilient equipment should do when its position or time source cannot be trusted (prevent, respond, recover), stated as expected behaviour. Lesson 5.5 uses the key concepts and resilience levels and cites no work that describes how spoofing is carried out.
 
 #### 5.1 `threat-modelling-robots` — Threat modelling for robots
 - **Objective:** Model the assets, trust boundaries, entry points and threats of a robotic system, and prioritise defences by safety impact.
@@ -280,6 +284,7 @@ Module slug: `robot-security`. Goal: protect robots and their links from tamperi
 - **Prerequisites:** `hazard-analysis`
 - **Practice:** new problem idea: `threats-per-boundary` (list unmitigated threats for each data flow crossing a trust boundary in a model)
 - **Labs:** `sim-threat-model-map`: an inspection drone, its ground station and cloud service are shown with data flows and trust boundaries in 3-D; the learner marks threats and places mitigations and sees residual-risk shading update.
+- **Scope:** the learner models the simulated system as its owner and designer. Threats are named by category, asset and safety impact and are always paired with a mitigation; no exploitation steps, attack tools, attack paths against real products, or reconnaissance of anyone else's system.
 - **Notation:** none new
 - **Length:** 30 min
 
@@ -289,6 +294,7 @@ Module slug: `robot-security`. Goal: protect robots and their links from tamperi
 - **Prerequisites:** `threat-modelling-robots`
 - **Practice:** new problem idea: `boot-chain-verify` (verify a chain of stage hashes against signed manifests and report the first failing stage)
 - **Labs:** `sim-secure-boot-chain`: a robot's boot stages are drawn as a chain beside the robot; the learner introduces a corrupted image or an old signed version and sees the chain refuse it and fall back to the recovery partition.
+- **Scope:** how verification, update and recovery protect a robot. No content on bypassing secure boot, extracting keys, glitching hardware, reading out or modifying firmware on a device the learner does not own, or defeating anti-rollback.
 - **Notation:** $H(\cdot)$ (hash)
 - **Length:** 25 min
 
@@ -298,6 +304,7 @@ Module slug: `robot-security`. Goal: protect robots and their links from tamperi
 - **Prerequisites:** `secure-boot-and-firmware`, `aerial-robotics-drones/failsafes`
 - **Practice:** new problem idea: `replay-window-check` (accept or reject frames by sequence number against a sliding replay window); new problem idea: `verify-frame-mac` (verify message authentication tags on frames with a given key using the standard library)
 - **Labs:** `sim-secure-link`: a drone and its ground station exchange commands drawn as packets; the learner enables authentication and replay protection, injects corrupted and replayed frames from the sim's fault menu, and sees them rejected and logged.
+- **Scope:** protecting and monitoring the learner's own link. Corrupted, replayed and missing frames are fixed presets in the fault menu. No content on intercepting, jamming, decoding, injecting into or taking over a link, on weaknesses of named radios or protocols, or on causing link loss in someone else's robot.
 - **Notation:** none new
 - **Length:** 30 min
 
@@ -306,7 +313,8 @@ Module slug: `robot-security`. Goal: protect robots and their links from tamperi
 - **Concepts:** tamper-evident enclosures and switches; configuration and parameter integrity checks; sensor-mount integrity via calibration residuals; debug-port protection; secure logging; safe responses (refuse to arm, degrade, alert).
 - **Prerequisites:** `secure-boot-and-firmware`, `sensors-and-calibration/validating-a-calibration`
 - **Practice:** new problem idea: `config-drift-check` (differences between a deployed parameter set and a signed baseline, ranked by safety criticality)
-- **Labs:** `sim-tamper-detection`: a delivery robot returns from a shift with an opened panel, a changed speed limit and a knocked camera; the learner configures checks and sees which tamper events are caught before the next mission.
+- **Labs:** `sim-tamper-detection`: a delivery robot returns from a shift with an opened panel, a changed speed limit and a knocked camera; the learner configures integrity checks until every preset event is caught and the robot refuses to start its next mission.
+- **Scope:** detecting tampering and responding safely. Tamper events are fixed presets. No content on defeating seals, switches, enclosures or logging, on gaining access through a debug port, or on hiding a change from the checks.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -314,9 +322,9 @@ Module slug: `robot-security`. Goal: protect robots and their links from tamperi
 - **Objective:** Detect loss or manipulation of satellite navigation from receiver metrics and consistency with inertial, odometry and other sensors, and fall back to safe navigation.
 - **Concepts:** interference and spoofing as threats to navigation integrity; receiver indicators (signal strength, satellite count, fix quality); consistency checks against inertial prediction and odometry; clock and position-jump checks; innovation monitoring; multi-source navigation; fallback modes and alerting; reporting interference to authorities.
 - **Prerequisites:** `link-security`, `state-estimation-and-sensor-fusion/multi-sensor-fusion-architectures`, `sensors-and-calibration/gnss-errors-and-quality`
-- **Practice:** new problem idea: `gnss-ins-consistency` (flag epochs where GNSS position innovation against an inertial prediction exceeds a gate for several epochs); new problem idea: `cn0-anomaly-flag` (flag epochs where signal strength is uniform and abnormally high across satellites)
-- **Labs:** `sim-gnss-spoof-detection`: a survey drone flies a mission while the sim's fault presets cause a GNSS signal loss or a gradual false position drift; the learner builds detectors on receiver metrics and inertial consistency and checks that the drone detects the fault, switches to inertial and visual navigation and returns safely.
-- **Scope:** detection and fallback only. No lesson content on generating, transmitting or tuning interfering signals, and no content on avoiding detection.
+- **Practice:** new problem idea: `gnss-ins-consistency` (flag epochs where GNSS position innovation against an inertial prediction exceeds a gate for several epochs); new problem idea: `cn0-anomaly-flag` (flag epochs whose reported signal strengths fail a plausibility check supplied with the problem)
+- **Labs:** `sim-gnss-spoof-detection`: a survey drone flies a mission while one of the sim's fixed fault presets causes a GNSS signal loss or a false position; the learner builds detectors on receiver metrics and inertial consistency, reads their false-alarm rate and detection delay on the presets, and checks that the drone detects the fault, switches to inertial and visual navigation and returns safely.
+- **Scope:** detection and fallback only. Presets are fixed, and their parameters are neither shown nor adjustable. Detectors are reported only by false-alarm rate and detection delay on those presets; no undetected-drift profiles, and no table, plot or exercise relating a drift or signal to whether it is caught. No lesson content on generating, transmitting or tuning interfering signals, on equipment that does so, on taking over a receiver, or on avoiding detection.
 - **Notation:** none new
 - **Length:** 35 min
 
@@ -326,6 +334,7 @@ Module slug: `robot-security`. Goal: protect robots and their links from tamperi
 - **Prerequisites:** `gnss-interference-detection`, `tamper-detection`
 - **Practice:** new problem idea: `alert-correlation` (group security events from several robots into incidents by time window and type)
 - **Labs:** `sim-intrusion-monitor`: a small fleet of warehouse robots streams telemetry to a monitoring console; the learner investigates injected anomalies (an unauthorised parameter change, a burst of rejected commands) and runs the response playbook.
+- **Scope:** the defender's console only: anomalies are fixed presets seen through logs and alerts. No intrusion techniques, no content on avoiding or silencing monitoring, and disclosure is taught as a process for reporting to an owner or vendor.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -356,6 +365,7 @@ Module slug: `assurance-and-testing`. Goal: know the frameworks that govern safe
 - **Prerequisites:** `assurance-frameworks`, `operational-design-domain`, `aerial-robotics-drones/simulation-for-drones`
 - **Practice:** new problem idea: `falsify-grid` (search a scenario parameter grid for the smallest safety margin and return the worst case)
 - **Labs:** `sim-scenario-falsification`: a mobile robot crossing a corridor with people; the learner sets scenario parameter ranges and runs random and falsification searches, watching the worst cases replay in 3-D.
+- **Scope:** falsification runs only on the learner's own simulated robot, to find and fix unsafe behaviour before deployment. Search parameters are ordinary scenario conditions (positions, speeds, timing, lighting, faults), never the actions of an attacker, and the method is not applied to someone else's system or to a detector or defence.
 - **Notation:** $\boldsymbol{\xi}^* = \arg\min_{\boldsymbol{\xi}} \rho(\boldsymbol{\xi})$ (smallest safety margin)
 - **Length:** 30 min
 
@@ -365,6 +375,7 @@ Module slug: `assurance-and-testing`. Goal: know the frameworks that govern safe
 - **Prerequisites:** `simulation-based-testing`, `aerial-robotics-drones/safe-testing-practice`
 - **Practice:** new problem idea: `test-plan-order` (order test cards so each card's prerequisites are completed first, or report a cycle)
 - **Labs:** `sim-test-range-plan`: a 3-D test site with zones, observers and a road-crossing course for a delivery robot; the learner lays out exclusion zones and stages, then runs the plan and sees where safety rules would be broken.
+- **Scope:** test ranges here are closed sites for civilian robots and drones. No weapons ranges, weapon trials, live-fire procedures or effects testing.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -405,10 +416,11 @@ Module slug: `humans-ethics-and-law`. Goal: keep humans meaningfully in control 
 
 #### 7.2 `meaningful-human-control` — Meaningful human control
 - **Objective:** Explain what meaningful human control means in theory and in engineering terms, and design a system so that a responsible person can understand, predict, intervene in and answer for its behaviour.
-- **Concepts:** tracking and tracing conditions; predictability and understandability; timely intervention and abort; bounded autonomy in time, space and task; operator training; accountability chains; evidence that control is meaningful, not nominal.
+- **Concepts:** tracking and tracing conditions (of human reasons and responsibility, not of objects); predictability and understandability; timely intervention and abort; bounded autonomy in time, space and task; operator training; accountability chains; evidence that control is meaningful, not nominal.
 - **Prerequisites:** `human-machine-teaming`
 - **Practice:** new problem idea: `intervention-windows` (intervals in a mission log where no operator could have intervened in time, given link latency and reaction time)
 - **Labs:** `sim-human-control-loop`: a search-and-rescue robot works in a collapsed building with a remote operator; the learner varies link latency, autonomy bounds and display information and sees when the operator's ability to predict and stop the robot breaks down.
+- **Scope:** civilian operation only. The lesson does not discuss who or what a weapon may engage, or how to run an engagement; the law on that is outlined in `international-humanitarian-law`.
 - **Notation:** none new
 - **Length:** 30 min
 
@@ -437,7 +449,7 @@ Module slug: `humans-ethics-and-law`. Goal: keep humans meaningfully in control 
 - **Prerequisites:** `ethics-of-autonomous-systems`
 - **Practice:** new problem idea: `release-review-flags` (flag items in a release manifest whose tags match a provided list of review-required categories)
 - **Labs:** `sim-accountability-log-replay` (release-review mode): before publishing a drone project, the learner walks its 3-D bill of materials and software modules and marks which items need a classification check by a compliance team.
-- **Scope:** awareness of obligations only; this lesson is not legal advice and points learners to their organisation's compliance function and national authorities.
+- **Scope:** awareness of obligations only; this lesson is not legal advice and points learners to their organisation's compliance function and national authorities. No guidance on avoiding, or structuring work around, a control.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -447,6 +459,7 @@ Module slug: `humans-ethics-and-law`. Goal: keep humans meaningfully in control 
 - **Prerequisites:** `export-controls-and-responsible-release`, `international-humanitarian-law`, `statistical-evidence`, `security-monitoring-and-response`
 - **Practice:** none (capstone)
 - **Labs:** `sim-capstone-assurance`: a hospital delivery robot with learned perception; the learner adds monitors, safety filters, fault detectors and security controls, runs the hidden test campaign, and links every claim in their case to passing evidence.
+- **Scope:** the limits of every lesson it draws on apply. Security evidence is that protections and detectors work on the hidden presets; nothing in the case describes how to get past them.
 - **Notation:** none new
 - **Length:** 120 min
 

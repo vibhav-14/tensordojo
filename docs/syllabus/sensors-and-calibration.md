@@ -144,6 +144,7 @@ Module slug: `inertial-and-magnetic`. Goal: calibrate accelerometers, gyroscopes
 - **Prerequisites:** `magnetometer-hard-and-soft-iron`, `accelerometer-model`
 - **Practice:** new problem idea: `tilt-compensated-heading` (heading from calibrated magnetometer and accelerometer readings plus declination)
 - **Labs:** `sim-mag-imu-alignment`: a drone flies past a steel structure and spins its motors up; the learner watches heading error grow, then adds magnitude and dip checks that flag the disturbance.
+- **Scope:** disturbances are steel structures, motors and wiring met in normal use; the checks decide when to stop trusting the compass.
 - **Notation:** $\psi_m$, $\delta$ (declination), $I$ (inclination)
 - **Length:** 25 min
 
@@ -182,6 +183,7 @@ Module slug: `altitude-and-position`. Goal: use barometers and GNSS receivers kn
 - **Prerequisites:** `gnss-fundamentals`
 - **Practice:** new problem idea: `gnss-fix-filter` (reject fixes by fix type, satellite count, DOP and reported accuracy thresholds)
 - **Labs:** `sim-gnss-multipath`: a rover drives down a street of tall buildings; reflected paths are drawn as rays, and the learner sees position jumps appear and the receiver's reported accuracy fail to cover the true error.
+- **Scope:** natural error sources only. Deliberate interference is out of scope here and is covered, as detection and fallback only, in `safety-critical-autonomy/gnss-interference-detection`.
 - **Notation:** $C/N_0$, $\sigma_{\text{h}}$ (reported horizontal accuracy)
 - **Length:** 25 min
 

@@ -41,9 +41,9 @@ The study section has three sections.
 | 3 | [Aerial Robotics: Drones](aerial-robotics-drones.md) | `aerial-robotics-drones` | 32 | 15 |
 | 4 | [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md) | `safety-critical-autonomy` | 35 | 18 |
 
-The safety-critical autonomy course carries the scope line from `workflow.md` at its top: it teaches reliability, security, verification and law, and never weapon targeting, munition guidance, lethality, evading detection or countermeasures, or attack tactics.
+The safety-critical autonomy course carries the scope line from `workflow.md` at its top, and the estimation and drone courses apply it to their own examples: the section teaches reliability, security, verification and law, and never weapon targeting, munition guidance, lethality, evading detection or countermeasures, or attack tactics.
 
-The robotics course files extend the entry format in three small ways: each module lists **Readings** (real, legally available books and papers, with a level and a reason), every lesson's **Labs** names a `sim-` key from labs.md, and lessons near the scope line carry a **Scope** bullet saying what they leave out.
+The robotics course files extend the entry format in three small ways: each module lists **Readings** (real, legally available books and papers, with a level and a reason), every lesson's **Labs** names a `sim-` key from labs.md, and lessons near the scope line carry a **Scope** bullet saying what they leave out. Where a course has a Scope section, it binds every lesson in that course.
 
 Total: 15 courses, 121 modules, 661 lessons, about 289 hours of reading and lab time before practice.
 

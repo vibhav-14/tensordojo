@@ -5,6 +5,10 @@
 
 Section: Robotics and autonomous systems · Slug: `aerial-robotics-drones`
 
+## Scope
+
+The scope line in `workflow.md`, quoted in full in [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md), applies here too. Every aircraft in this course is civilian and is the learner's own, simulated or legally flown. Payloads are cameras, survey sensors and parcels set down on a landing pad, and they enter the course only as mass, power and field of view. No lesson, sim or problem covers dropping or releasing anything in flight, following or approaching a person or vehicle, interfering with someone else's aircraft, or avoiding identification, detection, geofences or the rules. Lessons near that line carry a **Scope** bullet, which binds the text, sim, problems and links alike; where an entry could be read two ways, the narrower reading applies.
+
 ## Summary
 
 How a multirotor drone flies, and how to make one fly well and safely. Learners model the airframe as a rigid body pushed by four or more propellers, size motors and batteries, look inside a flight controller, and tune the cascaded rate, attitude and position loops on a live 3-D quadrotor while wind gusts and motor faults hit it. The second half is operational: calibrating ESCs and motors, pre-flight checks, failsafes and geofences, simulation and hardware-in-the-loop testing, reading flight logs, and the airspace rules and test practice that keep people safe. The course is about civilian aircraft (inspection, mapping, delivery, research and education) and everything runs in simulation; notes cover learners who own a small drone and want to fly it legally.
@@ -118,7 +122,7 @@ Module slug: `propulsion-and-power`. Goal: understand, size and calibrate motors
 - **Concepts:** lithium cells, capacity and C rating; voltage sag and internal resistance; state of charge estimation; hover power to flight time; reserves for return and landing; battery safety, storage and charging.
 - **Prerequisites:** `motors-and-propellers`
 - **Practice:** new problem idea: `flight-time-estimate` (flight time from usable capacity, voltage and average power with a reserve)
-- **Labs:** `sim-battery-endurance`: a mission flown with a battery model; the learner changes payload, wind and battery and watches voltage sag, thrust headroom and remaining time, with the low-battery threshold marked.
+- **Labs:** `sim-battery-endurance`: a mission flown with a battery model; the learner changes camera mass, wind and battery and watches voltage sag, thrust headroom and remaining time, with the low-battery threshold marked.
 - **Notation:** $V = V_{\text{oc}}(\text{SoC}) - IR_{\text{int}}$, $t_{\text{flight}}$
 - **Length:** 25 min
 
@@ -148,6 +152,7 @@ Module slug: `flight-controller`. Goal: understand what runs on a flight control
 - **Prerequisites:** `flight-controller-architecture`, `state-estimation-and-sensor-fusion/complementary-filters`, `state-estimation-and-sensor-fusion/multi-sensor-fusion-architectures`
 - **Practice:** new problem idea: `innovation-health-flag` (flag sensors whose normalised innovation exceeds a threshold for too many consecutive samples)
 - **Labs:** `sim-onboard-ekf`: a quadrotor flies with its estimated pose drawn as a ghost; the learner degrades the barometer, magnetometer or GNSS and sees innovation plots and health flags respond.
+- **Scope:** sensor degradation is a fault to recognise, chosen from a fixed menu (noise, bias, dropout). Deliberate interference is covered only in `safety-critical-autonomy/gnss-interference-detection`, under its limits.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -230,7 +235,7 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 - **Concepts:** linearisation about hover and LQR; geometric attitude error on rotations; large-angle manoeuvres; model-predictive control in outline; differential flatness; robustness to model error.
 - **Prerequisites:** `position-and-velocity-control`, `robotics-foundations/state-space-control`, `robotics-foundations/model-predictive-control`
 - **Practice:** new problem idea: `geometric-attitude-error` (the geometric attitude error vector between two rotation matrices)
-- **Labs:** `sim-geometric-control`: the same aggressive flip and figure-eight are flown by cascaded PID, LQR and a geometric controller; the learner compares tracking error and behaviour at large angles.
+- **Labs:** `sim-geometric-control`: the same large-angle flip and figure-eight are flown by cascaded PID, LQR and a geometric controller; the learner compares tracking error and behaviour at large angles.
 - **Notation:** $\mathbf{e}_R = \tfrac{1}{2}(\mathbf{R}_d^\top\mathbf{R} - \mathbf{R}^\top\mathbf{R}_d)^\vee$
 - **Length:** 35 min
 
@@ -264,10 +269,11 @@ Module slug: `trajectories-and-missions`. Goal: plan smooth, feasible flight pat
 
 #### 5.2 `waypoint-missions` — Waypoint missions
 - **Objective:** Plan and fly a survey or inspection mission with waypoints, speeds, altitudes and actions, and validate it before flight.
-- **Concepts:** mission items and actions; coordinate frames for missions (global and local, altitude references); survey patterns and overlap; terrain and obstacle clearance; mission validation; resuming after interruption.
+- **Concepts:** mission items and actions (take a photo, start or stop a survey, land at a delivery pad); coordinate frames for missions (global and local, altitude references); survey patterns and overlap; terrain and obstacle clearance; mission validation; resuming after interruption.
 - **Prerequisites:** `multirotor-trajectories`, `sensors-and-calibration/gnss-fundamentals`
 - **Practice:** new problem idea: `lawnmower-survey` (waypoints of a boustrophedon survey over a rectangle with given line spacing)
 - **Labs:** `sim-waypoint-mission`: the learner designs a mapping survey over a field and an inspection loop around a tower; validation flags waypoints too close to terrain and the vehicle flies the result.
+- **Scope:** actions are limited to camera, survey and delivery-to-landing-pad actions. No payload release or drop in flight, no missions that follow or approach people or vehicles, and no route planning to stay unseen.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -277,6 +283,7 @@ Module slug: `trajectories-and-missions`. Goal: plan smooth, feasible flight pat
 - **Prerequisites:** `waypoint-missions`, `state-estimation-and-sensor-fusion/mapping-representations`
 - **Practice:** new problem idea: `braking-distance` (stopping distance from speed, deceleration limit and reaction latency)
 - **Labs:** `sim-obstacle-stop`: a quadrotor with a simulated depth camera flies toward walls, poles and a moving pedestrian; the learner sets margins and speed limits and checks it always stops in time.
+- **Scope:** sensing is used to stop, hold or steer clear. People and vehicles are only ever things to keep away from; no following, approaching, intercepting or identifying them.
 - **Notation:** $d_{\text{stop}} = v\,t_{\text{lat}} + v^2/(2a_{\max})$
 - **Length:** 25 min
 
@@ -306,7 +313,8 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 - **Concepts:** failsafe triggers and timeouts; actions (hold, return, land, terminate in a safe area); priorities between overlapping failsafes; battery thresholds with return margins; estimator failure and fallback to altitude-only modes; testing failsafes in simulation first.
 - **Prerequisites:** `pre-flight-checks`, `batteries-and-endurance`, `flight-modes-and-commands`
 - **Practice:** new problem idea: `failsafe-state-machine` (next failsafe state from current state and a sequence of fault events)
-- **Labs:** `sim-failsafe-link-loss`: the learner flies a mission and injects link loss, low battery and GNSS loss in any order; the failsafe state machine is drawn live and the vehicle's response is checked against expected behaviour.
+- **Labs:** `sim-failsafe-link-loss`: the learner flies a mission and picks link loss, low battery and GNSS loss from the fault menu in any order; the failsafe state machine is drawn live and the vehicle's response is checked against expected behaviour.
+- **Scope:** how the learner's own aircraft responds. Losses come from the sim's fault menu. No content on causing link or GNSS loss in someone else's aircraft, or on predicting or exploiting another aircraft's failsafe behaviour.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -316,6 +324,7 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 - **Prerequisites:** `failsafes`, `waypoint-missions`
 - **Practice:** new problem idea: `point-in-geofence` (inside, outside or within margin of a polygon fence with an altitude ceiling)
 - **Labs:** `sim-geofence-rth`: the learner draws a geofence over a park with a no-fly zone, flies toward the edge in wind with GNSS noise, and tunes margins so breaches trigger a return that clears obstacles.
+- **Scope:** setting up fences and staying inside them. No content on disabling, bypassing, spoofing or editing out a manufacturer's or authority's fence; the lesson points to the authorisation process instead.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -325,6 +334,7 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 - **Prerequisites:** `failsafes`, `mixing-and-control-allocation`
 - **Practice:** new problem idea: `motor-fault-detect` (flag a motor whose commanded-versus-measured speed error stays above a threshold)
 - **Labs:** `sim-motor-loss`: the learner fails a motor on a hexacopter and on a quadrotor mid-flight and compares detection time, reallocation and where each vehicle comes down.
+- **Scope:** failures of the learner's own aircraft and how to bring it down away from people. No content on causing a failure in another aircraft or on what a falling aircraft does to what it hits.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -334,6 +344,7 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 - **Prerequisites:** `geofencing-and-return-to-home`
 - **Practice:** new problem idea: `flight-plan-compliance` (list rule violations for a planned flight against a simplified rule set)
 - **Labs:** `sim-airspace-map`: a 3-D map of a town with an airport zone, a hospital helipad, a crowd event and a quiet field; the learner plans a flight and the sim checks it against a configurable example rule set.
+- **Scope:** complying with the rules. No content on avoiding remote identification, registration, detection or enforcement, or on flying where the rules forbid it.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -372,6 +383,7 @@ Module slug: `simulation-and-logs`. Goal: test in simulation and hardware-in-the
 - **Prerequisites:** `simulation-for-drones`, `loop-rates-and-latency`
 - **Practice:** new problem idea: `latency-from-timestamps` (median and worst-case loop latency from paired sensor-in and actuator-out timestamps)
 - **Labs:** `sim-hil-latency`: a virtual HIL bench where the learner adds the interface latency and jitter of a real link and sees which controller tunings that passed in pure simulation now fail.
+- **Scope:** sensor values are fed into the learner's own bench controller through its documented test interface. No content on feeding false data to an aircraft in flight or to anyone else's hardware.
 - **Notation:** none new
 - **Length:** 25 min
 

@@ -5,6 +5,10 @@
 
 Section: Robotics and autonomous systems · Slug: `state-estimation-and-sensor-fusion`
 
+## Scope
+
+The scope line in `workflow.md`, quoted in full in [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md), applies here too. Every estimator in this course estimates the state of the learner's own robot, or a map of its surroundings. No lesson, sim or problem tracks, predicts or follows a person or a vehicle that is not the learner's own. Sensor faults (outliers, dropouts, delays) are natural or mechanical and come from a fault menu; what happens when somebody causes them deliberately is taught only as detection and fallback, in `safety-critical-autonomy/gnss-interference-detection`. No lesson works out which bad measurements a gate or consistency test would let through.
+
 ## Summary
 
 How a robot turns noisy, delayed and sometimes wrong measurements into a belief about where it is and what the world looks like. The course builds from the Bayes filter to the Kalman family, attitude filters, particle filters, factor graphs, visual-inertial odometry and SLAM, and keeps asking the same practical questions: is the estimate consistent with its own uncertainty, what happens when a sensor lies, and how much does it cost to run. Learners write the predict and update steps themselves in Python and watch covariance ellipsoids, particle clouds and pose graphs respond live in a 3-D scene. `robotics-foundations` module 4 introduces Kalman filters, particle filters and SLAM in one lesson each; this course is where they are developed in depth.
@@ -36,7 +40,7 @@ Module slug: `probabilistic-estimation`. Goal: describe estimation as maintainin
 **Readings:**
 - Thrun, Burgard and Fox (2005), *Probabilistic Robotics*, MIT Press, chapters 2, 5 and 6. Core. Recursive state estimation and the motion and measurement models used throughout this course.
 - Särkkä (2013), *Bayesian Filtering and Smoothing*, Cambridge University Press; the author hosts a free PDF. Core. A compact, rigorous account of the Bayesian filtering equations.
-- Bar-Shalom, Li and Kirubarajan (2001), *Estimation with Applications to Tracking and Navigation*, Wiley. Advanced. The standard reference for filter consistency tests.
+- Bar-Shalom, Li and Kirubarajan (2001), *Estimation with Applications to Tracking and Navigation*, Wiley. Advanced. The standard reference for filter consistency tests, which are all this course uses it for.
 
 #### 1.1 `state-estimation-problem` — The state estimation problem
 - **Objective:** Define state, belief, process and measurement models, and explain why a robot needs an estimator rather than trusting the latest reading. Distinguish filtering, smoothing and prediction.
@@ -117,7 +121,7 @@ Module slug: `kalman-filters`. Goal: derive, implement, tune and harden the line
 - **Concepts:** measurement noise from datasheets and Allan analysis; process noise as model uncertainty; white-noise acceleration models; innovation-based tuning; adaptive estimation in outline; over- and under-tuning symptoms.
 - **Prerequisites:** `kalman-filter-multivariate`, `consistency-and-evaluation`, `sensors-and-calibration/noise-and-allan-variance`
 - **Practice:** new problem idea: `discrete-white-accel-q` (discrete process-noise matrix for a constant-velocity model with white acceleration)
-- **Labs:** `sim-kalman-tuning`: a target manoeuvres unpredictably; the learner tunes Q and R with sliders against live NIS plots and tracking error, searching for the setting that is both accurate and consistent.
+- **Labs:** `sim-kalman-tuning`: a delivery robot changes speed and direction unpredictably while estimating its own position; the learner tunes Q and R with sliders against live NIS plots and estimation error, searching for the setting that is both accurate and consistent.
 - **Notation:** $\mathbf{Q}$, $\mathbf{R}$, $q$ (spectral density)
 - **Length:** 25 min
 
@@ -145,6 +149,7 @@ Module slug: `kalman-filters`. Goal: derive, implement, tune and harden the line
 - **Prerequisites:** `tuning-noise-covariances`
 - **Practice:** new problem idea: `mahalanobis-gate` (accept or reject a measurement by its Mahalanobis distance against a chi-square threshold)
 - **Labs:** `sim-kalman-gating`: the learner injects outliers, dropouts and delays into a range sensor and toggles gating; rejected measurements flash red in the scene while the estimate holds or jumps.
+- **Scope:** outliers, dropouts and delays are ordinary sensor faults from the fault menu. The gate is judged by how many good measurements it wrongly rejects and how well the estimate holds; the lesson does not characterise which false measurements would pass it.
 - **Notation:** $d^2 = \boldsymbol{\nu}^\top\mathbf{S}^{-1}\boldsymbol{\nu}$, $\gamma$ (gate threshold)
 - **Length:** 25 min
 
@@ -202,6 +207,7 @@ Module slug: `nonlinear-filters`. Goal: extend Gaussian filtering to nonlinear m
 - **Prerequisites:** `estimation-on-manifolds`, `outliers-and-gating`, `sensors-and-calibration/gnss-fundamentals`, `sensors-and-calibration/clocks-and-timestamps`
 - **Practice:** new problem idea: `covariance-intersection` (fuse two estimates with unknown cross-correlation, choosing the weight that minimises the trace)
 - **Labs:** `sim-gnss-ins-fusion`: a vehicle drives through a tunnel and an urban canyon with IMU, wheel odometry and GNSS at different rates and delays; the learner toggles sensors, delay compensation and coupling and watches error growth and recovery.
+- **Scope:** GNSS outages and errors here come from tunnels, buildings and delay. Vehicles are ground robots and road vehicles estimating their own position.
 - **Notation:** $\delta\mathbf{x} = [\delta\mathbf{p}, \delta\mathbf{v}, \delta\boldsymbol{\theta}, \delta\mathbf{b}_a, \delta\mathbf{b}_g]$
 - **Length:** 35 min
 
@@ -230,7 +236,7 @@ Module slug: `attitude-estimation`. Goal: estimate orientation from an IMU and m
 - **Concepts:** quaternion integration of angular velocity; correction from reference vectors (gravity and magnetic north); proportional and integral gains; bias estimation; magnetometer influence limited to heading; normalisation.
 - **Prerequisites:** `complementary-filters`, `estimation-on-manifolds`, `sensors-and-calibration/magnetometer-in-the-field`
 - **Practice:** new problem idea: `quat-integrate-gyro` (integrate body rates into a unit quaternion over one step)
-- **Labs:** `sim-attitude-observer`: a drone frame performs aggressive manoeuvres; the learner tunes observer gains and watches estimated axes track the true ones, with a magnetic disturbance that should only affect yaw.
+- **Labs:** `sim-attitude-observer`: a drone frame turns quickly about all three axes; the learner tunes observer gains and watches estimated axes track the true ones, with a magnetic disturbance that should only affect yaw.
 - **Notation:** $\dot{\mathbf{q}} = \tfrac{1}{2}\mathbf{q} \otimes (0, \boldsymbol{\omega})$, $k_P$, $k_I$
 - **Length:** 30 min
 
