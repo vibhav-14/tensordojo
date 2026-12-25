@@ -7,7 +7,9 @@ Section: Robotics and autonomous systems · Slug: `machine-learning-for-robots`
 
 ## Scope
 
-The section's scope line in `workflow.md` applies here as it does in [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md). Every example, lab and practice problem is civilian: warehouse picking, household chores, agriculture, inspection and assistive robots. Navigation lessons are about getting a robot somewhere without hurting anyone, and perception lessons are about objects to handle and ground to cross. Nothing here covers weapon targeting, munition guidance, lethality, evading detection or attack tactics.
+The scope line in `workflow.md`, quoted in full in [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md), applies here too. Every robot in this course is civilian or generic and is the learner's own, simulated or real: a warehouse picker, a household or assistive arm, an orchard or inspection robot, a delivery robot, a quadrotor carrying a camera. Learned perception finds objects to handle, ground to cross and space to keep clear; people and vehicles are only ever things to stop for or steer clear of. The one exception is a person who is taking part: demonstrating, supervising, or receiving an object the robot holds out within force and speed limits. No lesson, sim, problem or dataset identifies, follows, approaches or predicts a person or a vehicle (noticing that one is there, so the robot can keep clear, is as far as it goes), and none covers weapons, munitions, lethality, evading detection or attack tactics.
+
+"Target" in this course always means a setpoint for the learner's own robot or a place to put an object. Failures come from ordinary causes (clutter, lighting, wear, delay, unfamiliar objects) and from fixed fault presets. Lessons near the line carry a **Scope** bullet, which binds the text, sim, problems and links alike; where an entry could be read two ways, the narrower reading applies.
 
 ## Summary
 
@@ -104,7 +106,7 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 
 #### 2.2 `object-pose-estimation` — Object pose estimation
 - **Objective:** Estimate an object's position and orientation from an image or point cloud, refine it by registration, and predict the error that reaches the gripper.
-- **Concepts:** known objects, known categories and unseen objects; detection, segmentation and pose; correspondences and direct regression; point-to-point and point-to-plane registration, and its need for a good start; symmetric objects and ambiguous poses; pose error measured on model points; chaining pose, hand-eye and kinematic error; tracking a pose over time; when a task needs no pose at all.
+- **Concepts:** known objects, known categories and unseen objects; detection, segmentation and pose; correspondences and direct regression; point-to-point and point-to-plane registration, and its need for a good start; symmetric objects and ambiguous poses; pose error measured on model points; chaining pose, hand-eye and kinematic error; tracking the pose of an object being handled; when a task needs no pose at all.
 - **Prerequisites:** `visual-representations-for-control`, `deep-learning-foundations/dense-prediction-and-video`, `sensors-and-calibration/hand-eye-calibration`
 - **Practice:** new problem idea: `symmetric-pose-error` (mean model-point distance between an estimated and a true pose, with nearest-point matching for symmetric objects)
 - **Labs:** `sim-hand-eye-arm` (object-pose mode): the wrist camera estimates the pose of a box and a mug and draws them as ghosts; the learner adds pose noise, a bad initial guess and a hand-eye error and sees each one arrive at the gripper tip.
@@ -122,10 +124,11 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 
 #### 2.4 `traversability-and-semantic-maps` — Traversability and semantic maps for navigation
 - **Objective:** Combine learned semantics with geometry into a cost map a planner can use, and learn traversability from the robot's own experience of the ground.
-- **Concepts:** why geometry alone misjudges tall grass and mud; projecting image semantics onto the ground; fusing class probabilities over time; costs from classes, slope and step height; unknown is not free; self-supervised labels from slip, vibration and energy use; people as moving obstacles with a margin; delay and speed; conservative costs outside the training data.
+- **Concepts:** why geometry alone misjudges tall grass and mud; projecting image semantics onto the ground; fusing class probabilities over time; costs from classes, slope and step height; unknown is not free; self-supervised labels from slip, vibration and energy use; a keep-clear margin around people and vehicles that grows with speed and delay; conservative costs outside the training data.
 - **Prerequisites:** `visual-representations-for-control`, `deep-learning-foundations/dense-prediction-and-video`, `robotics-foundations/localisation-and-slam`, `robotics-foundations/graph-search-planning`
 - **Practice:** new problem idea: `semantic-cost-grid` (traversal cost per cell from class probabilities, class costs and step height, with unknown cells given their own cost)
-- **Labs:** `sim-occupancy-mapping` (traversability mode): the robot and its ray-cast LiDAR move out into an orchard with grass, mud, hoses and a worker; the learner blends geometric and semantic costs and watches the planned route change from impassable to sensible.
+- **Labs:** `sim-occupancy-mapping` (traversability mode): the robot and its ray-cast LiDAR move out into an orchard with grass, mud, hoses and a worker; the learner blends geometric and semantic costs and watches the planned route change from impassable to sensible, always leaving the worker a wide margin.
+- **Scope:** ground is classified by whether the learner's robot can cross it, and people and vehicles appear in the map only as space to stay out of. No following, approaching, identifying or predicting them, and no route planning to stay unseen.
 - **Notation:** $p(c \mid \text{cell})$, $J_{\text{cell}} = \sum_c p(c \mid \text{cell})\,J_c$
 - **Length:** 30 min
 
@@ -176,7 +179,7 @@ Module slug: `imitation-learning`. Goal: learn skills from people safely, and ha
 - **Concepts:** the policy's state distribution versus the demonstrator's; error growth over a task; why relabelling actions after the fact is hard for a person; human-gated takeover; deciding which part of a rollout to keep; weighting corrections; demonstrating recoveries and injecting noise during collection; measuring intervention rate over rounds; other shifts (new objects, lighting, a moved camera) that corrections will not reach.
 - **Prerequisites:** `behaviour-cloning-on-robots`, `safety-critical-autonomy/safety-architectures`
 - **Practice:** new problem idea: `aggregate-interventions` (split logged rollouts into kept policy steps, dropped pre-takeover steps and corrective samples, using takeover flags and a window length)
-- **Labs:** `sim-simplex-switch` (takeover mode): a person takes the safe controller's place; the learner lets a cloned policy drive the mobile robot down a warehouse aisle, takes over when it drifts, retrains on the corrections and watches the time between takeovers grow.
+- **Labs:** `sim-simplex-switch` (takeover mode): a person takes the safe controller's place; the learner lets a cloned policy drive the mobile robot down a empty warehouse aisle, takes over when it drifts, retrains on the corrections and watches the time between takeovers grow.
 - **Notation:** $d^{\pi}(\mathbf{s})$ versus $d^{\pi^*}(\mathbf{s})$, $T$ (task horizon)
 - **Length:** 30 min
 
@@ -264,7 +267,8 @@ Module slug: `rl-and-learned-dynamics`. Goal: pose control tasks so that reinfor
 - **Concepts:** black-box, physics-based and residual models; predicting state changes instead of states; delay and actuator state as inputs; whether the logs excited the dynamics at all; data gathered in closed loop; one-step error versus multi-step rollout error; training on rollouts; uncertainty from ensembles; a model is only as wide as its data.
 - **Prerequisites:** `posing-a-control-task`, `robotics-foundations/robot-dynamics`, `sensors-and-calibration/estimating-calibration-parameters`, `reinforcement-learning/model-based-rl`
 - **Practice:** new problem idea: `open-loop-rollout-error` (one-step and h-step prediction error of a given model against a logged trajectory)
-- **Labs:** `sim-quadrotor-dynamics` (learned-residual mode): the vehicle now carries an unmodelled payload and drag; the learner fits a residual to logged flights and compares physics, black-box and residual rollouts, inside and outside the logged speeds.
+- **Labs:** `sim-quadrotor-dynamics` (learned-residual mode): the quadrotor now carries a camera mount whose mass and drag are missing from the model; the learner fits a residual to logged flights and compares physics, black-box and residual rollouts, inside and outside the logged speeds.
+- **Scope:** the model is of the learner's own robot, fitted to its own logs. A payload is a camera or a sensor and enters only as mass and drag; no model is fitted to anyone else's vehicle or to how a person moves.
 - **Notation:** $\hat{\mathbf{s}}_{t+1} = f_{\text{phys}}(\mathbf{s}_t, \mathbf{a}_t) + g_\phi(\mathbf{s}_t, \mathbf{a}_t)$, $e_h$ (h-step error)
 - **Length:** 30 min
 
@@ -334,6 +338,7 @@ Module slug: `sim-to-real-transfer`. Goal: measure the reality gap, close what c
 - **Prerequisites:** `domain-randomisation-in-practice`, `visual-representations-for-control`, `sensors-and-calibration/lens-distortion`
 - **Practice:** new problem idea: `mix-domain-batches` (number of real and simulated samples in each batch for a target ratio, carrying the rounding remainder so the long-run ratio is exact)
 - **Labs:** `sim-perception-degradation-sweep` (rendered-training mode): the detector on the delivery robot was trained only on rendered images; the learner chooses among precomputed variants with more varied rendering or a few real images and reads which conditions improve and which do not.
+- **Scope:** a detector is improved so the delivery robot stops in time, and its misses are reported as faults to fix. No content on what would make a person, vehicle or object harder to detect.
 - **Notation:** $\mathcal{D}_{\text{sim}}$, $\mathcal{D}_{\text{real}}$, $\rho$ (real fraction of a batch)
 - **Length:** 25 min
 
@@ -385,6 +390,7 @@ Module slug: `vision-language-action-models`. Goal: understand, adapt and serve 
 - **Prerequisites:** `inside-a-vla`, `production-ai-systems/planning-and-verification`, `production-ai-systems/prompt-injection-and-ai-security`
 - **Practice:** new problem idea: `skill-plan-check` (first step of a skill sequence whose preconditions fail, given a start state and each skill's effects)
 - **Labs:** `sim-tabletop-arm` (instruction mode, multi-step preset): a table must be cleared with scripted candidate plans; the learner writes the feasibility and success checks, then removes an object mid-plan and sees whether the robot notices.
+- **Scope:** household and warehouse tasks only. Misleading text in a scene is taught as something the learner's own robot must ignore, using fixed presets; no steps for writing instructions that take over someone else's model or robot.
 - **Notation:** $P(\text{task}) = \prod_i p_i$ (independent steps)
 - **Length:** 25 min
 
@@ -436,6 +442,7 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 - **Prerequisites:** `statistics-for-few-trials`, `action-chunking`, `safety-critical-autonomy/runtime-monitors`, `safety-critical-autonomy/uncertainty-and-ood-detection`, `safety-critical-autonomy/graceful-degradation`
 - **Practice:** new problem idea: `chunk-disagreement-alarm` (first tick at which consecutive action chunks disagree on their overlap by more than a threshold for m predictions in a row)
 - **Labs:** `sim-runtime-monitor` (learned-policy mode): the arm beside the person now hands over objects with a learned policy; the learner sets familiarity, consistency and progress monitors, injects failures and compares caught failures with needless stops.
+- **Scope:** injected failures are ordinary ones from a fixed menu (an unfamiliar object, a slipped grasp, a stalled policy). The monitor protects the person beside the arm, who is only ever someone to give way to or hand an object to. No content on inputs built to get past a monitor.
 - **Notation:** $s_t$ (monitor score), $\tau_{\text{alarm}}$ (threshold), $T_{\text{detect}}$
 - **Length:** 35 min
 
@@ -445,6 +452,7 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 - **Prerequisites:** `deploying-behind-a-monitor`, `expressive-policy-classes`, `distribution-shift-and-corrections`
 - **Practice:** none (capstone)
 - **Labs:** `sim-tabletop-arm` (capstone mode): the learner demonstrates, trains, corrects and wraps a small policy, then a hidden set of seeded trials with new object positions, a camera knock and a person reaching in scores success, interventions and unsafe events separately.
+- **Scope:** the limits of every lesson it draws on apply. The skill hands over household items, and the person is kept clear of except for the hand-over itself.
 - **Notation:** none new
 - **Length:** 90 min
 
