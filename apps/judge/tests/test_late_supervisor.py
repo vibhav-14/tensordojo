@@ -9,6 +9,7 @@ The harness's clock is moved forward instead of sleeping, so nothing here depend
 
 from __future__ import annotations
 
+import os
 import time
 
 import pytest
@@ -49,11 +50,12 @@ def test_an_answer_found_after_the_budget_is_a_timeout(clock, monkeypatch, how):
         ask = run.worker.ask
 
         def ask_while_descheduled(message, timeout_s):
-            # The supervisor loses the CPU right after it sends the case.
+            # The supervisor loses the CPU right after it sends the case, until the worker is done.
             send = run.worker._requests.put
 
             def send_then_late(data):
                 send(data)
+                wait_until(lambda: run.worker._replies.qsize() > 0)
                 if how == "exit":
                     run.worker._proc.wait(timeout=30)
                 clock.late()
@@ -67,6 +69,21 @@ def test_an_answer_found_after_the_budget_is_a_timeout(clock, monkeypatch, how):
         run.discard_worker()
     assert (result["status"], result["error_type"], stop) == ("error", TIME_LIMIT_ERROR, True)
     assert result["runtime_ms"] >= LATE_S * 1000  # reported as measured, not hidden
+
+
+def wait_until(condition):
+    give_up = time.monotonic() + 30
+    while not condition():
+        assert time.monotonic() < give_up
+        time.sleep(0.01)
+
+
+def wait_for_exit(proc):
+    """Wait for a child without reaping it, so the harness still can."""
+    if os.name == "posix":
+        os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOWAIT)
+    else:
+        proc.wait(timeout=30)
 
 
 def run_program(tmp_path):
@@ -88,6 +105,7 @@ def test_a_program_that_exited_before_a_late_harness_starts_waiting_is_a_timeout
 
     def popen_then_late(*args, **kwargs):
         proc = popen(*args, **kwargs)
+        wait_for_exit(proc)
         clock.late()
         return proc
 

@@ -223,10 +223,6 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
               memory_mb: int | None = None, cpu_s: int | None = None) -> _Run:
     """Run one child to completion or kill: wall-clock deadline, capped pipes, resource limits.
 
-    The clock starts before the child does and decides alone: past the deadline the run timed
-    out, even if the child had already exited when this process (which user code, running as the
-    same user, can try to slow down) got to look.
-
     Everything the child starts is killed when it ends: in the sandbox, every other process
     (see sweep); elsewhere its own session, which setsid escapes (development only; on Windows
     the sandbox's job object kills everything at the end).
@@ -251,10 +247,8 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
     feeder = threading.Thread(target=_feed, args=(proc.stdin, stdin), daemon=True)
     for thread in (out, err, feeder):
         thread.start()
-    status = _wait(proc, start + timeout_s, run)
-    seconds = time.perf_counter() - start
-    run.timed_out |= seconds > timeout_s
-    run.wall_ms = int(seconds * 1000)
+    status = _wait(proc, timeout_s, run)
+    run.wall_ms = int((time.perf_counter() - start) * 1000)
     kill()  # leftover children would hold the pipes open
     sweep()
     for thread in (out, err, feeder):
@@ -265,13 +259,11 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
     return run
 
 
-def _wait(proc: subprocess.Popen[bytes], deadline: float, run: _Run) -> int:
-    """Wait for the child, killing it at the deadline; returns its exit code (negative: signal).
-
-    An exit found after the deadline is returned like any other: the caller checks the clock."""
+def _wait(proc: subprocess.Popen[bytes], timeout_s: float, run: _Run) -> int:
+    """Wait for the child, killing it at the deadline; returns its exit code (negative: signal)."""
     if not POSIX:
         try:
-            return proc.wait(timeout=max(deadline - time.perf_counter(), 0))
+            return proc.wait(timeout=max(timeout_s, 0))
         except subprocess.TimeoutExpired:
             run.timed_out = True
             proc.kill()
@@ -286,7 +278,7 @@ def _wait(proc: subprocess.Popen[bytes], deadline: float, run: _Run) -> int:
         ended.set()
 
     threading.Thread(target=reap, daemon=True).start()
-    if not ended.wait(max(deadline - time.perf_counter(), 0)):
+    if not ended.wait(max(timeout_s, 0)):
         run.timed_out = True
         kill_group(proc)
         ended.wait()

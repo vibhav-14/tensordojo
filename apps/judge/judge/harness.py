@@ -346,34 +346,26 @@ class _Worker:
 
         Returns the outcome ("reply", "timeout", "exited", "overflow" or "corrupt"), the reply
         ({} unless "reply") and the seconds this took by this process's clock.
-
-        The clock decides, not the wait: this process may wake up long after the deadline (user
-        code runs as the same user and can try to slow it down) and find an answer waiting. Read
-        after the wait, a clock past the deadline is a timeout whatever arrived.
         """
         start = time.perf_counter()
         if message is not None:
             self._requests.put((encode(message) + "\n").encode())
-        outcome, line = self._next_event(start + timeout_s)
-        seconds = time.perf_counter() - start
-        if outcome == "timeout" or seconds > timeout_s:
-            return "timeout", {}, seconds
-        if outcome != "reply":
-            return outcome, {}, seconds
-        reply = parse_reply(line)
-        return ("reply", reply, seconds) if reply is not None else ("corrupt", {}, seconds)
-
-    def _next_event(self, deadline: float) -> tuple[str, bytes]:
-        """Wait for a reply line, the worker's end or the deadline; the caller checks the clock."""
         try:
-            item = self._replies.get(timeout=max(deadline - time.perf_counter(), 0))
-            if item == _CLOSED:
-                # The pipe closed; the worker may still be running (it can close its own end).
-                self._proc.wait(timeout=max(deadline - time.perf_counter(), 0))
-                return "exited", b""
-        except (queue.Empty, subprocess.TimeoutExpired):
-            return "timeout", b""
-        return ("overflow", b"") if item == _OVERFLOW else ("reply", item)  # type: ignore[return-value]
+            item = self._replies.get(timeout=max(timeout_s, 0))
+        except queue.Empty:
+            return "timeout", {}, time.perf_counter() - start
+        if item == _CLOSED:
+            # The pipe closed; the worker may still be running (it can close its own end).
+            try:
+                self._proc.wait(timeout=max(timeout_s - (time.perf_counter() - start), 0))
+            except subprocess.TimeoutExpired:
+                return "timeout", {}, time.perf_counter() - start
+            return "exited", {}, time.perf_counter() - start
+        if item == _OVERFLOW:
+            return "overflow", {}, time.perf_counter() - start
+        reply = parse_reply(item)  # type: ignore[arg-type]
+        return ("reply", reply, time.perf_counter() - start) if reply is not None else \
+            ("corrupt", {}, time.perf_counter() - start)
 
     def death(self) -> dict[str, str]:
         """The error fields for a worker that ended on its own (call after "exited")."""
