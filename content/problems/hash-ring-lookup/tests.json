@@ -1,0 +1,210 @@
+[
+  {
+    "id": "test-1",
+    "name": "two new ranges between old tokens",
+    "inputs": {
+      "nodes": [1, 4],
+      "copies": 2,
+      "keys": [22, 85, 42, 57],
+      "new_node": 2
+    },
+    "expected": {
+      "before": [1, 1, 4, 1],
+      "after": [1, 2, 2, 1],
+      "moved": [85, 42]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "wrap to a new first token",
+    "inputs": {
+      "nodes": [4],
+      "copies": 1,
+      "keys": [57, 30],
+      "new_node": 1
+    },
+    "expected": {
+      "before": [4, 4],
+      "after": [1, 1],
+      "moved": [57, 30]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "first server claims every key",
+    "inputs": {
+      "nodes": [],
+      "copies": 3,
+      "keys": [0, 4, 9],
+      "new_node": 3
+    },
+    "expected": {
+      "before": [-1, -1, -1],
+      "after": [3, 3, 3],
+      "moved": [0, 4, 9]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "strict successor skips an exact token",
+    "inputs": {
+      "nodes": [1, 4],
+      "copies": 1,
+      "keys": [22, 17, 7],
+      "new_node": 2
+    },
+    "expected": {
+      "before": [1, 4, 4],
+      "after": [1, 2, 4],
+      "moved": [17]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "nearest slot can lie counterclockwise",
+    "inputs": {
+      "nodes": [1, 4],
+      "copies": 1,
+      "keys": [93],
+      "new_node": 2
+    },
+    "expected": {
+      "before": [4],
+      "after": [2],
+      "moved": [93]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "one token per node misses later replicas",
+    "inputs": {
+      "nodes": [1, 4],
+      "copies": 2,
+      "keys": [88, 42, 97],
+      "new_node": 2
+    },
+    "expected": {
+      "before": [1, 4, 4],
+      "after": [1, 2, 2],
+      "moved": [42, 97]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "last writer wins a collision with a smaller existing ID",
+    "inputs": {
+      "nodes": [4, 1],
+      "copies": 1,
+      "keys": [7],
+      "new_node": 105
+    },
+    "expected": {
+      "before": [4],
+      "after": [4],
+      "moved": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "first writer wins a collision with a smaller joining ID",
+    "inputs": {
+      "nodes": [105, 1],
+      "copies": 1,
+      "keys": [7],
+      "new_node": 4
+    },
+    "expected": {
+      "before": [105],
+      "after": [4],
+      "moved": [7]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "replica number before server ID breaks cross-replica ties",
+    "inputs": {
+      "nodes": [85, 0],
+      "copies": 2,
+      "keys": [6],
+      "new_node": 2
+    },
+    "expected": {
+      "before": [0],
+      "after": [0],
+      "moved": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a set loses repeated moves and input order",
+    "inputs": {
+      "nodes": [1, 4],
+      "copies": 2,
+      "keys": [85, 42, 85, 22, 42],
+      "new_node": 2
+    },
+    "expected": {
+      "before": [1, 4, 1, 1, 4],
+      "after": [2, 2, 2, 1, 2],
+      "moved": [85, 42, 85, 42]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "empty lookup stream",
+    "inputs": {
+      "nodes": [8, 3],
+      "copies": 4,
+      "keys": [],
+      "new_node": 6
+    },
+    "expected": {
+      "before": [],
+      "after": [],
+      "moved": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "omitting wrap selects the last server",
+    "inputs": {
+      "nodes": [4, 1],
+      "copies": 2,
+      "keys": [57, 27],
+      "new_node": 3
+    },
+    "expected": {
+      "before": [1, 1],
+      "after": [1, 1],
+      "moved": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "returning indices instead of server IDs",
+    "inputs": {
+      "nodes": [128, 9, 4],
+      "copies": 16,
+      "keys": [1000000, 23, 222, 19],
+      "new_node": 88
+    },
+    "expected": {
+      "before": [4, 128, 4, 128],
+      "after": [4, 128, 4, 128],
+      "moved": []
+    },
+    "is_public": false
+  }
+]
