@@ -60,11 +60,11 @@ explanation: "A stateless server holds no chat for you: earlier questions and re
 
 ## The clock
 
-Here is the whole trip, from the moment the server-side application receives the question. The browser-to-application hop is left out.
+Here is the whole trip, from the moment the server-side application receives the question. The browser-to-application hop is left out. These are new invented figures, separate from the breakdown in the last lesson.
 
 | Stage | Time (ms) | Elapsed (ms) |
 |---|---|---|
-| Application retrieves the terms and builds the request | 5 | 5 |
+| Application builds the request (the terms are already in memory) | 5 | 5 |
 | Request travels to the provider | 40 | 45 |
 | Waits in the provider's queue | 120 | 165 |
 | Server tokenises the input | 3 | 168 |
@@ -73,7 +73,7 @@ Here is the whole trip, from the moment the server-side application receives the
 | Decode the other 249 tokens | 4980 | 5488 |
 | Application checks and formats the final text | 12 | 5500 |
 
-The retrieval itself is assumed to be fast enough to fit in the first row. Two stages of inference behave quite differently.
+Two stages of inference behave quite differently.
 
 **Prefill** is the pass in which the model processes the whole prompt. It can handle many tokens in parallel. At 6000 input tokens per second, 1800 tokens take 0.3 s. Prefill produces the first output token.
 
@@ -106,6 +106,8 @@ input:   1800 × 2 / 1,000,000 = 0.0036 dollars
 output:   250 × 8 / 1,000,000 = 0.0020 dollars
 total:                          0.0056 dollars
 ```
+
+Some models also generate **reasoning tokens** before the visible reply. These are usually billed as output and may count towards max_output_tokens even though the customer never sees them, so check the usage report rather than counting the visible text.
 
 Some providers bill repeated prompt prefixes at a lower **cached** rate. If 600 of the input tokens hit a cache with a 75 percent discount, the input charge is (1200 + 600 × 0.25) × 2 / 1,000,000 = 0.0027 dollars, and the total is 0.0047. Over 100,000 requests a month that is 560 dollars without the cache and 470 with it. Whether and how caching works depends on the provider, so read the terms.
 

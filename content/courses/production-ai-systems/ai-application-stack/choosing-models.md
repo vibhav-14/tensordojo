@@ -52,7 +52,7 @@ Public leaderboards measure someone else's questions, and their test items may h
 
 Build a small **task-specific evaluation**: a few hundred real or realistic inputs, each with what a correct result looks like, agreed with a domain expert. Include the awkward ones: two questions in one message, a misspelt tool name, a question the terms do not answer.
 
-Invented results for Larkfield's question answering, on 200 cases:
+Invented results for Larkfield's question answering, on 200 cases. These are new figures, separate from the request traced in the last lesson.
 
 | Model | Correct | 95th percentile latency (s) | Cost per 1,000 requests (USD) |
 |---|---|---|---|
@@ -62,7 +62,7 @@ Invented results for Larkfield's question answering, on 200 cases:
 
 The **95th percentile latency** is the time within which 95 of every 100 requests finish. Larkfield requires at least 90 percent correct and a 95th percentile under 2 s. Small fails the first, Large fails the second, and Medium meets both at less than a quarter of Large's cost.
 
-Be careful with small gaps. With 200 cases, an accuracy near 93 percent is uncertain by roughly 3.5 points either way, and the 2-point lead of Large over Medium is a net difference of only four cases. Read every case where the two disagree, which may be more than four: they may show a pattern, or an error in your labels.
+Be careful with small gaps. With 200 cases, an accuracy near 93 percent is uncertain by roughly 3.5 points either way, and the 2-point lead of Large over Medium is a net difference of only four cases. Read every case where the two disagree, which may be more than four: they may show a pattern, or an error in your labels. Medium's range also dips just below the 90 percent requirement, so add more cases before relying on it.
 
 ```check
 question: "Larkfield raises its latency limit to 5 s and requires at least 90 percent correct. Cost matters. Which model do you pick from the table?"

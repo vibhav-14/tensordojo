@@ -11,7 +11,7 @@ Larkfield's assistant now has a lot it could send with each question: instructio
 
 ## A scarce resource
 
-The **context window** is the largest number of tokens a model can take into account in one call, counting the input and the reply. Even when the window is large, filling it has costs:
+The **context window** is the largest number of tokens a model can take into account in one call, usually counting both the input and the reply. Some models also set a separate, smaller limit on the reply. Even when the window is large, filling it has costs:
 
 - **Money.** Input tokens are billed. At an invented 2 dollars per million, 14,000 input tokens cost 0.028 dollars a call, against 0.002 dollars for 1,000.
 - **Time.** Prefill grows with the prompt. At 6000 tokens per second, 12,000 extra tokens add 2 s before the first word.
@@ -49,7 +49,7 @@ explanation: "A budget exists to force a decision in code. Ignoring it works her
 
 ## Order and position
 
-Order matters for two reasons. First, providers and inference servers can often reuse work for an identical **prefix**, so put stable content, such as instructions and tool descriptions, first and changing content, such as the question, last. Second, models do not use every position equally well. In many tests, material buried in the middle of a long input is used less reliably than material near the start or end, though the effect differs between models and versions. A common layout is instructions, then background documents, then history, then the question.
+Order matters for two reasons. First, providers and inference servers can often reuse work for an identical **prefix**, so put stable content, such as instructions and tool descriptions, first and changing content, such as the question, last. Second, models do not use every position equally well. In many tests, material buried in the middle of a long input is used less reliably than material near the start or end, though the effect differs between models and versions. A common layout is instructions and tool descriptions, then history, then the passages retrieved for this question, then the question itself. Documents that stay the same for the whole chat can go before the history.
 
 Test this on your own model: put the one needed fact at the start, middle and end of a realistic long context, and compare accuracy.
 
