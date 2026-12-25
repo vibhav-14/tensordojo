@@ -41,10 +41,15 @@ export function updateAll(
   history: readonly number[],
 ): EvidenceUpdate | null {
   let last: EvidenceUpdate | null = null;
+  let belief = prior;
   for (const outcome of history) {
-    const likelihood = table.map((row) => row[outcome]!);
-    last = { ...update(last?.after ?? prior, likelihood), outcome };
-    if (last.after === null) break;
+    const next = update(
+      belief,
+      table.map((row) => row[outcome]!),
+    );
+    last = { ...next, outcome };
+    if (next.after === null) break;
+    belief = next.after;
   }
   return last;
 }
