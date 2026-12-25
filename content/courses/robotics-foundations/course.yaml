@@ -1,0 +1,6 @@
+slug: robotics-foundations
+title: "Robotics Foundations"
+summary: "The core of modern robotics for machine-learning engineers: how robots represent space and motion, how they sense and estimate their state, how they plan and control movement, and how learning methods are changing each of these.\n\nThe course is grounded in a running project, a low-cost robot arm that you model, simulate and finally build and program, with a simulation-only path if you have no hardware."
+section: learn
+position: 8
+modules: [robots-and-space]

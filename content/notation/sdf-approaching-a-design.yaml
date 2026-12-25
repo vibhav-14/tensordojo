@@ -1,0 +1,41 @@
+- slug: sdf-availability-nines
+  symbol_latex: '99.9\%'
+  reading: "three nines of availability"
+  meaning: 'The fraction of time, or of requests, for which a service works. Three nines leaves $0.1\%$ unavailable, which is about $8.8$ hours of downtime in a year.'
+  example_latex: '0.001 \times 8760\ \text{h} = 8.76\ \text{h}'
+  position: 1
+- slug: sdf-latency-percentile
+  symbol_latex: 'p_{95},\ p_{99}'
+  reading: "95th and 99th percentile"
+  meaning: '$p_k$ is the value that $k\%$ of measurements do not exceed. A $p_{99}$ latency of 800 ms means 99 requests in 100 finish within 800 ms.'
+  example_latex: 'p_{99} \le 800\ \text{ms}'
+  position: 2
+- slug: sdf-qps
+  symbol_latex: '\mathrm{QPS}'
+  reading: "queries per second"
+  meaning: 'The rate at which requests arrive. It is used for any kind of request, not only database queries.'
+  example_latex: '8.64 \times 10^6\ \text{per day} = 100\ \mathrm{QPS}'
+  position: 3
+- slug: sdf-seconds-per-day
+  symbol_latex: '1\ \text{day} \approx 10^5\ \text{s}'
+  reading: "a day is about ten to the five seconds"
+  meaning: 'A day has $86\,400$ seconds. Rounding up to $10^5$ makes division easy and gives a rate about $14\%$ lower than the exact one.'
+  position: 4
+- slug: sdf-littles-law
+  symbol_latex: 'L = \lambda W'
+  reading: "L equals lambda W, Little's law"
+  meaning: 'In a stable system the average number of requests in progress $L$ is the average arrival rate $\lambda$ times the average time $W$ each one spends inside.'
+  example_latex: '200\ \text{s}^{-1} \times 0.05\ \text{s} = 10'
+  position: 5
+- slug: sdf-serial-availability
+  symbol_latex: 'A = A_1 A_2 \cdots A_n'
+  reading: "the availability of a chain is the product of the availabilities of its parts"
+  meaning: 'When a request needs every one of $n$ components and they fail independently, the availability $A$ of the whole is the product of the individual availabilities $A_i$.'
+  example_latex: '0.999^3 \approx 0.997'
+  position: 6
+- slug: sdf-ceiling
+  symbol_latex: '\lceil x \rceil'
+  reading: "the ceiling of x"
+  meaning: 'The smallest integer that is at least $x$. Machine counts are rounded up with it, because a fraction of a server cannot be bought.'
+  example_latex: '\lceil 4.17 \rceil = 5'
+  position: 7

@@ -1,0 +1,108 @@
+- slug: rf-degrees-of-freedom
+  symbol_latex: '\text{DoF}'
+  reading: "degrees of freedom"
+  meaning: 'The number of independent numbers needed to specify the configuration of a system. A free rigid body in space has 6.'
+  example_latex: '\text{puck on a table: } 3 \text{ DoF } (x, y, \text{heading})'
+  position: 1
+- slug: rf-so3
+  symbol_latex: 'SO(3)'
+  reading: "S O three, the rotation group"
+  meaning: 'All $3 \times 3$ matrices with $\mathbf{R}^\top\mathbf{R} = \mathbf{I}$ and $\det\mathbf{R} = 1$, that is, all rotations of 3D space.'
+  example_latex: '\mathbf{I} \in SO(3)'
+  position: 2
+- slug: rf-rotation-between-frames
+  symbol_latex: '{}^A\mathbf{R}_B'
+  reading: "R from B to A, the orientation of B in A"
+  meaning: 'The rotation matrix whose columns are the axes of frame $B$ written in frame $A$. It converts coordinates in $B$ into coordinates in $A$.'
+  example_latex: '{}^B\mathbf{R}_A = ({}^A\mathbf{R}_B)^\top'
+  position: 3
+- slug: rf-point-in-frame
+  symbol_latex: '{}^A\mathbf{p}'
+  reading: "p in frame A"
+  meaning: 'The coordinates of a point measured in frame $A$. With a subscript, ${}^A\mathbf{p}_B$ is the position of the origin of frame $B$ measured in $A$.'
+  example_latex: '{}^A\mathbf{p} = {}^A\mathbf{R}_B\,{}^B\mathbf{p} + {}^A\mathbf{p}_B'
+  position: 4
+- slug: rf-elementary-rotation
+  symbol_latex: '\mathbf{R}_z(\alpha)'
+  reading: "R z of alpha, a turn by alpha about the z axis"
+  meaning: 'A rotation about one coordinate axis by the angle $\alpha$, counter-clockwise when the axis points towards you. $\mathbf{R}_x$ and $\mathbf{R}_y$ are the same for the other axes.'
+  example_latex: '\mathbf{R}_z(90^\circ)(1, 0, 0) = (0, 1, 0)'
+  position: 5
+- slug: rf-euler-angles
+  symbol_latex: '(\phi, \theta, \psi)'
+  reading: "phi, theta, psi: roll, pitch and yaw"
+  meaning: 'Three angles that describe an orientation as $\mathbf{R}_z(\psi)\mathbf{R}_y(\theta)\mathbf{R}_x(\phi)$. Other sources use other orders, so always check.'
+  example_latex: '(0, 0, 90^\circ) \text{ is a pure yaw}'
+  position: 6
+- slug: rf-atan2
+  symbol_latex: '\operatorname{atan2}(y, x)'
+  reading: "a-tan two of y and x"
+  meaning: 'The angle of the point $(x, y)$ measured from the positive $x$ axis, in the range $(-180^\circ, 180^\circ]$. Unlike $\arctan(y/x)$ it gets the quadrant right.'
+  example_latex: '\operatorname{atan2}(1, -1) = 135^\circ'
+  position: 7
+- slug: rf-cross-product
+  symbol_latex: '\mathbf{a} \times \mathbf{b}'
+  reading: "a cross b"
+  meaning: 'The vector in 3D perpendicular to both $\mathbf{a}$ and $\mathbf{b}$, with length equal to the area of the parallelogram they span and direction given by the right-hand rule.'
+  example_latex: '(1, 0, 0) \times (0, 1, 0) = (0, 0, 1)'
+  position: 8
+- slug: rf-skew-matrix
+  symbol_latex: '[\boldsymbol{\omega}]_\times'
+  reading: "omega cross matrix, the skew matrix of omega"
+  meaning: 'The skew-symmetric $3 \times 3$ matrix that performs a cross product: $[\boldsymbol{\omega}]_\times\mathbf{v} = \boldsymbol{\omega} \times \mathbf{v}$.'
+  example_latex: '[(0, 0, 1)]_\times = \begin{bmatrix}0&-1&0\\1&0&0\\0&0&0\end{bmatrix}'
+  position: 9
+- slug: rf-axis-angle
+  symbol_latex: '\hat{\boldsymbol{\omega}}\theta'
+  reading: "omega hat theta, axis times angle"
+  meaning: 'A rotation written as a unit axis $\hat{\boldsymbol{\omega}}$ and the angle $\theta$ turned about it, packed into one 3D vector.'
+  example_latex: '(0, 0, 1)\,\tfrac{\pi}{2} \text{ is a quarter turn about } z'
+  position: 10
+- slug: rf-quaternion
+  symbol_latex: '\mathbf{q} = (w, x, y, z)'
+  reading: "q with scalar part w and vector part x, y, z"
+  meaning: 'A quaternion. With length 1 it represents a rotation; $\mathbf{q}$ and $-\mathbf{q}$ represent the same one.'
+  example_latex: '(1, 0, 0, 0) \text{ is the identity rotation}'
+  position: 11
+- slug: rf-quaternion-product
+  symbol_latex: '\mathbf{q}_1 \otimes \mathbf{q}_2'
+  reading: "q one times q two, the Hamilton product"
+  meaning: 'The product of two quaternions. For rotations about fixed axes it applies $\mathbf{q}_2$ first and then $\mathbf{q}_1$. The order matters. It is not the Kronecker product, which uses the same symbol in the maths course.'
+  example_latex: '(0, 1, 0, 0) \otimes (0, 0, 1, 0) = (0, 0, 0, 1)'
+  position: 12
+- slug: rf-quaternion-conjugate
+  symbol_latex: '\mathbf{q}^*'
+  reading: "q conjugate"
+  meaning: 'The quaternion with the vector part negated, $(w, -x, -y, -z)$. For a unit quaternion it is the inverse rotation.'
+  example_latex: '(w, x, y, z)^* = (w, -x, -y, -z)'
+  position: 13
+- slug: rf-slerp
+  symbol_latex: '\operatorname{slerp}(\mathbf{q}_0, \mathbf{q}_1, t)'
+  reading: "slerp from q zero to q one at t"
+  meaning: 'Spherical linear interpolation: the orientation a fraction $t$ of the way from $\mathbf{q}_0$ to $\mathbf{q}_1$, turning at constant angular speed about a fixed axis.'
+  example_latex: '\operatorname{slerp}(\mathbf{q}_0, \mathbf{q}_1, 0) = \mathbf{q}_0'
+  position: 14
+- slug: rf-se3
+  symbol_latex: 'SE(3)'
+  reading: "S E three, the special Euclidean group"
+  meaning: 'All rigid motions of 3D space: $4 \times 4$ homogeneous matrices built from a rotation in $SO(3)$ and a translation.'
+  example_latex: '\mathbf{I}_4 \in SE(3)'
+  position: 15
+- slug: rf-pose
+  symbol_latex: '{}^A\mathbf{T}_B'
+  reading: "T from B to A, the pose of B in A"
+  meaning: 'The homogeneous transform holding the orientation and position of frame $B$ as seen from frame $A$. It converts points from $B$ coordinates to $A$ coordinates.'
+  example_latex: '{}^A\mathbf{T}_B = \begin{bmatrix}{}^A\mathbf{R}_B & {}^A\mathbf{p}_B\\ \mathbf{0}^\top & 1\end{bmatrix}'
+  position: 16
+- slug: rf-transform-composition
+  symbol_latex: '{}^A\mathbf{T}_C = {}^A\mathbf{T}_B\,{}^B\mathbf{T}_C'
+  reading: "T A C equals T A B times T B C"
+  meaning: 'Transforms chain by matrix multiplication. The adjacent inner frame labels must match.'
+  example_latex: '{}^W\mathbf{T}_C = {}^W\mathbf{T}_B\,{}^B\mathbf{T}_C'
+  position: 17
+- slug: rf-homogeneous-point
+  symbol_latex: '\tilde{\mathbf{p}} = (\mathbf{p}, 1)'
+  reading: "p tilde, p with a one appended"
+  meaning: 'The homogeneous form of a point, which lets one matrix rotate and translate it. A direction gets a 0 instead, so it is only rotated.'
+  example_latex: '\mathbf{p} = (1, 2, 3) \Rightarrow \tilde{\mathbf{p}} = (1, 2, 3, 1)'
+  position: 18

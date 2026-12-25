@@ -1,0 +1,33 @@
+slug: power-of-two-choices
+title: "Balance Requests with Two Choices"
+difficulty: medium
+tags: [system-design, infrastructure]
+function:
+  name: power_of_two_choices
+  parameters:
+    - name: servers
+      type: "int"
+      description: "Number of servers, numbered from zero."
+      example: "2"
+    - name: arrivals_ms
+      type: "list[int]"
+      description: "Arrival times in milliseconds, in nondecreasing order."
+      example: "[0, 0, 2, 4]"
+    - name: durations_ms
+      type: "list[int]"
+      description: "Time each request stays active in milliseconds."
+      example: "[4, 2, 5, 2]"
+    - name: choices
+      type: "list[list[int]]"
+      description: "Two pre-sampled server IDs per request, in draw order."
+      example: "[[1, 0], [0, 1], [1, 0], [0, 1]]"
+  returns:
+    type: "dict[str, list[int] | int]"
+    description: "Return a dictionary with assignments, the two-choice server IDs in input order, and two integers, two_choice_peak and random_peak. Each peak is the largest number of simultaneous requests seen on any one server under that policy."
+is_premium: false
+visualization: null
+related: [capacity-estimate, mm1-queue]
+notation: []
+tolerance:
+  rtol: 0
+  atol: 0

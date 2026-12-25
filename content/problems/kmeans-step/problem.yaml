@@ -1,0 +1,22 @@
+slug: kmeans-step
+title: "One k-means Step"
+difficulty: medium
+tags: [clustering, optimization]
+function:
+  name: kmeans_step
+  parameters:
+    - name: points
+      type: "list[list[int]]"
+      description: "Observations, one coordinate vector per row."
+      example: "[[1, 4], [2, 2], [9, 7]]"
+    - name: centres
+      type: "list[list[int]]"
+      description: "Initial centroids in cluster index order."
+      example: "[[0, 3], [8, 8]]"
+  returns:
+    type: "dict"
+    description: "A dictionary with `labels` (one zero-based integer per observation) and `centres` (one updated vector per original centre, in original order)."
+is_premium: false
+visualization: null
+related: [gmm-responsibilities, knn-predict]
+notation: [ml-centroid]

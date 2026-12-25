@@ -1,0 +1,123 @@
+[
+  {
+    "id": "test-1",
+    "name": "proportions trade places",
+    "inputs": {
+      "reference": [9, 3],
+      "current": [4, 12],
+      "epsilon": 0.01
+    },
+    "expected": 1.0986122886681098,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "a previously empty bin",
+    "inputs": {
+      "reference": [0, 10],
+      "current": [3, 3],
+      "epsilon": 0.05
+    },
+    "expected": 1.3827368821272934,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "same mix at a larger scale",
+    "inputs": {
+      "reference": [2, 3],
+      "current": [10, 15],
+      "epsilon": 0.01
+    },
+    "expected": 0.0,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "replace small positive proportions too",
+    "inputs": {
+      "reference": [1, 999],
+      "current": [0, 1000],
+      "epsilon": 0.1
+    },
+    "expected": 0.4559128489131547,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "add epsilon to every count before normalising",
+    "inputs": {
+      "reference": [0, 1, 7],
+      "current": [2, 4, 0],
+      "epsilon": 0.05
+    },
+    "expected": 3.8055702906691327,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "renormalise after replacing zeros",
+    "inputs": {
+      "reference": [0, 0, 8],
+      "current": [3, 2, 5],
+      "epsilon": 0.1
+    },
+    "expected": 0.6356107660695891,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "skip bins empty on just one side",
+    "inputs": {
+      "reference": [1, 0, 0],
+      "current": [0, 3, 0],
+      "epsilon": 1e-09
+    },
+    "expected": 41.44653163244629,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "use base ten logarithms",
+    "inputs": {
+      "reference": [10, 20, 30],
+      "current": [4, 3, 2],
+      "epsilon": 0.001
+    },
+    "expected": 0.49771096367445977,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "divide by the same total twice",
+    "inputs": {
+      "reference": [6, 9, 12],
+      "current": [12, 18, 24],
+      "epsilon": 0.02
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "average across bins",
+    "inputs": {
+      "reference": [12, 5, 6, 0],
+      "current": [8, 9, 5, 0],
+      "epsilon": 0.01
+    },
+    "expected": 0.18290905456453743,
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "single occupied bin",
+    "inputs": {
+      "reference": [500],
+      "current": [1],
+      "epsilon": 0.01
+    },
+    "expected": 0.0,
+    "is_public": false
+  }
+]

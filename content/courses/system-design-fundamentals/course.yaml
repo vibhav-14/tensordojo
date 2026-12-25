@@ -1,0 +1,6 @@
+slug: system-design-fundamentals
+title: "System Design Fundamentals"
+summary: "How to design software systems that scale, stay available and remain affordable, taught as engineering rather than interview theatre. The course follows a request inward: requirements and estimation, then servers, networks, APIs and the techniques that keep a request path fast and safe (timeouts, backpressure, rate limits, caches and background queues). It then goes down into the data layer: relational and non-relational stores, partitioning, replication and consensus, and the storage engines underneath. Operations come next, because every later design depends on them, followed by specialised subsystems (search, streaming analytics, realtime, social, geospatial and media), fourteen complete design builds and five case studies of real systems and incidents. Each building block lesson states its guarantees, its costs and the failure it is most likely to cause."
+section: build
+position: 1
+modules: [approaching-a-design]

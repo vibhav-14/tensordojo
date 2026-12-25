@@ -167,6 +167,19 @@ test("an unknown lab shows the not-found page", async ({ page }) => {
   await expect(page.getByRole("link", { name: "See all labs" })).toHaveAttribute("href", "/labs");
 });
 
+test("fit a Gaussian mixture inside the lesson with the keyboard at 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/learn/machine-learning-fundamentals/gaussian-mixtures-and-em");
+  const control = main(page).getByRole("radio", { name: "Mixture fitting" });
+  await control.focus();
+  await control.press("Space");
+  const chart = main(page).getByRole("img", { name: "Fitted mixture of label widths" });
+  await expect(chart).toHaveAccessibleDescription(/Log likelihood -6.1739/);
+  await main(page).getByRole("button", { name: "EM step" }).press("Enter");
+  await expect(chart).toHaveAccessibleDescription(/Log likelihood -5.7603/);
+  await expectNoHorizontalScroll(page);
+});
+
 const A11Y_PAGES = [
   { path: "/labs", ready: "article" },
   { path: "/labs/matrix-transform-2d", ready: 'svg[role="img"]' },
@@ -177,6 +190,8 @@ const A11Y_PAGES = [
     ready: 'button[aria-label="Add a point on the decision map"]',
   },
   { path: "/labs/gaussian-ellipse", ready: 'svg[role="img"]' },
+  { path: "/labs/pca-projector", ready: 'svg[role="img"]' },
+  { path: "/labs/threshold-and-roc", ready: 'svg[role="img"]' },
   { path: "/labs/vector-playground", ready: 'svg[role="img"]' },
   { path: "/labs/eigen-direction-finder", ready: 'svg[role="img"]' },
   { path: "/labs/svd-stretch", ready: 'svg[role="img"]' },
@@ -191,6 +206,13 @@ for (const theme of ["dark", "light"] as const) {
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(main(page).locator(ready).first()).toBeVisible();
       await expectNoAxeViolations(page);
+      if (path === "/labs/gaussian-ellipse") {
+        await main(page).getByRole("radio", { name: "Mixture fitting" }).press("Space");
+        await expect(
+          main(page).getByRole("img", { name: "Fitted mixture of label widths" }),
+        ).toBeVisible();
+        await expectNoAxeViolations(page);
+      }
     }
   });
 }

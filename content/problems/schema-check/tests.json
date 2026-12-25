@@ -1,0 +1,237 @@
+[
+  {
+    "id": "test-1",
+    "name": "type and range failures",
+    "inputs": {
+      "rows": [
+        [0, true],
+        ["9", false],
+        [11, 1],
+        [10, false]
+      ],
+      "schema": [
+        ["number", 0, 10],
+        ["boolean"]
+      ]
+    },
+    "expected": [1, 2],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "two reasons to hold a record",
+    "inputs": {
+      "rows": [
+        [1.25, "lot"],
+        [2],
+        [3, ""]
+      ],
+      "schema": [
+        ["integer", 0, 5],
+        ["string"]
+      ]
+    },
+    "expected": [0, 1],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "all rows valid",
+    "inputs": {
+      "rows": [
+        [2.25],
+        [1]
+      ],
+      "schema": [
+        ["number", 0, 10]
+      ]
+    },
+    "expected": [],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "accept booleans as numeric values",
+    "inputs": {
+      "rows": [
+        [true, 1],
+        [0, false],
+        [1, 1],
+        [false, true]
+      ],
+      "schema": [
+        ["number", 0, 10],
+        ["integer", 0, 5]
+      ]
+    },
+    "expected": [0, 1, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "zip without checking the row length",
+    "inputs": {
+      "rows": [
+        [],
+        [true],
+        [true, 1],
+        [false]
+      ],
+      "schema": [
+        ["boolean"]
+      ]
+    },
+    "expected": [0, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "coerce numeric strings",
+    "inputs": {
+      "rows": [
+        [1, "0.5"],
+        ["2", 1],
+        [0, 0]
+      ],
+      "schema": [
+        ["integer", 0, 5],
+        ["number", 0, 10]
+      ]
+    },
+    "expected": [0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "reject inclusive endpoints",
+    "inputs": {
+      "rows": [
+        [-3.5, 4],
+        [3.25, 4],
+        [-3.75, 4],
+        [1, 5]
+      ],
+      "schema": [
+        ["number", -3.5, 3.25],
+        ["integer", 4, 4]
+      ]
+    },
+    "expected": [2, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "round negative fractions to integers",
+    "inputs": {
+      "rows": [
+        [-2],
+        [-0.25],
+        [-1.75],
+        [1.25]
+      ],
+      "schema": [
+        ["integer", -3, 3]
+      ]
+    },
+    "expected": [1, 2, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "count one row twice",
+    "inputs": {
+      "rows": [
+        [-1, null],
+        ["0", null],
+        [1, "a"]
+      ],
+      "schema": [
+        ["integer", 0, 5],
+        ["string"]
+      ]
+    },
+    "expected": [0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "mistake zero and one for flags",
+    "inputs": {
+      "rows": [
+        [0],
+        [false],
+        [1],
+        [true],
+        ["true"],
+        [null]
+      ],
+      "schema": [
+        ["boolean"]
+      ]
+    },
+    "expected": [0, 2, 4, 5],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "accept null as a missing value",
+    "inputs": {
+      "rows": [
+        [null, 1],
+        ["", null],
+        ["", 0]
+      ],
+      "schema": [
+        ["string"],
+        ["number", 0, 10]
+      ]
+    },
+    "expected": [0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "empty schema",
+    "inputs": {
+      "rows": [
+        [],
+        ["a"],
+        [],
+        [null]
+      ],
+      "schema": []
+    },
+    "expected": [1, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "empty batch",
+    "inputs": {
+      "rows": [],
+      "schema": [
+        ["string"],
+        ["integer", 0, 5]
+      ]
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "a string column accepts any non-null value",
+    "inputs": {
+      "rows": [
+        [7],
+        [true],
+        [1.5],
+        ["7"]
+      ],
+      "schema": [
+        ["string"]
+      ]
+    },
+    "expected": [0, 1, 2],
+    "is_public": false
+  }
+]
