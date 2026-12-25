@@ -17,7 +17,10 @@ export function Table({
     ? { role: "region", "aria-label": scrollLabel, tabIndex: 0 }
     : undefined;
   return (
-    <div className="relative w-full overflow-x-auto rounded-lg border border-border" {...scrollable}>
+    <div
+      className="relative w-full overflow-x-auto rounded-lg border border-border"
+      {...scrollable}
+    >
       <table className={cn("w-full border-collapse text-sm", className)} {...props} />
     </div>
   );

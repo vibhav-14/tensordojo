@@ -1,0 +1,296 @@
+[
+  {
+    "id": "test-1",
+    "name": "reuse capacity at completion times",
+    "inputs": {
+      "servers": 2,
+      "arrivals_ms": [0, 0, 2, 4],
+      "durations_ms": [4, 2, 5, 2],
+      "choices": [
+        [1, 0],
+        [0, 1],
+        [1, 0],
+        [0, 1]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 1, 1, 0],
+      "two_choice_peak": 1,
+      "random_peak": 2
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "one pinned request and two shared candidates",
+    "inputs": {
+      "servers": 3,
+      "arrivals_ms": [0, 1, 1],
+      "durations_ms": [3, 2, 5],
+      "choices": [
+        [2, 2],
+        [2, 1],
+        [2, 1]
+      ]
+    },
+    "expected": {
+      "assignments": [2, 1, 1],
+      "two_choice_peak": 2,
+      "random_peak": 3
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one server with a gap",
+    "inputs": {
+      "servers": 1,
+      "arrivals_ms": [1, 9],
+      "durations_ms": [3, 2],
+      "choices": [
+        [0, 0],
+        [0, 0]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 0],
+      "two_choice_peak": 1,
+      "random_peak": 1
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty trace",
+    "inputs": {
+      "servers": 4,
+      "arrivals_ms": [],
+      "durations_ms": [],
+      "choices": []
+    },
+    "expected": {
+      "assignments": [],
+      "two_choice_peak": 0,
+      "random_peak": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "taking the first draw on a tie ignores the smaller ID",
+    "inputs": {
+      "servers": 5,
+      "arrivals_ms": [0],
+      "durations_ms": [2],
+      "choices": [
+        [4, 2]
+      ]
+    },
+    "expected": {
+      "assignments": [2],
+      "two_choice_peak": 1,
+      "random_peak": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "placing simultaneous arrivals from one snapshot overloads one server",
+    "inputs": {
+      "servers": 2,
+      "arrivals_ms": [7, 7, 7, 7],
+      "durations_ms": [2, 3, 2, 4],
+      "choices": [
+        [0, 1],
+        [0, 1],
+        [0, 1],
+        [0, 1]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 1, 0, 1],
+      "two_choice_peak": 2,
+      "random_peak": 4
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "arrival before completion keeps an expired request",
+    "inputs": {
+      "servers": 2,
+      "arrivals_ms": [0, 2],
+      "durations_ms": [2, 1],
+      "choices": [
+        [0, 0],
+        [0, 1]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 0],
+      "two_choice_peak": 1,
+      "random_peak": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "expiring in arrival order hides a short later request",
+    "inputs": {
+      "servers": 2,
+      "arrivals_ms": [1, 2, 4],
+      "durations_ms": [20, 1, 1],
+      "choices": [
+        [1, 1],
+        [0, 0],
+        [0, 1]
+      ]
+    },
+    "expected": {
+      "assignments": [1, 0, 0],
+      "two_choice_peak": 1,
+      "random_peak": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "assigning to a globally idle server ignores the sampled pair",
+    "inputs": {
+      "servers": 3,
+      "arrivals_ms": [0, 0, 0],
+      "durations_ms": [2, 2, 2],
+      "choices": [
+        [0, 0],
+        [1, 1],
+        [1, 0]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 1, 0],
+      "two_choice_peak": 2,
+      "random_peak": 2
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "measuring the final load loses an earlier peak",
+    "inputs": {
+      "servers": 2,
+      "arrivals_ms": [2, 2, 2, 9],
+      "durations_ms": [2, 2, 2, 1],
+      "choices": [
+        [1, 1],
+        [1, 1],
+        [1, 1],
+        [0, 1]
+      ]
+    },
+    "expected": {
+      "assignments": [1, 1, 1, 0],
+      "two_choice_peak": 3,
+      "random_peak": 3
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "using total remaining work instead of active counts",
+    "inputs": {
+      "servers": 2,
+      "arrivals_ms": [0, 1, 2, 3],
+      "durations_ms": [25, 5, 5, 4],
+      "choices": [
+        [0, 0],
+        [1, 1],
+        [1, 1],
+        [0, 1]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 1, 1, 0],
+      "two_choice_peak": 2,
+      "random_peak": 2
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "counting both draws doubles a pinned request",
+    "inputs": {
+      "servers": 3,
+      "arrivals_ms": [5, 6],
+      "durations_ms": [5, 5],
+      "choices": [
+        [2, 2],
+        [2, 2]
+      ]
+    },
+    "expected": {
+      "assignments": [2, 2],
+      "two_choice_peak": 2,
+      "random_peak": 2
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "removing only one simultaneous completion leaves stale load",
+    "inputs": {
+      "servers": 2,
+      "arrivals_ms": [1, 2, 6],
+      "durations_ms": [5, 4, 1],
+      "choices": [
+        [0, 0],
+        [0, 0],
+        [0, 1]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 0, 0],
+      "two_choice_peak": 2,
+      "random_peak": 2
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "using the second draw for the baseline changes its peak",
+    "inputs": {
+      "servers": 3,
+      "arrivals_ms": [0, 1, 2],
+      "durations_ms": [7, 5, 3],
+      "choices": [
+        [1, 0],
+        [1, 1],
+        [1, 2]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 1, 2],
+      "two_choice_peak": 1,
+      "random_peak": 3
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "two choices can have a higher peak than the baseline",
+    "inputs": {
+      "servers": 2,
+      "arrivals_ms": [0, 1],
+      "durations_ms": [3, 3],
+      "choices": [
+        [1, 0],
+        [0, 0]
+      ]
+    },
+    "expected": {
+      "assignments": [0, 0],
+      "two_choice_peak": 2,
+      "random_peak": 1
+    },
+    "is_public": false
+  }
+]

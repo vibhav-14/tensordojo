@@ -1,0 +1,22 @@
+slug: zscore-outliers
+title: "Flag Outliers by Feature"
+difficulty: easy
+tags: [data-processing, statistics]
+function:
+  name: zscore_outliers
+  parameters:
+    - name: rows
+      type: "list[list[int]]"
+      description: "Measurements with observations in rows and features in columns."
+      example: "[[1, 8], [4, 8], [7, 8]]"
+    - name: threshold
+      type: "float"
+      description: "Nonnegative cutoff in sample standard deviations."
+      example: "0.8"
+  returns:
+    type: "list[list[bool]]"
+    description: "A boolean mask of the same shape as the input, true at every flagged cell."
+is_premium: false
+visualization: null
+related: [min-max-normalize, kmeans-step]
+notation: [z-score-standardisation]
