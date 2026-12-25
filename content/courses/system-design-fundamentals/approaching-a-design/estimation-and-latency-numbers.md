@@ -2,9 +2,9 @@
 slug: estimation-and-latency-numbers
 title: "Back-of-the-envelope estimation"
 summary: "Estimate traffic, storage, bandwidth and machine counts from requirements, and check a design against order-of-magnitude latencies."
-estimated_minutes: 25
+estimated_minutes: 15
 prerequisites: [clarifying-requirements, mathematics-for-machine-learning/asymptotic-notation]
-problems: [replicas-needed]
+problems: [capacity-estimate, replicas-needed]
 notation: [sdf-qps, sdf-seconds-per-day, approximately-equal, sdf-littles-law, sdf-ceiling, big-o]
 ---
 
@@ -71,7 +71,7 @@ Some requests stay open long enough that their number matters too. **Little's la
 
 ## Powers and the latency ladder
 
-Two approximations carry most of the work: $2^{10} = 1024 \approx 10^3$, and so $2^{20} \approx 10^6$ and $2^{30} \approx 10^9$. A 32-bit identifier has $2^{32} \approx 4.3 \times 10^9$ values, which is plenty for users and possibly not for events.
+One approximation carries most of the work: $2^{10} = 1024 \approx 10^3$, so $2^{20} \approx 10^6$ and $2^{30} \approx 10^9$. A 32-bit identifier has $2^{32} \approx 4.3 \times 10^9$ values, which is plenty for users and possibly not for events.
 
 Latency has a similar ladder. These are rough orders of magnitude, and real figures vary with hardware and distance:
 
@@ -84,7 +84,9 @@ Latency has a similar ladder. These are rough orders of magnitude, and real figu
 | Seek on a spinning disk | 10 ms |
 | Round trip between distant continents | 100 ms or more |
 
-Use it to reject designs before building them. Suppose a feed page makes one database query for the list of entries and then one more for each of 30 entries, in sequence, with each query costing a 0.5 ms round trip plus 1 ms of work. That is $31 \times 1.5 = 46.5$ ms. It is acceptable today, but the cost grows as $O(n)$ in the number of entries, and one combined query would pay the round trip once. If the database sat on another continent at 100 ms per round trip, the same page would take over 3 seconds. No faster processor fixes that; only fewer round trips or nearer data does.
+1 ms is 1,000 µs, and 1 µs is 1,000 ns.
+
+Use it to reject designs before building them. Suppose a feed page makes one database query for the list of entries and then one more for each of 30 entries, in sequence, with each query costing a 0.5 ms round trip plus 1 ms of work. That is $31 \times 1.5 = 46.5$ ms. It is acceptable today, but the cost grows as $O(n)$ in the number of entries, and one combined query would pay the round trip once. If the database sat on another continent at 100 ms per round trip, the same page would take over 3 seconds. No faster processor fixes that; only fewer round trips, running them at the same time, or nearer data does.
 
 ```check
 question: "A request must make 5 calls, one after another, to a service on another continent, with a 100 ms round trip each. Its latency target is 300 ms. What follows?"
@@ -99,10 +101,31 @@ explanation: "Five sequential round trips of 100 ms cost 500 ms before any work 
 
 ## Show your working
 
-Finish with a small table of assumptions and results: daily users, actions per user, sizes, peak factor, per-server capacity. When someone says photos will be 2 MB and not 400 KB, you can redo one line: the daily volume becomes 600 GB and the yearly figure five times larger. Then ask which decision, if any, changes. An estimate is useful only for the decisions it informs.
+Finish with a small table of assumptions and results. For the plant diary:
+
+| Quantity | Assumption | Result |
+|---|---|---|
+| Daily users and actions | 600,000 users, each 2 writes and 30 feed reads | $1.2 \times 10^6$ writes, $1.8 \times 10^7$ reads a day |
+| Peak rate | 3 times the daily average | about 625 reads and 42 writes a second |
+| Sizes and storage | 1 KB of text, a 400 KB photo on 1 entry in 4 | 438 GB of text and 43.8 TB of photos a year, one copy |
+| Feed bandwidth | 200 KB per read | 125 MB/s, or 1 Gbit/s, at peak |
+| Application servers | 200 requests a second each, 25% headroom | 5 servers |
+
+When someone says photos will be 2 MB and not 400 KB, you can redo one line: the daily volume becomes 600 GB and the yearly figure five times larger. Then ask which decision, if any, changes. An estimate is useful only for the decisions it informs.
 
 ```check
 question: "A queue of work arrives at 50 jobs per second and each job spends 0.2 seconds in the system on average. About how many jobs are in the system?"
 answer: "10"
+accept: ["10 jobs", "ten"]
 explanation: "Little's law gives $L = \\lambda W = 50 \\times 0.2 = 10$."
 ```
+
+## Summary
+
+- Turn daily totals into average rates (a day is about $10^5$ seconds), then multiply by a peak-to-average ratio.
+- Storage is writes times size over time, plus copies; bandwidth is request rate times bytes per request.
+- Machine count is peak load times headroom over measured capacity, rounded up; then check that losing one machine is survivable.
+- Little's law, $L = \lambda W$, gives the requests in progress.
+- Sequential round trips add up, so compare a design with the latency ladder before building it.
+
+Next, **naming trade-offs and keeping it simple** uses these numbers to decide what is worth building.
