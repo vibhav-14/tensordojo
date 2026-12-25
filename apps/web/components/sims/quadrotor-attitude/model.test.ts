@@ -102,7 +102,7 @@ describe("cascaded attitude control", () => {
     expect(end.overshoot).toBeLessThan(0.05);
     for (const { channels: c } of samples) {
       expect(Math.abs(degrees(c[other]))).toBeLessThan(0.5);
-      expect(c.z).toBeCloseTo(5, 0);
+      expect(c.z).toBeCloseTo(3, 0);
       expect(Math.hypot(c.x, c.y)).toBeLessThan(3);
     }
   });

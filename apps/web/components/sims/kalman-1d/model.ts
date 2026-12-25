@@ -102,6 +102,8 @@ export type KalmanChannel =
   | "measurement"
   /** Estimate minus truth, metres. */
   | "error"
+  /** Always 0: the centre of the band around the error. */
+  | "zero"
   /** Position gain of the last update: 0 trusts the prediction, 1 the sensor. */
   | "gain"
   /** Share of the run so far with the truth inside the 2 sigma band. */
@@ -155,6 +157,7 @@ export function createCart(): SimModel<KalmanInputs, KalmanChannel> {
       pvv: estimate.pvv,
       measurement,
       error: estimate.p - truth.p,
+      zero: 0,
       gain,
       inBand: steps === 0 ? Number.NaN : stepsInBand / steps,
     }),

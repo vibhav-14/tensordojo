@@ -184,7 +184,7 @@ export interface QuadInputs extends BaseInputs {
 
 /** Physics and control both run at 250 Hz: six steps per motor lag. */
 const DT = 1 / 250;
-const START_HEIGHT = 5;
+const START_HEIGHT = 3;
 /** The body touches the ground this far below its centre. */
 const BODY_HEIGHT = 0.08;
 /** Fastest turn the attitude loop may ask for, rad/s. */

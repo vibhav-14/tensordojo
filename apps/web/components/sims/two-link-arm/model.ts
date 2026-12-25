@@ -52,6 +52,9 @@ export const ARM_PARAMS: ArmParams = {
   maxTorque: 12,
 };
 
+/** The table's half width: the target's x and y stay within it, metres. */
+export const TARGET_LIMIT = 2;
+
 /** x = l1 cos q1 + l2 cos(q1 + q2), y = l1 sin q1 + l2 sin(q1 + q2). */
 export function forwardKinematics(
   { l1, l2 }: Pick<ArmParams, "l1" | "l2">,
