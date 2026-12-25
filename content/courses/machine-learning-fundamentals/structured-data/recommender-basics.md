@@ -5,7 +5,7 @@ summary: "Predict missing ratings from shared preferences, fit latent factors an
 estimated_minutes: 25
 prerequisites: [nearest-neighbours, regularised-regression, mathematics-for-machine-learning/low-rank-approximation]
 problems: [cosine-similarity-matrix, ndcg-at-k]
-notation: [cosine-angle, inner-product-transpose, norm-l2, ml-rating-factorisation, approximately-equal, ml-latent-score, transpose, l2-penalty, sum-over-set, element-of, learning-rate, ml-precision-at-k, ml-recall-at-k, ml-dcg-at-k, ml-ndcg-at-k, log-base, summation]
+notation: [matrix-entry, cosine-angle, inner-product-transpose, norm-l2, ml-rating-factorisation, approximately-equal, ml-latent-score, transpose, l2-penalty, sum-over-set, element-of, learning-rate, ml-precision-at-k, ml-recall-at-k, ml-dcg-at-k, ml-ndcg-at-k, log-base, summation]
 ---
 
 A public library offers recorded walking tours. After completing a tour, a listener can rate it from one to five. The library has room for three suggestions on a small screen at the entrance. One listener, Ada, gave four stars to the foundry tour and two to the gardens. Would she enjoy the canal walk?
@@ -121,4 +121,4 @@ answer: 0
 explanation: 'Gain rises from 2.5 to 3.5 with the same ideal denominator. The two relevant items still occupy two of three slots and cover two of four relevant candidates, so both count-based measures stay fixed.'
 ```
 
-Average per listener if each person should count equally. Report how often nobody had a relevant candidate. Before trusting a higher score, check whether the same people and tours were eligible for both models. A model can appear to improve simply because the hardest listeners disappeared from the comparison.
+Average per listener if each person should count equally. Report how many listeners had no relevant candidate, and how you scored them. Before trusting a higher score, check whether the same people and tours were eligible for both models. A model can appear to improve simply because the hardest listeners disappeared from the comparison.

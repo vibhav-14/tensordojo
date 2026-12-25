@@ -46,7 +46,7 @@
 - slug: ml-dcg-at-k
   symbol_latex: '\operatorname{DCG}@k'
   reading: "discounted cumulative gain at k"
-  meaning: 'Sum of relevance gains through rank $k$, discounting lower positions. This course uses gain $2^r-1$ for grade $r$ and divides by $\log_2(j+1)$ at rank $j$, starting at one.'
+  meaning: 'Sum of relevance gains through rank $k$, discounting lower positions. This course uses gain $2^{g_j}-1$ for grade $g_j$ and divides it by $\log_2(j+1)$ at rank $j$, starting at one.'
   position: 10
 - slug: ml-ndcg-at-k
   symbol_latex: '\operatorname{NDCG}@k'

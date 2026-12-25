@@ -1,3 +1,6 @@
+import numpy as np
+
+
 def lag_features(
     series: list[int],
     lags: list[int],

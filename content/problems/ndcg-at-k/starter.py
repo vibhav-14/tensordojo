@@ -1,5 +1,7 @@
 import math
 
+import numpy as np
+
 
 def ndcg_at_k(
     grades: list[int],

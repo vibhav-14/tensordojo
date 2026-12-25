@@ -148,5 +148,15 @@
     },
     "expected": 0.45365683529171624,
     "is_public": false
+  },
+  {
+    "id": "test-16",
+    "name": "dropping a repeated grade from the ideal order",
+    "inputs": {
+      "grades": [1, 3, 3],
+      "k": 2
+    },
+    "expected": 0.4744452633438928,
+    "is_public": false
   }
 ]

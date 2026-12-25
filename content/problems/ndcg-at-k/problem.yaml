@@ -18,5 +18,5 @@ function:
     description: "The normalised discounted cumulative gain at the cutoff, or zero if the ideal gain is zero."
 is_premium: false
 visualization: null
-related: [roc-auc, cosine-similarity-matrix]
+related: [recall-at-k, roc-auc]
 notation: [ml-dcg-at-k, ml-ndcg-at-k, log-base, summation]
