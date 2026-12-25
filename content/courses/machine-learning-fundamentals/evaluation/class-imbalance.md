@@ -5,6 +5,7 @@ summary: "Predict the workload caused by rare events and compare changes to samp
 estimated_minutes: 20
 prerequisites: [calibration]
 problems: [accuracy-score, binary-cross-entropy]
+labs: [threshold-and-roc]
 notation: [ml-class-weights, ml-focal-loss]
 ---
 
@@ -93,3 +94,7 @@ explanation: 'Flagging costs 0.97 in expectation and clearing costs 1.47. Equal 
 ```
 
 Use stratified folds where random splitting is appropriate so each fold includes rare cases in approximately the original proportion. With twenty positives and five equal stratified folds, each validation fold has four positives. One more miss changes its recall by a quarter. Report the denominators with the scores. If future print runs are the target, preserve time order and keep related images together even when that makes class proportions uneven. Collect more runs if too few positive events remain to measure recall reliably.
+
+```lab
+key: threshold-and-roc
+```

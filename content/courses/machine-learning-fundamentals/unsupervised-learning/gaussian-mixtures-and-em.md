@@ -5,6 +5,7 @@ summary: "Compute soft assignments, refit Gaussian components and explain why ex
 estimated_minutes: 30
 prerequisites: [k-means, mathematics-for-machine-learning/multivariate-gaussian, mathematics-for-machine-learning/maximum-likelihood]
 problems: [gmm-responsibilities]
+labs: [gaussian-ellipse]
 notation: [ml-mixture-weight, multivariate-normal, covariance-matrix, ml-gaussian-mixture, ml-responsibility, kl-divergence]
 ---
 
@@ -92,6 +93,12 @@ Return to the original printers with weights $0.6,0.4$, means $42,42$ and varian
 Dividing by three gives weights $0.5173$ and $0.4827$. Both means stay at 42 by symmetry. Only the two outer labels contribute to the weighted squared deviations. For the first printer the new variance is approximately $2(0.4010)(2^2)/1.5520=2.067$. For the second it is $2(0.5990)(2^2)/1.4480=3.309$ to three decimal places.
 
 Did the fit improve even though neither centre moved? Using the unrounded estimates, the new mixture densities at the three observations are about $0.11239,0.24940,0.11239$ per millimetre. Add their natural logarithms to get $-5.7603$, up from $-6.1739$ before the update. The model gives up some density at the middle label and gains enough at both outer labels to compensate.
+
+Select **Mixture fitting** below. Before you press **EM step**, predict which printer will gain weight. Check the updated variances, then try **Two groups** and see whether the means still stay fixed.
+
+```lab
+key: gaussian-ellipse
+```
 
 ## Why should the likelihood improve?
 
