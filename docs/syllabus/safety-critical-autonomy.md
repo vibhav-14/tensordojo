@@ -300,7 +300,7 @@ Module slug: `robot-security`. Goal: protect robots and their links from tamperi
 - **Prerequisites:** `threat-modelling-robots`
 - **Practice:** new problem idea: `boot-chain-verify` (verify a chain of stage hashes against signed manifests and report the first failing stage)
 - **Labs:** `sim-secure-boot-chain`: a robot's boot stages are drawn as a chain beside the robot; the learner introduces a corrupted image or an old signed version and sees the chain refuse it and fall back to the recovery partition.
-- **Scope:** how verification, update and recovery protect a robot. No content on bypassing secure boot, extracting keys, glitching hardware, reading out or modifying firmware on a device the learner does not own, or defeating anti-rollback.
+- **Scope:** how verification, update and recovery protect a robot. No content, for any device, on bypassing secure boot, defeating anti-rollback, extracting keys, glitching hardware, or reading out or altering protected firmware.
 - **Notation:** $H(\cdot)$ (hash)
 - **Length:** 25 min
 
