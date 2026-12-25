@@ -120,7 +120,8 @@ describe("cascaded attitude control", () => {
   });
 
   // Catches: the gyro fault not reaching the controller. With no attitude I term, the rate loop
-  // holds the biased gyro at kp * error, so the drone rests at -bias / kp.
+  // holds the biased gyro at kp * error, so the drone rests at -bias / kp on every axis. The
+  // Euler angles differ from that by the axes' cross term, 0.05^2 / 2, hence two decimals.
   it("holds the wrong angle by the gyro bias over the attitude gain", () => {
     const faults = { ...NO_FAULTS, sensor: { ...NO_FAULTS.sensor, bias: 0.3 } };
     const gains: QuadGains = {
@@ -128,8 +129,8 @@ describe("cascaded attitude control", () => {
       rate: { kp: 20, ki: 60, kd: 0.2 },
     };
     const end = finalChannels(quadrotorDefinition, 6, { faults, gains, amplitude: 0 });
-    expect(end.roll).toBeCloseTo(-0.3 / 6, 3);
-    expect(end.pitch).toBeCloseTo(-0.3 / 6, 3);
+    expect(end.roll).toBeCloseTo(-0.3 / 6, 2);
+    expect(end.pitch).toBeCloseTo(-0.3 / 6, 2);
     // The attitude I term takes the error out.
     const fixed = { ...gains, attitude: { kp: 6, ki: 6 } };
     expect(
