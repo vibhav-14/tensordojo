@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from judge.executor import execute, parse_result_document
+from judge.executor import HARNESS_MEMORY_MB, execute, parse_result_document
 from judge.harness import begin_marker, end_marker
 from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
@@ -250,5 +250,6 @@ def test_limits_are_clamped_to_the_service_maxima(settings):
 
     execute(request(limits={"time_ms": 600_000, "memory_mb": 8_192}), Recording(SandboxResult()), settings)
     execute(request(limits={"time_ms": 50, "memory_mb": 1}), Recording(SandboxResult()), settings)
-    assert seen == [RunLimits(time_ms=settings.max_time_ms, memory_mb=settings.max_memory_mb),
-                    RunLimits(time_ms=50, memory_mb=64)]
+    # The harness's own memory comes on top, never out of the limit the user was promised.
+    assert seen == [RunLimits(time_ms=settings.max_time_ms, memory_mb=settings.max_memory_mb + HARNESS_MEMORY_MB),
+                    RunLimits(time_ms=50, memory_mb=64 + HARNESS_MEMORY_MB)]

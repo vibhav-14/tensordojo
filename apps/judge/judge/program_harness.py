@@ -14,7 +14,10 @@ harness is the container's PID 1 (TENSORDOJO_SANDBOX_INIT=1, set only by DockerS
   running as the same user cannot open /proc/1/fd or /proc/1/mem;
 - the kernel drops every signal sent to PID 1 from inside its namespace unless PID 1 handles
   it, and this harness handles none (SIGINT is ignored, its backstop is a timer thread), so a
-  child cannot stop or kill it to buy time or to write after it;
+  child cannot stop or kill it with a signal. Being the same user, a child could still slow it
+  down (scheduling class, priority, affinity) or break it (prlimit). Neither gains anything: a
+  late harness still decides by its own clock, and a killed one writes no report, which is
+  that run's error;
 - after every case, and again before it writes its report, it kills every other process in
   the container (kill(-1, SIGKILL)) and reaps them, so nothing a case started (a setsid
   grandchild included) outlives it or runs while the report is written.
@@ -119,11 +122,16 @@ def in_sandbox_init() -> bool:
     return POSIX and os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() == 1
 
 
-def misplaced_sandbox_init() -> bool:
-    """True when DockerSandbox set the flag but something else is PID 1: fail closed, run nothing.
+def sandbox_init_problem(undumpable: bool) -> str | None:
+    """Why the PID 1 measures cannot hold although DockerSandbox set the flag: the harness must
+    then fail closed and run nothing. None when they hold, and outside the sandbox.
 
     Not limited to POSIX: the flag is never set outside Docker, and a test sets it locally."""
-    return os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() != 1
+    if os.environ.get(SANDBOX_INIT_ENV) != "1":
+        return None
+    if os.getpid() != 1:
+        return f"the harness is pid {os.getpid()}, not the container's PID 1"
+    return None if undumpable else "the harness could not make itself non-dumpable"
 
 
 def sweep() -> None:
@@ -187,6 +195,12 @@ def stack_limit_bytes(memory_mb: int) -> int:
     return min(memory_mb * MB // STACK_SHARE, MAX_STACK_MB * MB)
 
 
+def cpu_limit_s(wall_s: int) -> int:
+    """The CPU time a child can use in `wall_s` seconds. The sandbox has one CPU; elsewhere several
+    threads (numpy's BLAS) use several seconds of it per second."""
+    return wall_s if in_sandbox_init() else wall_s * (os.cpu_count() or 1)
+
+
 def child_limits(memory_mb: int | None, cpu_s: int | None) -> Any:
     """A preexec function applying resource limits in the child (POSIX only).
 
@@ -194,13 +208,15 @@ def child_limits(memory_mb: int | None, cpu_s: int | None) -> Any:
     DFS is a correct answer. Not the whole limit: a thread's default stack is sized from this
     limit and comes out of the same address space, so std::thread and Python threads would fail.
     """
+    cpu_limit = None if cpu_s is None else cpu_limit_s(cpu_s)
+
     def apply() -> None:
         if memory_mb is not None:
             resource.setrlimit(resource.RLIMIT_AS, (memory_mb * MB, memory_mb * MB))
             stack = stack_limit_bytes(memory_mb)
             resource.setrlimit(resource.RLIMIT_STACK, (stack, stack))
-        if cpu_s is not None:
-            resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s + 1))
+        if cpu_limit is not None:
+            resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit + 1))
         resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_SIZE_LIMIT, FILE_SIZE_LIMIT))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     return apply
@@ -422,16 +438,16 @@ def run_payload(payload: dict[str, Any], workdir: str) -> dict[str, Any]:
     return {"status": "ok", "error": None, "error_type": None, "cases": results}
 
 
-def make_undumpable() -> None:
-    """Stop same-user children reading this process through /proc (Linux; best effort)."""
+def make_undumpable() -> bool:
+    """Stop same-user children reading this process through /proc (Linux); whether it worked."""
     if not sys.platform.startswith("linux"):
-        return
+        return False
     try:
         import ctypes
 
-        ctypes.CDLL(None, use_errno=True).prctl(PR_SET_DUMPABLE, 0, 0, 0, 0)
-    except (OSError, AttributeError):
-        pass
+        return ctypes.CDLL(None, use_errno=True).prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) == 0
+    except (ImportError, OSError, AttributeError):
+        return False
 
 
 def write_all(fd: int, data: bytes) -> None:
@@ -456,13 +472,13 @@ def arm_backstop(seconds: float) -> None:
 
 
 def main() -> None:
-    make_undumpable()
+    undumpable = make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
     nonce, key = payload["nonce"], payload["key"]
-    if misplaced_sandbox_init():
+    if problem := sandbox_init_problem(undumpable):
         # No child has started yet, so nothing but this process can see the report.
         doc = {"status": "harness_error", "error_type": SANDBOX_INIT_ERROR, "cases": [],
-               "error": f"{SANDBOX_INIT_ERROR}: the program harness is pid {os.getpid()}, not the container's PID 1"}
+               "error": f"{SANDBOX_INIT_ERROR}: {problem}"}
         write_all(1, frame(doc, nonce, key))
         os._exit(0)
     arm_backstop(payload["backstop_s"])

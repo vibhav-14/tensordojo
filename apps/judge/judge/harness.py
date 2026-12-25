@@ -10,16 +10,18 @@ time, on its stdin, and answers each on a pipe; it never holds the nonce, the MA
 other cases' inputs or this process's stdout. This process keeps the time budget with its own
 clock, measures every runtime, and checks, caps and re-encodes everything the worker sends,
 which is the user's word (only the returned value's conversion to JSON happens in the worker,
-the one place the value exists). A worker that crashes or sends a malformed reply is
-discarded and the next case gets a fresh one, so nothing a failed case did reaches later
-cases. A case that spends the rest of the time budget, or an output cap, ends the run.
-Between cases that end normally the worker stays warm: module state, threads and processes
-it started carry over, as they did when cases ran in one process.
+the one place the value exists). A worker that crashes or sends a malformed, extra or early
+reply is discarded and the next case gets a fresh one: no process or memory of a failed case
+reaches later ones, but files it left in /tmp do. A case that spends the rest of the time
+budget, or an output cap, ends the run. Between cases that end normally the worker stays
+warm: module state, threads and processes it started carry over, as they did when cases ran
+in one process.
 
 In the Docker sandbox this harness is the container's PID 1 (TENSORDOJO_SANDBOX_INIT=1, set
-only by DockerSandbox) and takes the program harness's measures: it is non-dumpable, handles
-no signals, has a backstop timer, kills and reaps every other process (kill(-1)) whenever it
-discards a worker and before it writes its report, and fails closed when it is not PID 1.
+only by DockerSandbox) and takes the program harness's measures, whose docstring says what they
+do and do not stop: it is non-dumpable, handles no signals, has a backstop timer, kills and
+reaps every other process (kill(-1)) whenever it discards a worker and before it writes its
+report, and fails closed when it is not PID 1 or cannot make itself non-dumpable.
 Outside Docker (the local-unsafe development backend) none of that applies.
 
 The service still validates and caps every field of the report; expected values never reach
@@ -32,6 +34,7 @@ never imports program_harness, so user code sees no extra path on sys.path.
 from __future__ import annotations
 
 import builtins
+import contextlib
 import io
 import linecache
 import math
@@ -43,6 +46,7 @@ import sys
 import threading
 import time
 import traceback
+import warnings
 from json import dumps as _json_dumps
 from json import loads as _json_loads
 from typing import Any
@@ -56,13 +60,15 @@ TIME_LIMIT_ERROR = "TimeLimitExceeded"
 OUTPUT_LIMIT_ERROR = "OutputLimitExceeded"
 MEMORY_ERROR = "MemoryError"
 RUNTIME_ERROR = "RuntimeError"
+# Limits only the supervisor may report, from what it measured itself.
+SUPERVISOR_ERRORS = (TIME_LIMIT_ERROR, OUTPUT_LIMIT_ERROR)
 WORKER_FLAG = "--worker"
-# Longest a worker may take to start its interpreter (no user code yet); not charged to the run.
-WORKER_START_TIMEOUT_S = 10
+# Deepest nesting a returned value may have; pydantic refuses to serialize far deeper ones.
+MAX_JSON_DEPTH = 64
 # Largest reply line read from a worker: one case result past TOTAL_OUTPUT_LIMIT ends the run anyway.
 REPLY_LIMIT = 2 * TOTAL_OUTPUT_LIMIT
-# What the reply reader queues when the worker's reply pipe closes or a reply is too long.
-_CLOSED, _OVERFLOW = "closed", "overflow"
+# Why the reply reader stopped: the reply pipe closed, a reply was too long, or one came unasked.
+_CLOSED, _OVERFLOW, _UNASKED = "exited", "overflow", "corrupt"
 
 
 def begin_marker(nonce: str) -> str:
@@ -152,6 +158,42 @@ def clean_text(text: str, limit: int) -> str:
     return text.encode("utf-8", "replace")[:limit].decode("utf-8", "ignore")
 
 
+def is_text(value: str) -> bool:
+    """Encodable as UTF-8: a lone surrogate survives JSON but would fail the response."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def is_sendable_json(value: Any) -> bool:
+    """JSON-native and safe to send back: finite floats, encodable strings and dict keys, and at
+    most MAX_JSON_DEPTH levels of nesting (far deeper trips pydantic's recursion guard).
+    Iterative, so any depth is safe to check."""
+    stack: list[tuple[Any, int]] = [(value, 0)]
+    while stack:
+        item, depth = stack.pop()
+        if isinstance(item, float):
+            if not math.isfinite(item):
+                return False
+        elif isinstance(item, str):
+            if not is_text(item):
+                return False
+        elif isinstance(item, (list, dict)):
+            if depth >= MAX_JSON_DEPTH:
+                return False
+            if isinstance(item, dict):
+                if not all(isinstance(k, str) and is_text(k) for k in item):
+                    return False
+                stack.extend((v, depth + 1) for v in item.values())
+            else:
+                stack.extend((v, depth + 1) for v in item)
+        elif not (item is None or isinstance(item, (bool, int))):
+            return False
+    return True
+
+
 def _case_result(case_id: str, status: str, **fields: Any) -> dict[str, Any]:
     result = {"id": case_id, "status": status, "actual": None, "stdout": "",
               "error": None, "error_type": None, "runtime_ms": 0}
@@ -204,40 +246,48 @@ def _write_all(fd: int, data: bytes) -> None:
 
 
 def worker_main() -> None:
-    """Load the user's code, then answer each case request (one JSON line on stdin) with one line.
+    """Load the user's code, then answer each request (one JSON line on stdin) with one line that
+    repeats the request's number.
 
     Everything here is reachable by user code, which may patch or replace any of it; the
     supervising harness treats every reply as untrusted.
     """
-    requests = sys.stdin.buffer
-    replies = os.dup(1)
-    # Writes that bypass sys.stdout (os.write, C extensions) go to stderr, not into the replies.
+    # Both pipes move to private descriptors: user code that reads fd 0 finds it empty, and writes
+    # that bypass sys.stdout (os.write, C extensions) go to stderr, not into the replies.
+    requests, replies = os.fdopen(os.dup(0), "rb"), os.dup(1)
+    with open(os.devnull, "rb") as empty:
+        os.dup2(empty.fileno(), 0)
     os.dup2(2, 1)
     pid = os.getpid()
 
-    def reply(message: dict[str, Any]) -> None:
+    def reply(number: int, message: dict[str, Any]) -> None:
         if os.getpid() != pid:
             os._exit(0)  # a fork() child of user code must never answer
-        _write_all(replies, (encode(message) + "\n").encode())
+        _write_all(replies, (encode({**message, "number": number}) + "\n").encode())
 
-    reply({"kind": "ready"})
+    reply(0, {"kind": "ready"})
     init = _json_loads(requests.readline())
+    number = init["number"]
     output = CappedWriter()  # what loading prints is shown with the first case this worker runs
     sys.stdin = io.StringIO("")
     sys.stdout = sys.stderr = output
     try:
-        namespace = _load(compile(init["code"], SOLUTION_FILENAME, "exec"), init["code"])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)  # not something the user's code printed
+            compiled = compile(init["code"], SOLUTION_FILENAME, "exec")
+        namespace = _load(compiled, init["code"])
     except BaseException as exc:  # noqa: BLE001 - user code may raise anything
-        reply({"kind": "load_error", **_error_fields(exc)})
+        reply(number, {"kind": "load_error", **_error_fields(exc)})
         os._exit(0)
     function = namespace.get(init["function_name"])
     if function is None or not callable(function):
-        reply({"kind": "missing", "defined": function is not None})
+        reply(number, {"kind": "missing", "defined": function is not None})
         os._exit(0)
-    reply({"kind": "loaded"})
+    reply(number, {"kind": "loaded"})
 
     while line := requests.readline():
-        inputs = _json_loads(line)["inputs"]
+        request = _json_loads(line)
+        number, inputs = request["number"], request["inputs"]
         sys.stdout = sys.stderr = output
         try:
             actual = to_jsonable(function(**inputs))
@@ -245,7 +295,7 @@ def worker_main() -> None:
             result = {"status": "ok", "actual": actual, "error": None, "error_type": None}
         except BaseException as exc:  # noqa: BLE001 - user code may raise anything
             result = {"status": "error", "actual": None, **_error_fields(exc)}
-        reply({"kind": "result", **result, "stdout": output.getvalue()})
+        reply(number, {"kind": "result", **result, "stdout": output.getvalue()})
         output = CappedWriter()
     os._exit(0)  # skip atexit hooks and stop any threads user code left running
 
@@ -268,7 +318,11 @@ def _program_harness() -> Any:
 
 
 class WorkerFailure(Exception):
-    """A worker could not be started; not the user's doing (no user code has run in it)."""
+    """A worker could not be started.
+
+    The run's first one failing is the sandbox's fault: no user code has run yet. Later ones are
+    not, since code that ran before may have used up the processes or memory they need.
+    """
 
 
 def _reject_constant(name: str) -> Any:
@@ -292,45 +346,61 @@ def parse_reply(line: bytes) -> dict[str, Any] | None:
 
 
 class _Worker:
-    """One worker process, a thread that queues its reply lines, and how to end it."""
+    """One worker process, the threads on its two pipes, and how to end it.
 
-    def __init__(self, cpu_s: int) -> None:
+    At most one unread reply is kept, and only one that was asked for: the reader stops at the
+    first line beyond that, so a worker cannot fill this process's memory. Replies repeat their
+    request's number, so an extra line is never taken for a later case's answer.
+    """
+
+    def __init__(self, cpu_s: int, start_timeout_s: float) -> None:
         shared = _program_harness()
         self._shared = shared
         kwargs: dict[str, Any] = {}
         if shared.POSIX:
-            # Its own session, so killing it reaches what it started (outside the sandbox, where
-            # setsid still escapes); a CPU-time backstop behind this process's own clock.
-            kwargs = {"start_new_session": True, "preexec_fn": shared.child_limits(None, cpu_s)}
+            # Its own session only in the sandbox: elsewhere it stays in this process's group,
+            # which the service kills as a whole. A CPU-time backstop behind this process's clock.
+            kwargs = {"start_new_session": shared.in_sandbox_init(), "preexec_fn": shared.child_limits(None, cpu_s)}
         env = {name: value for name, value in os.environ.items() if name != shared.SANDBOX_INIT_ENV}
         try:
             self._proc = subprocess.Popen([sys.executable, "-I", "-B", os.path.abspath(__file__), WORKER_FLAG],
                                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, close_fds=True, env=env,
                                           **kwargs)
-        except OSError as exc:
+        except (OSError, subprocess.SubprocessError) as exc:
             raise WorkerFailure(f"could not start a worker: {exc}") from exc
-        self._replies: queue.Queue[bytes | str] = queue.Queue()
+        self._arrived = threading.Condition()  # guards the four fields below
+        self._reply: bytes | None = None
+        self._end: str | None = None
+        self._awaiting = True  # the first reply, "ready", needs no request
+        self._number = 0
         # Requests go through one long-lived thread: a worker that stops reading cannot block this
         # process, and no thread is started per case (that costs about 20 ms on Windows).
         self._requests: queue.Queue[bytes | None] = queue.Queue()
-        threading.Thread(target=self._read, daemon=True).start()
-        threading.Thread(target=self._send, daemon=True).start()
-        outcome, reply, _ = self.ask(None, WORKER_START_TIMEOUT_S)
+        self._threads = [threading.Thread(target=self._read, daemon=True),
+                         threading.Thread(target=self._send, daemon=True)]
+        for thread in self._threads:
+            thread.start()
+        outcome, reply, _ = self.ask(None, start_timeout_s)
         if outcome != "reply" or reply.get("kind") != "ready":
             self.close()
             raise WorkerFailure(f"a worker did not start ({outcome})")
 
     def _read(self) -> None:
         assert self._proc.stdout
-        while True:
+        end = None
+        while end is None:
             line = self._proc.stdout.readline(REPLY_LIMIT + 1)
             if len(line) > REPLY_LIMIT:
-                self._replies.put(_OVERFLOW)
-                return
-            if not line.endswith(b"\n"):
-                self._replies.put(_CLOSED)
-                return
-            self._replies.put(line)
+                end = _OVERFLOW
+            elif not line.endswith(b"\n"):
+                end = _CLOSED
+            with self._arrived:
+                if end is None and not self._awaiting:
+                    end = _UNASKED
+                if end is None:
+                    self._reply, self._awaiting = line, False
+                self._end = end
+                self._arrived.notify()
 
     def _send(self) -> None:
         assert self._proc.stdin
@@ -353,7 +423,10 @@ class _Worker:
         """
         start = time.perf_counter()
         if message is not None:
-            self._requests.put((encode(message) + "\n").encode())
+            self._number += 1
+            with self._arrived:
+                self._awaiting = True
+            self._requests.put((encode({**message, "number": self._number}) + "\n").encode())
         outcome, line = self._next_event(start + timeout_s)
         seconds = time.perf_counter() - start
         if outcome == "timeout" or seconds > timeout_s:
@@ -361,19 +434,26 @@ class _Worker:
         if outcome != "reply":
             return outcome, {}, seconds
         reply = parse_reply(line)
-        return ("reply", reply, seconds) if reply is not None else ("corrupt", {}, seconds)
+        if reply is None or reply.get("number") != self._number:
+            return "corrupt", {}, seconds
+        return "reply", reply, seconds
 
     def _next_event(self, deadline: float) -> tuple[str, bytes]:
         """Wait for a reply line, the worker's end or the deadline; the caller checks the clock."""
-        try:
-            item = self._replies.get(timeout=max(deadline - time.perf_counter(), 0))
-            if item == _CLOSED:
-                # The pipe closed; the worker may still be running (it can close its own end).
+        with self._arrived:
+            self._arrived.wait_for(lambda: self._reply is not None or self._end is not None,
+                                   timeout=max(deadline - time.perf_counter(), 0))
+            line, self._reply = self._reply, None
+            end = self._end
+        if line is not None:
+            return "reply", line
+        if end == _CLOSED:
+            # The pipe closed; the worker may still be running (it can close its own end).
+            try:
                 self._proc.wait(timeout=max(deadline - time.perf_counter(), 0))
-                return "exited", b""
-        except (queue.Empty, subprocess.TimeoutExpired):
-            return "timeout", b""
-        return ("overflow", b"") if item == _OVERFLOW else ("reply", item)  # type: ignore[return-value]
+            except subprocess.TimeoutExpired:
+                return "timeout", b""
+        return end or "timeout", b""
 
     def death(self) -> dict[str, str]:
         """The error fields for a worker that ended on its own (call after "exited")."""
@@ -387,26 +467,47 @@ class _Worker:
         return _error(RUNTIME_ERROR, f"the process running the solution exited with code {code}")
 
     def close(self) -> None:
-        """Kill the worker and what it started (in the sandbox: every other process)."""
+        """Kill the worker (in the sandbox: every other process) and end its threads and pipes.
+
+        The threads end first because the next worker is forked from this process. Outside the
+        sandbox a process the worker started can hold a pipe open, so that wait has a limit.
+        """
         self._requests.put(None)
-        self._shared.kill_group(self._proc)
+        self._proc.kill()
         self._proc.wait()
         self._shared.sweep()
+        for thread, pipe in zip(self._threads, (self._proc.stdout, self._proc.stdin)):
+            thread.join(None if self._shared.in_sandbox_init() else self._shared.JOIN_TIMEOUT_S)
+            if not thread.is_alive():  # closing a pipe a thread still uses would block
+                with contextlib.suppress(OSError):  # an unsent request
+                    pipe.close()  # type: ignore[union-attr]
 
 
 class _Run:
-    """One payload's cases, the time budget left, and the worker that runs them."""
+    """One payload's cases, the time left, and the worker that runs them.
+
+    Two clocks: `budget_s` is the user's time limit, charged with loading and running their code;
+    `_deadline` ends the whole run, worker restarts included, before the service would kill it
+    and lose the results of the cases that did run.
+    """
 
     def __init__(self, payload: dict[str, Any]) -> None:
         self.code: str = payload["code"]
         self.function_name: str = payload["function_name"]
         self.budget_s = payload["time_limit_ms"] / 1000
+        self._deadline = time.perf_counter() + payload["deadline_ms"] / 1000
         # The worker's CPU-time backstop; this process's clock ends the run well before it.
         self.cpu_s = int(self.budget_s) + 2
         self.worker: _Worker | None = None
 
     def charge(self, seconds: float) -> None:
         self.budget_s -= seconds
+
+    def run_left_s(self) -> float:
+        return self._deadline - time.perf_counter()
+
+    def case_left_s(self) -> float:
+        return min(self.budget_s, self.run_left_s())
 
     def discard_worker(self) -> None:
         if self.worker is not None:
@@ -417,11 +518,12 @@ class _Run:
         """Start a worker and load the code in it, charging the load to the budget.
 
         Returns None once the function is ready, else how loading failed: the "status" a
-        document would carry ("load_error" or "compile_error") and its error fields.
+        document would carry ("load_error" or "compile_error") and its error fields. Raises
+        WorkerFailure if the worker itself did not start.
         """
-        self.worker = _Worker(self.cpu_s)
+        self.worker = _Worker(self.cpu_s, self.run_left_s())
         outcome, reply, seconds = self.worker.ask({"code": self.code, "function_name": self.function_name},
-                                                  self.budget_s)
+                                                  self.case_left_s())
         self.charge(seconds)
         kind = reply.get("kind")
         if outcome == "reply" and kind == "loaded":
@@ -429,9 +531,8 @@ class _Run:
         failure: dict[str, Any]
         if outcome == "timeout":
             failure = {"status": "load_error", **_error(TIME_LIMIT_ERROR, "time limit exceeded")}
-        elif outcome == "reply" and kind == "load_error" and _is_error_pair(reply):
-            failure = {"status": "load_error", "error": clean_text(reply["error"], ERROR_TEXT_LIMIT),
-                       "error_type": clean_text(reply["error_type"], ERROR_TEXT_LIMIT)}
+        elif outcome == "reply" and kind == "load_error" and (claimed := _claimed_error(reply)):
+            failure = {"status": "load_error", **claimed}
         elif outcome == "reply" and kind == "missing" and isinstance(reply.get("defined"), bool):
             problem = "is not callable" if reply["defined"] else "is not defined"
             failure = {"status": "compile_error", "error_type": "NameError",
@@ -446,15 +547,21 @@ class _Run:
     def run_case(self, case: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         """Run one case; returns its result and whether the run must stop after it."""
         case_id = case["id"]
-        if self.budget_s <= 0:
+        if self.case_left_s() <= 0:
             return _case_result(case_id, "error", **_error(TIME_LIMIT_ERROR, "time limit exceeded")), True
         if self.worker is None:
-            failure = self.start_worker()
+            try:
+                failure = self.start_worker()
+            except WorkerFailure as exc:
+                print(exc, file=sys.stderr)  # for the service's log; the user sees no details
+                return _case_result(case_id, "error", **_error(
+                    RUNTIME_ERROR, "an earlier case ended the process running the solution, "
+                                   "and it could not be started again")), False
             if failure is not None:
                 failure.pop("status")
                 return _case_result(case_id, "error", **failure), True
         assert self.worker is not None
-        outcome, reply, seconds = self.worker.ask({"inputs": case["inputs"]}, self.budget_s)
+        outcome, reply, seconds = self.worker.ask({"inputs": case["inputs"]}, self.case_left_s())
         self.charge(seconds)
         runtime_ms = int(seconds * 1000)
         if outcome == "reply":
@@ -480,8 +587,17 @@ def _corrupt_reply(outcome: str) -> dict[str, str]:
     return _error(RUNTIME_ERROR, f"the process running the solution sent a corrupt reply ({outcome})")
 
 
-def _is_error_pair(reply: dict[str, Any]) -> bool:
-    return isinstance(reply.get("error"), str) and isinstance(reply.get("error_type"), str)
+def _claimed_error(reply: dict[str, Any]) -> dict[str, str] | None:
+    """The error fields a worker's reply claims, None if malformed.
+
+    The user picks their exception's name, so one named like a limit is an ordinary error.
+    """
+    error, error_type = reply.get("error"), reply.get("error_type")
+    if not isinstance(error, str) or not isinstance(error_type, str):
+        return None
+    error_type = clean_text(error_type, ERROR_TEXT_LIMIT)
+    return {"error": clean_text(error, ERROR_TEXT_LIMIT),
+            "error_type": RUNTIME_ERROR if error_type in SUPERVISOR_ERRORS else error_type}
 
 
 def _checked_result(case_id: str, reply: dict[str, Any], runtime_ms: int) -> dict[str, Any] | None:
@@ -494,11 +610,13 @@ def _checked_result(case_id: str, reply: dict[str, Any], runtime_ms: int) -> dic
         return None
     stdout = clean_text(stdout, CASE_OUTPUT_LIMIT + len(TRUNCATION_NOTE))
     if status == "ok" and "actual" in reply:
+        if not is_sendable_json(reply["actual"]):
+            return _case_result(case_id, "error", stdout=stdout, runtime_ms=runtime_ms, **_error(
+                "ValueError", f"the return value is nested deeper than {MAX_JSON_DEPTH} levels "
+                              "or holds text that is not valid Unicode"))
         return _case_result(case_id, "ok", actual=reply["actual"], stdout=stdout, runtime_ms=runtime_ms)
-    if status == "error" and _is_error_pair(reply):
-        return _case_result(case_id, "error", stdout=stdout, runtime_ms=runtime_ms,
-                            error=clean_text(reply["error"], ERROR_TEXT_LIMIT),
-                            error_type=clean_text(reply["error_type"], ERROR_TEXT_LIMIT))
+    if status == "error" and (claimed := _claimed_error(reply)):
+        return _case_result(case_id, "error", stdout=stdout, runtime_ms=runtime_ms, **claimed)
     return None
 
 
@@ -511,10 +629,13 @@ def run_payload(payload: dict[str, Any]) -> dict[str, Any]:
     except (SyntaxError, ValueError) as exc:
         return {"status": "compile_error", "error": format_error(exc),
                 "error_type": type(exc).__name__, "cases": not_run}
+    except (RecursionError, MemoryError) as exc:
+        return {"status": "compile_error", "error": "the program is too deeply nested to compile",
+                "error_type": type(exc).__name__, "cases": not_run}
 
     run = _Run(payload)
     try:
-        failure = run.start_worker()
+        failure = run.start_worker()  # raises if this first worker does not start
         if failure is not None:
             return {**failure, "cases": not_run}
         results: list[dict[str, Any]] = []
@@ -540,14 +661,13 @@ def main() -> None:
     if sys.argv[1:] == [WORKER_FLAG]:
         worker_main()
     shared = _program_harness()
-    shared.make_undumpable()
+    undumpable = shared.make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
     nonce, key = payload["nonce"], payload["key"]
-    if shared.misplaced_sandbox_init():
+    if problem := shared.sandbox_init_problem(undumpable):
         # No worker has started yet, so nothing but this process can see the report.
         doc = {"status": "harness_error", "error_type": shared.SANDBOX_INIT_ERROR, "cases": [],
-               "error": f"{shared.SANDBOX_INIT_ERROR}: the function harness is pid {os.getpid()}, "
-                        "not the container's PID 1"}
+               "error": f"{shared.SANDBOX_INIT_ERROR}: {problem}"}
         shared.write_all(1, frame(doc, nonce, key))
         os._exit(0)
     shared.arm_backstop(payload["backstop_s"])

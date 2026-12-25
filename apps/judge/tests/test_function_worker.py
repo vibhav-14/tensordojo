@@ -22,8 +22,9 @@ from judge.models import FunctionExecuteRequest
 from judge.sandbox import LocalUnsafeSandbox
 
 
-def payload(code, cases, time_limit_ms=5_000):
-    return {"code": code, "function_name": "f", "cases": cases, "time_limit_ms": time_limit_ms}
+def payload(code, cases, time_limit_ms=5_000, deadline_ms=30_000):
+    return {"code": code, "function_name": "f", "cases": cases, "time_limit_ms": time_limit_ms,
+            "deadline_ms": deadline_ms}
 
 
 def request(code, cases, time_ms=5_000):

@@ -44,7 +44,7 @@ def clock(monkeypatch):
 def test_an_answer_found_after_the_budget_is_a_timeout(clock, monkeypatch, how):
     # Catches: a function whose reply (or crash) was already queued when the supervisor woke up
     # past the deadline being graded, with the runtime clamped to the limit downstream.
-    run = harness._Run({"code": FAST, "function_name": "f", "cases": [], "time_limit_ms": 5_000, "deadline_s": 30})
+    run = harness._Run({"code": FAST, "function_name": "f", "cases": [], "time_limit_ms": 5_000, "deadline_ms": 30_000})
     try:
         assert run.start_worker() is None
         ask = run.worker.ask
@@ -56,7 +56,7 @@ def test_an_answer_found_after_the_budget_is_a_timeout(clock, monkeypatch, how):
             def send_then_late(data):
                 run.worker._requests.put = send  # this once: closing the worker sends too
                 send(data)
-                wait_until(lambda: run.worker._replies.qsize() > 0)
+                wait_until(lambda: run.worker._reply is not None or run.worker._end is not None)
                 if how == "exit":
                     run.worker._proc.wait(timeout=30)
                 clock.late()

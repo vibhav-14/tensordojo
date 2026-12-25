@@ -23,7 +23,7 @@ KEY = "k" * 64
 
 def payload(code, cases, function_name="f", time_limit_ms=10_000):
     return {"nonce": "n", "code": code, "function_name": function_name,
-            "cases": cases, "time_limit_ms": time_limit_ms}
+            "cases": cases, "time_limit_ms": time_limit_ms, "deadline_ms": 30_000}
 
 
 def one(code, inputs=None, **kw):
