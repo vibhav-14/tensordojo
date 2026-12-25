@@ -2,7 +2,7 @@
 slug: context-engineering
 title: "Curating the context window"
 summary: "Decide what goes into the context window and in what order: budgets per component, pruning history, selecting retrieved text and formatting tool results."
-estimated_minutes: 25
+estimated_minutes: 12
 prerequisites: [prompt-design-for-applications]
 problems: [fit-context]
 ---
@@ -105,3 +105,11 @@ explanation: "Capacity is not the same as reliable use. The measurement shows th
 ## Putting the module together
 
 You now have the path from a customer's question to a billed reply: the layers of the stack, the call and its costs, the model, the prompt and the context that feeds it. Later modules take each layer and engineer it properly.
+
+## Summary
+
+- Context costs money and time, and irrelevant text can lower quality.
+- Give each component a token budget and an overflow rule, enforced in code.
+- Put stable content first and per-question content late, and test position effects on your own model.
+- Summarise old history, keep hard facts in structured form and select retrieved passages that fit.
+- Shorten tool results, treat them as untrusted, and measure whether extra context helps.

@@ -2,7 +2,7 @@
 slug: choosing-models
 title: "Choosing models for a product"
 summary: "Pick a model by hard constraints first, then by quality on your own test set, latency and cost, and plan to make the choice again."
-estimated_minutes: 20
+estimated_minutes: 12
 prerequisites: [anatomy-of-a-model-call]
 ---
 
@@ -98,3 +98,11 @@ choices:
 answer: 2
 explanation: "A net gain of one point can hide new failures on cases that matter, such as deposit refunds. Overall accuracy says nothing about latency or cost, and a leaderboard does not measure your cases."
 ```
+
+## Summary
+
+- Rule models out on hard requirements first: modality, context length, deployment, licence, data terms and features.
+- Hosted models usually charge per token. Running an open-weight model yourself adds fixed cost and operating work.
+- Choose with your own test set, comparing quality, latency and cost, and treat small gaps with caution.
+- Routing between models helps only if hard requests can be told apart reliably.
+- Pin versions and keep the evaluation script, so that the choice can be made again.

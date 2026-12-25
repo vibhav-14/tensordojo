@@ -2,7 +2,7 @@
 slug: anatomy-of-a-model-call
 title: "Following a single request through the stack"
 summary: "Trace one model request from application code to the inference server and back, and account for every millisecond on the clock and every token on the bill."
-estimated_minutes: 20
+estimated_minutes: 15
 prerequisites: [ai-engineering-landscape]
 problems: [request-cost]
 ---
@@ -139,3 +139,12 @@ explanation: "401 means the request was not authenticated. Waiting or shortening
 ```
 
 The practice problem turns the usage accounting above into a function, including cached input.
+
+## Summary
+
+- A request carries messages with roles and a few parameters. In a stateless design the history travels with every call.
+- Models read and bill tokens, so count them with the tokeniser of the model you use.
+- Time goes to the network, queueing, prefill and decode, and decode usually dominates a long reply.
+- Streaming shows the first words sooner without much changing the total time.
+- Log tokens, latency, model version and finish reason for every call.
+- Retry only failures that waiting can fix, with backoff and a limit, and take care after a timeout.

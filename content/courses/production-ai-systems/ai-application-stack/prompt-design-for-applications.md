@@ -2,7 +2,7 @@
 slug: prompt-design-for-applications
 title: "Prompt design for applications"
 summary: "Write prompts that stay maintainable: clear instructions, delimited inputs, examples and output formats, stored as versioned templates with regression tests."
-estimated_minutes: 20
+estimated_minutes: 10
 prerequisites: [choosing-models]
 ---
 
@@ -121,3 +121,10 @@ choices:
 answer: 0
 explanation: "The test set exists to catch exactly this trade. Shipping knowingly breaks behaviour that worked, and deleting the test only hides the failure. Revise the prompt until both pass."
 ```
+
+## Summary
+
+- State the audience, the task, the permitted facts, what to do when facts are missing and the answer format.
+- Keep standing rules in the system message and delimit the inputs. Neither is a security boundary.
+- Use a few varied examples and an output schema, and validate replies in code.
+- Treat the prompt as a versioned template with regression tests that run before every change.

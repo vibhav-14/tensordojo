@@ -2,7 +2,7 @@
 slug: ai-engineering-landscape
 title: "Building on foundation models"
 summary: "What AI engineering is, the layers between a user and a model, how the work differs from training-centric machine learning, and where the value and the risk sit."
-estimated_minutes: 15
+estimated_minutes: 10
 ---
 
 Larkfield Tool Hire rents out drills, mixers, fence-post borers and similar kit from six depots. Its staff answer the same questions all day. Can I bring this back on Sunday? What fuel does the generator take? Is the deposit refunded if the carton is missing? The company wants an assistant on its website that can answer them.
@@ -118,3 +118,11 @@ explanation: "The model is usually taken as given and the work is the system aro
 ## What comes next
 
 The next lesson takes a single request and accounts for every millisecond and every token billed. The rest of the module covers choosing a model, writing prompts that survive maintenance and deciding what goes into the context window.
+
+## Summary
+
+- AI engineering builds products on pretrained models, so much of the work is in the system around the model.
+- The stack runs from interface through orchestration, retrieval, tools and inference to the model, with evaluation across every layer.
+- A demo comes quickly. Proving that the answers are good, and keeping them good, takes the effort.
+- Value usually sits in your data and workflow, cost and delay often in the model call, and risk grows with users' trust and with what tools may do.
+- Someone has to own the definition of a good answer.
