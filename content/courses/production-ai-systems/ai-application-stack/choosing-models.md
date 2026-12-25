@@ -62,7 +62,7 @@ Invented results for Larkfield's question answering, on 200 cases:
 
 The **95th percentile latency** is the time within which 95 of every 100 requests finish. Larkfield requires at least 90 percent correct and a 95th percentile under 2 s. Small fails the first, Large fails the second, and Medium meets both at less than a quarter of Large's cost.
 
-Be careful with small gaps. With 200 cases, an accuracy near 93 percent is uncertain by roughly 3.5 points either way, and the 2-point lead of Large over Medium is only four cases. Read those four cases: they may show a pattern, or an error in your labels.
+Be careful with small gaps. With 200 cases, an accuracy near 93 percent is uncertain by roughly 3.5 points either way, and the 2-point lead of Large over Medium is a net difference of only four cases. Read every case where the two disagree, which may be more than four: they may show a pattern, or an error in your labels.
 
 ```check
 question: "Larkfield raises its latency limit to 5 s and requires at least 90 percent correct. Cost matters. Which model do you pick from the table?"

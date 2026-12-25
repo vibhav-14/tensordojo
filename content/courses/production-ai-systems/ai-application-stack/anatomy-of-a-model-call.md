@@ -27,7 +27,7 @@ messages:
 
 - The **system** message carries standing instructions from the application.
 - **User** messages carry what the person or the application is asking now.
-- **Assistant** messages carry earlier replies. The server keeps no memory of the chat, so the application resends the history each time.
+- **Assistant** messages carry earlier replies. In the common stateless design the server keeps no memory of the chat, so the application resends the history each time. Some providers can store the conversation for you, but earlier turns are still processed and normally still billed as input.
 - **max_output_tokens** caps the length of the reply, which also caps the worst-case output cost.
 - **temperature** controls how much the sampling varies. Low values give steadier answers, though even zero does not guarantee identical output everywhere.
 - **stream** asks for tokens as they are produced instead of one complete reply.
@@ -49,13 +49,13 @@ Larkfield's request breaks down like this:
 The reply turns out to be 250 tokens. The customer typed about a dozen words, yet the company pays for 1800 tokens of input. Everything you add to the request is read, and billed, every time.
 
 ```check
-question: "In a chat with no prompt caching, why does the fifth turn usually cost more input tokens than the first?"
+question: "In a chat over a stateless API with no prompt caching, why does the fifth turn usually cost more input tokens than the first?"
 choices:
   - "The server keeps the earlier turns in its own memory and charges a storage fee for each one"
   - "The application resends the earlier messages, so the request has grown"
   - "The tokeniser splits later messages into smaller pieces"
 answer: 1
-explanation: "The server is stateless between calls, so it holds no chat for you: earlier questions and replies travel again with each new one and are counted as input. The turn number does not change how the tokeniser splits a given piece of text."
+explanation: "A stateless server holds no chat for you: earlier questions and replies travel again with each new one and are counted as input. The turn number does not change how the tokeniser splits a given piece of text."
 ```
 
 ## The clock
