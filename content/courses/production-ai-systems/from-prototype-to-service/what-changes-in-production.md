@@ -5,7 +5,7 @@ summary: "A notebook result and a production system pass different tests. Map th
 estimated_minutes: 20
 ---
 
-A model that scores well in a notebook has passed one test: on a fixed data set, on one machine, run by the person who built it, it produces good numbers. A production system has to pass a different test every second: on inputs nobody has seen before, under load, for users who cannot see the code, while the world it models keeps changing. This lesson maps the gap between the two, so the rest of this section has a frame to hang on.
+A model that scores well in a notebook has passed one test: on a fixed data set, on one machine, run by the person who built it, it produces good numbers. A production system has to pass a different test every second: on inputs nobody has seen before, under load, for users who cannot see the code, while the world it models keeps changing. This lesson maps the gap between the two, for any model, including one you trained yourself.
 
 ## The model becomes one component
 
@@ -76,6 +76,6 @@ answer: "concept drift"
 explanation: "Data drift is a change in the input distribution. Concept drift is a change in what the right answer is for a given input, so a model can be wrong even on inputs that look exactly like its training data."
 ```
 
-## What to take into the rest of this section
+## What to take away
 
-Going to production changes the unit of work from a model to a system. That system has a request path with many points of failure, features that must mean the same thing in training and serving, explicit latency and cost budgets, data that drifts, failure modes chosen in advance and evaluation that continues after launch. Each of the following lessons takes one of these and turns it into engineering practice.
+Going to production changes the unit of work from a model to a system. That system has a request path with many points of failure, features that must mean the same thing in training and serving, explicit latency and cost budgets, data that drifts, failure modes chosen in advance and evaluation that continues after launch. Later modules on serving, evaluation and reliability turn each of these into engineering practice.
