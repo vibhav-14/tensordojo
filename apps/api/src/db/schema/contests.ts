@@ -126,6 +126,7 @@ export const integrityEventTypeEnum = pgEnum("contest_integrity_event_type", [
   "window_focus",
   "paste_blocked",
   "drop_blocked",
+  "contest_left",
 ]);
 
 /**

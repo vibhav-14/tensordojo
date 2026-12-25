@@ -1,7 +1,8 @@
-import { currentCompletions, startCompletion } from "@codemirror/autocomplete";
+import { completionStatus, currentCompletions, startCompletion } from "@codemirror/autocomplete";
+import { defaultKeymap } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { EditorSelection, EditorState } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createClipMemory,
@@ -24,6 +25,7 @@ function lockedView(doc: string) {
       doc,
       extensions: [
         python(),
+        keymap.of(defaultKeymap),
         lockedEditor({ language: "python", clips: createClipMemory(), onBlocked }),
       ],
     }),
@@ -51,6 +53,22 @@ function copy(view: EditorView, type: "copy" | "cut" = "copy"): string {
   });
   view.contentDOM.dispatchEvent(event);
   return copied;
+}
+
+const KEY_CODES = { Enter: 13, Space: 32, ArrowDown: 40 } as const;
+
+/** One key press; Space is pressed with Control, which is what asks for completions. */
+function press(view: EditorView, key: keyof typeof KEY_CODES) {
+  view.contentDOM.dispatchEvent(
+    new KeyboardEvent("keydown", {
+      key: key === "Space" ? " " : key,
+      code: key,
+      keyCode: KEY_CODES[key],
+      ctrlKey: key === "Space",
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
 }
 
 function select(view: EditorView, from: number, to: number) {
@@ -161,6 +179,50 @@ describe("the locked editor's autocomplete", () => {
     const cpp = lockedCompletionOptions("cpp", "int main() { return 0; }").map((o) => o.label);
     expect(cpp).toEqual(expect.arrayContaining(["nullptr", "int", "main"]));
     expect(cpp).not.toContain("def");
+  });
+
+  // Catches: Enter rewriting correct code. With CodeMirror's defaults the popup opens while
+  // typing with its first entry selected, so "import re" + Enter became "import return" and
+  // "import math" + Enter became "import match".
+  it.each(["import re", "import math"])("leaves %s alone when Enter follows it", async (line) => {
+    const { view } = lockedView("");
+    view.focus();
+    for (const char of line) {
+      const at = view.state.selection.main.head;
+      view.dispatch({
+        changes: { from: at, insert: char },
+        selection: { anchor: at + 1 },
+        userEvent: "input.type",
+      });
+    }
+    // Long enough for a popup that opens on typing (100 ms) to open and take keys (75 ms more).
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(completionStatus(view.state)).toBeNull();
+    press(view, "Enter");
+    expect(view.state.doc.toString()).toBe(`${line}\n`);
+
+    // Asked for, the list opens with nothing selected, so Enter is still a new line.
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: line },
+      selection: { anchor: line.length },
+    });
+    press(view, "Space");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    press(view, "Enter");
+    expect(view.state.doc.toString()).toBe(`${line}\n`);
+  });
+
+  // Catches: the list being unusable once nothing is preselected.
+  it("inserts the entry the user picks with the arrow keys", async () => {
+    const { view } = lockedView("prices = []\npri");
+    view.focus();
+    view.dispatch({ selection: EditorSelection.cursor(view.state.doc.length) });
+    press(view, "Space");
+    await vi.waitFor(() => expect(completionStatus(view.state)).toBe("active"));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    press(view, "ArrowDown");
+    press(view, "Enter");
+    expect(view.state.doc.toString()).toBe("prices = []\nprices");
   });
 
   // Catches: the language's own sources (Python's builtins and snippets) still being active

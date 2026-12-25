@@ -75,7 +75,8 @@ test("a rated contest shows its notice, blocks an outside paste and stores the e
 
   // The notice comes first, with no editor behind it.
   await expect(page.getByRole("heading", { name: NOTICE })).toBeVisible();
-  await expect(page.getByText(/monitored and reviewed/)).toBeVisible();
+  // Scoped to the region: while the page streams, its text can be in the document twice.
+  await expect(page.getByRole("region", { name: NOTICE })).toContainText("monitored");
   await expect(editor(page)).toHaveCount(0);
 
   // The notice passes the accessibility scan in both themes and fits a 360 px screen.

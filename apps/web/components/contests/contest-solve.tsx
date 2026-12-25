@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ContestDetailDto, ProgrammingLanguage } from "@tensordojo/shared";
 import { ChevronLeftIcon } from "@/components/icons";
+import { FULLSCREEN_EDITOR_EXIT_HINT } from "@/components/editor/code-editor";
+import { contestCodeStorageKey } from "@/components/workspace/use-saved-code";
 import { Workspace } from "@/components/workspace/workspace";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { ContestTimer } from "./contest-timer";
@@ -176,7 +178,9 @@ export function ContestSolve({
         </>
       }
       submitTarget={{ submit, blockedReason }}
+      draftKey={contestCodeStorageKey(slug, label)}
       locked={running}
+      editorExitHint={monitored ? FULLSCREEN_EDITOR_EXIT_HINT : undefined}
       onBlockedInput={onBlockedInput}
     />
   );

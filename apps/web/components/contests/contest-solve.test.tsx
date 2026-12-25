@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -158,6 +159,14 @@ function renderSolve(detail: ContestDetailDto) {
   return { user: userEvent.setup(), ...view };
 }
 
+/** Replaces the solution with `text`, as typing it would. */
+function typeInto(text: string) {
+  const view = EditorView.findFromDOM(screen.getByRole("textbox", { name: "Solution code" }))!;
+  act(() => {
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
+  });
+}
+
 /** A paste of outside text into the solution editor. */
 function pasteOutsideText(text: string) {
   const event = new Event("paste", { bubbles: true, cancelable: true });
@@ -186,7 +195,7 @@ describe("ContestSolve in a running rated contest", () => {
 
   // Catches: exits going unlogged or unseen, the warning never escalating, or the log not
   // leaving the page when the tab is hidden (the moment a contestant would look elsewhere).
-  it("warns after each fullscreen exit, escalates at the third, and logs it all", async () => {
+  it("warns after each fullscreen exit, more strongly once tabs were switched, and logs it all", async () => {
     const { user } = renderSolve(runningContest());
     await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
     await screen.findByRole("textbox", { name: "Solution code" });
@@ -198,17 +207,17 @@ describe("ContestSolve in a running rated contest", () => {
     setFullscreen(null);
     setFullscreen(document.documentElement);
     setFullscreen(null);
-    expect(
-      screen.getByText(
-        "You have left fullscreen 3 times. Your attempt will be reviewed by a person.",
-      ),
-    ).toBeVisible();
 
     act(() => {
       window.dispatchEvent(new Event("blur"));
     });
     setVisibility("hidden");
 
+    expect(
+      screen.getByText(
+        "You have left fullscreen 3 times and switched tabs. Your attempt may be reviewed.",
+      ),
+    ).toBeVisible();
     expect(sent.at(-1)!.keepalive).toBe(true);
     expect(sent.at(-1)!.path).toBe("/api/contests/round-1/integrity-events");
     expect(sentEvents()).toEqual([
@@ -257,6 +266,53 @@ describe("ContestSolve in a running rated contest", () => {
     setVisibility("visible");
   });
 
+  // Catches: telling keyboard and screen-reader users to press Escape, which leaves fullscreen
+  // and puts an exit in their log.
+  it("documents a way out of the editor that does not leave fullscreen", async () => {
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+
+    const editor = await screen.findByRole("textbox", { name: "Solution code" });
+    expect(editor).toHaveAccessibleDescription(/Control\+M/);
+    expect(editor).not.toHaveAccessibleDescription(/Escape/);
+  });
+
+  // Catches: someone who only pressed Escape three times, and never left the page, being told
+  // their attempt may be reviewed.
+  it("does not escalate on the number of fullscreen exits alone", async () => {
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    for (let i = 0; i < 4; i++) {
+      setFullscreen(null);
+      expect(screen.queryByText(/may be reviewed/)).toBeNull();
+      setFullscreen(document.documentElement);
+    }
+  });
+
+  // Catches: Escape leaving fullscreen in browsers that can hand it to the page instead.
+  it("asks the browser to pass Escape to the page while fullscreen", async () => {
+    const lock = vi.fn(async () => {});
+    vi.stubGlobal("navigator", Object.assign(navigator, { keyboard: { lock, unlock: vi.fn() } }));
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    expect(lock).toHaveBeenCalledWith(["Escape"]);
+  });
+
+  // Catches: going to the practice page of the same problem (where pasting works) mid-contest
+  // leaving no trace, since the tab stays visible and focused.
+  it("logs leaving the contest's pages", async () => {
+    const { user, unmount } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    unmount();
+
+    expect(sentEvents()).toEqual(["fullscreen_enter", "contest_left"]);
+    expect(sent.at(-1)!.keepalive).toBe(true);
+  });
+
   // Catches: a browser that refuses fullscreen (a policy, a denied prompt) leaving the
   // contestant stuck on the notice.
   it("offers to continue when the browser refuses fullscreen", async () => {
@@ -286,6 +342,26 @@ describe("ContestSolve in a running rated contest", () => {
       vi.advanceTimersByTime(FLUSH_EVERY_MS);
     });
     expect(sentEvents()).toEqual(["fullscreen_enter", "fullscreen_exit"]);
+  });
+});
+
+describe("the contest draft", () => {
+  // Catches: pasting a solution on the practice page (which allows it) and finding it already
+  // in the locked editor; or an honest old practice draft turning up in a contest.
+  it("is never seeded from the practice draft, nor written to it", async () => {
+    localStorage.setItem("tensordojo:code:sigmoid", "pasted_on_practice_page = 1");
+    renderSolve(runningContest({ rated: false }));
+
+    const editor = await screen.findByRole("textbox", { name: "Solution code" });
+    expect(editor).not.toHaveTextContent("pasted_on_practice_page");
+    expect(editor).toHaveTextContent("def sigmoid(x):");
+
+    typeInto("contest_line = 2");
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(localStorage.getItem("tensordojo:code:sigmoid")).toBe("pasted_on_practice_page = 1");
+    expect(localStorage.getItem("tensordojo:contest-code:round-1:A")).toContain("contest_line = 2");
   });
 });
 

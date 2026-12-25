@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn";
 import { createIntegrityLog, FLUSH_EVERY_MS } from "./integrity-log";
 import { sendIntegrityEvents } from "./queries";
 
-/** Fullscreen exits after which the banner says the attempt will be reviewed. */
+/** Fullscreen exits after which the banner turns stronger, if the page was also left. */
 export const REVIEW_WARNING_EXITS = 3;
 
 export interface ContestIntegrity {
@@ -26,6 +26,8 @@ export interface ContestIntegrity {
   /** The document is fullscreen right now. */
   fullscreen: boolean;
   exits: number;
+  /** The tab was hidden at least once since starting. */
+  leftTab: boolean;
   /** Requests fullscreen and starts monitoring; false when the browser refused. */
   start(): Promise<boolean>;
   /** Starts monitoring without fullscreen, logging that it was unavailable. */
@@ -39,6 +41,7 @@ const inert: ContestIntegrity = {
   started: false,
   fullscreen: false,
   exits: 0,
+  leftTab: false,
   start: async () => false,
   startWithoutFullscreen: () => {},
   reenterFullscreen: () => {},
@@ -63,13 +66,25 @@ export function fullscreenSupported(): boolean {
   return document.fullscreenEnabled === true && "requestFullscreen" in document.documentElement;
 }
 
+/** The Keyboard Lock API, which only Chromium browsers have (and TypeScript does not know). */
+interface KeyboardLock {
+  lock(keys: string[]): Promise<void>;
+  unlock(): void;
+}
+const keyboardLock = () => (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
+
 async function requestFullscreen(): Promise<boolean> {
   try {
     await document.documentElement.requestFullscreen();
-    return true;
   } catch {
     return false;
   }
+  // Where it works, a press of Escape reaches the page (the editor, a dialog) and only holding
+  // it leaves fullscreen. Elsewhere Escape leaves fullscreen, as the notice says.
+  await keyboardLock()
+    ?.lock(["Escape"])
+    .catch(() => {});
+  return true;
 }
 
 /**
@@ -81,6 +96,7 @@ async function requestFullscreen(): Promise<boolean> {
 export function IntegrityProvider({ slug, children }: { slug: string; children: ReactNode }) {
   const [started, setStarted] = useState(false);
   const [exits, setExits] = useState(0);
+  const [leftTab, setLeftTab] = useState(false);
   const fullscreen = useSyncExternalStore(subscribeFullscreen, isFullscreen, () => false);
   const [log] = useState(() =>
     createIntegrityLog((events, options) => sendIntegrityEvents(slug, events, options)),
@@ -128,6 +144,7 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
     const onVisibility = () => {
       if (document.visibilityState === "hidden") {
         record("visibility_hidden");
+        setLeftTab(true);
         log.flush({ keepalive: true });
       } else {
         record("visibility_visible");
@@ -149,6 +166,10 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener("pagehide", onPageHide);
+      keyboardLock()?.unlock();
+      // This layout wraps every page of the contest, so unmounting means going elsewhere on
+      // the site, a practice page for example. The tab stays visible, so nothing else shows it.
+      record("contest_left");
       log.flush({ keepalive: true });
     };
   }, [started, record, log]);
@@ -158,12 +179,13 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
       started,
       fullscreen,
       exits,
+      leftTab,
       start,
       startWithoutFullscreen,
       reenterFullscreen: () => void requestFullscreen(),
       record,
     }),
-    [started, fullscreen, exits, start, startWithoutFullscreen, record],
+    [started, fullscreen, exits, leftTab, start, startWithoutFullscreen, record],
   );
   return <IntegrityContext.Provider value={value}>{children}</IntegrityContext.Provider>;
 }
@@ -194,7 +216,10 @@ export function IntegrityNotice({ contestTitle }: { contestTitle: string }) {
         for you:
       </p>
       <ul className="flex list-disc flex-col gap-2 pl-5">
-        <li>You solve in fullscreen.</li>
+        <li>
+          You solve in fullscreen. In most browsers Escape leaves it. To move out of the code editor
+          with the keyboard, press Control+M (Shift+Option+M on a Mac), then Tab.
+        </li>
         <li>
           Leaving fullscreen, switching to another tab or window, and pastes the editor blocks are
           logged with the time they happened. Your screen and camera are never recorded.
@@ -241,12 +266,12 @@ export function IntegrityNotice({ contestTitle }: { contestTitle: string }) {
 
 /**
  * Shown while solving after the contestant has left fullscreen. It never blocks the editor;
- * after REVIEW_WARNING_EXITS exits it says plainly that the attempt will be reviewed.
+ * it turns stronger only when the tab was left too, since exits alone may just be Escape.
  */
 export function FullscreenBanner() {
-  const { started, fullscreen, exits, reenterFullscreen } = useContestIntegrity();
+  const { started, fullscreen, exits, leftTab, reenterFullscreen } = useContestIntegrity();
   if (!started || fullscreen || exits === 0) return null;
-  const strong = exits >= REVIEW_WARNING_EXITS;
+  const strong = leftTab && exits >= REVIEW_WARNING_EXITS;
   return (
     <div
       role="status"
@@ -257,8 +282,8 @@ export function FullscreenBanner() {
     >
       <p>
         {strong
-          ? `You have left fullscreen ${exits} times. Your attempt will be reviewed by a person.`
-          : "You left fullscreen. That is logged; please go back to fullscreen to keep solving."}
+          ? `You have left fullscreen ${exits} times and switched tabs. Your attempt may be reviewed.`
+          : "You left fullscreen, and the time is logged. You can keep solving; please go back when you can."}
       </p>
       <Button size="sm" variant={strong ? "primary" : "secondary"} onClick={reenterFullscreen}>
         Return to fullscreen

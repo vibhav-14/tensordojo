@@ -1,4 +1,4 @@
-CREATE TYPE "public"."contest_integrity_event_type" AS ENUM('fullscreen_enter', 'fullscreen_exit', 'fullscreen_unavailable', 'visibility_hidden', 'visibility_visible', 'window_blur', 'window_focus', 'paste_blocked', 'drop_blocked');--> statement-breakpoint
+CREATE TYPE "public"."contest_integrity_event_type" AS ENUM('fullscreen_enter', 'fullscreen_exit', 'fullscreen_unavailable', 'visibility_hidden', 'visibility_visible', 'window_blur', 'window_focus', 'paste_blocked', 'drop_blocked', 'contest_left');--> statement-breakpoint
 CREATE TABLE "contest_integrity_event" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"contest_id" uuid NOT NULL,

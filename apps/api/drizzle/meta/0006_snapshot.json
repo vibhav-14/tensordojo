@@ -1,5 +1,5 @@
 {
-  "id": "a1ac5af4-d623-4d70-863d-3b8f97a3bfd0",
+  "id": "161b3e79-2d4e-4b4d-aa26-f0980e35d379",
   "prevId": "0a297bdc-786a-42ce-8142-0357ef2d9f4a",
   "version": "7",
   "dialect": "postgresql",
@@ -3112,7 +3112,8 @@
         "window_blur",
         "window_focus",
         "paste_blocked",
-        "drop_blocked"
+        "drop_blocked",
+        "contest_left"
       ]
     },
     "public.difficulty": {

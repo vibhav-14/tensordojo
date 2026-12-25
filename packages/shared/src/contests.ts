@@ -101,6 +101,7 @@ export const INTEGRITY_EVENT_TYPES = [
   "window_focus",
   "paste_blocked",
   "drop_blocked",
+  "contest_left",
 ] as const;
 
 export type IntegrityEventType = (typeof INTEGRITY_EVENT_TYPES)[number];

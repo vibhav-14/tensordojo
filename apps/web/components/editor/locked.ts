@@ -176,9 +176,8 @@ export function lockedCompletionOptions(language: ProgrammingLanguage, text: str
 }
 
 function lockedCompletionSource(language: ProgrammingLanguage) {
-  return (context: CompletionContext): CompletionResult | null => {
+  return (context: CompletionContext): CompletionResult => {
     const word = context.matchBefore(WORD_BEFORE_CURSOR);
-    if (!word && !context.explicit) return null;
     const from = word?.from ?? context.pos;
     const doc = context.state.doc;
     const rest = doc.sliceString(0, from) + " " + doc.sliceString(context.pos);
@@ -222,7 +221,15 @@ export function lockedEditor({ language, clips, onBlocked }: LockedEditorOptions
       autocapitalize: "off",
       writingsuggestions: "false",
     }),
-    // `override` replaces every other source, including the language's snippets.
-    autocompletion({ override: [lockedCompletionSource(language)], icons: false }),
+    // `override` replaces every other source, including the language's snippets. The list opens
+    // on Ctrl+Space only, with nothing selected and no fuzzy matches, so Enter stays a new line
+    // until the user picks an entry: it must never change code by itself.
+    autocompletion({
+      override: [lockedCompletionSource(language)],
+      icons: false,
+      activateOnTyping: false,
+      selectOnOpen: false,
+      filterStrict: true,
+    }),
   ];
 }

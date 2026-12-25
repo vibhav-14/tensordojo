@@ -96,6 +96,7 @@ export default function CodeEditorImpl({
   ariaLabel,
   language = "python",
   locked = false,
+  exitHint = EDITOR_EXIT_HINT,
   onBlockedInput,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -220,7 +221,7 @@ export default function CodeEditorImpl({
   return (
     <div className="relative h-full min-h-0 w-full">
       <span id={hintId} className="sr-only">
-        {EDITOR_EXIT_HINT}
+        {exitHint}
       </span>
       <div ref={hostRef} className="h-full min-h-0 w-full overflow-hidden" />
       {/* Present from the start in a locked editor, so screen readers announce what appears. */}
