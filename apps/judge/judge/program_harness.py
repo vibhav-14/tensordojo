@@ -14,10 +14,11 @@ harness is the container's PID 1 (TENSORDOJO_SANDBOX_INIT=1, set only by DockerS
   running as the same user cannot open /proc/1/fd or /proc/1/mem;
 - the kernel drops every signal sent to PID 1 from inside its namespace unless PID 1 handles
   it, and this harness handles none (SIGINT is ignored, its backstop is a timer thread), so a
-  child cannot stop or kill it with a signal. Being the same user, a child could still slow it
-  down (scheduling class, priority, affinity) or break it (prlimit). Neither gains anything: a
-  late harness still decides by its own clock, and a killed one writes no report, which is
-  that run's error;
+  child cannot stop or kill it with a signal;
+- a system-call filter it installs on itself, which every child inherits, refuses the calls that
+  would let a child of the same user slow it down (scheduling class, priority, affinity) or
+  break it (prlimit). The time limits do not rest on that: a harness that runs late still
+  decides by its own clock. A child can always compete with it for the container's one CPU;
 - after every case, and again before it writes its report, it kills every other process in
   the container (kill(-1, SIGKILL)) and reaps them, so nothing a case started (a setsid
   grandchild included) outlives it or runs while the report is written.
@@ -36,12 +37,15 @@ Standard library only: it must run in the runner image and on a development mach
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import hmac
 import os
+import platform
 import re
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
@@ -88,6 +92,18 @@ SANDBOX_INIT_ERROR = "SandboxInitError"
 # What an allocation failure prints: Python's MemoryError, libstdc++'s std::bad_alloc.
 OUT_OF_MEMORY_MARKERS = (b"MemoryError", b"std::bad_alloc")
 PR_SET_DUMPABLE = 4
+PR_SET_SECCOMP = 22
+SECCOMP_MODE_FILTER = 2
+PR_SET_NO_NEW_PRIVS = 38
+# System calls that change another process the same user owns, as {number: the arguments that
+# must be 0, meaning "the caller"}, after the machine's AUDIT_ARCH value. setpriority's first is
+# which kind of target: 0 is one process, and the others could name this harness.
+GUARDED_SYSCALLS = {
+    "x86_64": (0xC000003E, {302: (0,),  # prlimit64
+                            141: (0, 1),  # setpriority
+                            142: (0,), 144: (0,), 203: (0,), 314: (0,)}),  # sched_set{param,scheduler,affinity,attr}
+    "aarch64": (0xC00000B7, {261: (0,), 140: (0, 1), 118: (0,), 119: (0,), 122: (0,), 274: (0,)}),  # the same six
+}
 CXX_FLAGS = ["-O2", "-std=c++17", "-pipe", "-fdiagnostics-color=never"]
 _UNPRINTABLE = re.compile(r"[^\t\n\x20-\x7e\u00a0-\uffff]")
 
@@ -122,16 +138,21 @@ def in_sandbox_init() -> bool:
     return POSIX and os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() == 1
 
 
-def sandbox_init_problem(undumpable: bool) -> str | None:
-    """Why the PID 1 measures cannot hold although DockerSandbox set the flag: the harness must
-    then fail closed and run nothing. None when they hold, and outside the sandbox.
+def take_init_measures() -> str | None:
+    """Protect this process from the code it will run; call before starting a thread or a child.
+
+    Returns why that failed although DockerSandbox set the flag: the harness must then fail
+    closed and run nothing. Outside the sandbox it is best effort and never a problem.
 
     Not limited to POSIX: the flag is never set outside Docker, and a test sets it locally."""
+    undumpable = make_undumpable()
     if os.environ.get(SANDBOX_INIT_ENV) != "1":
         return None
     if os.getpid() != 1:
         return f"the harness is pid {os.getpid()}, not the container's PID 1"
-    return None if undumpable else "the harness could not make itself non-dumpable"
+    if not undumpable:
+        return "the harness could not make itself non-dumpable"
+    return None if install_syscall_filter() else "the harness could not install its system-call filter"
 
 
 def sweep() -> None:
@@ -450,6 +471,46 @@ def make_undumpable() -> bool:
         return False
 
 
+def syscall_filter(machine: str) -> bytes:
+    """A classic BPF program that refuses GUARDED_SYSCALLS aimed at another process.
+
+    Other system-call tables (32-bit and x32 calls on x86_64) would get around the numbers here,
+    so they look unimplemented. Docker's own seccomp profile still applies on top.
+    """
+    load, equal, at_least, give = 0x20, 0x15, 0x35, 0x06
+    allow, refuse, unimplemented = 0x7FFF0000, 0x00050000 | errno.EPERM, 0x00050000 | errno.ENOSYS
+    # Offsets into struct seccomp_data: the number at 0, the architecture at 4, arguments from 16.
+    arch, guarded = GUARDED_SYSCALLS[machine]
+    program = [(load, 0, 0, 4), (equal, 1, 0, arch), (give, 0, 0, unimplemented),
+               (load, 0, 0, 0), (at_least, 0, 1, 0x40000000), (give, 0, 0, unimplemented)]
+    for number, arguments in guarded.items():
+        count = len(arguments)
+        program.append((equal, 0, 2 * count + 2, number))  # else on to the next call's block
+        for i, argument in enumerate(arguments):
+            # The low half is all of it: these arguments are ints.
+            program += [(load, 0, 0, 16 + 8 * argument), (equal, 0, 2 * (count - i) - 1, 0)]
+        program += [(give, 0, 0, allow), (give, 0, 0, refuse)]
+    program.append((give, 0, 0, allow))
+    return b"".join(struct.pack("=HBBI", *instruction) for instruction in program)
+
+
+def install_syscall_filter() -> bool:
+    """Apply syscall_filter to this process and everything it starts (Linux); whether it worked."""
+    if not sys.platform.startswith("linux") or platform.machine() not in GUARDED_SYSCALLS:
+        return False
+    import ctypes
+
+    class Program(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ushort), ("instructions", ctypes.c_char_p)]
+
+    code = syscall_filter(platform.machine())
+    program = Program(len(code) // 8, code)
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    zero = ctypes.c_ulong(0)
+    return (prctl(PR_SET_NO_NEW_PRIVS, ctypes.c_ulong(1), zero, zero, zero) == 0
+            and prctl(PR_SET_SECCOMP, ctypes.c_ulong(SECCOMP_MODE_FILTER), ctypes.byref(program), zero, zero) == 0)
+
+
 def write_all(fd: int, data: bytes) -> None:
     view = memoryview(data)
     while view:
@@ -472,10 +533,9 @@ def arm_backstop(seconds: float) -> None:
 
 
 def main() -> None:
-    undumpable = make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
     nonce, key = payload["nonce"], payload["key"]
-    if problem := sandbox_init_problem(undumpable):
+    if problem := take_init_measures():
         # No child has started yet, so nothing but this process can see the report.
         doc = {"status": "harness_error", "error_type": SANDBOX_INIT_ERROR, "cases": [],
                "error": f"{SANDBOX_INIT_ERROR}: {problem}"}

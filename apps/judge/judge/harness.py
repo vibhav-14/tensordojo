@@ -21,7 +21,7 @@ In the Docker sandbox this harness is the container's PID 1 (TENSORDOJO_SANDBOX_
 only by DockerSandbox) and takes the program harness's measures, whose docstring says what they
 do and do not stop: it is non-dumpable, handles no signals, has a backstop timer, kills and
 reaps every other process (kill(-1)) whenever it discards a worker and before it writes its
-report, and fails closed when it is not PID 1 or cannot make itself non-dumpable.
+report, refuses system calls aimed at it, and fails closed when any of that cannot be set up.
 Outside Docker (the local-unsafe development backend) none of that applies.
 
 The service still validates and caps every field of the report; expected values never reach
@@ -661,10 +661,9 @@ def main() -> None:
     if sys.argv[1:] == [WORKER_FLAG]:
         worker_main()
     shared = _program_harness()
-    undumpable = shared.make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
     nonce, key = payload["nonce"], payload["key"]
-    if problem := shared.sandbox_init_problem(undumpable):
+    if problem := shared.take_init_measures():
         # No worker has started yet, so nothing but this process can see the report.
         doc = {"status": "harness_error", "error_type": shared.SANDBOX_INIT_ERROR, "cases": [],
                "error": f"{shared.SANDBOX_INIT_ERROR}: {problem}"}

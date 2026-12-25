@@ -10,8 +10,10 @@ test_docker_integration.py.
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -266,17 +268,16 @@ def test_a_report_that_no_worker_started_is_an_infrastructure_failure(settings, 
     assert response.verdict == verdict
 
 
+@pytest.mark.parametrize("limit", harness.SUPERVISOR_ERRORS)
 @pytest.mark.parametrize("where", ["case", "import"])
-def test_a_limit_the_user_raises_is_an_ordinary_error(local_sandbox, settings, where):
-    # Catches: code that burns its time and raises its own TimeLimitExceeded being reported as over
-    # the time limit, a verdict only the supervisor's clock may give.
-    raising = "class TimeLimitExceeded(Exception):\n    pass\nimport time\n" \
-              "def f():\n    time.sleep(0.9)\n    raise TimeLimitExceeded('time limit exceeded')\n"
-    code = raising + ("f()\n" if where == "import" else "")
-    response = execute(request(code, [{"id": "a", "inputs": {}, "expected": 1}], time_ms=1_000), local_sandbox,
-                       settings)
-    assert response.verdict == "runtime_error"
-    assert "TimeLimitExceeded" in (response.cases[0].error or response.stderr)  # their message is kept
+def test_a_limit_the_user_raises_is_an_ordinary_error(where, limit):
+    # Catches: code that burns its time and then raises its own TimeLimitExceeded being reported as
+    # over the time limit, a verdict only the supervisor's clock may give.
+    code = f"class {limit}(Exception):\n    pass\ndef f():\n    raise {limit}('mine')\n"
+    doc = run_payload(payload(code + ("f()\n" if where == "import" else ""), [{"id": "a", "inputs": {}}]))
+    failed = doc if where == "import" else doc["cases"][0]
+    assert failed["error_type"] == RUNTIME_ERROR
+    assert f"{limit}: mine" in failed["error"]  # their message is kept
 
 
 @pytest.mark.parametrize("value", ["'\\ud800'", "{'\\udfff': 1}", "nested(65)"])
@@ -324,13 +325,56 @@ def test_the_cpu_backstop_counts_every_cpu_outside_the_sandbox(monkeypatch):
     assert program_harness.cpu_limit_s(12) == 12
 
 
-@pytest.mark.parametrize(("flag", "pid", "undumpable", "refuses"), [
-    ("1", 1, True, False), ("1", 1, False, True), ("1", 7, True, True), (None, 7, False, False)])
-def test_the_sandbox_refuses_to_run_when_its_measures_do_not_hold(monkeypatch, flag, pid, undumpable, refuses):
+@pytest.mark.parametrize(("flag", "pid", "undumpable", "filtered", "refuses"), [
+    ("1", 1, True, True, False), ("1", 1, False, True, True), ("1", 1, True, False, True),
+    ("1", 7, True, True, True), (None, 7, False, False, False)])
+def test_the_sandbox_refuses_to_run_when_its_measures_do_not_hold(monkeypatch, flag, pid, undumpable, filtered,
+                                                                  refuses):
     # Catches: a prctl that failed being ignored, leaving the harness's memory (key, inputs)
-    # readable, or the development backend refusing to run at all.
+    # readable or its limits writable, or the development backend refusing to run at all.
     monkeypatch.delenv(program_harness.SANDBOX_INIT_ENV, raising=False)
     if flag:
         monkeypatch.setenv(program_harness.SANDBOX_INIT_ENV, flag)
     monkeypatch.setattr(program_harness.os, "getpid", lambda: pid)
-    assert (program_harness.sandbox_init_problem(undumpable) is not None) == refuses
+    monkeypatch.setattr(program_harness, "make_undumpable", lambda: undumpable)
+    monkeypatch.setattr(program_harness, "install_syscall_filter", lambda: filtered)
+    assert (program_harness.take_init_measures() is not None) == refuses
+
+
+FILTERED = """
+import json, os, resource, subprocess, sys, threading
+sys.path.insert(0, sys.argv[1])
+import program_harness
+assert program_harness.install_syscall_filter()
+def attempt(call, *args):
+    try:
+        call(*args)
+        return "allowed"
+    except PermissionError:
+        return "refused"
+def attempts(pid):
+    no_file = resource.RLIMIT_NOFILE
+    return [attempt(resource.prlimit, pid, no_file, resource.getrlimit(no_file)),
+            attempt(os.sched_setaffinity, pid, os.sched_getaffinity(0)),
+            attempt(os.sched_setscheduler, pid, os.SCHED_BATCH, os.sched_param(0)),
+            attempt(os.sched_setparam, pid, os.sched_param(0)),
+            attempt(os.setpriority, os.PRIO_PROCESS, pid, 5)]
+import numpy
+numpy.linalg.svd(numpy.ones((50, 50)))
+thread = threading.Thread(target=print)
+thread.start(); thread.join()
+child = subprocess.run([sys.executable, "-c", "import os\\ntry:\\n    os.setpriority(os.PRIO_PROCESS, os.getppid(), 9)\\n"
+                        "except PermissionError:\\n    print('refused')"], capture_output=True, text=True)
+print(json.dumps([attempts(os.getppid()), attempts(0), attempt(os.setpriority, os.PRIO_USER, 0, 9),
+                  child.stdout.strip()]))
+"""
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="seccomp is Linux-only")
+def test_the_syscall_filter_refuses_only_calls_aimed_at_other_processes():
+    # Catches: a wrong number or jump in the filter, which would either let user code change the
+    # harness's limits and scheduling or break ordinary numpy, threads and subprocesses.
+    judge_dir = str(Path(harness.__file__).parent)
+    done = subprocess.run([sys.executable, "-c", FILTERED, judge_dir], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout.splitlines()[-1]) == [["refused"] * 5, ["allowed"] * 5, "refused", "refused"]

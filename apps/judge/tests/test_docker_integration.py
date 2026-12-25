@@ -126,6 +126,55 @@ def f(spawn):
 """
 
 
+# Every way the same user could slow PID 1 down or break it without a signal, then the same calls
+# on the caller itself, which ordinary programs make.
+TAMPER_WITH_PID_1 = """
+import os, resource
+def attempt(call, *args):
+    try:
+        call(*args)
+        return "allowed"
+    except PermissionError:
+        return "refused"
+def tamper():
+    return [attempt(resource.prlimit, 1, resource.RLIMIT_CPU, (1, 1)),
+            attempt(resource.prlimit, 1, resource.RLIMIT_NOFILE, (0, 0)),
+            attempt(os.sched_setscheduler, 1, os.SCHED_IDLE, os.sched_param(0)),
+            attempt(os.sched_setaffinity, 1, {0}),
+            attempt(os.setpriority, os.PRIO_PROCESS, 1, 19),
+            attempt(os.setpriority, os.PRIO_USER, 0, 19),
+            attempt(os.nice, 1),
+            attempt(resource.setrlimit, resource.RLIMIT_CORE, (0, 0)),
+            attempt(os.sched_setaffinity, 0, os.sched_getaffinity(0))]
+"""
+TAMPER_RESULTS = ["refused"] * 6 + ["allowed"] * 3
+
+
+def test_a_function_cannot_slow_down_or_limit_the_harness(client):
+    # Catches: prlimit, a scheduling class, a priority or an affinity set on PID 1 from user code
+    # (it only takes the same uid), which could kill the harness or make it run late.
+    code = TAMPER_WITH_PID_1 + "def f():\n    return tamper()\n"
+    body, _ = execute(client, code, [{"id": "c1", "inputs": {}, "expected": TAMPER_RESULTS},
+                                     {"id": "c2", "inputs": {}, "expected": TAMPER_RESULTS}])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+def test_a_program_cannot_slow_down_or_limit_the_harness(client):
+    # Catches: the same from a program run, whose harness is a different PID 1.
+    code = TAMPER_WITH_PID_1 + "print(' '.join(tamper()))\n"
+    body, _ = execute_program(client, code, "python", cases=[
+        {"id": case_id, "stdin": "", "expected_stdout": " ".join(TAMPER_RESULTS)} for case_id in ("t1", "t2")])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+def test_the_harness_does_not_use_the_functions_memory(client):
+    # Catches: the supervisor's own memory coming out of the user's limit, so a solution that fits
+    # its limit is killed.
+    code = "def f():\n    data = bytearray(112 * 1024 * 1024)\n    return 'ok'\n"
+    body, _ = execute(client, code, memory_mb=128)
+    assert body["verdict"] == "accepted", body
+
+
 def test_a_detached_grandchild_does_not_survive_a_crashed_case(client):
     # Catches: a setsid grandchild of a crashed (or timed-out) case surviving into the fresh
     # worker that runs the next case, where it could interfere with it.
