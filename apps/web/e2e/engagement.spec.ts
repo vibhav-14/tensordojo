@@ -85,7 +85,9 @@ async function writeNote(page: Page) {
 test("stars from the catalogue and the workspace persist, show on /starred and unstar", async ({
   page,
 }) => {
-  await signUp(page, "/problems");
+  // One topic holds both problems, so they share a page however long the catalogue gets.
+  const catalogue = "/problems?tag=activation-functions";
+  await signUp(page, catalogue);
   const sigmoidRow = catalogueRow(page, "Sigmoid Activation");
   await toggleStar(page, sigmoidRow, "Sigmoid Activation");
   await expect(starButton(sigmoidRow, "Sigmoid Activation")).toHaveAttribute(
@@ -102,7 +104,7 @@ test("stars from the catalogue and the workspace persist, show on /starred and u
     "aria-pressed",
     "true",
   );
-  await page.goto("/problems");
+  await page.goto(catalogue);
   await expect(starButton(sigmoidRow, "Sigmoid Activation")).toHaveAttribute(
     "aria-pressed",
     "true",
