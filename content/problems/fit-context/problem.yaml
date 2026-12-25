@@ -1,0 +1,26 @@
+slug: fit-context
+title: "Fit Snippets into a Token Budget"
+difficulty: easy
+tags: [production-ml, data-processing]
+function:
+  name: fit_context
+  parameters:
+    - name: scores
+      type: "list[float]"
+      description: "Relevance score of each snippet."
+      example: "[0.3, 0.95, 0.81]"
+    - name: lengths
+      type: "list[int]"
+      description: "Token cost of each snippet, including any separator."
+      example: "[2, 6, 4]"
+    - name: budget
+      type: "int"
+      description: "Tokens available for retrieved text."
+      example: "8"
+  returns:
+    type: "list[int]"
+    description: "Select complete snippets in priority order without exceeding the token budget."
+is_premium: false
+visualization: null
+related: [chunk-text, reciprocal-rank-fusion]
+notation: [summation]

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "test-1",
+    "name": "skip an unaffordable middle snippet",
+    "inputs": {
+      "scores": [0.3, 0.95, 0.81],
+      "lengths": [2, 6, 4],
+      "budget": 8
+    },
+    "expected": [1, 0],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "prefer shorter snippets then lower indices on ties",
+    "inputs": {
+      "scores": [0.8, 0.8, 0.8, 0.2],
+      "lengths": [4, 2, 2, 1],
+      "budget": 5
+    },
+    "expected": [1, 2, 3],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "exact fit with a single snippet",
+    "inputs": {
+      "scores": [0.45],
+      "lengths": [3],
+      "budget": 3
+    },
+    "expected": [0],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no candidates produce no indices",
+    "inputs": {
+      "scores": [],
+      "lengths": [],
+      "budget": 9
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "stopping at the first oversized item loses cheaper results",
+    "inputs": {
+      "scores": [0.9, 0.5, 0.6, 0.7],
+      "lengths": [11, 1, 4, 10],
+      "budget": 5
+    },
+    "expected": [2, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "sorting only by index on tied scores wastes the budget",
+    "inputs": {
+      "scores": [0.7, 0.7, 0.7],
+      "lengths": [7, 3, 2],
+      "budget": 7
+    },
+    "expected": [2, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "reversing the full sort reverses tied indices",
+    "inputs": {
+      "scores": [0.32, 0.32, 0.32, 0.32],
+      "lengths": [2, 2, 2, 2],
+      "budget": 4
+    },
+    "expected": [0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "maximising total score displaces the highest ranked result",
+    "inputs": {
+      "scores": [0.51, 0.51, 0.92],
+      "lengths": [3, 3, 6],
+      "budget": 6
+    },
+    "expected": [2],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "breaking at zero remaining tokens drops a later free snippet",
+    "inputs": {
+      "scores": [0.6, 0.7, 0.75, 0.3],
+      "lengths": [1, 4, 3, 0],
+      "budget": 3
+    },
+    "expected": [2, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a zero budget still admits all free snippets",
+    "inputs": {
+      "scores": [0.1, 0.0, 1.0],
+      "lengths": [0, 0, 1],
+      "budget": 0
+    },
+    "expected": [0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "sorting chosen indices loses acceptance order",
+    "inputs": {
+      "scores": [0.450001, 0.45, 0.450002],
+      "lengths": [4, 1, 3],
+      "budget": 8
+    },
+    "expected": [2, 0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "truncating the only candidate would admit an oversized snippet",
+    "inputs": {
+      "scores": [0.9],
+      "lengths": [7],
+      "budget": 6
+    },
+    "expected": [],
+    "is_public": false
+  }
+]

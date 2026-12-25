@@ -5,6 +5,7 @@ summary: "Predict from nearby examples, choose a distance and diagnose when neig
 estimated_minutes: 20
 prerequisites: [softmax-regression, mathematics-for-machine-learning/norms-and-distances]
 problems: [cosine-similarity-matrix, knn-predict]
+labs: [decision-boundary]
 notation: [ml-knn-neighbourhood, norm-l2, dot-product]
 ---
 
@@ -68,4 +69,8 @@ question: 'In the fair-bit example, what happens to the standard deviation divid
 choices: ['It doubles.', 'It is halved.', 'It stays fixed.']
 answer: 1
 explanation: 'The ratio is $1/\sqrt d$. It falls from $1/5$ to $1/10$ even though the absolute standard deviation increases.'
+```
+
+```lab
+key: decision-boundary
 ```

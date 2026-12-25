@@ -73,6 +73,10 @@ async function getData<T>(app: App, path: string, cookie?: string): Promise<T> {
 const counts = (plans: StudyPlanSummaryDto[]) =>
   plans.map((p) => ({ slug: p.slug, problemCount: p.problemCount, solvedCount: p.solvedCount }));
 
+/** Counts for the two plans these tests are written about, ignoring any plans content adds. */
+const knownCounts = (plans: StudyPlanSummaryDto[]) =>
+  counts(plans).filter((p) => p.slug === NUMPY || p.slug === NEURAL);
+
 const sectionSlugs = (plan: StudyPlanDto) =>
   plan.sections.map((s) => ({ title: s.title, problems: s.problems.map((p) => p.slug) }));
 
@@ -113,7 +117,8 @@ describe("study plans read API", () => {
   // "neural-..." first), or counts that miss a section or count items twice across joins.
   it("lists the plans by position with their problem counts and nothing solved", async () => {
     const plans = await getData<StudyPlanSummaryDto[]>(app, "/api/study-plans");
-    expect(counts(plans)).toEqual([
+    // The two seed plans come first, in position order; later content may add more after them.
+    expect(counts(plans).slice(0, 2)).toEqual([
       { slug: NUMPY, problemCount: 6, solvedCount: 0 },
       { slug: NEURAL, problemCount: 5, solvedCount: 0 },
     ]);
@@ -179,7 +184,7 @@ describe("study plans read API", () => {
     await recordSolve(other.id, "accuracy-score");
 
     const plans = await getData<StudyPlanSummaryDto[]>(app, "/api/study-plans", viewer.cookie);
-    expect(counts(plans)).toEqual([
+    expect(knownCounts(plans)).toEqual([
       { slug: NUMPY, problemCount: 6, solvedCount: 1 },
       { slug: NEURAL, problemCount: 5, solvedCount: 2 },
     ]);
@@ -190,7 +195,7 @@ describe("study plans read API", () => {
 
     // Anonymous callers still see nothing solved.
     const anonymous = await getData<StudyPlanSummaryDto[]>(app, "/api/study-plans");
-    expect(anonymous.map((p) => p.solvedCount)).toEqual([0, 0]);
+    expect(anonymous.every((p) => p.solvedCount === 0)).toBe(true);
   });
 
   // Catches: an unknown slug answered as 500 or an empty plan instead of 404.
@@ -223,7 +228,7 @@ describe("study plans read API", () => {
     const res = await app.request("/api/study-plans", { headers: { cookie: forged } });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { data: StudyPlanSummaryDto[] };
-    expect(body.data.map((p) => p.solvedCount)).toEqual([0, 0]);
+    expect(body.data.every((p) => p.solvedCount === 0)).toBe(true);
     expect(res.headers.get("cache-control")).toBe("public, max-age=60");
     expect(varyCookie(res)).toEqual(["Cookie"]);
     expect(res.headers.getSetCookie()).toEqual([]);
@@ -277,7 +282,7 @@ describe("study plans after content changes", () => {
       );
 
       const plans = await getData<StudyPlanSummaryDto[]>(app, "/api/study-plans", viewer.cookie);
-      expect(counts(plans)).toEqual([
+      expect(knownCounts(plans)).toEqual([
         { slug: NUMPY, problemCount: 6, solvedCount: 0 },
         { slug: NEURAL, problemCount: 4, solvedCount: 0 },
       ]);
@@ -298,7 +303,9 @@ describe("study plans after content changes", () => {
       });
 
       const plans = await getData<StudyPlanSummaryDto[]>(app, "/api/study-plans");
-      expect(plans.map((p) => p.slug)).toEqual([NEURAL]);
+      const listed = plans.map((p) => p.slug);
+      expect(listed).toContain(NEURAL);
+      expect(listed).not.toContain(NUMPY);
       const res = await app.request(`/api/study-plans/${NUMPY}`);
       expect(res.status).toBe(404);
     },
