@@ -30,6 +30,16 @@ async function openPaused(page: Page, key: string) {
   await expect(value(page, "Time")).toHaveText("0.00 s");
 }
 
+/** The elements that stick out to the right while the page scrolls sideways; none is a pass. */
+const sidewaysScroll = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    if (scrollWidth === clientWidth) return [];
+    return [...document.querySelectorAll("body *")]
+      .filter((element) => element.getBoundingClientRect().right > clientWidth)
+      .map((element) => element.outerHTML.slice(0, 120));
+  });
+
 async function expectNoAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(
@@ -176,10 +186,7 @@ for (const theme of ["dark", "light"] as const) {
       await expectNoAxeViolations(page);
       await page.screenshot({ path: `${outDir}sim-${key}-${theme}-1280.png`, fullPage: true });
       await page.setViewportSize({ width: 360, height: 800 });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(overflow, `${key} scrolls sideways`).toBe(0);
+      expect(await sidewaysScroll(page), `${key} scrolls sideways`).toEqual([]);
       await expectNoAxeViolations(page);
       await page.screenshot({ path: `${outDir}sim-${key}-${theme}-360.png`, fullPage: true });
     }

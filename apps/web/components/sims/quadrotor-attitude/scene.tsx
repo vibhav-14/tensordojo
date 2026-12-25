@@ -82,6 +82,8 @@ export default function QuadrotorScene({
   cameraRef,
   onContextLost,
 }: SceneProps<QuadInputs, QuadChannel>) {
+  // Seen from the nose, the drone's own parts would only block the view.
+  const onboard = view === "onboard";
   return (
     <Stage
       client={client}
@@ -99,8 +101,12 @@ export default function QuadrotorScene({
           group.quaternion.set(c.qx, c.qy, c.qz, c.qw);
         }}
       >
-        {view === "onboard" ? null : <Airframe lostMotor={inputs.lostMotor} />}
-        <CoordinateFrame size={0.45} />
+        {onboard ? null : (
+          <>
+            <Airframe lostMotor={inputs.lostMotor} />
+            <CoordinateFrame size={0.45} />
+          </>
+        )}
         {ROTORS.map(({ name, x, y }, i) => (
           <VectorArrow
             key={name}
@@ -122,7 +128,7 @@ export default function QuadrotorScene({
           group.quaternion.set(x, y, z, w);
         }}
       >
-        <SetpointRing />
+        {onboard ? null : <SetpointRing />}
       </MovingGroup>
       <Trajectory client={client} point={positionOf} tone="green" radius={0.025} />
       <VectorArrow

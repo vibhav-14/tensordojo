@@ -73,7 +73,7 @@ export function Stage<I extends BaseInputs, K extends string>({
   return (
     <Canvas
       frameloop="demand"
-      shadows
+      shadows="percentage"
       dpr={Math.min(window.devicePixelRatio, quality.maxDpr)}
       camera={{ up: UP, position: home.eye as [number, number, number], fov: 45, near: 0.05 }}
       onCreated={({ gl }) => gl.domElement.addEventListener("webglcontextlost", onContextLost)}
