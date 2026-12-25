@@ -4,7 +4,7 @@ import { HISTORY_SECONDS, SimClient } from "./client";
 import type { SimFrame, SimPort } from "./protocol";
 
 type Key = "q1";
-const sample = (t: number) => ({ step: 0, t, channels: { q1: t }, force: [0, 0, 0] as const });
+const sample = (t: number) => ({ step: t, t, channels: { q1: t }, force: [0, 0, 0] as const });
 
 function connect() {
   let emit!: (frame: SimFrame<Key>) => void;
@@ -34,6 +34,16 @@ describe("SimClient", () => {
     expect(client.latest!.t).toBe(30);
     frame({ run: 1, samples: [sample(0)] });
     expect(client.history.map((s) => s.t)).toEqual([0]);
+  });
+
+  // Catches: a slider moved while paused leaving the readout stale, or plotting one time twice.
+  it("replaces the current sample when a paused sim sends it again", () => {
+    const { client, frame } = connect();
+    frame({ playing: false, samples: [sample(0)] });
+    frame({ playing: false, samples: [sample(1)] });
+    frame({ playing: false, samples: [{ ...sample(1), channels: { q1: 9 } }] });
+    expect(client.history.map((s) => s.channels.q1)).toEqual([0, 9]);
+    expect(client.getSnapshot().sample!.channels.q1).toBe(9);
   });
 
   // Catches: React rendering the whole page 60 times a second, or a paused page showing a

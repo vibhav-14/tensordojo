@@ -8,7 +8,7 @@ export const SIMS = [
     tryThis: [
       "Move the target, then switch the elbow. The tip goes to the same point through different joint angles.",
       "Drag the target outside the ring. The arm can only point at it, fully stretched.",
-      "Add an encoder bias. The arm settles off target, and the joint plots say it is on target.",
+      "Add an encoder bias. Each joint settles exactly that far off, because the controller trusts the reading.",
     ],
   },
   {
@@ -29,7 +29,7 @@ export const SIMS = [
       "A drone holds its height while a cascaded rate and attitude controller tracks tilt steps. Tune the gains, send a gust, lose a motor.",
     tryThis: [
       "Raise the attitude gain. The steps get faster, then start to overshoot and ring.",
-      "Set the rate loop's integral gain to 0 and add a gyro bias. The drone holds the wrong angle.",
+      "Add a gyro bias. The drone holds the wrong angle until you raise the attitude loop's Ki.",
       "Lose a motor. Three rotors cannot balance thrust and torque with this controller.",
     ],
   },

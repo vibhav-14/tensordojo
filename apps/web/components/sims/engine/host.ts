@@ -44,7 +44,10 @@ export class SimHost<I extends BaseInputs, K extends string> {
         this.run += 1;
         return this.postFrame([this.loop.sample()]);
       case "inputs":
-        return this.loop.setInputs(command.patch);
+        this.loop.setInputs(command.patch);
+        // A playing sim shows the change with its next sample; a paused one has none coming.
+        if (!this.playing) this.postFrame([this.loop.sample()]);
+        return;
       case "gust":
         return this.loop.startGust(command.gust);
     }

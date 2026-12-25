@@ -36,10 +36,6 @@ export interface ArmState {
   integral: [number, number];
   /** The joint angles the encoders last delivered (they can be biased, noisy, late or lost). */
   measured: [number, number];
-  /** The joint targets IK gave for the current target. */
-  qTarget: [number, number];
-  /** False when the target is out of reach and IK points the arm at it fully stretched. */
-  reachable: boolean;
   torque: [number, number];
 }
 
@@ -171,23 +167,19 @@ export function createArm(
     qd: [0, 0],
     integral: [0, 0],
     measured: [...HOME],
-    qTarget: [...HOME],
-    reachable: true,
     torque: [0, 0],
   };
   return {
     state,
     step(dt, inputs, rng, { force }) {
-      const ik = inverseKinematics(params, inputs.target, inputs.elbow);
-      state.qTarget = ik.q;
-      state.reachable = ik.reachable;
+      const goal = inverseKinematics(params, inputs.target, inputs.elbow).q;
       // Joint PID on the measured angles, with the D term on joint velocity (a tachometer), so
       // a jump of the target gives no derivative kick. A lost or late reading keeps the last one.
       const { kp, ki, kd } = inputs.gains;
       for (const j of [0, 1] as const) {
         const reading = encoders[j].read(state.q[j], inputs.faults.sensor, rng);
         if (reading !== null) state.measured[j] = reading;
-        const error = wrapAngle(state.qTarget[j] - state.measured[j]);
+        const error = wrapAngle(goal[j] - state.measured[j]);
         const raw = kp * error + ki * state.integral[j] - kd * state.qd[j];
         state.torque[j] = clamp(raw, params.maxTorque);
         // Anti-windup: the I term is there to remove the last bit of steady error, so it holds
@@ -208,20 +200,21 @@ export function createArm(
       state.q = [q1!, q2!];
       state.qd = [w1!, w2!];
     },
-    channels() {
+    channels({ target, elbow }) {
+      const { q, reachable } = inverseKinematics(params, target, elbow);
       const { tip } = forwardKinematics(params, state.q);
-      const goal = forwardKinematics(params, state.qTarget).tip;
+      const goal = forwardKinematics(params, q).tip;
       return {
         q1: state.q[0],
         q2: state.q[1],
-        q1Target: state.qTarget[0],
-        q2Target: state.qTarget[1],
+        q1Target: q[0],
+        q2Target: q[1],
         tipX: tip[0],
         tipY: tip[1],
         tipError: Math.hypot(tip[0] - goal[0], tip[1] - goal[1]),
         torque1: state.torque[0],
         torque2: state.torque[1],
-        reachable: state.reachable ? 1 : 0,
+        reachable: reachable ? 1 : 0,
       };
     },
   };

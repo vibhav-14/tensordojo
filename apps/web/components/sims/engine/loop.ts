@@ -77,7 +77,7 @@ export class SimLoop<I extends BaseInputs, K extends string> {
     return {
       step: this.steps,
       t: this.time,
-      channels: this.model.channels(),
+      channels: this.model.channels(this.inputs),
       force: this.force(),
     };
   }

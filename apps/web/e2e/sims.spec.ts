@@ -97,14 +97,11 @@ test("two-link arm: the target moves from the keyboard and the elbow flips", asy
   await page.keyboard.press("ArrowLeft");
   await expect(value(page, "Target")).toHaveText("1.05, 0.90 m");
 
-  await button(page, "Step").click();
   await expect(value(page, "Joint 2 target")).toHaveText(/^−/);
   await page.getByText("Elbow down").click();
-  await button(page, "Step").click();
   await expect(value(page, "Joint 2 target")).toHaveText(/^\d/);
 
   await page.getByRole("slider", { name: "Target x" }).fill("2");
-  await button(page, "Step").click();
   await expect(value(page, "Target in reach")).toHaveText("No");
 });
 
@@ -158,9 +155,14 @@ test("with WebGL the scene draws, and the camera buttons and views move it", asy
   await expectMoved();
 });
 
-test("an unknown simulation shows the not-found page", async ({ page }) => {
-  await page.goto("/sims/no-such-sim");
+test("an unknown simulation is a 404 with a way back", async ({ page, consoleErrors }) => {
+  const response = await page.goto("/sims/no-such-sim");
+  expect(response!.status()).toBe(404);
   await expect(page.getByRole("heading", { name: /could not find that simulation/ })).toBeVisible();
+  // The browser logs the 404 itself as an error; the fixture must still catch any other.
+  await expect.poll(() => consoleErrors.length).toBeGreaterThan(0);
+  const unexpected = consoleErrors.filter((message) => !message.includes("/sims/no-such-sim"));
+  consoleErrors.splice(0, consoleErrors.length, ...unexpected);
 });
 
 for (const theme of ["dark", "light"] as const) {

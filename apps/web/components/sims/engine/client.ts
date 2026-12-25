@@ -86,6 +86,8 @@ export class SimClient<I extends BaseInputs, K extends string> {
   private receive({ run, playing, speed, seed, samples }: SimFrame<K>): void {
     if (run !== this.run) this.history = [];
     this.run = run;
+    // An input change while paused sends the current step again, with its new setpoints.
+    if (samples.length > 0 && samples[0]!.step === this.latest?.step) this.history.pop();
     this.history.push(...samples);
     const oldest = (this.latest?.t ?? 0) - HISTORY_SECONDS;
     const keep = this.history.findIndex((sample) => sample.t >= oldest);

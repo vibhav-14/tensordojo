@@ -19,7 +19,8 @@ export interface StepContext {
  */
 export interface SimModel<I, K extends string = string> {
   step(dt: number, inputs: I, rng: Rng, context: StepContext): void;
-  channels(): Channels<K>;
+  /** The state now, with anything that follows directly from the inputs, such as a setpoint. */
+  channels(inputs: I): Channels<K>;
 }
 
 /** What the learner may change while any sim plays: the fault hooks and the integrator. */
