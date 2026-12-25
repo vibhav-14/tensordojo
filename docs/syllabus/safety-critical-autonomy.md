@@ -441,8 +441,8 @@ Module slug: `humans-ethics-and-law`. Goal: keep humans meaningfully in control 
 - **Length:** 25 min
 
 #### 7.4 `international-humanitarian-law` — International humanitarian law and autonomy
-- **Objective:** Explain the principles of international humanitarian law that apply to autonomy in armed conflict, the legal-review obligation for new means of warfare, and current international positions on autonomous weapon systems, as law and policy rather than engineering.
-- **Concepts:** sources of international humanitarian law; distinction, proportionality and precautions as legal obligations on people; Article 36 legal reviews; accountability and state responsibility; positions of the ICRC and states; international discussions in outline; why an engineer's records matter to a legal review.
+- **Objective:** Explain the principles of international humanitarian law that apply to autonomy in armed conflict, the legal review of new means of warfare and whom it binds, and current international positions on autonomous weapon systems, as law and policy rather than engineering.
+- **Concepts:** sources of international humanitarian law; distinction, proportionality and precautions as legal obligations on people; Article 36 legal reviews, which bind parties to Additional Protocol I, and the reviews some states outside it (the United States, for example) carry out as national policy; accountability and state responsibility; positions of the ICRC and states; international discussions in outline; why an engineer's records matter to a legal review.
 - **Prerequisites:** `meaningful-human-control`, `ethics-of-autonomous-systems`
 - **Practice:** new problem idea: `review-record-completeness` (missing items in a system's review record against a checklist of documentation a legal reviewer requests)
 - **Labs:** `sim-accountability-log-replay`: a recorded mission of a civilian autonomous inspection robot is replayed with its decision log; the learner checks that every autonomous action has a traceable record, a responsible operator and an abort point, the kind of evidence any review depends on.

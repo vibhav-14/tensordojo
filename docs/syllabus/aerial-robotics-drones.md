@@ -113,11 +113,11 @@ Module slug: `propulsion-and-power`. Goal: understand, size and calibrate motors
 - **Length:** 25 min
 
 #### 2.3 `esc-and-thrust-calibration` — ESC and motor thrust-curve calibration
-- **Objective:** Calibrate ESC end points so every motor responds the same way, measure a thrust curve, and fit the thrust model the controller uses.
-- **Concepts:** throttle range and end-point calibration; motor direction and ordering checks; propeller-off safety; thrust-curve measurement on a stand; fitting a thrust model (quadratic or with an expo term); battery-voltage compensation; checking for a weak motor.
+- **Objective:** Calibrate ESC end points where the command protocol needs it so every motor responds the same way, measure a thrust curve, and fit the thrust model the controller uses.
+- **Concepts:** throttle range and end-point calibration for ESCs driven by analogue pulse-width protocols; why digital protocols send the command as a number and need no end-point calibration; motor direction and ordering checks; propeller-off safety; thrust-curve measurement on a stand; fitting a thrust model (quadratic or with an expo term); battery-voltage compensation; checking for a weak motor.
 - **Prerequisites:** `escs-and-motor-response`, `sensors-and-calibration/estimating-calibration-parameters`
 - **Practice:** new problem idea: `thrust-curve-fit` (fit a thrust model to throttle and thrust measurements and return the throttle for a target thrust)
-- **Labs:** `sim-esc-thrust-curve`: four motors with hidden mismatched end points and one weak motor; the learner calibrates end points, measures thrust curves and sees the hover attitude bias disappear.
+- **Labs:** `sim-esc-thrust-curve`: four motors on pulse-width ESCs with hidden mismatched end points and one weak motor; the learner calibrates end points, measures thrust curves and sees the hover attitude bias disappear.
 - **Notation:** $T(u) = a u^2 + b u + c$
 - **Length:** 25 min
 
@@ -236,7 +236,7 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 
 #### 4.5 `geometric-and-model-based-control` — Geometric and model-based control
 - **Objective:** Compare cascaded PID with a geometric controller on rotations and with linear-quadratic and model-predictive designs, and choose one for a task.
-- **Concepts:** linearisation about hover and LQR; geometric attitude error on rotations; large-angle manoeuvres; model-predictive control in outline; differential flatness; robustness to model error.
+- **Concepts:** linearisation about hover and LQR; geometric attitude error on rotations; large-angle manoeuvres; model-predictive control in outline; robustness to model error.
 - **Prerequisites:** `position-and-velocity-control`, `robotics-foundations/state-space-control`, `robotics-foundations/model-predictive-control`
 - **Practice:** new problem idea: `geometric-attitude-error` (the geometric attitude error vector between two rotation matrices)
 - **Labs:** `sim-geometric-control`: the same large-angle flip and figure-eight are flown by cascaded PID, LQR and a geometric controller; the learner compares tracking error and behaviour at large angles.
@@ -299,7 +299,7 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 
 **Readings:**
 - European Union (2019), Commission Implementing Regulation (EU) 2019/947 on the rules and procedures for the operation of unmanned aircraft, with EASA's *Easy Access Rules for Unmanned Aircraft Systems*. Core. The European framework of open, specific and certified categories.
-- United States, 14 CFR Part 107, *Small Unmanned Aircraft Systems*, Federal Aviation Administration. Core. The US rules for commercial small-drone operation.
+- United States, 14 CFR Part 107, *Small Unmanned Aircraft Systems*, Federal Aviation Administration. Core. The US rules for small drones flown for anything other than recreation, paid or not; recreational flying has its own statutory exception.
 - UK Civil Aviation Authority, CAP 722, *Unmanned Aircraft System Operations in UK Airspace: Guidance*, version 9.2 (April 2024), or the current version on the CAA's page. Core. Practical guidance on safety cases and operations.
 - Learners elsewhere must use their own national aviation authority's rules; the lessons teach how to read them, not a substitute for them.
 
