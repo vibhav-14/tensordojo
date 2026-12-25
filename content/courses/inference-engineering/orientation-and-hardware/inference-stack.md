@@ -110,3 +110,13 @@ choices:
 answer: 1
 explanation: "Memory runs out when too many requests, or too much cached state, are admitted at once, and that is the scheduler's and engine's decision. The gateway can help by limiting requests, but it does not allocate device memory. The hardware only sets the capacity; it does not choose what goes into it."
 ```
+
+## Summary
+
+- A request passes through the gateway, scheduler, engine, model runtime, kernels, drivers and hardware.
+- The scheduler decides what runs together; the engine drives the generation loop and holds cached state.
+- Each optimisation lives in a particular layer, and a change in one often affects others.
+- A latency budget by stage shows which delays are worth reducing.
+- Record timings at every layer, linked by a request id, so gaps between layers become visible.
+
+Next: the arithmetic that bounds how fast a model can run.

@@ -110,3 +110,13 @@ explanation: "With $p = 0.5$ and $s = 10$, $S = 1/(0.5 + 0.05) = 1/0.55$, which 
 4. Compare with a measurement. A large gap means overheads, or a wrong assumption.
 
 The first practice problem computes the weight-reading bound; the second classifies a matrix multiplication as memory-bound or compute-bound.
+
+## Summary
+
+- Weights memory is parameters times bytes per parameter.
+- A dense model needs about $2N$ FLOPs per generated token, and a decode step reads all its weights and the KV cache.
+- A step takes at least the larger of FLOPs over peak compute and bytes over bandwidth.
+- Decoding one request is memory-bound; batching and prefill raise arithmetic intensity.
+- Amdahl's law limits the overall gain from speeding up one part.
+
+Next: how a GPU is built, and why its memory levels matter.

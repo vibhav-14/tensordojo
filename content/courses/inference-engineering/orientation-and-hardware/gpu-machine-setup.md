@@ -139,3 +139,11 @@ explanation: "Stopping compute often ends the hourly GPU charge, but storage can
 ```
 
 With a machine that works and can be rebuilt, you are ready to load your first model in the next module.
+
+## Summary
+
+- Check GPU memory, disk behaviour and price before renting, and connect with an SSH key.
+- The driver, toolkit and framework versions must be compatible.
+- A container carries the libraries; the driver stays on the host.
+- Verify with a small computation compared against the CPU, within a tolerance.
+- Pin versions, keep setup in a script, and stop machines you are not using.

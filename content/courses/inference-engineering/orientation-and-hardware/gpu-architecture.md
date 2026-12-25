@@ -79,3 +79,20 @@ GPUs are not the only choice. **TPUs** are Google's accelerators, built around l
 CPUs have fewer, more powerful cores, large caches and vector or matrix instructions. Their main memory is usually much larger than a GPU's, but its bandwidth is far lower: roughly 50 to 100 GB/s on a typical desktop and several hundred on a server with many memory channels.
 
 Apply the bound from the last lesson. A 16 GB model on a CPU with 100 GB/s takes at least 160 ms per token, about 6 tokens a second. Stored in 4 bits, 4 GB takes 40 ms, about 25 tokens a second, which may be fine for one person at a desk. CPU inference suits small or quantised models, low request rates, private or offline use and machines that already exist. A GPU wins when many requests run at once or long prompts need heavy compute.
+
+```check
+question: "A CPU has 80 GB/s of memory bandwidth. What is the shortest possible time per token, in milliseconds, for a model with 4 GB of weights?"
+answer: "50"
+accept: ["50 ms", "50ms"]
+explanation: "Each decode step reads the 4 GB of weights once, so it takes at least $4 / 80 = 0.05$ seconds, which is 50 ms. This ignores the KV cache and compute, so real time is longer."
+```
+
+## Summary
+
+- A GPU runs many threads in warps across its streaming multiprocessors; divergent branches waste time.
+- Tensor cores supply most of the peak rate, only for supported formats and large, regular work.
+- On-chip SRAM is fast and small; weights live in HBM, which limits decoding.
+- Links between devices are much slower than a device's own memory.
+- CPUs and other accelerators trade bandwidth, capacity and flexibility differently; apply the same bounds to each.
+
+Next: renting a GPU machine and setting it up.

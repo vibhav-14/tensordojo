@@ -106,3 +106,13 @@ choices:
 answer: 1
 explanation: "Nobody watches these outputs appear, so the job needs to finish on time as cheaply as possible. Time to first token and the gap between tokens matter when a person is reading a live stream, which is not the case here."
 ```
+
+## Summary
+
+- Inference engineering serves trained models under limits on latency, throughput, cost and quality.
+- Training is a scheduled run; inference happens on demand and its cost repeats with every request.
+- Batching raises total throughput and can slow each user's stream, so state the target before choosing.
+- The skills build from running a model to serving, measuring, optimising and writing engine parts.
+- Measure a baseline before changing anything.
+
+Next: the layers a request passes through between the API and the GPU.
