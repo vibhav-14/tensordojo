@@ -67,7 +67,7 @@
 - slug: rf-quaternion-product
   symbol_latex: '\mathbf{q}_1 \otimes \mathbf{q}_2'
   reading: "q one times q two, the Hamilton product"
-  meaning: 'The product of two quaternions. For rotations about fixed axes it applies $\mathbf{q}_2$ first and then $\mathbf{q}_1$. The order matters.'
+  meaning: 'The product of two quaternions. For rotations about fixed axes it applies $\mathbf{q}_2$ first and then $\mathbf{q}_1$. The order matters. It is not the Kronecker product, which uses the same symbol in the maths course.'
   example_latex: '(0, 1, 0, 0) \otimes (0, 0, 1, 0) = (0, 0, 0, 1)'
   position: 12
 - slug: rf-quaternion-conjugate

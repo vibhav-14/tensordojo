@@ -11,7 +11,7 @@ A robot gripper approaching a jar has to be in the right place and also point th
 
 ## Conventions first
 
-Most rotation bugs are convention bugs, so here are ours. Frames are right-handed. Vectors are **columns**, and a matrix acts from the left. A positive angle turns counter-clockwise when the axis points towards you (the right-hand rule).
+Most rotation bugs are convention bugs, so here are ours. Frames are right-handed: point the fingers of your right hand along $x$, curl them towards $y$, and your thumb points along $z$. Vectors are **columns**, and a matrix acts from the left. A positive angle turns counter-clockwise when the axis points towards you (the right-hand rule).
 
 Take a fixed frame $A$ and a frame $B$ attached to the gripper, sharing an origin. The **rotation matrix** ${}^A\mathbf{R}_B$ has as its columns the three unit axes of $B$, written in the coordinates of $A$. It converts the coordinates of a point from $B$ to $A$:
 
@@ -64,7 +64,7 @@ Going back from a matrix to angles uses $\operatorname{atan2}(y, x)$, the angle 
 
 $$\theta = \operatorname{atan2}\!\left(-R_{31}, \sqrt{R_{11}^2 + R_{21}^2}\right),\quad \phi = \operatorname{atan2}(R_{32}, R_{33}),\quad \psi = \operatorname{atan2}(R_{21}, R_{11}).$$
 
-The last two formulas fail when $\cos\theta = 0$, because their arguments all vanish. At $\theta = 90°$ the roll axis has been tipped onto the yaw axis, and the matrix depends only on the difference $\phi - \psi$. So $(\phi, \psi) = (10°, 30°)$ and $(30°, 50°)$ give the very same orientation. At $\theta = -90°$ only the sum $\phi + \psi$ matters. This is **gimbal lock**: one of the three parameters has stopped doing anything new.
+The last two formulas fail when $\cos\theta = 0$, because their arguments all vanish. At $\theta = 90°$ the roll axis has been tipped into line with the yaw axis, pointing the opposite way, and the matrix depends only on the difference $\phi - \psi$. So $(\phi, \psi) = (10°, 30°)$ and $(30°, 50°)$ give the very same orientation. At $\theta = -90°$ only the sum $\phi + \psi$ matters. This is **gimbal lock**: one of the three parameters has stopped doing anything new.
 
 The robot itself is not stuck. The orientation is perfectly ordinary; the coordinates are bad there. But software that controls or interpolates the three angles can demand huge, sudden changes in roll and yaw when pitch passes near $\pm 90°$. Every three-number description of orientation has a trouble spot of this kind somewhere.
 
@@ -81,7 +81,11 @@ explanation: 'At pitch $+90°$ only $\phi - \psi$ matters, and here it is $25°$
 
 ## Axis-angle and Rodrigues
 
-Every rotation is a single turn by some angle $\theta$ about some unit axis $\hat{\boldsymbol{\omega}}$. (Here $\theta$ is the total angle, not pitch.) The product $\hat{\boldsymbol{\omega}}\theta$ packs this into three numbers. To get the matrix, define the **skew matrix** of the axis, which performs a cross product:
+Every rotation is a single turn by some angle $\theta$ about some unit axis $\hat{\boldsymbol{\omega}}$. (Here $\theta$ is the total angle, not pitch.) The product $\hat{\boldsymbol{\omega}}\theta$ packs this into three numbers. In software, $\theta$ is usually in radians.
+
+The **cross product** $\mathbf{a} \times \mathbf{b}$ of two 3D vectors is perpendicular to both, in the direction given by the right-hand rule. Its length is $\|\mathbf{a}\|\,\|\mathbf{b}\|$ times the sine of the angle between them.
+
+To get the matrix, define the **skew matrix** of the axis, which performs a cross product:
 
 $$[\hat{\boldsymbol{\omega}}]_\times = \begin{bmatrix}0&-\omega_z&\omega_y\\\omega_z&0&-\omega_x\\-\omega_y&\omega_x&0\end{bmatrix}, \qquad [\hat{\boldsymbol{\omega}}]_\times\mathbf{v} = \hat{\boldsymbol{\omega}} \times \mathbf{v}.$$
 
@@ -105,7 +109,7 @@ $$\mathbf{q} = \left(\cos\tfrac{\theta}{2},\; \hat{\boldsymbol{\omega}}\sin\tfra
 
 Our running example is $\mathbf{q} = (0.5, 0.5, 0.5, 0.5)$, since $\cos 60° = 0.5$ and $\sin 60°/\sqrt{3} = 0.5$. Some libraries, SciPy among them, store the scalar last, as $(x, y, z, w)$. Check before passing four numbers between programs.
 
-Quaternions multiply by the Hamilton product. Writing $\mathbf{q}_1 = (w_1, \mathbf{u}_1)$ and $\mathbf{q}_2 = (w_2, \mathbf{u}_2)$:
+Quaternions multiply by the Hamilton product, written $\otimes$ here. It is not the Kronecker product, which uses the same symbol in the maths course. Writing $\mathbf{q}_1 = (w_1, \mathbf{u}_1)$ and $\mathbf{q}_2 = (w_2, \mathbf{u}_2)$:
 
 $$\mathbf{q}_1 \otimes \mathbf{q}_2 = (w_1 w_2 - \mathbf{u}_1\cdot\mathbf{u}_2,\;\; w_1\mathbf{u}_2 + w_2\mathbf{u}_1 + \mathbf{u}_1 \times \mathbf{u}_2).$$
 
@@ -115,7 +119,7 @@ The matching matrix is
 
 $$\mathbf{R} = \begin{bmatrix}1 - 2(y^2 + z^2) & 2(xy - wz) & 2(xz + wy)\\ 2(xy + wz) & 1 - 2(x^2 + z^2) & 2(yz - wx)\\ 2(xz - wy) & 2(yz + wx) & 1 - 2(x^2 + y^2)\end{bmatrix}.$$
 
-Every entry is a product of two components, so $\mathbf{q}$ and $-\mathbf{q}$ give the same rotation. To go back, when $w$ is not close to zero, take $w = \tfrac12\sqrt{1 + \operatorname{tr}\mathbf{R}}$, $x = (R_{32} - R_{23})/4w$, $y = (R_{13} - R_{31})/4w$ and $z = (R_{21} - R_{12})/4w$. Robust code solves for whichever component is largest first.
+Every term that contains components of $\mathbf{q}$ is a product of two of them, so flipping all four signs changes nothing: $\mathbf{q}$ and $-\mathbf{q}$ give the same rotation. To go back, when $w$ is not close to zero, take $w = \tfrac12\sqrt{1 + \operatorname{tr}\mathbf{R}}$, $x = (R_{32} - R_{23})/4w$, $y = (R_{13} - R_{31})/4w$ and $z = (R_{21} - R_{12})/4w$. Robust code solves for whichever component is largest first.
 
 ```check
 question: 'Using the order $(w, x, y, z)$, which quaternion is a $180°$ turn about the $z$ axis?'
@@ -130,13 +134,13 @@ explanation: 'Half of $180°$ is $90°$, so $w = \cos 90° = 0$ and the vector p
 
 ## Interpolation and numerical drift
 
-To turn the gripper smoothly from $\mathbf{q}_0$ to $\mathbf{q}_1$, use **spherical linear interpolation**. Let $\cos\Omega = \mathbf{q}_0 \cdot \mathbf{q}_1$. If this is negative, negate $\mathbf{q}_1$ first so that the motion takes the short way round. Then, for $t$ from 0 to 1,
+To turn the gripper smoothly from $\mathbf{q}_0$ to $\mathbf{q}_1$, use **spherical linear interpolation**. Let $\cos\Omega = \mathbf{q}_0 \cdot \mathbf{q}_1$. If this is negative, negate $\mathbf{q}_1$ and recompute $\Omega$ first, so that the motion takes the short way round. Then, for $t$ from 0 to 1,
 
 $$\operatorname{slerp}(\mathbf{q}_0, \mathbf{q}_1, t) = \frac{\sin((1 - t)\Omega)}{\sin\Omega}\,\mathbf{q}_0 + \frac{\sin(t\Omega)}{\sin\Omega}\,\mathbf{q}_1.$$
 
 It follows one fixed axis at constant angular speed: a third of the way from no rotation to a $90°$ turn is exactly $30°$. Blending the components linearly and renormalising gives about $29.3°$ instead. That shortcut is fine for tiny steps, and is also the fallback when $\Omega$ is near zero.
 
-Finally, floating-point error creeps in when thousands of small rotations are multiplied together. A quaternion is repaired by dividing by its length. A drifted matrix $\mathbf{M}$ can be repaired with the SVD: from $\mathbf{M} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$, take $\mathbf{U}\mathbf{V}^\top$, which is the nearest rotation when the drift is small. In general the nearest one also needs a sign flip in the last column of $\mathbf{U}$ if $\det(\mathbf{U}\mathbf{V}^\top) = -1$.
+Finally, floating-point error creeps in when thousands of small rotations are multiplied together. A quaternion is repaired by dividing by its length. A drifted matrix $\mathbf{M}$ can be repaired with the singular value decomposition (SVD), which writes any square matrix as an orthogonal matrix, a stretch along the axes and another orthogonal matrix, $\mathbf{M} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$. Dropping the stretch leaves $\mathbf{U}\mathbf{V}^\top$, which is the nearest rotation when the drift is small. In general the nearest one also needs a sign flip in the last column of $\mathbf{U}$ if $\det(\mathbf{U}\mathbf{V}^\top) = -1$.
 
 | Representation | Numbers | Good for | Watch out for |
 |---|---|---|---|
@@ -144,3 +148,11 @@ Finally, floating-point error creeps in when thousands of small rotations are mu
 | Euler angles | 3 | human-readable limits and displays | order, gimbal lock |
 | Axis-angle | 3 | small errors and velocities | wrap-around at $180°$ |
 | Unit quaternion | 4 | storing and interpolating | component order, $\pm\mathbf{q}$ |
+
+## Summary
+
+- A rotation matrix has orthonormal columns and determinant $+1$; composition order matters.
+- Euler angles need a stated order, and lose a degree of freedom at pitch $\pm 90°$ in ours.
+- Axis-angle and Rodrigues' formula describe any rotation as one turn about one axis.
+- Unit quaternions use half angles, and $\mathbf{q}$ and $-\mathbf{q}$ are the same rotation.
+- Interpolate with slerp, and repair numerical drift after long chains of products.
