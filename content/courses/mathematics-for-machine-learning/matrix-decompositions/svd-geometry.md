@@ -12,7 +12,7 @@ readings:
     authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
     year: 2020
     where: "Section 4.5, Singular Value Decomposition"
-    url: "https://mml-book.github.io/"
+    url: "https://mml-book.com"
     level: intro
     why: "Derives the SVD and illustrates it geometrically as rotations and a stretch."
 ---

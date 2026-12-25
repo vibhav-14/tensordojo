@@ -141,7 +141,8 @@ def _parse_sequence(lines: list, pos: int, indent: int) -> tuple[list, int]:
             lines[pos] = [indent + len(content) - len(rest), rest, lineno]
             value, pos = _parse_mapping(lines, pos, lines[pos][0])
         else:
-            value, pos = _parse_scalar(rest, lineno), pos + 1
+            rest, pos = _join_flow(rest, lines, pos, indent)
+            value = _parse_scalar(rest, lineno)
         items.append(value)
     return items, pos
 
@@ -159,7 +160,8 @@ def _parse_mapping(lines: list, pos: int, indent: int) -> tuple[dict, int]:
         if key in mapping:
             raise ContentError(f"line {lineno}: duplicate key {key!r}")
         if rest and not rest.startswith("#"):
-            mapping[key], pos = _parse_scalar(rest, lineno), pos + 1
+            rest, pos = _join_flow(rest, lines, pos, indent)
+            mapping[key] = _parse_scalar(rest, lineno)
             continue
         nxt = pos + 1
         if nxt < len(lines) and (
@@ -187,16 +189,21 @@ def _parse_scalar(text: str, lineno: int) -> Any:
         _expect_comment_only(text[end + 1 :], lineno)
         return text[1:end].replace("''", "'")
     if text.startswith("["):
-        body = _strip_comment(text)
-        if not body.endswith("]"):
-            raise ContentError(f"line {lineno}: flow sequence must close on the same line")
-        inner = body[1:-1].strip()
-        return [_parse_scalar(item, lineno) for item in _split_flow(inner, lineno)] if inner else []
+        split = _split_flow(text, lineno)
+        if split is None:
+            raise ContentError(f"line {lineno}: flow sequence is never closed")
+        items, end = split
+        _expect_comment_only(text[end:], lineno)
+        return [_parse_scalar(item, lineno) for item in items]
     if text.startswith("{"):
         if _strip_comment(text) == "{}":
             return {}
         raise ContentError(f"line {lineno}: flow mappings are not supported, use block style")
+    if text[:1] and text[0] in "&*!":
+        raise ContentError(f"line {lineno}: anchors, aliases and tags (&, * and !) are not supported; quote the value")
     plain = _strip_comment(text)
+    if not plain:
+        raise ContentError(f"line {lineno}: quote this value: {text!r}")
     if plain in ("null", "~", "Null", "NULL"):
         return None
     if plain in ("true", "True", "TRUE"):
@@ -247,9 +254,9 @@ def _closing_single_quote(text: str, lineno: int) -> int:
 
 
 def _expect_comment_only(rest: str, lineno: int) -> None:
-    rest = rest.strip()
-    if rest and not rest.startswith("#"):
-        raise ContentError(f"line {lineno}: unexpected text after quoted string: {rest!r}")
+    comment = rest.strip()
+    if comment and not (comment.startswith("#") and rest[0].isspace()):
+        raise ContentError(f"line {lineno}: unexpected text after the value: {comment!r}")
 
 
 def _strip_comment(text: str) -> str:
@@ -264,27 +271,58 @@ def _strip_comment(text: str) -> str:
     return text.rstrip()
 
 
-def _split_flow(inner: str, lineno: int) -> list[str]:
-    items, current, quote = [], [], None
-    for ch in inner:
+def _split_flow(text: str, lineno: int) -> tuple[list[str], int] | None:
+    """The items of the flow sequence that opens `text` and the index after its "]", or None
+    when it does not close. A quote opens a string only at the start of an item ("it's" is
+    plain), and one trailing comma is allowed, as in YAML."""
+    items: list[str] = []
+    current, quote, i = "", None, 1
+    while i < len(text):
+        ch = text[i]
+        i += 1
         if quote:
-            current.append(ch)
-            if ch == quote:
+            current += ch
+            if (ch == "\\" and quote == '"' and i < len(text)) or text[i - 1 : i + 1] == "''" == quote * 2:
+                current += text[i]
+                i += 1
+            elif ch == quote:
                 quote = None
-        elif ch in "\"'":
+        elif ch in "\"'" and not current.strip():
             quote = ch
-            current.append(ch)
-        elif ch in "[]{}":
+            current += ch
+        elif ch == "#" and text[i - 2] in " \t\n":
+            while i < len(text) and text[i] != "\n":
+                i += 1
+        elif ch in "[{}":
             raise ContentError(f"line {lineno}: nested flow collections are not supported")
-        elif ch == ",":
-            items.append("".join(current).strip())
-            current = []
+        elif ch in ",]":
+            items.append(current.strip())
+            if "\n" in items[-1]:
+                raise ContentError(f"line {lineno}: a string must stay on one line; use a double-quoted string")
+            current = ""
+            if ch == "]":
+                if not items[-1]:
+                    items.pop()
+                if any(not item for item in items):
+                    raise ContentError(f"line {lineno}: empty item in flow sequence")
+                return items, i
         else:
-            current.append(ch)
-    items.append("".join(current).strip())
-    if any(not item for item in items):
-        raise ContentError(f"line {lineno}: empty item in flow sequence")
-    return items
+            current += ch
+    return None
+
+
+def _join_flow(text: str, lines: list, pos: int, indent: int) -> tuple[str, int]:
+    """`text`, the value on line `pos`, with the lines it runs on to when it is a flow sequence
+    left open there; all but a closing "]" must be indented more than `indent`. Also the
+    position after it."""
+    lineno = lines[pos][2]
+    pos += 1
+    while text.startswith("[") and _split_flow(text, lineno) is None:
+        if pos == len(lines) or lines[pos][0] < indent + (not lines[pos][1].startswith("]")):
+            raise ContentError(f"line {lineno}: flow sequence is never closed")
+        text += "\n" + lines[pos][1]
+        pos += 1
+    return text, pos
 
 
 # ---------------------------------------------------------------------------

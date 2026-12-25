@@ -19,7 +19,7 @@ readings:
     authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
     year: 2020
     where: "Chapter 10, Dimensionality Reduction with Principal Component Analysis"
-    url: "https://mml-book.github.io/"
+    url: "https://mml-book.com"
     level: core
     why: "Derives PCA both as maximum variance and as minimum reconstruction error, then links it to the SVD."
 ---

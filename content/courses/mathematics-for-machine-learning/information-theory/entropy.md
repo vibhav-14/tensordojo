@@ -13,6 +13,7 @@ readings:
     authors: ["Thomas M. Cover", "Joy A. Thomas"]
     year: 2006
     where: "Chapter 2, Entropy, Relative Entropy, and Mutual Information"
+    url: "https://doi.org/10.1002/047174882X"
     level: core
     why: "The standard textbook definitions and properties of entropy, with careful proofs."
 ---

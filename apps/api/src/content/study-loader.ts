@@ -124,6 +124,20 @@ const ALLOWED_SCHEME_RE = /^(?:https?|mailto):/i;
 // whitespace, quotes, angle brackets or backslashes; ASCII classes read the same in Python and JS.
 const HTTPS_URL_RE =
   /^https:\/\/[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::[0-9]{1,5})?(?:[/?#][A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)?$/;
+// Every character that either Python's split() or JS's \s takes for whitespace, spelt out in
+// both validators because the two sets differ (U+0085, U+001C to U+001F and U+FEFF).
+const WHITESPACE_RE =
+  // eslint-disable-next-line no-control-regex
+  /[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/;
+// What reading text may not hold: control characters (jsonb cannot store U+0000), lone
+// surrogates, any space but U+0020, and invisible or direction-changing characters.
+const BAD_TEXT_CHAR_RE =
+  // eslint-disable-next-line no-control-regex
+  /[\x00-\x1f\x7f-\xa0\u1680\u2000-\u200b\u2028-\u202f\u205f\u2060\u2066-\u2069\u3000\ufeff\ud800-\udfff]/u;
+// Markup a reader would see as typed, since reading text is shown as plain text: an HTML tag or
+// comment, a Markdown link, or maths ("P<NP?" and "$5 or $6" are none of these).
+const MARKUP_RE =
+  /<(?:\/?[A-Za-z]|!--)[^<>]*>|\]\(|\$\$|(?<![\\$])\$(?![ $])(?:[^$]*[^ \\$])?\$(?![0-9$])/;
 
 export type StudySectionValue = (typeof COURSE_SECTIONS)[number];
 export type RoadmapSectionValue = (typeof ROADMAP_SECTIONS)[number];
@@ -256,7 +270,7 @@ const isShortAnswer = (v: unknown): v is string => isText(v) && [...v].length <=
 
 /** How a free-response answer is compared: trimmed, inner whitespace collapsed, lower-cased. */
 function normalizeAnswer(text: string): string {
-  return text.trim().split(/\s+/).filter(Boolean).join(" ").toLowerCase();
+  return text.split(WHITESPACE_RE).filter(Boolean).join(" ").toLowerCase();
 }
 
 /**
@@ -693,6 +707,14 @@ interface ParsedLesson {
   body: string[];
   /** Resolved `course/lesson` keys, in the order the front matter lists them. */
   prerequisites: string[];
+  /** The well-formed readings, for the checks across lessons. */
+  readings: CitedReading[];
+}
+
+/** A reading and where its lesson lists it, such as `readings.0`. */
+interface CitedReading {
+  at: string;
+  reading: LoadedReading;
 }
 
 async function validateLesson(
@@ -731,10 +753,10 @@ async function validateLesson(
   checkRefs(c, value("problems"), "problems", known.problems, "unknown problem slug");
   const labs = checkRefs(c, value("labs"), "labs", known.labs, "unknown lab key");
   checkRefs(c, value("notation"), "notation", known.notation, "unknown notation slug");
-  checkReadings(c, value("readings"));
+  const readings = checkReadings(c, value("readings"));
   const body = lines.slice(end + 1);
   checkBody(c, body, end + 2, labs);
-  return { meta, source, body, prerequisites };
+  return { meta, source, body, prerequisites, readings };
 }
 
 function checkPrerequisites(
@@ -780,9 +802,13 @@ function checkRefs(
   return seen;
 }
 
-/** The lesson's further readings: at most MAX_READINGS, each a distinct, well-formed work. */
-function checkReadings(c: Checker, value: unknown): void {
-  if (!c.check(Array.isArray(value), "readings: must be a list")) return;
+/**
+ * The lesson's further readings: at most MAX_READINGS, each a distinct, well-formed work.
+ * Returns the ones without errors.
+ */
+function checkReadings(c: Checker, value: unknown): CitedReading[] {
+  if (!c.check(Array.isArray(value), "readings: must be a list")) return [];
+  const sound: CitedReading[] = [];
   const items = value as unknown[];
   c.check(
     items.length <= MAX_READINGS,
@@ -791,6 +817,7 @@ function checkReadings(c: Checker, value: unknown): void {
   const seen = new Map<string, number>();
   for (const [i, item] of items.entries()) {
     const at = `readings.${i}`;
+    const errorsBefore = c.errors.length;
     if (!c.check(isMapping(item), `${at}: must be a mapping`)) continue;
     const m = item as Mapping;
     checkKeys(c, m, READING_KEYS, `${at}.`);
@@ -834,25 +861,79 @@ function checkReadings(c: Checker, value: unknown): void {
     // Like validate.py, only a string URL, or a string title with an integer year, has one.
     const cited = typeof m.url === "string" ? m.url : null;
     if (cited === null && !(typeof m.title === "string" && isInt(year))) continue;
-    const identity = readingIdentity({ url: cited, title: m.title as string, year: Number(year) });
+    const identity = readingIdentity({ url: cited, title: m.title as string, year: year as bigint });
     const earlier = seen.get(identity);
     if (!c.check(earlier === undefined, `${at}: cites the same work as readings.${earlier}`)) {
       continue;
     }
     seen.set(identity, i);
+    if (c.errors.length === errorsBefore) sound.push({ at, reading: buildReading(m) });
+  }
+  return sound;
+}
+
+/** A reading field, shown as plain text: bounded, one line, and free of markup. */
+function checkReadingText(c: Checker, value: unknown, where: string, limit: number): void {
+  const ok = isText(value) && /[^ ]/.test(value) && [...value].length <= limit;
+  if (!c.check(ok, `${where}: must be a non-empty string of at most ${limit} characters`)) return;
+  const text = value as string;
+  c.check(
+    !BAD_TEXT_CHAR_RE.test(text),
+    `${where}: must not contain control or invisible characters, or any space but a plain one`,
+  );
+  c.check(
+    !MARKUP_RE.test(text),
+    `${where}: is shown as plain text, so HTML, Markdown links and $maths$ are not allowed`,
+  );
+}
+
+/**
+ * Lessons must agree on a work, since the Library shows it once: the same identity means the
+ * same kind, title, authors and year, and the same title, authors and year mean the same URL.
+ */
+function checkSameWorks(out: Issues, lessons: ReadonlyMap<string, CitedReading[]>): void {
+  const first = new Map<string, CitedReading & { label: string }>();
+  for (const [label, cited] of lessons) {
+    for (const { at, reading } of cited) {
+      const details = JSON.stringify([titleKey(reading.title), reading.authors, reading.year]);
+      const rules: [string, readonly (keyof LoadedReading)[]][] = [
+        [readingIdentity(reading), ["kind", "title", "authors", "year"]],
+        [`details ${details}`, ["url"]],
+      ];
+      for (const [key, fields] of rules) {
+        const earlier = first.get(key);
+        if (!earlier) {
+          first.set(key, { at, reading, label });
+          continue;
+        }
+        const differing = fields.filter(
+          (f) => JSON.stringify(reading[f]) !== JSON.stringify(earlier.reading[f]),
+        );
+        out
+          .at(label)
+          .check(
+            differing.length === 0,
+            `${at}: is the same work as ${earlier.at} in ${earlier.label}, ` +
+              `but with a different ${differing.join(", ")}`,
+          );
+      }
+    }
   }
 }
 
-/** A plain-text reading field: bounded, and held to the Markdown fields' safety rules. */
-function checkReadingText(c: Checker, value: unknown, where: string, limit: number): void {
-  const ok = isText(value) && [...value].length <= limit;
-  if (!c.check(ok, `${where}: must be a non-empty string of at most ${limit} characters`)) return;
-  checkMarkdownText(c, value as string, where);
-}
+/** ASCII lower-casing only: full case mapping depends on the runtime's Unicode version. */
+const titleKey = (title: string) =>
+  title
+    .split(WHITESPACE_RE)
+    .filter(Boolean)
+    .join(" ")
+    .replace(/[A-Z]/g, (ch) => ch.toLowerCase());
 
 /** What makes two readings the same work: the URL, else the normalised title and the year. */
-export function readingIdentity(r: Pick<ReadingDto, "url" | "title" | "year">): string {
-  return r.url === null ? `title ${normalizeAnswer(r.title)} ${r.year}` : `url ${r.url}`;
+export function readingIdentity(
+  r: Pick<ReadingDto, "url" | "title"> & { year: number | bigint },
+): string {
+  return r.url === null ? `title ${titleKey(r.title)} ${r.year}` : `url ${r.url}`;
 }
 
 /** Checks the Markdown after the front matter; `first` is the file line of body[0]. */
@@ -1266,6 +1347,7 @@ export async function loadStudyContentFromDisk(
       edges.set(lesson.key, result.prerequisites);
     }
   }
+  checkSameWorks(out, new Map([...parsed].map(([key, p]) => [labels.get(key)!, p.readings])));
   for (const cycle of findCycles(edges)) {
     out
       .at(labels.get(cycle[0]!)!)

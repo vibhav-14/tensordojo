@@ -366,7 +366,7 @@ export interface LabDetailDto extends LabSummaryDto {
 export const READING_KINDS = ["book", "paper", "notes", "video"] as const;
 export type ReadingKind = (typeof READING_KINDS)[number];
 /** Reading levels, easiest first: the order the lesson page and the library group them in. */
-export const READING_LEVELS = ["intro", "core", "advanced"] as const;
+export const READING_LEVELS = ["intro", "core", "advanced", "frontier"] as const;
 export type ReadingLevel = (typeof READING_LEVELS)[number];
 /** A book, paper, course notes or video a lesson recommends for going deeper. */
 export interface ReadingDto {

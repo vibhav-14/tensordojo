@@ -8,10 +8,10 @@ notation: [jvp, vjp, adjoint, stop-gradient, jacobian, chain-rule-jacobian]
 readings:
   - kind: book
     title: "Dive into Deep Learning"
-    authors: ["Aston Zhang", "Zachary C. Lipton", "Mu Li", "Alexander J. Smola"]
-    year: 2023
-    where: "Preliminaries chapter, Automatic Differentiation"
-    url: "https://d2l.ai/chapter_preliminaries/autograd.html"
+    authors: ["Alexander J. Smola"]
+    year: 2026
+    where: "Second edition, Section 1.5, Automatic Differentiation"
+    url: "https://d2l.ai/"
     level: intro
     why: "Shows reverse-mode autodiff in practice with a framework's backward pass, in runnable code."
   - kind: paper

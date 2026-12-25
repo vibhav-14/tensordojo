@@ -11,7 +11,7 @@ readings:
     authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
     year: 2020
     where: "Section 7.2, Constrained Optimization and Lagrange Multipliers"
-    url: "https://mml-book.github.io/"
+    url: "https://mml-book.com"
     level: intro
     why: "Builds the Lagrangian and the dual problem step by step, with ML in mind."
   - kind: book

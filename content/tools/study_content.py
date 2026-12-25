@@ -76,7 +76,7 @@ MAX_SHORT_ANSWER = 100
 MAX_ACCEPTED = 10
 MAX_POSITION = 1_000_000
 READING_KINDS = ("book", "paper", "notes", "video")
-READING_LEVELS = ("intro", "core", "advanced")
+READING_LEVELS = ("intro", "core", "advanced", "frontier")
 MAX_READINGS = 8
 MAX_READING_TEXT = 200
 MIN_AUTHORS, MAX_AUTHORS = 1, 20
@@ -109,6 +109,17 @@ ALLOWED_SCHEME_RE = re.compile(r"^(?:https?|mailto):", re.IGNORECASE)
 HTTPS_URL_RE = re.compile(
     r"^https://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::[0-9]{1,5})?(?:[/?#][A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]*)?$"
 )
+# Every character that either Python's split() or JS's \s takes for whitespace, spelt out in both
+# validators because the two sets differ (U+0085, U+001C to U+001F and U+FEFF).
+WHITESPACE_RE = re.compile(r"[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")
+# What reading text may not hold: control characters (jsonb cannot store U+0000), lone
+# surrogates, any space but U+0020, and invisible or direction-changing characters.
+BAD_TEXT_CHAR_RE = re.compile(
+    r"[\x00-\x1f\x7f-\xa0\u1680\u2000-\u200b\u2028-\u202f\u205f\u2060\u2066-\u2069\u3000\ufeff\ud800-\udfff]"
+)
+# Markup a reader would see as typed, since reading text is shown as plain text: an HTML tag or
+# comment, a Markdown link, or maths ("P<NP?" and "$5 or $6" are none of these).
+MARKUP_RE = re.compile(r"<(?:/?[A-Za-z]|!--)[^<>]*>|\]\(|\$\$|(?<![\\$])\$(?![ $])(?:[^$]*[^ \\$])?\$(?![0-9$])")
 
 # The validate.py summary: label prefix -> what its files are called.
 STUDY_KINDS = ((LABS_DIR, "lab files"), (NOTATION_DIR, "notation files"), (COURSES_DIR, "course files"), (ROADMAPS_DIR, "roadmap files"))
@@ -152,7 +163,7 @@ def is_position(value: Any) -> bool:
 
 def normalize_answer(text: str) -> str:
     """How a free-response answer is compared: trimmed, inner whitespace collapsed, lower-cased."""
-    return " ".join(text.split()).lower()
+    return " ".join(filter(None, WHITESPACE_RE.split(text))).lower()
 
 
 def link_destination_ok(destination: str) -> bool:
@@ -411,8 +422,9 @@ class Known:
     notation: set[str]
 
 
-def validate_lesson(c: Checker, lesson: LessonFile, known: Known) -> list[str] | None:
-    """Checks one lesson file; returns its resolved prerequisite keys, or None if unreadable."""
+def validate_lesson(c: Checker, lesson: LessonFile, known: Known) -> tuple[list[str], list[tuple[str, dict]]] | None:
+    """Checks one lesson file; returns its resolved prerequisite keys and its well-formed
+    readings (see check_readings), or None if unreadable."""
     check_text_format(c, lesson.path)
     lines = lesson.path.read_text(encoding="utf-8").split("\n")
     if not c.check(lines[0] == FRONT_MATTER_FENCE, 'must start with a "---" front matter line'):
@@ -442,9 +454,9 @@ def validate_lesson(c: Checker, lesson: LessonFile, known: Known) -> list[str] |
     check_refs(c, meta, "problems", known.problems, "unknown problem slug")
     labs = check_refs(c, meta, "labs", known.labs, "unknown lab key")
     check_refs(c, meta, "notation", known.notation, "unknown notation slug")
-    check_readings(c, meta.get("readings", []))
+    readings = check_readings(c, meta.get("readings", []))
     check_body(c, lines[end + 1 :], end + 2, labs)
-    return prerequisites
+    return prerequisites, readings
 
 
 def check_prerequisites(c: Checker, value: Any, lesson: LessonFile, known: set[str]) -> list[str]:
@@ -480,14 +492,17 @@ def check_refs(c: Checker, meta: dict, key: str, known: set[str], unknown: str) 
     return seen
 
 
-def check_readings(c: Checker, value: Any) -> None:
-    """The lesson's further readings: at most MAX_READINGS, each a distinct, well-formed work."""
+def check_readings(c: Checker, value: Any) -> list[tuple[str, dict]]:
+    """The lesson's further readings: at most MAX_READINGS, each a distinct, well-formed work.
+    Returns the ones without errors, each with where it is listed, such as "readings.0"."""
     if not c.check(isinstance(value, list), "readings: must be a list"):
-        return
+        return []
+    sound: list[tuple[str, dict]] = []
     c.check(len(value) <= MAX_READINGS, f"readings: a lesson may list at most {MAX_READINGS} readings")
     seen: dict[str, int] = {}
     for i, item in enumerate(value):
         at = f"readings.{i}"
+        errors_before = len(c.errors)
         if not c.check(isinstance(item, dict), f"{at}: must be a mapping"):
             continue
         check_keys(c, item, READING_KEYS, f"{at}.")
@@ -521,16 +536,56 @@ def check_readings(c: Checker, value: Any) -> None:
         if not c.check(identity not in seen, f"{at}: cites the same work as readings.{seen.get(identity)}"):
             continue
         seen[identity] = i
+        if len(c.errors) == errors_before:
+            sound.append((at, item))
+    return sound
 
 
 def check_reading_text(c: Checker, value: Any, where: str, limit: int) -> None:
-    """A plain-text reading field: bounded, and held to the Markdown fields' safety rules."""
+    """A reading field, shown as plain text: bounded, one line, and free of markup."""
     if not c.check(
-        non_empty_string(value) and len(value) <= limit,
+        non_empty_string(value) and value.strip(" ") != "" and len(value) <= limit,
         f"{where}: must be a non-empty string of at most {limit} characters",
     ):
         return
-    check_markdown_text(c, value, where)
+    c.check(
+        not BAD_TEXT_CHAR_RE.search(value),
+        f"{where}: must not contain control or invisible characters, or any space but a plain one",
+    )
+    c.check(
+        not MARKUP_RE.search(value),
+        f"{where}: is shown as plain text, so HTML, Markdown links and $maths$ are not allowed",
+    )
+
+
+def check_same_works(out: Issues, lessons: dict[str, list[tuple[str, dict]]]) -> None:
+    """Lessons must agree on a work, since the Library shows it once: the same identity means
+    the same kind, title, authors and year, and the same title, authors and year mean the same
+    URL. `lessons` holds each lesson's sound readings by its label."""
+    first: dict[Any, tuple[str, str, dict]] = {}
+    for label, cited in lessons.items():
+        for at, item in cited:
+            rules = (
+                (reading_identity(item), ("kind", "title", "authors", "year")),
+                ((title_key(item["title"]), tuple(item["authors"]), item["year"]), ("url",)),
+            )
+            for key, fields in rules:
+                if key not in first:
+                    first[key] = (label, at, item)
+                    continue
+                other_label, other_at, other = first[key]
+                differing = [f for f in fields if item.get(f) != other.get(f)]
+                out.at(label).check(
+                    not differing,
+                    f"{at}: is the same work as {other_at} in {other_label}, "
+                    f"but with a different {', '.join(differing)}",
+                )
+
+
+def title_key(title: str) -> str:
+    """ASCII lower-casing only: full case mapping depends on the runtime's Unicode version."""
+    spaced = " ".join(filter(None, WHITESPACE_RE.split(title)))
+    return re.sub("[A-Z]", lambda m: m.group().lower(), spaced)
 
 
 def reading_identity(item: dict) -> str | None:
@@ -540,7 +595,7 @@ def reading_identity(item: dict) -> str | None:
         return f"url {url}"
     title, year = item.get("title"), item.get("year")
     if isinstance(title, str) and is_int(year):
-        return f"title {normalize_answer(title)} {year}"
+        return f"title {title_key(title)} {year}"
     return None
 
 
@@ -745,11 +800,13 @@ def validate_study(root: Path, problem_slugs: set[str]) -> dict[str, list[str]]:
     known = Known({lesson.key for lesson in scan.lessons}, problem_slugs, labs, notation)
     edges: dict[str, list[str]] = {}
     labels: dict[str, str] = {}
+    readings: dict[str, list[tuple[str, dict]]] = {}
     for lesson in scan.lessons:
         labels[lesson.key] = lesson.label
-        prerequisites = validate_lesson(out.at(lesson.label), lesson, known)
-        if prerequisites is not None:
-            edges[lesson.key] = prerequisites
+        result = validate_lesson(out.at(lesson.label), lesson, known)
+        if result is not None:
+            edges[lesson.key], readings[lesson.label] = result
+    check_same_works(out, readings)
     for cycle in find_cycles(edges):
         out.at(labels[cycle[0]]).check(False, f"prerequisites form a cycle: {' -> '.join([*cycle, cycle[0]])}")
     validate_roadmaps(root, out, known.lessons)

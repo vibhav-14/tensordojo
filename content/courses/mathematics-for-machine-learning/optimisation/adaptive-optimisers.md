@@ -13,7 +13,7 @@ readings:
     where: "ICLR 2015"
     url: "https://arxiv.org/abs/1412.6980"
     level: core
-    why: "The original Adam paper: the update, bias correction and the convergence argument, in a few pages."
+    why: "The original Adam paper: the update rule and bias correction. Its convergence proof was later shown to be flawed."
   - kind: paper
     title: "Decoupled Weight Decay Regularization"
     authors: ["Ilya Loshchilov", "Frank Hutter"]

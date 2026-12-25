@@ -13,7 +13,7 @@ readings:
     authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
     year: 2020
     where: "Section 7.1, Optimization Using Gradient Descent"
-    url: "https://mml-book.github.io/"
+    url: "https://mml-book.com"
     level: intro
     why: "Gradient descent, step sizes and momentum, in the same notation as the rest of the book."
   - kind: paper
@@ -23,7 +23,7 @@ readings:
     where: "SIAM Review 60(2)"
     url: "https://arxiv.org/abs/1606.04838"
     level: advanced
-    why: "A survey of why gradient methods dominate ML, with convergence results for deterministic and stochastic steps."
+    why: "A survey of why gradient methods dominate ML, with convergence analysis centred on stochastic gradient."
 ---
 
 Almost every model in this course family is trained by one idea: stand at the current parameters, find the direction in which the loss falls fastest, take a small step that way, and repeat. This is **gradient descent**. It is simple enough to analyse completely on a quadratic bowl, and that analysis explains most of what goes wrong in practice: steps that are too big, steps that are too small, and training that zig-zags.
