@@ -20,7 +20,15 @@ What changes when a learned model has to move something real. The learner alread
 - `robotics-foundations` modules 1-6 and `robot-safety`. Module 6 is the introduction this course builds on.
 - `reinforcement-learning` modules 1-3. The algorithms are taught there; this course uses them and does not derive them again.
 - `deep-learning-foundations` modules 1-4 and the diffusion lessons of module 6; `transformers-and-language-models/multimodal-models` and `transformers-and-language-models/parameter-efficient-fine-tuning` for module 6.
-- `sensors-and-calibration` for camera models and hand-eye calibration, `state-estimation-and-sensor-fusion` module 1 for beliefs and consistency, and `safety-critical-autonomy` modules 1-3 for the monitoring and assurance lessons. Individual lessons list exactly what they need.
+- `sensors-and-calibration` module 1 (sensor models, frequency response and parameter fitting), the pinhole and lens-distortion lessons of module 4, and the extrinsic, hand-eye and clock lessons of modules 5 and 6; `state-estimation-and-sensor-fusion/bayes-filter` for beliefs.
+- `safety-critical-autonomy` modules 1-3 for the takeover, safety-filter and deployment lessons.
+- `mathematics-for-machine-learning`: `least-squares`, `covariance-and-correlation`, `confidence-intervals`, `hypothesis-testing`; `ai-research-methods` module 3 for designing trials. Individual lessons list exactly what they need.
+
+## Conventions
+
+Frames follow the other robotics courses: the world and robot-base frames are right-handed with $z$ up, body frames are forward-left-up, and camera frames are $x$ right, $y$ down, $z$ forward (see the robotics conventions in [notation.md](notation.md)). ${}^{A}\mathbf{T}_{B}$ takes coordinates in frame $B$ to frame $A$; the frames used most are the base $B$, gripper $G$, camera $C$ and object $O$. Quaternions are Hamilton and scalar first, and a relative action is applied on the right, in gripper axes: ${}^{B}\mathbf{T}_{G'} = {}^{B}\mathbf{T}_{G}\,{}^{G}\Delta\mathbf{T}$. Simulators, datasets and robot drivers differ, scalar-last quaternions above all; lessons that load them convert once, at the boundary, and say so.
+
+States and actions follow `reinforcement-learning`: $\mathbf{s}_t$, $\mathbf{o}_t$, $\mathbf{a}_t$, where estimation and control texts write $\mathbf{x}$, $\mathbf{z}$ and $\mathbf{u}$. A few letters carry two meanings, and each lesson says which it uses: $\mathbf{z}$ is a learned feature here, not a measurement; $\mu$ is a friction coefficient or an encoder; $\tau$ is a torque (bold), a flow time or an alarm threshold (with a subscript); $T$ is a horizon in steps or, with a subscript, a duration.
 
 ## Modules
 
@@ -75,8 +83,8 @@ Module slug: `robot-learning-problem`. Goal: decide what to learn, what the poli
 
 #### 1.4 `policy-rates-and-latency` — Policy rates, latency and the loops underneath
 - **Objective:** Place a slow network above fast controllers, account for the time between an observation and the action it causes, and keep motion smooth between policy outputs.
-- **Concepts:** a policy at a few to tens of hertz above joint loops at hundreds of hertz or more; capture, inference and actuation delay; acting on stale observations; discarding the part of a prediction that is already in the past; interpolation, filtering and rate limits; asynchronous inference; training with the delay the robot will have; watchdogs when an output is late.
-- **Prerequisites:** `action-representations`, `robotics-foundations/trajectory-generation`, `aerial-robotics-drones/loop-rates-and-latency`
+- **Concepts:** a policy at a few to tens of hertz above joint loops at hundreds of hertz or more; capture, inference and actuation delay, and the phase lag it adds; acting on stale observations; discarding the part of a prediction that is already in the past; interpolation, filtering and rate limits; asynchronous inference; training with the delay the robot will have; watchdogs when an output is late.
+- **Prerequisites:** `action-representations`, `robotics-foundations/trajectory-generation`, `sensors-and-calibration/signals-and-frequency-response`
 - **Practice:** new problem idea: `interpolate-policy-setpoints` (upsample low-rate policy targets to controller ticks under a velocity limit); new problem idea: `stale-action-index` (which element of a predicted action sequence to execute now, given capture time, delay and step length, or a hold when the prediction has run out)
 - **Labs:** `sim-loop-latency` (slow-policy mode): the hovering quadrotor takes its velocity setpoints from a slow policy; the learner sets policy rate and inference delay and toggles interpolation and delay compensation while the inner loops stay unchanged.
 - **Notation:** $\Delta t_\pi$ (policy period), $\Delta t_c$ (controller period), $T_d$ (observation-to-action delay)
@@ -89,7 +97,7 @@ Module slug: `robot-learning-problem`. Goal: decide what to learn, what the poli
 Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch into the quantities a robot acts on, and judge perception by the actions it supports.
 
 **Readings:**
-- Tedrake, *Robotic Manipulation: Perception, Planning, and Control*, MIT course notes, free online and updated yearly, the chapters on pose estimation and grasping. Core. Geometry, contact and learning treated together.
+- Tedrake, *Robotic Manipulation: Perception, Planning, and Control*, MIT course notes, free online and updated yearly, the chapters "Geometric Pose Estimation", "Bin Picking" and "Deep Perception for Manipulation". Core. Geometry, contact and learning treated together.
 - Mahler, Liang, Niyaz, Laskey, Doan, Liu, Aparicio Ojea and Goldberg (2017), "Dex-Net 2.0: Deep learning to plan robust grasps with synthetic point clouds and analytic grasp metrics", Robotics: Science and Systems, arXiv:1703.09312. Core. Labels from mechanics, learning from depth images.
 - Xiang, Schmidt, Narayanan and Fox (2018), "PoseCNN: A convolutional neural network for 6D object pose estimation in cluttered scenes", Robotics: Science and Systems, arXiv:1711.00199. Core. Pose from images, with an error metric that handles symmetric objects.
 - Wellhausen, Dosovitskiy, Ranftl, Walas, Cadena and Hutter (2019), "Where should I walk? Predicting terrain properties from images via self-supervised learning", *IEEE Robotics and Automation Letters*. Core. The robot's own contact with the ground supplies the labels.
@@ -415,7 +423,7 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 - **Prerequisites:** `learning-from-mixed-quality-data`, `measuring-the-reality-gap`, `reinforcement-learning/monte-carlo-methods`
 - **Practice:** new problem idea: `off-policy-value-estimate` (ordinary and weighted importance-sampling estimates of a policy's return from logged episodes, with the effective sample size)
 - **Labs:** `sim-policy-trainer` (offline-evaluation mode): several reach policies are ranked by action error, by an importance-sampling estimate and by true rollouts; the learner changes horizon and logging policy and sees the offline rankings come apart.
-- **Notation:** $\hat{J}_{\text{IS}} = \frac{1}{n}\sum_i\left(\prod_t\frac{\pi(\mathbf{a}_t^i \mid \mathbf{o}_t^i)}{\pi_\beta(\mathbf{a}_t^i \mid \mathbf{o}_t^i)}\right)G^i$, $n_{\text{eff}}$
+- **Notation:** $\hat{J}_{\text{IS}} = \frac{1}{n}\sum_i\left(\prod_t\frac{\pi(\mathbf{a}_t^{(i)} \mid \mathbf{o}_t^{(i)})}{\pi_\beta(\mathbf{a}_t^{(i)} \mid \mathbf{o}_t^{(i)})}\right)G^{(i)}$, $n_{\text{eff}}$
 - **Length:** 30 min
 
 #### 7.2 `designing-real-robot-trials` — Designing real-robot trials
@@ -431,7 +439,7 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 - **Objective:** Put an interval on a success rate from a handful of trials, test whether one policy beats another, and plan the number of trials before running them.
 - **Concepts:** success as a binomial outcome; why the normal interval fails near 0 and 1; exact and score intervals; ten successes in ten trials still allow a true rate near 70 %; comparing two rates with an exact test; paired starts; trials needed to detect a given improvement; peeking and valid early stopping; many tasks and multiple comparisons; trials that are not independent; what variation across seeds, objects and days adds; reporting counts, not only percentages.
 - **Prerequisites:** `designing-real-robot-trials`, `mathematics-for-machine-learning/confidence-intervals`, `mathematics-for-machine-learning/hypothesis-testing`, `ai-research-methods/seeds-and-significance`
-- **Practice:** new problem idea: `exact-binomial-interval` (two-sided exact interval for a success rate from k successes in n trials, by bisection on binomial tails); new problem idea: `exact-two-policy-test` (one-sided exact p-value that one policy's success rate is higher, from two success counts)
+- **Practice:** existing problem idea: `wilson-interval` (from `mathematics-for-machine-learning/confidence-intervals`); new problem idea: `exact-binomial-interval` (two-sided exact interval for a success rate from k successes in n trials, by bisection on binomial tails); new problem idea: `exact-two-policy-test` (one-sided exact p-value that one policy's success rate is higher, from two success counts)
 - **Labs:** `sim-rare-event-estimation` (few-trials mode): two robots with hidden success rates are run a few times each; the learner sets the number of trials, repeats the experiment hundreds of times and sees how often the worse robot wins and how often the interval covers the truth.
 - **Notation:** $\hat{p} = k/n$, $[p_L, p_U]$, $\alpha$, $1 - \beta$ (power)
 - **Length:** 35 min
