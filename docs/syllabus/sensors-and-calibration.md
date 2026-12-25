@@ -103,13 +103,13 @@ Module slug: `inertial-and-magnetic`. Goal: calibrate accelerometers, gyroscopes
 - **Length:** 20 min
 
 #### 2.2 `six-position-calibration` — Six-position accelerometer calibration
-- **Objective:** Calibrate accelerometer bias and scale by placing the sensor with each axis up and down, extend the method to misalignment with more orientations, and quantify the residual error.
-- **Concepts:** six-position procedure; solving for bias and scale per axis; full 12-parameter model from many orientations; using the magnitude of gravity as the constraint; settling time and averaging; checking with orientations not used in the fit.
+- **Objective:** Calibrate accelerometer bias and scale by placing the sensor with each axis up and down, extend the method to misalignment with more orientations, say which parameters each procedure can and cannot identify, and quantify the residual error.
+- **Concepts:** six-position procedure; solving for bias and scale per axis when the axes are aligned with a levelled fixture; the 9-parameter model (3 bias, 3 scale, 3 non-orthogonality) from many unknown static orientations with the magnitude of gravity as the only constraint, needing at least nine well-spread orientations; why magnitude cannot see a rotation of the whole sensor triad; the full 12-parameter model (3 bias and a 3-by-3 matrix) when the orientations are known from a levelled fixture; settling time and averaging; checking with orientations not used in the fit.
 - **Prerequisites:** `accelerometer-model`, `estimating-calibration-parameters`
 - **Practice:** new problem idea: `six-position-accel-calib` (per-axis bias and scale from six averaged static readings)
 - **Labs:** `sim-imu-six-position`: the learner places a simulated IMU in six (or more) orientations on a levelled table, records each, runs the fit and sees the residual gravity-magnitude error before and after.
-- **Notation:** $b_i = \tfrac{1}{2}(f_i^{+} + f_i^{-})$, $s_i = \tfrac{1}{2g}(f_i^{+} - f_i^{-})$
-- **Length:** 25 min
+- **Notation:** $b_i = \tfrac{1}{2}(f_i^{+} + f_i^{-})$, $s_i = \tfrac{1}{2g}(f_i^{+} - f_i^{-})$, $\|\mathbf{M}^{-1}(\tilde{\mathbf{f}} - \mathbf{b})\| = g$ (unchanged when $\mathbf{M}$ becomes $\mathbf{M}\mathbf{Q}$ for any rotation $\mathbf{Q}$)
+- **Length:** 30 min
 
 #### 2.3 `gyroscope-bias-and-scale` — Gyroscope bias and scale
 - **Objective:** Estimate gyro bias from a still period and detect when the sensor is actually still. Estimate scale factor from known rotations, and explain why gyro bias dominates attitude drift.
@@ -131,16 +131,16 @@ Module slug: `inertial-and-magnetic`. Goal: calibrate accelerometers, gyroscopes
 
 #### 2.5 `magnetometer-hard-and-soft-iron` — Magnetometer hard- and soft-iron calibration
 - **Objective:** Explain how nearby magnets and ferrous material distort magnetometer readings into an offset ellipsoid, and recover the correction by fitting an ellipsoid to readings taken while rotating the sensor.
-- **Concepts:** the Earth's field as a constant vector; hard-iron offsets; soft-iron distortion as a symmetric matrix; readings on an ellipsoid; algebraic ellipsoid fitting; mapping the ellipsoid back to a sphere; coverage of orientations; field strength as a check.
+- **Concepts:** the Earth's field as a constant vector; hard-iron offsets; soft-iron distortion as a matrix; readings on an ellipsoid; algebraic ellipsoid fitting; mapping the ellipsoid back to a sphere; why the ellipsoid fixes the correction only up to a rotation, and why choosing the symmetric matrix is a convention rather than a measurement (the leftover rotation is resolved in `magnetometer-in-the-field`); coverage of orientations; field strength as a check.
 - **Prerequisites:** `estimating-calibration-parameters`, `mathematics-for-machine-learning/quadratic-forms`, `mathematics-for-machine-learning/spectral-theorem`
-- **Practice:** new problem idea: `ellipsoid-fit-hard-soft-iron` (fit offset and correction matrix to 3-D points so corrected points lie near a sphere)
+- **Practice:** new problem idea: `ellipsoid-fit-hard-soft-iron` (fit an offset and the symmetric correction matrix to 3-D points so corrected points lie near a sphere)
 - **Labs:** `sim-magnetometer-ellipsoid`: the learner rotates a drone carrying a magnetometer and watches raw readings trace an off-centre ellipsoid; after the fit, the corrected points collapse onto a sphere, with residual radius error shown before and after.
-- **Notation:** $\tilde{\mathbf{m}} = \mathbf{A}\mathbf{m} + \mathbf{h}$, $\mathbf{m} = \mathbf{A}^{-1}(\tilde{\mathbf{m}} - \mathbf{h})$
+- **Notation:** $\tilde{\mathbf{m}} = \mathbf{A}\mathbf{m} + \mathbf{h}$, $\mathbf{m} = \mathbf{A}^{-1}(\tilde{\mathbf{m}} - \mathbf{h})$, $(\tilde{\mathbf{m}} - \mathbf{h})^\top(\mathbf{A}\mathbf{A}^\top)^{-1}(\tilde{\mathbf{m}} - \mathbf{h}) = \|\mathbf{m}\|^2$ (only $\mathbf{A}\mathbf{A}^\top$ is observable)
 - **Length:** 30 min
 
 #### 2.6 `magnetometer-in-the-field` — Heading from a magnetometer in practice
 - **Objective:** Compute tilt-compensated heading, correct for declination, align the magnetometer frame with the IMU frame, and detect local disturbances that make heading untrustworthy.
-- **Concepts:** tilt-compensated heading; magnetic declination and inclination; magnetometer-to-IMU alignment; motor and power-cable interference; disturbance detection from field magnitude and dip angle; when to stop trusting the compass.
+- **Concepts:** tilt-compensated heading; magnetic declination and inclination; magnetometer-to-IMU alignment as the rotation the ellipsoid fit left undetermined, found by requiring a constant angle between the field and gravity over many orientations; motor and power-cable interference; disturbance detection from field magnitude and dip angle; when to stop trusting the compass.
 - **Prerequisites:** `magnetometer-hard-and-soft-iron`, `accelerometer-model`
 - **Practice:** new problem idea: `tilt-compensated-heading` (heading from calibrated magnetometer and accelerometer readings plus declination)
 - **Labs:** `sim-mag-imu-alignment`: a drone flies past a steel structure and spins its motors up; the learner watches heading error grow, then adds magnitude and dip checks that flag the disturbance.
@@ -272,15 +272,16 @@ Module slug: `extrinsics`. Goal: find where every sensor sits relative to every 
 - Zhang and Pless (2004), "Extrinsic calibration of a camera and laser range finder (improves camera calibration)", IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS). Core. Plane-based camera-to-range-sensor calibration.
 - Furgale, Rehder and Siegwart (2013), "Unified temporal and spatial calibration for multi-sensor systems", IROS. Core. Joint estimation of camera-IMU extrinsics and time offset with continuous-time trajectories.
 - Tsai and Lenz (1989), "A new technique for fully autonomous and efficient 3D robotics hand/eye calibration", *IEEE Transactions on Robotics and Automation*. Core. A classic solution to the AX = XB problem.
+- Umeyama (1991), "Least-squares estimation of transformation parameters between two point patterns", *IEEE Transactions on Pattern Analysis and Machine Intelligence* 13(4), pp. 376-380. Advanced. Closed-form alignment with the determinant correction that rules out reflections.
 - Lynch and Park (2017), *Modern Robotics: Mechanics, Planning, and Control*, Cambridge University Press; free PDF from the authors, chapters 3 and 4. Intro. Rigid-body motions and forward kinematics in the product-of-exponentials form used for kinematic calibration.
 
 #### 5.1 `extrinsic-calibration-problem` — The extrinsic calibration problem
 - **Objective:** State extrinsic calibration as estimating a rigid transform between sensor frames, compare target-based, motion-based and targetless approaches, and align two point sets in closed form.
-- **Concepts:** sensor frames and the transform tree; target-based calibration; motion-based calibration; targetless (scene-based) calibration; closed-form rigid alignment with the SVD; frame and sign conventions; uncertainty in a transform.
+- **Concepts:** sensor frames and the transform tree; target-based calibration; motion-based calibration; targetless (scene-based) calibration; closed-form rigid alignment with the SVD, from centred points; the determinant check that turns a reflection into the best rotation, and when it is needed (noisy or nearly flat point sets); frame and sign conventions; uncertainty in a transform.
 - **Prerequisites:** `estimating-calibration-parameters`, `robotics-foundations/rigid-body-transforms`, `mathematics-for-machine-learning/computing-the-svd`
-- **Practice:** new problem idea: `rigid-align-svd` (least-squares rotation and translation between matched 3-D point sets)
+- **Practice:** new problem idea: `rigid-align-svd` (least-squares rotation and translation between matched 3-D point sets, never returning a reflection)
 - **Labs:** `sim-extrinsics-frames`: a robot with several sensors and their TF axes drawn; the learner perturbs one sensor's mounting and sees points seen by that sensor drift away from the same points seen by the others.
-- **Notation:** ${}^{a}\mathbf{T}_{b}$, $\mathbf{R}^* = \mathbf{V}\mathbf{U}^\top$ (from $\mathbf{H} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$)
+- **Notation:** ${}^{a}\mathbf{T}_{b}$, $\mathbf{H} = \sum_i (\mathbf{p}_i - \bar{\mathbf{p}})(\mathbf{q}_i - \bar{\mathbf{q}})^\top = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$, $\mathbf{R}^* = \mathbf{V}\operatorname{diag}(1, 1, \det(\mathbf{V}\mathbf{U}^\top))\,\mathbf{U}^\top$, $\mathbf{t}^* = \bar{\mathbf{q}} - \mathbf{R}^*\bar{\mathbf{p}}$ (mapping $\mathbf{p}$ to $\mathbf{q}$)
 - **Length:** 25 min
 
 #### 5.2 `camera-lidar-extrinsics` — Camera-LiDAR extrinsics

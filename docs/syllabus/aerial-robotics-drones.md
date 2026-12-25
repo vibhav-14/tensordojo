@@ -207,9 +207,9 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 - **Objective:** Structure multirotor control as nested position, velocity, attitude and rate loops, and explain why each inner loop must be faster than the loop around it.
 - **Concepts:** cascade structure; bandwidth separation; attitude error to rate setpoint; velocity error to tilt and thrust; limits passed between loops; yaw handled separately; feed-forward between loops.
 - **Prerequisites:** `pid-for-flight`, `mixing-and-control-allocation`
-- **Practice:** new problem idea: `attitude-to-rate-setpoint` (rate setpoint from a quaternion attitude error and proportional gain)
+- **Practice:** new problem idea: `attitude-to-rate-setpoint` (rate setpoint from actual and desired unit quaternions and a proportional gain, turning the short way round)
 - **Labs:** `sim-cascaded-pid`: the full cascade is drawn as a block diagram beside the 3-D vehicle; the learner enables loops one at a time from the inside out and sees what each adds.
-- **Notation:** $\boldsymbol{\omega}_{\text{sp}} = K_{\text{att}}\,\mathbf{e}_R$, $\mathbf{a}_{\text{sp}} = K_v(\mathbf{v}_{\text{sp}} - \mathbf{v})$
+- **Notation:** $\boldsymbol{\omega}_{\text{sp}} = -K_{\text{att}}\,\mathbf{e}_R$, where $\mathbf{e}_R$ is the small rotation from the desired to the actual attitude in body axes (actual minus desired, the same sign as in `geometric-and-model-based-control`), $\mathbf{a}_{\text{sp}} = K_v(\mathbf{v}_{\text{sp}} - \mathbf{v})$
 - **Length:** 30 min
 
 #### 4.3 `tuning-rate-and-attitude` — Tuning rate and attitude loops
@@ -236,7 +236,7 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 - **Prerequisites:** `position-and-velocity-control`, `robotics-foundations/state-space-control`, `robotics-foundations/model-predictive-control`
 - **Practice:** new problem idea: `geometric-attitude-error` (the geometric attitude error vector between two rotation matrices)
 - **Labs:** `sim-geometric-control`: the same large-angle flip and figure-eight are flown by cascaded PID, LQR and a geometric controller; the learner compares tracking error and behaviour at large angles.
-- **Notation:** $\mathbf{e}_R = \tfrac{1}{2}(\mathbf{R}_d^\top\mathbf{R} - \mathbf{R}^\top\mathbf{R}_d)^\vee$
+- **Notation:** $\mathbf{e}_R = \tfrac{1}{2}(\mathbf{R}_d^\top\mathbf{R} - \mathbf{R}^\top\mathbf{R}_d)^\vee$ (actual minus desired, so a restoring command carries a minus sign)
 - **Length:** 35 min
 
 #### 4.6 `disturbance-and-wind-rejection` — Disturbance and wind rejection
