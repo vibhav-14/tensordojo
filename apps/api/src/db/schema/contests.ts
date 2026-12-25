@@ -20,6 +20,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
@@ -126,14 +127,17 @@ export const integrityEventTypeEnum = pgEnum("contest_integrity_event_type", [
   "window_focus",
   "paste_blocked",
   "drop_blocked",
+  "page_left",
   "contest_left",
+  "capped",
 ]);
 
 /**
  * What a rated contest's view logged about one entrant: fullscreen exits, tab and window
  * switches, blocked pastes and drops. Evidence for people to review, never acted on by itself.
- * `serverTs` is when the API received it and is the time that counts; `clientTs` is the
- * browser's own clock, kept for context only.
+ * `occurredAt` is our estimate of when it happened, on the server's clock (see
+ * insertIntegrityEvents); `serverTs` is when the API received it and `clientTs` the browser's
+ * own clock, kept for context. `capped` is the API's own marker that later events were not kept.
  */
 export const contestIntegrityEvent = pgTable(
   "contest_integrity_event",
@@ -145,10 +149,23 @@ export const contestIntegrityEvent = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    /** One page session of the entrant; `seq` orders its events. */
+    sessionId: uuid("session_id").notNull(),
+    seq: integer("seq").notNull(),
     type: integrityEventTypeEnum("type").notNull(),
+    occurredAt: timestamptz("occurred_at").notNull(),
     clientTs: timestamptz("client_ts").notNull(),
     serverTs: timestamptz("server_ts").notNull(),
     meta: jsonb("meta").$type<IntegrityEventMeta>(),
   },
-  (t) => [index("contest_integrity_event_contest_id_user_id_idx").on(t.contestId, t.userId)],
+  (t) => [
+    // Also serves one entrant's list. A resent event conflicts here and is stored once.
+    uniqueIndex("contest_integrity_event_entrant_session_seq_idx").on(
+      t.contestId,
+      t.userId,
+      t.sessionId,
+      t.seq,
+    ),
+    index("contest_integrity_event_user_id_idx").on(t.userId),
+  ],
 );

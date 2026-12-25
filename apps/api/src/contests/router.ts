@@ -287,7 +287,7 @@ export function contestsRouter({
 
   router.post("/contests/:slug/integrity-events", requireUser, limitIntegrityBody, async (c) => {
     const db = c.get("db");
-    // The receipt time is the one reviewers trust; the client's own times are only context.
+    // Every event's time is worked out from this; the client's own clock is only context.
     const serverTs = c.get("clock")();
     const userId = c.get("user").id;
     const slot = integrityLimiter.take(userId);
@@ -327,9 +327,13 @@ export function contestsRouter({
         .join("; ");
       return fail(`Invalid request: ${detail}`, "VALIDATION", 400);
     }
-    const { events } = parsed.data;
-    await insertIntegrityEvents(db, { contestId: row.id, userId, serverTs }, events);
-    return ok<IntegrityEventsStoredDto>({ stored: events.length });
+    const { id: contestId, startsAt } = row;
+    const stored = await insertIntegrityEvents(
+      db,
+      { contestId, userId, startsAt, serverTs },
+      parsed.data,
+    );
+    return ok<IntegrityEventsStoredDto>({ stored });
   });
 
   router.get(
