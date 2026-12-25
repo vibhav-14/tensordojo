@@ -1,0 +1,43 @@
+- slug: ie-flops
+  symbol_latex: '\text{FLOPs}'
+  reading: "floating-point operations"
+  meaning: "A count of arithmetic operations on floating-point numbers. One multiplication followed by one addition counts as two."
+  example_latex: '2 \times 8 \times 10^9 = 16 \text{ GFLOP}'
+  position: 1
+- slug: ie-flops-per-second
+  symbol_latex: '\text{FLOP/s}'
+  reading: "floating-point operations per second"
+  meaning: "A rate of arithmetic: how many floating-point operations a device can perform each second. Do not confuse it with the count FLOPs."
+  position: 2
+- slug: ie-teraflops-per-second
+  symbol_latex: '\text{TFLOP/s}'
+  reading: "teraflops per second"
+  meaning: "A rate of $10^{12}$ floating-point operations per second."
+  example_latex: '100 \text{ TFLOP/s} = 10^{14} \text{ FLOP/s}'
+  position: 3
+- slug: ie-gigabytes-per-second
+  symbol_latex: '\text{GB/s}'
+  reading: "gigabytes per second"
+  meaning: "A rate of data movement, here with a gigabyte meaning $10^9$ bytes."
+  example_latex: '1000 \text{ GB/s} = 10^{12} \text{ bytes per second}'
+  position: 4
+- slug: ie-time-lower-bound
+  symbol_latex: 't \ge \max\left(\frac{F}{P}, \frac{D}{B}\right)'
+  reading: "t is at least the larger of F over P and D over B"
+  meaning: "A step doing $F$ FLOPs and moving $D$ bytes, on a device with peak compute $P$ and bandwidth $B$, takes at least as long as the slower of the two jobs."
+  position: 5
+- slug: ie-streaming-multiprocessor
+  symbol_latex: '\text{SM}'
+  reading: "streaming multiprocessor"
+  meaning: "One of the repeated processing blocks of a GPU, with its own arithmetic units, registers and fast local memory."
+  position: 6
+- slug: ie-high-bandwidth-memory
+  symbol_latex: '\text{HBM}'
+  reading: "high-bandwidth memory"
+  meaning: "The large memory of a data-centre accelerator: stacked DRAM placed close to the processor, with a very wide connection."
+  position: 7
+- slug: ie-static-ram
+  symbol_latex: '\text{SRAM}'
+  reading: "static RAM"
+  meaning: "Small, fast on-chip memory used for registers, caches and shared memory."
+  position: 8

@@ -1,0 +1,4 @@
+slug: structured-data
+title: "Beyond independent examples"
+summary: "Forecast from a history and rank items for a user. Build and test each model with the information available when it makes a decision."
+lessons: [time-series-fundamentals, recommender-basics]

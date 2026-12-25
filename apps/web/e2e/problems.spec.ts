@@ -161,7 +161,8 @@ test("a signed-in user sees their progress and the status filter", async ({ page
 });
 
 test("a problem title links to its workspace", async ({ page }) => {
-  await openCatalogue(page);
+  // Searched for, because the catalogue is longer than one page.
+  await openCatalogue(page, "?q=stable-softmax");
   await page.getByRole("link", { name: "Numerically Stable Softmax" }).click();
   // What the workspace shows is covered by workspace.spec.ts; this checks the link target.
   await expect(page).toHaveURL(/\/problems\/stable-softmax$/);

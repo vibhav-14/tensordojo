@@ -83,6 +83,8 @@ test("sign up, solve sigmoid against the real judge, and see it ticked", async (
   const { total } = ((await res.json()) as { data: ProblemListDto }).data;
   await page.goto("/problems");
   await expect(page.locator("#main").getByText(`1 / ${total} solved`)).toBeVisible();
+  // Searched for, because the catalogue is longer than one page.
+  await page.goto("/problems?q=sigmoid");
   const row = page.getByRole("row", { name: /Sigmoid Activation/ });
   await expect(row.getByText("Solved", { exact: true })).toBeVisible();
 });
