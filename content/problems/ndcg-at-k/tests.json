@@ -1,0 +1,162 @@
+[
+  {
+    "id": "test-1",
+    "name": "best candidate outside the displayed prefix",
+    "inputs": {
+      "grades": [2, 0, 1, 3],
+      "k": 3
+    },
+    "expected": 0.3726262671130988,
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "all grades zero",
+    "inputs": {
+      "grades": [0, 0],
+      "k": 2
+    },
+    "expected": 0.0,
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "one perfect item",
+    "inputs": {
+      "grades": [2],
+      "k": 1
+    },
+    "expected": 1.0,
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "sort only the displayed prefix for the ideal",
+    "inputs": {
+      "grades": [2, 1, 4],
+      "k": 2
+    },
+    "expected": 0.21493962290854451,
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "use linear relevance instead of exponential gain",
+    "inputs": {
+      "grades": [1, 3],
+      "k": 1
+    },
+    "expected": 0.14285714285714285,
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "give all positive grades equal gain",
+    "inputs": {
+      "grades": [2, 3, 1],
+      "k": 2
+    },
+    "expected": 0.8339912323981488,
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "use the full ideal list for a short cutoff",
+    "inputs": {
+      "grades": [3, 2, 1],
+      "k": 1
+    },
+    "expected": 1.0,
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "ignore discounts and treat any permutation as perfect",
+    "inputs": {
+      "grades": [0, 4, 2],
+      "k": 3
+    },
+    "expected": 0.6490311418890105,
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "collapse tied grades before discounting",
+    "inputs": {
+      "grades": [1, 1, 3, 2],
+      "k": 3
+    },
+    "expected": 0.5462626288265326,
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "discard zeros and shift later ranks forward",
+    "inputs": {
+      "grades": [3, 0, 2],
+      "k": 3
+    },
+    "expected": 0.95583058934618,
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "assume at least one candidate",
+    "inputs": {
+      "grades": [],
+      "k": 3
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "treat zero cutoff as unlimited",
+    "inputs": {
+      "grades": [4, 0, 1],
+      "k": 0
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "require at least k candidates",
+    "inputs": {
+      "grades": [1, 0, 2],
+      "k": 8
+    },
+    "expected": 0.6885288809404666,
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "divide by zero on a nonempty irrelevant list",
+    "inputs": {
+      "grades": [0, 0, 0],
+      "k": 2
+    },
+    "expected": 0.0,
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "discount by log2(rank + 2)",
+    "inputs": {
+      "grades": [0, 1, 0, 4],
+      "k": 4
+    },
+    "expected": 0.45365683529171624,
+    "is_public": false
+  },
+  {
+    "id": "test-16",
+    "name": "dropping a repeated grade from the ideal order",
+    "inputs": {
+      "grades": [1, 3, 3],
+      "k": 2
+    },
+    "expected": 0.4744452633438928,
+    "is_public": false
+  }
+]

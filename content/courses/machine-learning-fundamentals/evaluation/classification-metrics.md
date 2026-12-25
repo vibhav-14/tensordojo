@@ -5,6 +5,7 @@ summary: "Read a confusion matrix, choose a denominator and compare ways to aver
 estimated_minutes: 25
 prerequisites: [softmax-regression]
 problems: [accuracy-score, precision-recall-f1]
+labs: [threshold-and-roc]
 notation: [ml-confusion-counts, ml-precision, ml-recall, ml-f-beta]
 ---
 
@@ -129,3 +130,7 @@ Keep the bench list fixed when comparing weeks. A quiet week without switches sh
 A dispatcher might accept two suggested benches and make the final call. **Top-k accuracy** counts a success if the true bench appears anywhere among the first $k$ suggestions. For a wiring job with probabilities 0.52 for seals, 0.40 for wiring and 0.08 for switches, the first choice misses but the first two include the right answer. Fix a tie rule before scoring, especially at the edge of the list.
 
 With three benches a list of length three always succeeds. Pick the list size from the number of options a dispatcher can actually investigate. Keep the first-choice confusion matrix beside that result so a gain in shortlist coverage can be traced to the jobs it helps.
+
+```lab
+key: threshold-and-roc
+```

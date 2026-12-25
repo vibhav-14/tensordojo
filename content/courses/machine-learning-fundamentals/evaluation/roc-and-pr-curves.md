@@ -5,6 +5,7 @@ summary: "Trace two curves from one score list, account for ties and price a dec
 estimated_minutes: 25
 prerequisites: [classification-metrics]
 problems: [roc-auc]
+labs: [threshold-and-roc]
 notation: [ml-roc-rates, ml-roc-auc, ml-average-precision]
 ---
 
@@ -108,3 +109,7 @@ explanation: 'Seven uses four inspections and costs five. Nine costs six and eig
 ```
 
 Choose the threshold using validation data, then evaluate the fixed decision rule on untouched examples. If capacity is a strict daily limit, a fixed threshold can overflow it when the score distribution changes. Test an explicit policy that stops at the available capacity and breaks boundary ties using information the worker will have.
+
+```lab
+key: threshold-and-roc
+```
