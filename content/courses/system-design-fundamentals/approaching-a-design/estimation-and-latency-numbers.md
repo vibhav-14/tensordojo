@@ -5,7 +5,7 @@ summary: "Estimate traffic, storage, bandwidth and machine counts from requireme
 estimated_minutes: 25
 prerequisites: [clarifying-requirements, mathematics-for-machine-learning/asymptotic-notation]
 problems: [replicas-needed]
-notation: [sdf-qps, sdf-seconds-per-day, approximately-equal, sdf-littles-law, big-o]
+notation: [sdf-qps, sdf-seconds-per-day, approximately-equal, sdf-littles-law, sdf-ceiling, big-o]
 ---
 
 You are asked to design a plant diary. People photograph their houseplants, write short notes and scroll back through them. Before choosing a database or counting servers, you need to know the size of the problem. Is this one small machine or fifty? A few minutes of arithmetic usually settles it.

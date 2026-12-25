@@ -33,3 +33,9 @@
   meaning: 'When a request needs every one of $n$ components and they fail independently, the availability $A$ of the whole is the product of the individual availabilities $A_i$.'
   example_latex: '0.999^3 \approx 0.997'
   position: 6
+- slug: sdf-ceiling
+  symbol_latex: '\lceil x \rceil'
+  reading: "the ceiling of x"
+  meaning: 'The smallest integer that is at least $x$. Machine counts are rounded up with it, because a fraction of a server cannot be bought.'
+  example_latex: '\lceil 4.17 \rceil = 5'
+  position: 7
