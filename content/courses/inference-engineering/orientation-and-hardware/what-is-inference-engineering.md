@@ -2,7 +2,7 @@
 slug: what-is-inference-engineering
 title: "The job of an inference engineer"
 summary: "Define inference engineering by its four constraints, and see how the skills build from running a model to building an engine."
-estimated_minutes: 15
+estimated_minutes: 10
 ---
 
 A team has a language model that answers support questions well. In a demo, one person types and the answer appears in two seconds. Then the product launches. Two hundred people type at once, answers crawl, some requests fail with out-of-memory errors, and the monthly hardware bill is larger than the team's salaries. The model has not changed. Everything that went wrong is in how it is run.

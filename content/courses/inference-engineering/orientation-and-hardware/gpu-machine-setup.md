@@ -2,7 +2,7 @@
 slug: gpu-machine-setup
 title: "Setting up a GPU machine"
 summary: "Rent a remote GPU, connect to it, install a compatible stack, prove that it works and keep it reproducible without paying for idle time."
-estimated_minutes: 25
+estimated_minutes: 15
 prerequisites: [gpu-architecture]
 ---
 

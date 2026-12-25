@@ -2,7 +2,7 @@
 slug: inference-stack
 title: "Layers between a request and the GPU"
 summary: "Follow one request from the API to the hardware and back, and place each optimisation in its layer."
-estimated_minutes: 15
+estimated_minutes: 10
 prerequisites: [what-is-inference-engineering]
 ---
 
@@ -51,6 +51,8 @@ Below that, the **driver** is the software that lets programs on the host use th
 
 Each technique in this course has a home, and it tells you who can apply it and what it can affect.
 
+You are not expected to know these names yet. Each is explained in its own lesson.
+
 | Layer | Example techniques in this course |
 | --- | --- |
 | Gateway and router | replica routing, rate limits, prefix-aware routing |
@@ -60,7 +62,7 @@ Each technique in this course has a home, and it tells you who can apply it and 
 | Kernels | fused attention, custom kernels |
 | Drivers and hardware | picking a GPU, topology of links between GPUs |
 
-A change at one layer often alters the others. Quantising the weights (a runtime change) shrinks memory, which lets the scheduler run a larger batch, which raises throughput.
+A change at one layer often alters the others. Quantising the weights, which means storing them in fewer bits (a runtime change), shrinks memory, which lets the scheduler run a larger batch, which raises throughput.
 
 ```check
 question: "First tokens reach users late, then later tokens arrive at the engine's normal steady pace. The engine's timings show that prompt processing is quick. Which layer is the most sensible place to look first?"

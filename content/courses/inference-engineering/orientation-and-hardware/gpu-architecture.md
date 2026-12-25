@@ -2,7 +2,7 @@
 slug: gpu-architecture
 title: "GPU architecture for inference"
 summary: "How a GPU executes work, what its memory levels cost, and how it compares with other accelerators and with CPUs."
-estimated_minutes: 30
+estimated_minutes: 15
 prerequisites: [inference-arithmetic]
 notation: [ie-flops, ie-streaming-multiprocessor, ie-high-bandwidth-memory, ie-static-ram, ie-teraflops-per-second, ie-gigabytes-per-second]
 ---

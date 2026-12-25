@@ -2,7 +2,7 @@
 slug: inference-arithmetic
 title: "Back-of-the-envelope inference arithmetic"
 summary: "Estimate memory, work per token, the best possible latency and the limit on any speedup, using only multiplication and division."
-estimated_minutes: 25
+estimated_minutes: 20
 prerequisites: [inference-stack]
 problems: [decode-time-lower-bound, arithmetic-intensity]
 notation: [ie-flops, ie-flops-per-second, ie-teraflops-per-second, ie-gigabytes-per-second, ie-time-lower-bound]
@@ -42,13 +42,13 @@ Most of a transformer's arithmetic is matrix multiplication by its weights. To g
 
 $$\text{FLOPs per token} \approx 2N,$$
 
-where $N$ is the parameter count. For the example model this is 16 GFLOP. The rule is approximate. Looking up the input embedding is a read, not a multiplication, and attention between the new token and all earlier tokens adds work that grows with the context length. For short contexts that extra is small.
+where $N$ is the parameter count. This assumes a dense model, one that uses all its weights for every token. A mixture-of-experts model uses only some of them, so count only those. For the example model this is 16 GFLOP. The rule is approximate. Looking up the input embedding is a read, not a multiplication, and attention between the new token and all earlier tokens adds work that grows with the context length. For short contexts that extra is small.
 
 ## Bytes moved per step
 
 A **decode step** produces one new token. To do it, the hardware must read every weight from memory once, because the weights are far too big to stay on the chip. It also reads the **KV cache**, the stored attention keys and values for earlier tokens.
 
-Suppose the example model has 32 layers, 8 key-value heads per layer, a head size of 128 and 16-bit values. Each token of context then stores $2 \times 32 \times 8 \times 128 \times 2 = 131{,}072$ bytes. At 4,000 tokens of context, that is about 0.52 GB for one request, small next to the 16 GB of weights.
+Suppose the example model has 32 layers, 8 key-value heads per layer, a head size of 128 and 16-bit values. Attention in each layer is split into parallel parts called heads; the key-value heads are those whose keys and values are stored, and the head size is the number of values in each such key or value. Each token of context then stores $2 \times 32 \times 8 \times 128 \times 2 = 131{,}072$ bytes. The first 2 counts one key and one value, and the last 2 is the bytes per number. At 4,000 tokens of context, that is about 0.52 GB for one request, small next to the 16 GB of weights.
 
 ## Peak compute, peak bandwidth and a lower bound
 
@@ -65,7 +65,7 @@ For one request on the example model, ignoring the small KV cache:
 
 Memory is 100 times slower, so it sets the pace. At best this is one token every 16 ms, or 62.5 tokens a second. A device with more FLOP/s and the same bandwidth would not help here at all.
 
-The ratio $F/D$ is the **arithmetic intensity**, in FLOPs per byte. The decode step above has 1 FLOP per byte. The device's ratio $P/B$ is $10^{14} / 10^{12} = 100$ FLOPs per byte. Below that balance point, work is **memory-bound**; above it, **compute-bound**. Lessons on the hardware and on profiling call this picture the **roofline**: speed is capped by a sloping bandwidth line at low intensity and a flat compute line at high intensity.
+The ratio $F/D$ is the **arithmetic intensity**, in FLOPs per byte. The decode step above has 1 FLOP per byte. The device's ratio $P/B$ is $10^{14} / 10^{12} = 100$ FLOPs per byte. Below that balance point, work is **memory-bound**; above it, **compute-bound**. This picture is called the **roofline**, and the profiling module returns to it: speed is capped by a sloping bandwidth line at low intensity and a flat compute line at high intensity.
 
 ```check
 question: "The same accelerator runs the same model in 8-bit, with the same peak rates assumed. What is the minimum time per decode step, ignoring the KV cache?"

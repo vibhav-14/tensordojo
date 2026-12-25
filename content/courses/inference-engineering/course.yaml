@@ -2,5 +2,5 @@ slug: inference-engineering
 title: "Inference Engineering"
 summary: "How to run language models fast, cheaply and reliably. Starting from a single open model on a single GPU, you trace exactly what happens during generation and learn to measure and profile it before changing anything.\n\nThe course then widens in three steps: make one request cheaper, serve many requests at once, and spread work across GPUs. Throughout, claims are tied to arithmetic you can do on paper and to measurements you can reproduce."
 section: learn
-position: 4
+position: 7
 modules: [orientation-and-hardware]
