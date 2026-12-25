@@ -2,12 +2,12 @@
 slug: trade-offs-and-guarantees
 title: "Naming trade-offs and keeping it simple"
 summary: "State each design decision as a benefit and a cost, keep four properties apart and notice when more infrastructure makes a system worse."
-estimated_minutes: 20
+estimated_minutes: 12
 prerequisites: [estimation-and-latency-numbers]
 notation: [sdf-serial-availability, approximately-equal, sdf-availability-nines]
 ---
 
-A small chain of physiotherapy clinics wants online appointment booking. An enthusiastic first sketch has a load balancer, six services, a cache, a message queue and a database split across several machines. Every box is something real systems use. The question is what each one buys here, and what it costs.
+A small chain of physiotherapy clinics wants online appointment booking. An enthusiastic first sketch has a load balancer (spreads requests over several servers), six services, a cache (keeps quick copies of data that is read often), a message queue (holds work to be done later) and a database split across several machines. Every box is something real systems use. The question is what each one buys here, and what it costs.
 
 A design decision is a trade. You give something up to get something else, and a decision stated with only its benefit is half a decision.
 
@@ -15,7 +15,7 @@ A design decision is a trade. You give something up to get something else, and a
 
 A useful sentence has four parts: **we choose X, to get Y, at the cost of Z, which is acceptable because W.** For example:
 
-- "We keep appointment data in one relational database, to get simple transactions that prevent double booking, at the cost of a single machine limiting write capacity, which is acceptable because peak writes are about 2 per second."
+- "We keep appointment data in one relational database, to get simple transactions (groups of changes that either all happen or none do) that prevent double booking, at the cost of a single machine limiting write capacity, which is acceptable because peak writes are about 2 per second."
 - "We send reminder emails from a background job, to keep booking fast, at the cost that a reminder may go out a few minutes late, which is acceptable because it is due the day before."
 
 The last clause matters most. It names the fact that would have to change for the decision to be wrong. If the clinics grew a thousandfold, or a regulator required confirmation within seconds, you know which sentence to revisit.
@@ -40,13 +40,13 @@ These words are often blurred, and a design that blurs them spends money on the 
 - **Consistency**: do readers see changes in the way the feature needs, for instance never two confirmed bookings for one slot?
 - **Cost**: what do you pay, in money and in human effort, to have all this?
 
-They move independently. A second copy of the database updated a few seconds behind the first improves durability and can keep reads available during a failure, but a reader of that copy may see a slot as free after it was taken. Refusing bookings whenever the copy cannot be updated protects the data and reduces availability. Nightly backups on separate storage help durability and do nothing for availability during the hours a restore takes.
+They are separate: improving one can leave another unchanged, or make it worse. A second copy of the database updated a few seconds behind the first improves durability and can keep reads available during a failure, but a reader of that copy may see a slot as free after it was taken. Refusing bookings whenever the copy cannot be updated protects the data and reduces availability. Nightly backups on separate storage help durability and do nothing for availability during the hours a restore takes.
 
 So ask about each property separately. "Do we need it to survive a disk failure?" and "do we need it to keep accepting bookings while that disk is being replaced?" have different answers and different prices.
 
 ## Each component adds cost, delay and a way to fail
 
-When a request needs several components in turn and they fail independently, the availability of the whole is the product of the parts: $A = A_1 A_2 \cdots A_n$. It is always lower than the weakest part.
+When a request needs several components in turn and they fail independently, the availability of the whole is the product of the parts: $A = A_1 A_2 \cdots A_n$. It is never higher than that of the weakest part.
 
 Suppose each component is up 99.9% of the time, an assumed figure for illustration:
 
@@ -83,9 +83,9 @@ Every component you add must be configured, patched, watched and understood by w
 
 ## When one machine is enough
 
-Use the estimate. Say the clinics handle 3,000 bookings a day, with a peak of 2 writes and 50 reads per second, and about 5 GB of new data a year. One database server on modest hardware handles this with a wide margin. A second server as a standby, and tested backups, address the failures that matter. Splitting the data across machines would add cross-machine transactions, rebalancing and harder debugging, in exchange for capacity nobody needs.
+Use the estimate. Say the clinics take 3,000 bookings a day, nearly all within ten opening hours. That averages about 0.08 a second, so planning for a peak of 2 writes and 50 reads per second is generous. They add about 5 GB of new data a year. One database server on modest hardware handles this with a wide margin. A second server as a standby, and tested backups, address the failures that matter. Splitting the data across machines would add cross-machine transactions, rebalancing and harder debugging, in exchange for capacity nobody needs.
 
-Adding infrastructure makes a system worse when the failure or limit it addresses is less likely, or less harmful, than the failures it introduces. Start with the simplest design that meets the numbers, and write down the signal that would trigger the next step: "when the database stays above 60% CPU at peak, add a read replica."
+Adding infrastructure makes a system worse when the failure or limit it addresses is less likely, or less harmful, than the failures it introduces. Start with the simplest design that meets the numbers, and write down the signal that would trigger the next step: "when the database stays above 60% CPU at peak, add a read replica (a copy that serves only reads)."
 
 ## Which decisions can be undone
 
@@ -101,3 +101,13 @@ choices:
 answer: 2
 explanation: "Once partners have stored identifiers, changing the format means coordinating every partner and migrating their data. The other three are settings you can change on your own in minutes."
 ```
+
+## Summary
+
+- State each decision as choice, benefit, cost and the reason the cost is acceptable.
+- Availability, durability, consistency and cost are separate properties; ask about each one.
+- Required components in a chain multiply their availabilities; redundancy helps only as far as failures are independent.
+- Count compute, storage, egress and operations, and add infrastructure only when the numbers call for it.
+- Spend review time on decisions that are expensive to reverse.
+
+Next, **modules, boundaries and service decomposition** draws the parts of a system and who owns which data.
