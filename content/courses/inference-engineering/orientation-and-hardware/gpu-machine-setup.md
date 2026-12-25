@@ -90,7 +90,7 @@ assert torch.allclose(on_cpu, on_gpu, atol=1e-2)
 print("ok")
 ```
 
-It checks that the framework sees the device and that a computation on the GPU matches the CPU within rounding. Floating point results rarely match bit for bit, so compare with a tolerance. Also note the free memory reported by `nvidia-smi`, and check nobody else is using the card.
+It checks that the framework sees the device and that a computation on the GPU matches the CPU within rounding. Floating point results rarely match bit for bit, so compare with a tolerance. Also note the memory in use reported by `nvidia-smi`, and check nobody else is using the card.
 
 ```check
 question: "The smoke test compares GPU and CPU results with a tolerance rather than testing exact equality. Why?"
@@ -107,7 +107,7 @@ explanation: "Both calls use the same matrices, so the inputs are identical. Par
 A setup you cannot rebuild is one you cannot debug. Record:
 
 - the GPU model and driver version;
-- the container image, preferably by its digest rather than a tag that can move;
+- the container image, preferably by its digest (a hash of its exact contents) rather than a tag that can move;
 - exact package versions in a lock file;
 - the model name and revision you downloaded.
 
@@ -126,7 +126,7 @@ Change one thing at a time and write down what you saw. Reinstalling everything 
 
 ## Control the cost
 
-A rented GPU bills while it is running, whether or not it works. At 2 dollars an hour, a machine left running from Friday at 18:00 to Monday at 10:00, which is 64 hours, costs 128 dollars for nothing. Stop or release machines when you finish, set an automatic shutdown, and put a billing alert on your account. Copy results and code you care about off the machine before releasing it.
+A rented GPU bills while it is running, whether or not it works. At an invented 2 dollars an hour, a machine left running from Friday at 18:00 to Monday at 10:00, which is 64 hours, costs 128 dollars for nothing. Stop or release machines when you finish, set an automatic shutdown, and put a billing alert on your account. Copy results and code you care about off the machine before releasing it.
 
 ```check
 question: "You stop a rented machine for the week but keep its disk. What should you check before assuming it now costs nothing?"

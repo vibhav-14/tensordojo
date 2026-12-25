@@ -3,7 +3,7 @@ slug: gpu-architecture
 title: "GPU architecture for inference"
 summary: "How a GPU executes work, what its memory levels cost, and how it compares with other accelerators and with CPUs."
 estimated_minutes: 15
-prerequisites: [inference-arithmetic]
+prerequisites: [inference-arithmetic, mathematics-for-machine-learning/floating-point]
 notation: [ie-flops, ie-streaming-multiprocessor, ie-high-bandwidth-memory, ie-static-ram, ie-teraflops-per-second, ie-gigabytes-per-second]
 ---
 
@@ -33,7 +33,7 @@ explanation: "Threads in a warp issue instructions together, so the two branches
 
 Modern GPUs include **tensor cores**, units that compute a small block of a matrix multiply-and-add in one operation, not one number at a time. Most of the advertised peak TFLOP/s for AI work comes from them, so a matrix multiplication that uses them can be many times faster than the same maths written with ordinary instructions.
 
-Tensor cores accept particular formats. Common ones are 16-bit floating point (FP16 and BF16), 8-bit integers and TF32, a reduced-precision way of multiplying 32-bit inputs, with newer generations adding 8-bit and other low-precision floating point. Which formats are supported, and how fast, depends on the generation. A model stored in a format the hardware cannot accelerate may be converted on the fly, or may fall back to slower units, so check the datasheet before choosing.
+Tensor cores accept particular formats. Common ones are 16-bit floating point (FP16 and BF16; BF16 keeps the range of a 32-bit float but has fewer digits), 8-bit integers and TF32, a reduced-precision way of multiplying 32-bit inputs, with newer generations adding 8-bit and other low-precision floating point. Which formats are supported, and how fast, depends on the generation. A model stored in a format the hardware cannot accelerate may be converted on the fly, or may fall back to slower units, so check the datasheet before choosing.
 
 Tensor cores also only help when work is large and regular. A tiny matrix, or an operation that touches one element at a time, cannot fill them.
 
@@ -48,9 +48,9 @@ Data lives at several distances from the arithmetic units. Closer means smaller 
 | L2 cache | SRAM, shared | tens of MB | typically a few times main memory |
 | Main memory | HBM | tens to hundreds of GB | roughly 1 to 10 TB/s, depending on generation |
 
-**SRAM** is on-chip static RAM. **HBM**, high-bandwidth memory, is stacked DRAM placed next to the processor and connected by a very wide link. It is large and fast compared with ordinary memory, but still much slower than on-chip SRAM.
+**SRAM** is on-chip static RAM (L1 and L2 are caches: L1 is closest to the units, L2 is shared by the whole chip). **HBM**, high-bandwidth memory, is stacked DRAM placed next to the processor and connected by a very wide link. It is large and fast compared with ordinary memory, but still much slower than on-chip SRAM.
 
-This is the reason the model weights live in HBM and why decoding one request is memory-bound. A kernel does well when it loads a block of data into fast memory and does many operations on it before fetching more. The later module on kernels is largely about arranging that.
+On-chip memory is far too small for the weights, so they live in HBM, and decoding one request is memory-bound. A kernel does well when it loads a block of data into fast memory and does many operations on it before fetching more. The later module on kernels is largely about arranging that.
 
 ```check
 question: "A kernel multiplies each value read from HBM by a constant and writes the result back. Why will it run far below the GPU's peak TFLOP/s?"
@@ -66,7 +66,7 @@ explanation: "A 16-bit value costs 2 bytes to read and 2 to write for a single F
 
 A GPU is attached to its host computer over **PCIe**, which moves on the order of tens of GB/s in each direction. Some servers also connect GPUs directly with faster links such as NVIDIA's **NVLink**, at hundreds of GB/s or more per GPU on recent generations.
 
-Both are much slower than HBM. If a model does not fit and its weights sit in host memory, moving 16 GB over a 32 GB/s PCIe link takes half a second, against 16 ms from the example HBM. Splitting a model across GPUs is practical only because the data exchanged between them is far smaller than the weights themselves. Module 9 covers this.
+PCIe is far slower than HBM, and direct links are still several times slower. If a model does not fit and its weights sit in host memory, moving 16 GB over a 32 GB/s PCIe link takes half a second, against 16 ms from the example HBM. Splitting a model across GPUs is practical only because the data exchanged between them is far smaller than the weights themselves. Module 9 covers this.
 
 ## Generations and other accelerators
 
@@ -76,6 +76,6 @@ GPUs are not the only choice. **TPUs** are Google's accelerators, built around l
 
 ## When a CPU is enough
 
-CPUs have a few powerful cores, large caches and vector or matrix instructions. Their main memory is usually much larger than a GPU's, but its bandwidth is far lower: roughly 50 to 100 GB/s on a typical desktop and several hundred on a server with many memory channels.
+CPUs have fewer, more powerful cores, large caches and vector or matrix instructions. Their main memory is usually much larger than a GPU's, but its bandwidth is far lower: roughly 50 to 100 GB/s on a typical desktop and several hundred on a server with many memory channels.
 
 Apply the bound from the last lesson. A 16 GB model on a CPU with 100 GB/s takes at least 160 ms per token, about 6 tokens a second. Stored in 4 bits, 4 GB takes 40 ms, about 25 tokens a second, which may be fine for one person at a desk. CPU inference suits small or quantised models, low request rates, private or offline use and machines that already exist. A GPU wins when many requests run at once or long prompts need heavy compute.

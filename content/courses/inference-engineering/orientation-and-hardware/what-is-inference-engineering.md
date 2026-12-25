@@ -46,7 +46,7 @@ The central tension shows up as soon as a GPU serves several requests together, 
 | 16 | 25 ms | 40 tokens/s | 640 |
 | 64 | 40 ms | 25 tokens/s | 1,600 |
 
-Each step produces one token per request. Going from 1 to 64 requests makes every user's stream half as fast and the GPU 32 times as productive. If the GPU costs 2 dollars an hour, producing 50 tokens a second works out to about 11.11 dollars per million tokens, and 1,600 a second to about 0.35 dollars. Neither row is "correct". A voice assistant may need the first; an overnight job that summarises documents wants the last.
+In the basic loop, each step produces one token per request. Going from 1 to 64 requests makes every user's stream half as fast and the GPU 32 times as productive. If the GPU costs 2 dollars an hour, producing 50 tokens a second works out to about 11.11 dollars per million tokens, and 1,600 a second to about 0.35 dollars. Neither row is "correct". A voice assistant may need the first; an overnight job that summarises documents wants the last.
 
 Quality enters when you make the model itself cheaper, for instance by storing its weights with fewer bits. That can raise speed and lower cost, and it can also change the answers. You have to measure both.
 
@@ -70,7 +70,7 @@ The work ranges widely. It helps to see it as a ladder, where each rung assumes 
 2. **Serve a model.** Put it behind an HTTP API, containerise it, handle several clients and report errors sensibly.
 3. **Measure it.** Define latency and throughput metrics, build a load test and profile where time goes.
 4. **Optimise it.** Choose precision, batching, caching and parallelism settings for a given workload, and show the gain with measurements.
-5. **Build engine parts.** Write kernels, schedulers and memory managers, and know why existing engines are designed as they are.
+5. **Build engine parts.** Write kernels (the low-level functions that run on the GPU), schedulers and memory managers, and know why existing engines are designed as they are.
 
 Job titles do not map neatly onto these rungs. A backend or platform engineer often works on levels 2 to 4. A performance engineer lives in levels 4 and 5. An ML engineer may care most about levels 1 to 3 and about quality. You do not have to reach level 5 to be useful, but knowing what it involves helps you ask better questions.
 
