@@ -1,0 +1,22 @@
+slug: partition-skew
+title: "Measure Partition Skew"
+difficulty: easy
+tags: [system-design, infrastructure]
+function:
+  name: partition_skew
+  parameters:
+    - name: partitions
+      type: "int"
+      description: "Number of partitions, numbered from zero."
+      example: "4"
+    - name: frequencies
+      type: "list[list[int]]"
+      description: "Each row gives a sensor ID followed by its event count for the interval."
+      example: "[[5, 7], [1, 2], [8, 3]]"
+  returns:
+    type: "dict[str, list[int] | float]"
+    description: "Return a dictionary with loads, a list of event counts in partition ID order, and skew, the busiest load divided by the mean load across all partitions."
+is_premium: false
+visualization: null
+related: [hash-ring-lookup, capacity-estimate]
+notation: []
