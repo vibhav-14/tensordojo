@@ -63,13 +63,13 @@ Each technique in this course has a home, and it tells you who can apply it and 
 A change at one layer often alters the others. Quantising the weights (a runtime change) shrinks memory, which lets the scheduler run a larger batch, which raises throughput.
 
 ```check
-question: "Users' first tokens arrive late, but once text starts it streams quickly. Which layer is the most sensible place to look first?"
+question: "First tokens reach users late, then later tokens arrive at the engine's normal steady pace. The engine's timings show that prompt processing is quick. Which layer is the most sensible place to look first?"
 choices:
   - "The scheduler, to see how long requests wait in the queue before they start."
   - "The output streaming code, because it is closest to the user."
   - "The kernel library, because a faster kernel always fixes latency."
 answer: 0
-explanation: "A late first token with fast later tokens points to time spent before generation begins, such as queueing or processing the prompt, and queue time is visible at the scheduler. Streaming code would affect every token, not only the first. A faster kernel may help prompt processing, but it cannot shorten a queue, and it should not be assumed to be the cause."
+explanation: "The engine is quick once it starts, so the delay comes before it, and queue time is visible at the scheduler. A component that buffers output can also delay the first token, but the text would then arrive in a burst rather than at a steady pace. A faster kernel cannot shorten a queue."
 ```
 
 ## A latency budget across layers

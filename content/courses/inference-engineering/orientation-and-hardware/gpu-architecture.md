@@ -44,9 +44,9 @@ Data lives at several distances from the arithmetic units. Closer means smaller 
 | Level | Kind | Scale of capacity | Scale of total bandwidth |
 | --- | --- | --- | --- |
 | Registers | SRAM, per SM | hundreds of KB per SM | hundreds of TB/s |
-| Shared memory and L1 | SRAM, per SM | about 100 to 200 KB per SM | tens of TB/s |
-| L2 cache | SRAM, shared | tens of MB | several TB/s |
-| Main memory | HBM | tens of GB or more | about 1 to 3 TB/s |
+| Shared memory and L1 | SRAM, per SM | a few hundred KB per SM | tens of TB/s |
+| L2 cache | SRAM, shared | tens of MB | typically a few times main memory |
+| Main memory | HBM | tens to hundreds of GB | roughly 1 to 10 TB/s, depending on generation |
 
 **SRAM** is on-chip static RAM. **HBM**, high-bandwidth memory, is stacked DRAM placed next to the processor and connected by a very wide link. It is large and fast compared with ordinary memory, but still much slower than on-chip SRAM.
 

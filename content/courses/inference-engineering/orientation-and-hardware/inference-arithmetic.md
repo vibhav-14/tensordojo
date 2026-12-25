@@ -33,7 +33,7 @@ The 32-bit version does not fit on the example accelerator. The 16-bit version d
 question: "A model has 70 billion parameters. How many GB do its weights take in an 8-bit format?"
 answer: "70"
 accept: ["70 GB", "70GB"]
-explanation: "One byte per parameter gives $70 \\times 10^9$ bytes, which is 70 GB. In 16-bit it would be 140 GB, far more than one typical accelerator holds."
+explanation: "One byte per parameter gives $70 \\times 10^9$ bytes, which is 70 GB. In 16-bit it would be 140 GB. Either way it is far more than the 24 GB of the example accelerator."
 ```
 
 ## Work per token
