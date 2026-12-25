@@ -455,7 +455,7 @@ Module slug: `humans-ethics-and-law`. Goal: keep humans meaningfully in control 
 - **Concepts:** dual-use items and control lists; export, re-export and deemed exports in outline; technology and software controls; open-source and published-information provisions in outline; classification and licensing processes; organisational compliance roles; responsible release practices for models and datasets.
 - **Prerequisites:** `ethics-of-autonomous-systems`
 - **Practice:** new problem idea: `release-review-flags` (flag items in a release manifest whose tags match a provided list of review-required categories)
-- **Labs:** `sim-accountability-log-replay` (release-review mode): before publishing a drone project, the learner walks its 3-D bill of materials and software modules and marks which items need a classification check by a compliance team.
+- **Labs:** `sim-release-review`: before publishing a civilian drone project, the learner walks its 3-D bill of materials, software modules, models and datasets and marks which items need a classification check by a compliance team.
 - **Scope:** awareness of obligations only; this lesson is not legal advice and points learners to their organisation's compliance function and national authorities. No guidance on avoiding, or structuring work around, a control.
 - **Notation:** none new
 - **Length:** 25 min
