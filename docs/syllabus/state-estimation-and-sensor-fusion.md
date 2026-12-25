@@ -447,7 +447,7 @@ Module slug: `vio-and-slam`. Goal: estimate motion and build maps from cameras a
 #### 7.7 `evaluating-slam-systems` — Evaluating SLAM and VIO, and a capstone
 - **Objective:** Evaluate a trajectory estimate against ground truth with absolute and relative error metrics after proper alignment, and build and evaluate a small estimator end to end.
 - **Concepts:** absolute trajectory error; relative pose error; trajectory alignment (rigid and similarity); datasets and ground truth; robustness, runtime and failure rates as metrics; reporting results fairly; the capstone estimator.
-- **Prerequisites:** `mapping-representations`, `consistency-and-evaluation`, `sensors-and-calibration/extrinsic-calibration-problem`
+- **Prerequisites:** `mapping-representations`, `consistency-and-evaluation`, `outliers-and-gating`, `sensors-and-calibration/extrinsic-calibration-problem`
 - **Practice:** new problem idea: `ate-rmse` (absolute trajectory error after least-squares rigid alignment)
 - **Labs:** `sim-slam-benchmark`: capstone; the learner's estimator runs on several seeded scenarios with injected sensor faults, and a leaderboard-style panel reports ATE, RPE, failures and compute time against pass criteria.
 - **Notation:** $\text{ATE}_{\text{RMSE}}$, $\text{RPE}(\Delta)$
