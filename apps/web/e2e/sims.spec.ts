@@ -1,0 +1,185 @@
+import { fileURLToPath } from "node:url";
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// Headless Chromium may or may not have WebGL, so nothing here depends on the 3-D view except
+// the test that checks for it first. Tests that compare states start paused, through reduced
+// motion, so the machine's speed does not matter.
+
+// Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
+const outDir = fileURLToPath(new URL("./__screenshots__/", import.meta.url));
+
+const SIMS = [
+  { key: "two-link-arm", title: "Two-link arm" },
+  { key: "kalman-1d", title: "1-D Kalman filter" },
+  { key: "quadrotor-attitude", title: "Quadrotor attitude control" },
+];
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+/** The value beside a label in the readout or the playback bar. */
+const value = (page: Page, label: string) =>
+  page.locator("dl > div", { has: page.getByText(label, { exact: true }) }).locator("dd");
+
+const seconds = async (page: Page) => parseFloat((await value(page, "Time").textContent())!);
+
+async function openPaused(page: Page, key: string) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`/sims/${key}`);
+  await expect(value(page, "Time")).toHaveText("0.00 s");
+}
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(
+    results.violations.map((v) => `${v.id} (${v.nodes.map((n) => n.target).join(" ; ")})`),
+    "axe violations",
+  ).toEqual([]);
+}
+
+test("the footer leads to the index, and the index to each simulation", async ({ page }) => {
+  await page.goto("/sims");
+  await expect(page.getByRole("heading", { level: 1, name: "Simulations" })).toBeVisible();
+  const footer = page.getByRole("navigation", { name: "Footer" });
+  await expect(footer.getByRole("link", { name: "Simulations" })).toHaveAttribute("href", "/sims");
+  await expect(page.locator("article h2")).toHaveText(SIMS.map(({ title }) => title));
+  await page.getByRole("link", { name: "Two-link arm" }).click();
+  await expect(page).toHaveURL("/sims/two-link-arm");
+  await expect(page).toHaveTitle("Two-link arm simulation · TensorDojo");
+});
+
+for (const { key, title } of SIMS) {
+  test(`${key}: plays by itself, pauses, steps and resets`, async ({ page }) => {
+    await page.goto(`/sims/${key}`);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect.poll(() => seconds(page), { timeout: 15_000 }).toBeGreaterThan(0.2);
+
+    await button(page, "Pause").click();
+    await expect(button(page, "Play")).toBeVisible();
+    const paused = await seconds(page);
+    await button(page, "Step").click();
+    await expect.poll(() => seconds(page)).toBeCloseTo(paused + 0.02, 1);
+    const stepped = await seconds(page);
+    expect(stepped).toBeGreaterThan(paused);
+    // Discrete actions are spoken; the live region must exist and carry the state.
+    await expect(page.locator('p[role="status"]')).toContainText(/^Paused at/);
+
+    await button(page, "Reset").click();
+    await expect(value(page, "Time")).toHaveText("0.00 s");
+    await button(page, "Play").click();
+    await expect.poll(() => seconds(page), { timeout: 15_000 }).toBeGreaterThan(0.1);
+  });
+}
+
+test("reduced motion: nothing moves until Play, and the same seed gives the same run", async ({
+  page,
+}) => {
+  await openPaused(page, "kalman-1d");
+  const runTenSteps = async () => {
+    for (let i = 0; i < 10; i++) await button(page, "Step").click();
+    await expect(value(page, "Time")).toHaveText("0.20 s");
+    return value(page, "Estimated position").textContent();
+  };
+  const first = await runTenSteps();
+  await button(page, "Reset").click();
+  await expect(value(page, "Time")).toHaveText("0.00 s");
+  expect(await runTenSteps()).toBe(first);
+  await button(page, "New noise").click();
+  await expect(value(page, "Noise seed")).toHaveText("2");
+  expect(await runTenSteps()).not.toBe(first);
+});
+
+test("two-link arm: the target moves from the keyboard and the elbow flips", async ({ page }) => {
+  await openPaused(page, "two-link-arm");
+  await expect(value(page, "Target")).toHaveText("1.10, 0.90 m");
+  await page.getByRole("slider", { name: "Target x" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(value(page, "Target")).toHaveText("1.05, 0.90 m");
+
+  await button(page, "Step").click();
+  await expect(value(page, "Joint 2 target")).toHaveText(/^−/);
+  await page.getByText("Elbow down").click();
+  await button(page, "Step").click();
+  await expect(value(page, "Joint 2 target")).toHaveText(/^\d/);
+
+  await page.getByRole("slider", { name: "Target x" }).fill("2");
+  await button(page, "Step").click();
+  await expect(value(page, "Target in reach")).toHaveText("No");
+});
+
+test("quadrotor: losing a motor brings it down, and reset flies it again", async ({ page }) => {
+  await openPaused(page, "quadrotor-attitude");
+  await page.getByText("Front left", { exact: true }).click();
+  await page.getByText("4×", { exact: true }).click();
+  await button(page, "Play").click();
+  await expect(value(page, "State")).toHaveText("On the ground", { timeout: 15_000 });
+  await button(page, "Restore defaults").click();
+  await button(page, "Reset").click();
+  await expect(value(page, "State")).toHaveText("Flying");
+});
+
+test("without WebGL the plots, readout and controls still work", async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string) {
+      return type.startsWith("webgl") ? null : getContext.call(this, type as "2d");
+    } as typeof getContext;
+  });
+  await page.goto("/sims/two-link-arm");
+  await expect(page.getByText(/cannot show the 3-D view/)).toBeVisible();
+  await expect(page.getByRole("group", { name: "Move the camera" })).toHaveCount(0);
+  await expect.poll(() => seconds(page), { timeout: 15_000 }).toBeGreaterThan(0.2);
+  await expect(page.getByRole("img", { name: /^Plot of Angle/ }).first()).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
+test("with WebGL the scene draws, and the camera buttons and views move it", async ({ page }) => {
+  await openPaused(page, "two-link-arm");
+  const scene = page.getByRole("img", { name: /robot arm on a table/ });
+  test.skip((await scene.count()) === 0, "this browser has no WebGL 2");
+  await expect(scene.locator("canvas")).toBeVisible({ timeout: 20_000 });
+  const picture = async () => (await scene.screenshot()).toString("base64");
+  // Wait for the first drawn frame: a still scene gives the same picture twice.
+  await expect
+    .poll(async () => (await picture()) === (await picture()), { timeout: 15_000 })
+    .toBe(true);
+  let last = await picture();
+  const expectMoved = async () => {
+    await expect.poll(picture).not.toBe(last);
+    last = await picture();
+  };
+  await button(page, "Turn the camera left").click();
+  await expectMoved();
+  await button(page, "Zoom in").click();
+  await expectMoved();
+  await page.getByText("On the arm").click();
+  await expect(button(page, "Zoom in")).toBeDisabled();
+  await expectMoved();
+});
+
+test("an unknown simulation shows the not-found page", async ({ page }) => {
+  await page.goto("/sims/no-such-sim");
+  await expect(page.getByRole("heading", { name: /could not find that simulation/ })).toBeVisible();
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`no WCAG A/AA violations and no sideways scroll at 360 px in ${theme}`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
+    await page.goto("/sims");
+    await expectNoAxeViolations(page);
+    for (const { key } of SIMS) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await openPaused(page, key);
+      await expectNoAxeViolations(page);
+      await page.screenshot({ path: `${outDir}sim-${key}-${theme}-1280.png`, fullPage: true });
+      await page.setViewportSize({ width: 360, height: 800 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `${key} scrolls sideways`).toBe(0);
+      await expectNoAxeViolations(page);
+      await page.screenshot({ path: `${outDir}sim-${key}-${theme}-360.png`, fullPage: true });
+    }
+  });
+}
