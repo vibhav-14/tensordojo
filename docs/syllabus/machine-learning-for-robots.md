@@ -15,7 +15,7 @@ What changes when a learned model has to move something real. The learner alread
 
 ## Prerequisites
 
-- `robotics-foundations` modules 1-3 and 6, and `robot-safety`. Module 6 is the introduction this course builds on.
+- `robotics-foundations` modules 1-6 and `robot-safety`. Module 6 is the introduction this course builds on.
 - `reinforcement-learning` modules 1-3. The algorithms are taught there; this course uses them and does not derive them again.
 - `deep-learning-foundations` modules 1-4 and the diffusion lessons of module 6; `transformers-and-language-models/multimodal-models` and `transformers-and-language-models/parameter-efficient-fine-tuning` for module 6.
 - `sensors-and-calibration` for camera models and hand-eye calibration, `state-estimation-and-sensor-fusion` module 1 for beliefs and consistency, and `safety-critical-autonomy` modules 1-3 for the monitoring and assurance lessons. Individual lessons list exactly what they need.
@@ -123,7 +123,7 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 #### 2.4 `traversability-and-semantic-maps` — Traversability and semantic maps for navigation
 - **Objective:** Combine learned semantics with geometry into a cost map a planner can use, and learn traversability from the robot's own experience of the ground.
 - **Concepts:** why geometry alone misjudges tall grass and mud; projecting image semantics onto the ground; fusing class probabilities over time; costs from classes, slope and step height; unknown is not free; self-supervised labels from slip, vibration and energy use; people as moving obstacles with a margin; delay and speed; conservative costs outside the training data.
-- **Prerequisites:** `visual-representations-for-control`, `state-estimation-and-sensor-fusion/mapping-representations`, `robotics-foundations/graph-search-planning`
+- **Prerequisites:** `visual-representations-for-control`, `deep-learning-foundations/dense-prediction-and-video`, `robotics-foundations/localisation-and-slam`, `robotics-foundations/graph-search-planning`
 - **Practice:** new problem idea: `semantic-cost-grid` (traversal cost per cell from class probabilities, class costs and step height, with unknown cells given their own cost)
 - **Labs:** `sim-occupancy-mapping` (traversability mode): the robot and its ray-cast LiDAR move out into an orchard with grass, mud, hoses and a worker; the learner blends geometric and semantic costs and watches the planned route change from impassable to sensible.
 - **Notation:** $p(c \mid \text{cell})$, $J_{\text{cell}} = \sum_c p(c \mid \text{cell})\,J_c$
@@ -186,7 +186,7 @@ Module slug: `imitation-learning`. Goal: learn skills from people safely, and ha
 - **Prerequisites:** `distribution-shift-and-corrections`, `policy-rates-and-latency`
 - **Practice:** new problem idea: `temporal-ensemble` (exponentially weighted blend of every past chunk's prediction for the current step)
 - **Labs:** `sim-tabletop-arm` (policy mode, chunk settings): the learner sets how many steps the policy predicts and how many it executes, nudges the object mid-reach and sees the trade between smooth motion and late reactions.
-- **Notation:** $\mathbf{a}_{t:t+k}$, $k$ (prediction horizon), $k_e \le k$ (execution horizon), $w_i \propto \exp(-m\,i)$
+- **Notation:** $\mathbf{a}_{t:t+k}$, $k$ (prediction horizon), $k_e \le k$ (execution horizon), $\Delta t_a$ (time per predicted action), $w_i \propto \exp(-m\,i)$
 - **Length:** 25 min
 
 #### 3.5 `expressive-policy-classes` — Policies for multimodal demonstrations
@@ -295,7 +295,7 @@ Module slug: `sim-to-real-transfer`. Goal: measure the reality gap, close what c
 #### 5.1 `measuring-the-reality-gap` — Measuring the reality gap
 - **Objective:** Measure how far a simulator is from the robot, by replaying actions and by comparing policy results, and say which decisions the simulator can be trusted with.
 - **Concepts:** gaps in dynamics, actuation, contact, sensing, appearance and timing; replaying the same commands on both sides; trajectory error versus outcome error; paired trials from matched starts; correlation of sim and real success across policies; ranking errors, which matter most when choosing a policy; policies that exploit the simulator; a gap budget by source; the gap is specific to a task.
-- **Prerequisites:** `posing-a-control-task`, `aerial-robotics-drones/simulation-for-drones`, `mathematics-for-machine-learning/covariance-and-correlation`
+- **Prerequisites:** `posing-a-control-task`, `robotics-foundations/simulation-and-datasets`, `mathematics-for-machine-learning/covariance-and-correlation`
 - **Practice:** new problem idea: `mean-max-rank-violation` (average over policies of the largest real success-rate gap among pairs that simulation orders wrongly)
 - **Labs:** `sim-reality-gap`: two copies of an arm sliding a parcel, one the simulator and one a "real" twin with hidden friction, mass, delay and sensor offset; the learner replays the same commands on both, sees the paths separate and attributes the gap to its sources.
 - **Notation:** $J_{\text{sim}}(\pi)$, $J_{\text{real}}(\pi)$, $\operatorname{corr}(J_{\text{sim}}, J_{\text{real}})$
@@ -331,7 +331,7 @@ Module slug: `sim-to-real-transfer`. Goal: measure the reality gap, close what c
 #### 5.5 `crossing-the-visual-gap` — Crossing the visual gap
 - **Objective:** Transfer camera-based policies and detectors from rendered to real images with randomised rendering, captured scenes and a small amount of real data, and check that the improvement is on the target task.
 - **Concepts:** why textures, light and lens effects break a rendered-only model; randomised appearance and camera pose; realistic rendering versus varied rendering; scanning real scenes into the simulator; intermediate inputs with a smaller gap (depth, masks, keypoints) and the noise real depth sensors add; mixing real and simulated batches; labels for free, and where they are subtly wrong; measuring on real images from the first day.
-- **Prerequisites:** `domain-randomisation-in-practice`, `visual-representations-for-control`, `safety-critical-autonomy/distribution-shift-and-corruption`
+- **Prerequisites:** `domain-randomisation-in-practice`, `visual-representations-for-control`, `sensors-and-calibration/lens-distortion`
 - **Practice:** new problem idea: `mix-domain-batches` (number of real and simulated samples in each batch for a target ratio, carrying the rounding remainder so the long-run ratio is exact)
 - **Labs:** `sim-perception-degradation-sweep` (rendered-training mode): the detector on the delivery robot was trained only on rendered images; the learner chooses among precomputed variants with more varied rendering or a few real images and reads which conditions improve and which do not.
 - **Notation:** $\mathcal{D}_{\text{sim}}$, $\mathcal{D}_{\text{real}}$, $\rho$ (real fraction of a batch)
@@ -373,10 +373,10 @@ Module slug: `vision-language-action-models`. Goal: understand, adapt and serve 
 #### 6.3 `adapting-a-vla-to-a-robot` — Adapting a VLA to a new robot
 - **Objective:** Fine-tune a pretrained policy for one robot and task with limited demonstrations, serve it within the robot's latency budget, and compare it with a small policy trained from scratch.
 - **Concepts:** full, low-rank and head-only fine-tuning; how many demonstrations and how varied; keeping the pretraining action convention or replacing it; forgetting; quantisation and on-board versus remote inference; asynchronous chunks and running out of actions; behaviour when the network drops; the from-scratch baseline that is too often left out; licence and provenance of weights.
-- **Prerequisites:** `cross-embodiment-datasets`, `policy-rates-and-latency`, `transformers-and-language-models/parameter-efficient-fine-tuning`, `aerial-robotics-drones/hardware-in-the-loop`
+- **Prerequisites:** `cross-embodiment-datasets`, `policy-rates-and-latency`, `transformers-and-language-models/parameter-efficient-fine-tuning`
 - **Practice:** new problem idea: `async-chunk-gaps` (control ticks on which no predicted action is available, from inference start times, durations, chunk length and tick length)
 - **Labs:** `sim-hil-latency` (remote-policy mode): the bench now feeds action chunks from a policy server; the learner sets inference time, network jitter and chunk length and finds the settings where the robot stalls, jerks or runs smoothly.
-- **Notation:** $T_{\text{inf}}$ (inference time), condition $k_e\,\Delta t_\pi \ge T_{\text{inf}}$
+- **Notation:** $T_{\text{inf}}$ (inference time), condition $k_e\,\Delta t_a \ge T_{\text{inf}}$
 - **Length:** 30 min
 
 #### 6.4 `language-and-long-tasks` — Language, planning and long tasks
@@ -415,7 +415,7 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 #### 7.2 `designing-real-robot-trials` — Designing real-robot trials
 - **Objective:** Plan a comparison on hardware so that the difference measured comes from the policies and not from the room, the operator or the order of testing.
 - **Concepts:** success criteria written down before testing; starting conditions fixed, matched and photographed; interleaved and randomised order; blinding the person who resets and scores; drift in batteries, lighting, grippers and calibration; in-distribution, shifted and new conditions reported apart; partial credit and failure categories; every trial counted, including aborted ones; baselines tuned with equal care; safety rules and stop authority during trials.
-- **Prerequisites:** `offline-evaluation-and-its-limits`, `safety-critical-autonomy/range-and-field-testing`, `ai-research-methods/experimental-controls`
+- **Prerequisites:** `offline-evaluation-and-its-limits`, `ai-research-methods/experimental-controls`
 - **Practice:** new problem idea: `balanced-trial-order` (interleaved run order in which every policy meets every start condition equally often, built from given block permutations)
 - **Labs:** `sim-tabletop-arm` (trial-bench mode): the learner schedules and scores two precomputed policies while a hidden drift in lighting and gripper friction runs in the background; a poor schedule names the wrong winner.
 - **Notation:** $n$ (trials per policy), $k$ (successes)

@@ -11,12 +11,12 @@ This document records how complete the TensorDojo syllabus is and how that was c
 | --- | --- | --- | --- | --- |
 | Learn | 8 | 64 | 375 | 154 |
 | Build in production | 3 | 30 | 153 | 70 |
-| Robotics and autonomous systems | 4 | 27 | 133 | 65 |
-| **Total** | **15** | **121** | **661** | **289** |
+| Robotics and autonomous systems | 5 | 34 | 168 | 82 |
+| **Total** | **16** | **128** | **696** | **306** |
 
-Robotics Foundations is counted under Learn until the robotics section exists in the platform; the robotics row counts the four courses added after it.
+Robotics Foundations is counted under Learn until the robotics section exists in the platform; the robotics row counts the five courses added after it.
 
-Alongside the lessons, the syllabus plans 60 new interactive labs (plus 3 existing visualisations), 8 roadmaps, a notation library of 24 categories with 32 decoded formulas, and 209 ideas for new practice problems. The 10 existing practice problems are linked from 91 lessons. The robotics courses add 127 live 3-D simulations, one named by every robotics lesson.
+Alongside the lessons, the syllabus plans 60 new interactive labs (plus 3 existing visualisations), 8 roadmaps, a notation library of 24 categories with 32 decoded formulas, and 209 ideas for new practice problems. The 10 existing practice problems are linked from 91 lessons. The robotics courses add 130 live 3-D simulations; every lesson in those five courses names one, some in a mode of a shared simulation.
 
 ## Coverage review
 
@@ -242,5 +242,17 @@ Result: every checklist topic is covered by at least one lesson, except for the 
 | 5. Security of robotic systems | 6 |
 | 6. Assurance frameworks and testing | 4 |
 | 7. Humans, ethics and law | 6 |
+
+#### Machine Learning for Robots (`machine-learning-for-robots`): 35 lessons
+
+| Module | Lessons |
+| --- | --- |
+| 1. The robot learning problem | 4 |
+| 2. Perception for manipulation and navigation | 5 |
+| 3. Imitation learning | 6 |
+| 4. Reinforcement learning and learned dynamics | 6 |
+| 5. Sim-to-real transfer | 5 |
+| 6. Vision-language-action models | 4 |
+| 7. Evaluating and deploying robot policies | 5 |
 
 <!-- prettier-ignore-end -->
