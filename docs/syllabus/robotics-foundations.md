@@ -181,7 +181,7 @@ Module slug: `perception-and-estimation`. Goal: know where the robot and the wor
 - **Objective:** Estimate state over time by alternating prediction and correction in a Bayes filter, derive the Kalman filter for linear-Gaussian systems, and extend it to non-linear systems.
 - **Concepts:** recursive Bayesian estimation; predict and update steps; Kalman gain; covariance propagation; extended Kalman filter via linearisation; unscented filter in outline; sensor fusion (IMU plus odometry).
 - **Prerequisites:** `cameras-and-calibration`, `mathematics-for-machine-learning/multivariate-gaussian`, `mathematics-for-machine-learning/bayes-rule`
-- **Practice:** new problem idea: `kalman-1d` (one predict-update cycle of a 1D Kalman filter)
+- **Practice:** new problem idea: `kalman-1d` (one predict-update cycle of a 1D Kalman filter, returning mean, variance and gain)
 - **Labs:** `kalman-filter-tracker`
 - **Notation:** $\hat{\mathbf{x}}_{t \mid t-1}$, $\mathbf{P}$, $\mathbf{K}_t = \mathbf{P}\mathbf{H}^\top(\mathbf{H}\mathbf{P}\mathbf{H}^\top + \mathbf{R})^{-1}$
 - **Length:** 35 min

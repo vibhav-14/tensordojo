@@ -154,7 +154,7 @@ Module slug: `flight-controller`. Goal: understand what runs on a flight control
 - **Objective:** Explain how a flight controller fuses IMU, barometer, magnetometer and GNSS into attitude, velocity and position, and recognise estimator health warnings.
 - **Concepts:** attitude from a complementary filter or EKF; vertical estimation with barometer and accelerometer; position from GNSS and inertial fusion; innovation checks and estimator health flags; switching sensors in flight; the effect of vibration and poor calibration.
 - **Prerequisites:** `flight-controller-architecture`, `state-estimation-and-sensor-fusion/complementary-filters`, `state-estimation-and-sensor-fusion/multi-sensor-fusion-architectures`
-- **Practice:** new problem idea: `innovation-health-flag` (flag sensors whose normalised innovation exceeds a threshold for too many consecutive samples)
+- **Practice:** new problem idea: `chi-square-fault-test` (flag samples whose normalised squared residual exceeds a chi-square threshold for a given number of consecutive samples)
 - **Labs:** `sim-onboard-ekf`: a quadrotor flies with its estimated pose drawn as a ghost; the learner degrades the barometer, magnetometer or GNSS and sees innovation plots and health flags respond.
 - **Scope:** sensor degradation is a fault to recognise, chosen from a fixed menu (noise, bias, dropout). Deliberate interference is covered only in `safety-critical-autonomy/gnss-interference-detection`, under its limits.
 - **Notation:** none new

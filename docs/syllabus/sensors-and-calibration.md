@@ -226,7 +226,7 @@ Module slug: `cameras`. Goal: calibrate single cameras and multi-camera rigs wel
 - **Objective:** Project 3-D points into pixels with the pinhole model, interpret each intrinsic parameter, and relate focal length and sensor size to field of view.
 - **Concepts:** camera and image frames; perspective projection; homogeneous coordinates; focal lengths in pixels; principal point; skew; field of view; the camera matrix; back-projection to rays.
 - **Prerequisites:** `robotics-foundations/cameras-and-calibration`, `mathematics-for-machine-learning/matrix-multiplication`
-- **Practice:** new problem idea: `project-points-pinhole` (project 3-D points to pixels given intrinsics and a pose)
+- **Practice:** new problem idea: `project-points` (project 3D points to pixel coordinates with intrinsics and extrinsics)
 - **Labs:** `sim-pinhole-camera`: a virtual camera in a 3-D room with its view frustum drawn; the learner edits focal length and principal point and sees the rendered image and the projected rays change together.
 - **Notation:** $\mathbf{K} = \begin{bmatrix} f_x & s & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix}$, $\lambda\tilde{\mathbf{u}} = \mathbf{K}[\mathbf{R}\mid\mathbf{t}]\tilde{\mathbf{X}}$
 - **Length:** 25 min
@@ -385,7 +385,7 @@ Module slug: `time-and-validation`. Goal: put every measurement on the same cloc
 - **Objective:** Decide whether a calibration is good enough using held-out data, residual analysis, cross-sensor consistency and task-level checks, and write down the evidence.
 - **Concepts:** held-out sequences; residual statistics and whiteness; bias in residuals; consistency of estimated uncertainty; cross-checks between independent sensors; task-level metrics (map sharpness, reprojection on new scenes); acceptance criteria; calibration reports.
 - **Prerequisites:** `estimating-time-offsets`, `camera-lidar-extrinsics`, `mathematics-for-machine-learning/hypothesis-testing`
-- **Practice:** new problem idea: `residual-whiteness` (normalised autocorrelation of residuals and a pass flag against a bound); new problem idea: `nees-consistency` (average normalised estimation error squared over trials, compared with chi-square bounds)
+- **Practice:** new problem idea: `residual-whiteness` (normalised autocorrelation of residuals and a pass flag against a bound); new problem idea: `nees` (average normalised estimation error squared over runs with a chi-square pass flag)
 - **Labs:** `sim-calibration-validation`: the learner runs a calibrated rig over a held-out route; residual histograms, autocorrelation and map-sharpness views reveal which calibrations pass and which only fit their own data.
 - **Notation:** $\epsilon = \mathbf{e}^\top\boldsymbol{\Sigma}^{-1}\mathbf{e}$, $\chi^2_{n}$
 - **Length:** 30 min
@@ -394,7 +394,7 @@ Module slug: `time-and-validation`. Goal: put every measurement on the same cloc
 - **Objective:** Detect when a calibration has drifted in service, decide between online estimation and scheduled recalibration, and calibrate a complete simulated sensor rig end to end.
 - **Concepts:** online calibration and its risks; drift detection from residual monitoring; mechanical shocks and remounts; versioning calibration files with the hardware; calibration records and traceability; the full calibration workflow.
 - **Prerequisites:** `validating-a-calibration`, `magnetometer-in-the-field`, `gnss-errors-and-quality`, `lever-arms-and-antenna-offsets`, `stereo-calibration-and-rectification`
-- **Practice:** new problem idea: `cusum-drift-alarm` (one-sided cumulative-sum alarm on a residual stream, returning the first alarm index)
+- **Practice:** new problem idea: `cusum-detector` (two-sided cumulative-sum alarm on a residual stream, returning the first alarm index)
 - **Labs:** `sim-full-rig-calibration`: capstone; a delivery robot with an IMU, magnetometer, GNSS, stereo pair and LiDAR arrives uncalibrated, then takes a knock mid-mission; the learner calibrates everything, sets a drift monitor and must pass the hidden acceptance tests.
 - **Notation:** none new
 - **Length:** 60 min

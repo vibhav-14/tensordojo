@@ -106,7 +106,7 @@ Module slug: `kalman-filters`. Goal: derive, implement, tune and harden the line
 - **Objective:** Derive the scalar Kalman filter from fusing a prediction with a measurement, and explain the gain as a balance between trusting the model and trusting the sensor.
 - **Concepts:** scalar prediction and update; the Kalman gain; variance after update; steady-state gain; the effect of process and measurement noise ratios.
 - **Prerequisites:** `gaussians-and-linear-transforms`, `robotics-foundations/kalman-filters`
-- **Practice:** new problem idea: `kalman-1d-step` (one scalar predict-and-update step returning mean, variance and gain)
+- **Practice:** new problem idea: `kalman-1d` (one predict-update cycle of a 1D Kalman filter, returning mean, variance and gain)
 - **Labs:** `sim-kalman-1d`: a cart on a rail with a noisy range sensor; the learner sets process and measurement noise and sees the estimate and its variance band follow the cart, lag it or chase noise.
 - **Notation:** $K = \frac{P^-}{P^- + R}$, $\hat{x} = \hat{x}^- + K(z - \hat{x}^-)$, $P = (1 - K)P^-$
 - **Length:** 20 min
@@ -306,7 +306,7 @@ Module slug: `particle-filters`. Goal: represent arbitrary beliefs with samples 
 - **Objective:** Diagnose weight degeneracy with the effective sample size, compare resampling schemes, and choose particle counts and proposals that keep a filter alive.
 - **Concepts:** weight degeneracy; effective sample size; multinomial, stratified and systematic resampling; resample only when needed; sample impoverishment and roughening; better proposals; cost versus particle count.
 - **Prerequisites:** `importance-sampling-and-sir`
-- **Practice:** new problem idea: `systematic-resample` (indices chosen by systematic resampling with a given offset); new problem idea: `effective-sample-size` (ESS from unnormalised log-weights)
+- **Practice:** new problem idea: `systematic-resample` (systematic resampling indices from weights and an offset); new problem idea: `effective-sample-size` (ESS from unnormalised log-weights)
 - **Labs:** `sim-particle-resampling`: the learner makes the sensor very accurate and watches all weight fall on one particle; switching resampling scheme, threshold and roughening keeps diversity, shown by the cloud and an ESS plot.
 - **Notation:** $N_{\text{eff}} = 1/\sum_i (w^{(i)})^2$
 - **Length:** 25 min
@@ -439,7 +439,7 @@ Module slug: `vio-and-slam`. Goal: estimate motion and build maps from cameras a
 - **Objective:** Choose a map representation (landmarks, point clouds, occupancy grids, signed distance fields) for a task, and update an occupancy grid from range data.
 - **Concepts:** sparse landmark maps; dense point clouds; occupancy grids and log-odds updates; inverse sensor models; voxel maps; signed distance fields in outline; memory and query cost; what planners need from a map.
 - **Prerequisites:** `slam-front-and-back-ends`
-- **Practice:** new problem idea: `occupancy-log-odds-update` (update a row of occupancy cells from one range reading with an inverse sensor model)
+- **Practice:** new problem idea: `occupancy-ray-update` (apply an inverse sensor model along one beam: free cells, the hit cell and unseen cells; the single-cell step is `log-odds-update` from Robotics Foundations)
 - **Labs:** `sim-occupancy-mapping`: a robot with a ray-cast LiDAR explores a building; the learner switches between point-cloud, voxel-occupancy and distance-field views and adjusts sensor-model parameters.
 - **Notation:** $l = \log\frac{p}{1 - p}$, $l_k = l_{k-1} + l_{\text{inv}}(\mathbf{z}_k) - l_0$
 - **Length:** 30 min
