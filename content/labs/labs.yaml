@@ -53,3 +53,18 @@
   summary: "Drag two vectors and see their sum, difference and scalings as arrows. Read the dot product as length times length times the cosine of the angle, project one vector onto the other, and compare the L1, L2 and max norms."
   category: linear-algebra
   position: 21
+- key: eigen-direction-finder
+  title: "Eigen-direction Finder"
+  summary: "Turn a vector around the unit circle until a 2 by 2 matrix only stretches it, and read off the eigenvalue. Apply the matrix over and over to watch power iteration find a direction, or see the eigenvalues as roots of the characteristic polynomial."
+  category: linear-algebra
+  position: 22
+- key: svd-stretch
+  title: "SVD Stretch"
+  summary: "Step the unit circle through turn, stretch, turn to see what a 2 by 2 matrix does. Drop the smaller singular value for the closest rank-1 matrix, then rebuild a small picture from only a few singular values."
+  category: linear-algebra
+  position: 23
+- key: bayes-updater
+  title: "Bayes Updater"
+  summary: "Set a prior over a few hypotheses, add evidence one piece at a time and watch belief move. The likelihood table and the update are written out, for a fraud detector, an ad's click rate and an unknown coin."
+  category: probability
+  position: 24

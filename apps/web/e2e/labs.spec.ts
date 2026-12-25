@@ -139,6 +139,9 @@ const A11Y_PAGES = [
   },
   { path: "/labs/gaussian-ellipse", ready: 'svg[role="img"]' },
   { path: "/labs/vector-playground", ready: 'svg[role="img"]' },
+  { path: "/labs/eigen-direction-finder", ready: 'svg[role="img"]' },
+  { path: "/labs/svd-stretch", ready: 'svg[role="img"]' },
+  { path: "/labs/bayes-updater", ready: 'svg[role="img"]' },
 ];
 
 for (const theme of ["dark", "light"] as const) {

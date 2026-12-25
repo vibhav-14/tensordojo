@@ -22,6 +22,9 @@ const LOADERS: Record<string, Loader> = {
   "decision-boundary": () => import("./decision-boundary"),
   "gaussian-ellipse": () => import("./gaussian-ellipse"),
   "vector-playground": () => import("./vector-playground"),
+  "eigen-direction-finder": () => import("./eigen-direction-finder"),
+  "svd-stretch": () => import("./svd-stretch"),
+  "bayes-updater": () => import("./bayes-updater"),
 };
 
 export const VISUALIZATION_KEYS: readonly string[] = Object.keys(LOADERS);

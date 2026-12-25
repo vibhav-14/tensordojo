@@ -27,7 +27,10 @@ describe("VectorPlayground", () => {
   it.each([
     ["u + v", "u + v = (2.50, 3.00)"],
     ["u − v", "u − v = (1.50, −1.00)"],
-    ["c · u", "c · u with c = 1.50 is (3.00, 1.50), 1.50 times as long as u, pointing the same way"],
+    [
+      "c · u",
+      "c · u with c = 1.50 is (3.00, 1.50), 1.50 times as long as u, pointing the same way",
+    ],
     ["Norms of u", "‖u‖₁ = 3.00, ‖u‖₂ = 2.24 and ‖u‖∞ = 2.00"],
   ])("%s", (mode, text) => {
     render(<VectorPlayground />);
@@ -60,7 +63,9 @@ describe("VectorPlayground", () => {
     fireEvent.change(screen.getByRole("slider", { name: "Scale factor c" }), {
       target: { value: "-0.5" },
     });
-    described("c · u with c = −0.50 is (−1.00, −0.50), 0.50 times as long as u, pointing the opposite way");
+    described(
+      "c · u with c = −0.50 is (−1.00, −0.50), 0.50 times as long as u, pointing the opposite way",
+    );
   });
 
   // Catches: a keyboard edit that changes the picture without a screen-reader user hearing it.
