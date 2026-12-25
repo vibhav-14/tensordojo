@@ -5,6 +5,10 @@
 
 Section: Robotics and autonomous systems · Slug: `aerial-robotics-drones`
 
+## Scope
+
+The scope line in `workflow.md`, quoted in full in [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md), applies here too. Every aircraft in this course is civilian and is the learner's own, simulated or legally flown. Payloads are cameras, survey sensors and parcels set down on a landing pad, and they enter the course only as mass, power and field of view. No lesson, sim or problem covers dropping or releasing anything in flight, following or approaching a person or vehicle, interfering with someone else's aircraft, or avoiding identification, detection, geofences or the rules. Lessons near that line carry a **Scope** bullet, which binds the text, sim, problems and links alike; where an entry could be read two ways, the narrower reading applies.
+
 ## Summary
 
 How a multirotor drone flies, and how to make one fly well and safely. Learners model the airframe as a rigid body pushed by four or more propellers, size motors and batteries, look inside a flight controller, and tune the cascaded rate, attitude and position loops on a live 3-D quadrotor while wind gusts and motor faults hit it. The second half is operational: calibrating ESCs and motors, pre-flight checks, failsafes and geofences, simulation and hardware-in-the-loop testing, reading flight logs, and the airspace rules and test practice that keep people safe. The course is about civilian aircraft (inspection, mapping, delivery, research and education) and everything runs in simulation; notes cover learners who own a small drone and want to fly it legally.
@@ -12,9 +16,13 @@ How a multirotor drone flies, and how to make one fly well and safely. Learners 
 ## Prerequisites
 
 - `robotics-foundations`: `rotations-and-orientation`, `rigid-body-transforms`, `robot-dynamics`, `feedback-control-and-pid`, `state-space-control`, `trajectory-generation`, `robot-safety`.
-- `sensors-and-calibration` module 2 (IMU and magnetometer) and module 3 (barometer and GNSS).
-- `state-estimation-and-sensor-fusion` module 4 (attitude estimation) for the onboard-estimation lesson.
+- `sensors-and-calibration` module 1 (noise, frequency response and sampling), module 2 (IMU and magnetometer) and module 3 (barometer and GNSS).
+- `state-estimation-and-sensor-fusion` module 3 (nonlinear filters and fusion) and module 4 (attitude estimation) for the onboard-estimation lesson and everything that builds on it.
 - `mathematics-for-machine-learning`: `matrix-inverse`, `jacobians`, `taylor-approximation`, `linear-dynamics`, `least-squares`. Individual lessons list exactly what they need.
+
+## Conventions
+
+The world frame is right-handed with $z$ up (east-north-up) and the body frame is forward-left-up with thrust along $+z$. $\mathbf{R}$ and $\mathbf{q}$ take body coordinates to world coordinates, quaternions are Hamilton and scalar first, and attitude errors are actual minus desired in body axes. PX4 and ArduPilot use north-east-down and forward-right-down, where thrust and altitude change sign; `flight-controller-architecture` teaches the conversion and `flight-log-analysis` uses it.
 
 ## Modules
 
@@ -37,7 +45,7 @@ Module slug: `multirotor-fundamentals`. Goal: model how a multirotor produces an
 **Readings:**
 - Mahony, Kumar and Corke (2012), "Multirotor aerial vehicles: modeling, estimation, and control of quadrotor", *IEEE Robotics and Automation Magazine*. Core. A tutorial on exactly this module's dynamics, with notes on aerodynamics.
 - Lynch and Park (2017), *Modern Robotics: Mechanics, Planning, and Control*, Cambridge University Press; free PDF from the authors, chapter 8. Intro. Rigid-body dynamics in a consistent notation.
-- Corke (2023), *Robotics, Vision and Control: Fundamental Algorithms in Python*, 3rd edition, Springer, the aerial robots material. Intro. A worked quadrotor model with code.
+- Corke (2023), *Robotics, Vision and Control: Fundamental Algorithms in Python*, 3rd edition, Springer, doi:10.1007/978-3-031-06469-2, the aerial robots material. Intro. A worked quadrotor model with code.
 
 #### 1.1 `how-multirotors-fly` — How a multirotor flies
 - **Objective:** Explain how differences in propeller speed produce thrust, roll, pitch and yaw, why a multirotor is underactuated, and how hover sets the operating point.
@@ -105,11 +113,11 @@ Module slug: `propulsion-and-power`. Goal: understand, size and calibrate motors
 - **Length:** 25 min
 
 #### 2.3 `esc-and-thrust-calibration` — ESC and motor thrust-curve calibration
-- **Objective:** Calibrate ESC end points so every motor responds the same way, measure a thrust curve, and fit the thrust model the controller uses.
-- **Concepts:** throttle range and end-point calibration; motor direction and ordering checks; propeller-off safety; thrust-curve measurement on a stand; fitting a thrust model (quadratic or with an expo term); battery-voltage compensation; checking for a weak motor.
+- **Objective:** Calibrate ESC end points where the command protocol needs it so every motor responds the same way, measure a thrust curve, and fit the thrust model the controller uses.
+- **Concepts:** throttle range and end-point calibration for ESCs driven by analogue pulse-width protocols; why digital protocols send the command as a number and need no end-point calibration; motor direction and ordering checks; propeller-off safety; thrust-curve measurement on a stand; fitting a thrust model (quadratic or with an expo term); battery-voltage compensation; checking for a weak motor.
 - **Prerequisites:** `escs-and-motor-response`, `sensors-and-calibration/estimating-calibration-parameters`
 - **Practice:** new problem idea: `thrust-curve-fit` (fit a thrust model to throttle and thrust measurements and return the throttle for a target thrust)
-- **Labs:** `sim-esc-thrust-curve`: four motors with hidden mismatched end points and one weak motor; the learner calibrates end points, measures thrust curves and sees the hover attitude bias disappear.
+- **Labs:** `sim-esc-thrust-curve`: four motors on pulse-width ESCs with hidden mismatched end points and one weak motor; the learner calibrates end points, measures thrust curves and sees the hover attitude bias disappear.
 - **Notation:** $T(u) = a u^2 + b u + c$
 - **Length:** 25 min
 
@@ -118,7 +126,7 @@ Module slug: `propulsion-and-power`. Goal: understand, size and calibrate motors
 - **Concepts:** lithium cells, capacity and C rating; voltage sag and internal resistance; state of charge estimation; hover power to flight time; reserves for return and landing; battery safety, storage and charging.
 - **Prerequisites:** `motors-and-propellers`
 - **Practice:** new problem idea: `flight-time-estimate` (flight time from usable capacity, voltage and average power with a reserve)
-- **Labs:** `sim-battery-endurance`: a mission flown with a battery model; the learner changes payload, wind and battery and watches voltage sag, thrust headroom and remaining time, with the low-battery threshold marked.
+- **Labs:** `sim-battery-endurance`: a mission flown with a battery model; the learner changes camera mass, wind and battery and watches voltage sag, thrust headroom and remaining time, with the low-battery threshold marked.
 - **Notation:** $V = V_{\text{oc}}(\text{SoC}) - IR_{\text{int}}$, $t_{\text{flight}}$
 - **Length:** 25 min
 
@@ -135,7 +143,7 @@ Module slug: `flight-controller`. Goal: understand what runs on a flight control
 
 #### 3.1 `flight-controller-architecture` — Flight-controller architecture
 - **Objective:** Trace data from sensors through estimation, control and mixing to the motors, and identify the modules, rates and interfaces of a typical open flight stack.
-- **Concepts:** hardware (microcontroller, IMU, barometer, magnetometer, GNSS, radio, ESC outputs); real-time operating systems; publish-subscribe messaging on board; estimator, controllers and mixer as modules; parameters; companion computers.
+- **Concepts:** hardware (microcontroller, IMU, barometer, magnetometer, GNSS, radio, ESC outputs); real-time operating systems; publish-subscribe messaging on board; estimator, controllers and mixer as modules; parameters; frame conventions in flight software (north-east-down and forward-right-down) and converting to and from this course's; companion computers.
 - **Prerequisites:** `mixing-and-control-allocation`, `robotics-foundations/robot-software-stack`
 - **Practice:** new problem idea: `topic-rate-check` (find modules whose observed message rate falls below their configured rate)
 - **Labs:** `sim-flight-stack-dataflow`: a quadrotor flies while the flight-stack data flow is drawn as a live graph beside it; the learner clicks a module to see its inputs, outputs and rate, and can stall one to see the effect.
@@ -146,8 +154,9 @@ Module slug: `flight-controller`. Goal: understand what runs on a flight control
 - **Objective:** Explain how a flight controller fuses IMU, barometer, magnetometer and GNSS into attitude, velocity and position, and recognise estimator health warnings.
 - **Concepts:** attitude from a complementary filter or EKF; vertical estimation with barometer and accelerometer; position from GNSS and inertial fusion; innovation checks and estimator health flags; switching sensors in flight; the effect of vibration and poor calibration.
 - **Prerequisites:** `flight-controller-architecture`, `state-estimation-and-sensor-fusion/complementary-filters`, `state-estimation-and-sensor-fusion/multi-sensor-fusion-architectures`
-- **Practice:** new problem idea: `innovation-health-flag` (flag sensors whose normalised innovation exceeds a threshold for too many consecutive samples)
+- **Practice:** new problem idea: `chi-square-fault-test` (flag samples whose normalised squared residual exceeds a chi-square threshold for a given number of consecutive samples)
 - **Labs:** `sim-onboard-ekf`: a quadrotor flies with its estimated pose drawn as a ghost; the learner degrades the barometer, magnetometer or GNSS and sees innovation plots and health flags respond.
+- **Scope:** sensor degradation is a fault to recognise, chosen from a fixed menu (noise, bias, dropout). Deliberate interference is covered only in `safety-critical-autonomy/gnss-interference-detection`, under its limits.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -161,22 +170,22 @@ Module slug: `flight-controller`. Goal: understand what runs on a flight control
 - **Length:** 20 min
 
 #### 3.4 `loop-rates-and-latency` — Loop rates, latency and scheduling
-- **Objective:** Relate control-loop rate, sensor latency and jitter to achievable bandwidth and stability margin, and schedule tasks on a microcontroller.
-- **Concepts:** inner loops faster than outer loops; sample rate and phase lag; latency budgets from sensor to motor; jitter; task priorities and deadlines; overruns and watchdogs; logging timing.
-- **Prerequisites:** `flight-controller-architecture`, `robotics-foundations/feedback-control-and-pid`
-- **Practice:** new problem idea: `phase-lag-from-delay` (phase lag in degrees introduced by a time delay at a given frequency)
-- **Labs:** `sim-loop-latency`: the learner lowers loop rates and adds latency and jitter to a hovering quadrotor and watches it go from crisp to oscillating, with a latency budget chart.
-- **Notation:** $\phi_{\text{lag}} = 360^\circ f\,T_d$
-- **Length:** 25 min
+- **Objective:** Read phase margin and gain margin from a loop's open-loop frequency response, work out how much delay the loop can tolerate, relate control-loop rate, sensor latency and jitter to achievable bandwidth, and schedule tasks on a microcontroller.
+- **Concepts:** the open loop of controller, motor lag and rate dynamics; its gain and phase against frequency; gain crossover and bandwidth; why gain above one at 180 degrees of lag oscillates; phase margin, gain margin and delay margin; sample rate and phase lag; inner loops faster than outer loops; latency budgets from sensor to motor; jitter; task priorities and deadlines; overruns and watchdogs; logging timing.
+- **Prerequisites:** `flight-controller-architecture`, `escs-and-motor-response`, `robotics-foundations/feedback-control-and-pid`, `sensors-and-calibration/signals-and-frequency-response`
+- **Practice:** new problem idea: `phase-lag-from-delay` (phase lag in degrees introduced by a time delay at a given frequency); new problem idea: `phase-margin` (gain-crossover frequency, phase margin and tolerable extra delay from a sampled open-loop frequency response)
+- **Labs:** `sim-loop-latency`: the learner lowers loop rates and adds latency and jitter to a hovering quadrotor and watches it go from crisp to oscillating, with a latency budget chart and the open-loop frequency response showing the phase margin shrink.
+- **Notation:** $\phi_{\text{lag}} = 360^\circ f\,T_d$, $L(j\omega)$ (open loop), $\omega_{gc}$, $\phi_m = 180^\circ + \angle L(j\omega_{gc})$, $T_{\max} = \phi_m/\omega_{gc}$ ($\phi_m$ in radians)
+- **Length:** 35 min
 
 #### 3.5 `sensor-filtering-and-vibration` — Sensor filtering and vibration
 - **Objective:** Diagnose vibration from spectra of IMU data, and remove it with mechanical isolation, low-pass and notch filters without adding too much delay.
-- **Concepts:** vibration sources (propellers, motors, frame resonance); spectra and spectrograms; low-pass filter cut-off and delay; notch filters at motor frequencies; dynamic notches tracking motor speed; soft mounting; aliasing.
+- **Concepts:** vibration sources (propellers, motors, frame resonance); reading spectra and spectrograms of gyro data; low-pass filter cut-off and the phase it costs at the loop's crossover; notch filters at motor frequencies, their width and phase cost; dynamic notches tracking motor speed; soft mounting; aliasing.
 - **Prerequisites:** `loop-rates-and-latency`, `sensors-and-calibration/quantisation-saturation-and-sampling`
 - **Practice:** new problem idea: `dominant-frequency` (dominant frequency of a sampled signal from its discrete Fourier transform)
 - **Labs:** `sim-vibration-notch`: an unbalanced propeller shakes the frame; the learner reads the gyro spectrogram, places a notch filter and sees the noise and the control loop's motor output calm down.
 - **Notation:** $f_c$, $f_{\text{notch}}$, $Q$ (notch quality factor)
-- **Length:** 25 min
+- **Length:** 30 min
 
 ---
 
@@ -187,7 +196,7 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 **Readings:**
 - Åström and Hägglund (2006), *Advanced PID Control*, ISA. Core. Practical PID: anti-windup, derivative filtering, tuning rules.
 - Åström and Murray (2021), *Feedback Systems*, 2nd edition, Princeton University Press; free from the authors, the PID and loop-shaping chapters. Core.
-- Lee, Leok and McClamroch (2010), "Geometric tracking control of a quadrotor UAV on SE(3)", IEEE Conference on Decision and Control, arXiv:1003.2005. Advanced. A controller that works directly on rotations and handles large angles.
+- Lee, Leok and McClamroch (2010), "Geometric tracking control of a quadrotor UAV on SE(3)", IEEE Conference on Decision and Control, pp. 5420-5425, arXiv:1003.2005v1 (later arXiv versions carry a different title). Advanced. A controller that works directly on rotations and handles large angles.
 
 #### 4.1 `pid-for-flight` — PID control for rate loops
 - **Objective:** Design a PID body-rate controller for one axis, and handle the practical issues of derivative noise, integrator windup and feed-forward.
@@ -195,16 +204,16 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 - **Prerequisites:** `robotics-foundations/feedback-control-and-pid`, `loop-rates-and-latency`
 - **Practice:** new problem idea: `pid-step-anti-windup` (discrete PID output sequence with derivative filtering and clamped integrator)
 - **Labs:** `sim-quadrotor-attitude-pid` (rate mode): the quadrotor is held on a virtual gimbal that frees one axis; the learner writes or tunes the rate PID and sees the step response, overshoot and settling time against pass criteria.
-- **Notation:** $u = K_P e + K_I\int e\,dt - K_D\dot{y}$
+- **Notation:** $u = K_p e + K_i\int e\,dt - K_d\dot{y}$
 - **Length:** 30 min
 
 #### 4.2 `cascaded-control-loops` — Cascaded control loops
 - **Objective:** Structure multirotor control as nested position, velocity, attitude and rate loops, and explain why each inner loop must be faster than the loop around it.
 - **Concepts:** cascade structure; bandwidth separation; attitude error to rate setpoint; velocity error to tilt and thrust; limits passed between loops; yaw handled separately; feed-forward between loops.
 - **Prerequisites:** `pid-for-flight`, `mixing-and-control-allocation`
-- **Practice:** new problem idea: `attitude-to-rate-setpoint` (rate setpoint from a quaternion attitude error and proportional gain)
+- **Practice:** new problem idea: `attitude-to-rate-setpoint` (rate setpoint from actual and desired unit quaternions and a proportional gain, turning the short way round)
 - **Labs:** `sim-cascaded-pid`: the full cascade is drawn as a block diagram beside the 3-D vehicle; the learner enables loops one at a time from the inside out and sees what each adds.
-- **Notation:** $\boldsymbol{\omega}_{\text{sp}} = K_{\text{att}}\,\mathbf{e}_R$, $\mathbf{a}_{\text{sp}} = K_v(\mathbf{v}_{\text{sp}} - \mathbf{v})$
+- **Notation:** $\boldsymbol{\omega}_{\text{sp}} = -K_{\text{att}}\,\mathbf{e}_R$, where $\mathbf{e}_R$ is the small rotation from the desired to the actual attitude in body axes (actual minus desired, the same sign as in `geometric-and-model-based-control`), $\mathbf{a}_{\text{sp}} = K_v(\mathbf{v}_{\text{sp}} - \mathbf{v})$
 - **Length:** 30 min
 
 #### 4.3 `tuning-rate-and-attitude` — Tuning rate and attitude loops
@@ -227,11 +236,11 @@ Module slug: `flight-control`. Goal: design and tune the cascaded loops that kee
 
 #### 4.5 `geometric-and-model-based-control` — Geometric and model-based control
 - **Objective:** Compare cascaded PID with a geometric controller on rotations and with linear-quadratic and model-predictive designs, and choose one for a task.
-- **Concepts:** linearisation about hover and LQR; geometric attitude error on rotations; large-angle manoeuvres; model-predictive control in outline; differential flatness; robustness to model error.
+- **Concepts:** linearisation about hover and LQR; geometric attitude error on rotations; large-angle manoeuvres; model-predictive control in outline; robustness to model error.
 - **Prerequisites:** `position-and-velocity-control`, `robotics-foundations/state-space-control`, `robotics-foundations/model-predictive-control`
 - **Practice:** new problem idea: `geometric-attitude-error` (the geometric attitude error vector between two rotation matrices)
-- **Labs:** `sim-geometric-control`: the same aggressive flip and figure-eight are flown by cascaded PID, LQR and a geometric controller; the learner compares tracking error and behaviour at large angles.
-- **Notation:** $\mathbf{e}_R = \tfrac{1}{2}(\mathbf{R}_d^\top\mathbf{R} - \mathbf{R}^\top\mathbf{R}_d)^\vee$
+- **Labs:** `sim-geometric-control`: the same large-angle flip and figure-eight are flown by cascaded PID, LQR and a geometric controller; the learner compares tracking error and behaviour at large angles.
+- **Notation:** $\mathbf{e}_R = \tfrac{1}{2}(\mathbf{R}_d^\top\mathbf{R} - \mathbf{R}^\top\mathbf{R}_d)^\vee$ (actual minus desired, so a restoring command carries a minus sign)
 - **Length:** 35 min
 
 #### 4.6 `disturbance-and-wind-rejection` — Disturbance and wind rejection
@@ -251,7 +260,7 @@ Module slug: `trajectories-and-missions`. Goal: plan smooth, feasible flight pat
 
 **Readings:**
 - Mellinger and Kumar (2011), "Minimum snap trajectory generation and control for quadrotors", ICRA. Core. Differential flatness and polynomial trajectories for multirotors.
-- Faessler, Franchi and Scaramuzza (2018), "Differential flatness of quadrotor dynamics subject to rotor drag for accurate tracking of high-speed trajectories", *IEEE Robotics and Automation Letters*. Advanced. Extends flatness-based control to include drag.
+- Faessler, Franchi and Scaramuzza (2018), "Differential flatness of quadrotor dynamics subject to rotor drag for accurate tracking of high-speed trajectories", *IEEE Robotics and Automation Letters* 3(2), pp. 620-626, arXiv:1712.02402. Advanced. Extends flatness-based control to include drag.
 
 #### 5.1 `multirotor-trajectories` — Trajectories for multirotors
 - **Objective:** Generate smooth trajectories through waypoints with piecewise polynomials, check them against thrust and rate limits, and feed them forward to the controller.
@@ -264,19 +273,21 @@ Module slug: `trajectories-and-missions`. Goal: plan smooth, feasible flight pat
 
 #### 5.2 `waypoint-missions` — Waypoint missions
 - **Objective:** Plan and fly a survey or inspection mission with waypoints, speeds, altitudes and actions, and validate it before flight.
-- **Concepts:** mission items and actions; coordinate frames for missions (global and local, altitude references); survey patterns and overlap; terrain and obstacle clearance; mission validation; resuming after interruption.
+- **Concepts:** mission items and actions (take a photo, start or stop a survey, land at a delivery pad); coordinate frames for missions (global and local, altitude references); survey patterns and overlap; terrain and obstacle clearance; mission validation; resuming after interruption.
 - **Prerequisites:** `multirotor-trajectories`, `sensors-and-calibration/gnss-fundamentals`
 - **Practice:** new problem idea: `lawnmower-survey` (waypoints of a boustrophedon survey over a rectangle with given line spacing)
 - **Labs:** `sim-waypoint-mission`: the learner designs a mapping survey over a field and an inspection loop around a tower; validation flags waypoints too close to terrain and the vehicle flies the result.
+- **Scope:** actions are limited to camera, survey and delivery-to-landing-pad actions. No payload release or drop in flight, no missions that follow or approach people or vehicles, and no route planning to stay unseen.
 - **Notation:** none new
 - **Length:** 25 min
 
 #### 5.3 `obstacle-awareness` — Obstacle awareness and collision avoidance
 - **Objective:** Keep a drone from hitting obstacles and people using range and depth sensing, safety margins and stop or slide behaviours.
 - **Concepts:** depth sensors and range finders on drones; obstacle maps; braking distance from speed and deceleration limits; stop versus slide versus replan; safety margins around people and structures; failure of sensing in poor light.
-- **Prerequisites:** `waypoint-missions`, `state-estimation-and-sensor-fusion/mapping-representations`
+- **Prerequisites:** `waypoint-missions`, `robotics-foundations/localisation-and-slam`
 - **Practice:** new problem idea: `braking-distance` (stopping distance from speed, deceleration limit and reaction latency)
 - **Labs:** `sim-obstacle-stop`: a quadrotor with a simulated depth camera flies toward walls, poles and a moving pedestrian; the learner sets margins and speed limits and checks it always stops in time.
+- **Scope:** sensing is used to stop, hold or steer clear. People and vehicles are only ever things to keep away from; no following, approaching, intercepting or identifying them.
 - **Notation:** $d_{\text{stop}} = v\,t_{\text{lat}} + v^2/(2a_{\max})$
 - **Length:** 25 min
 
@@ -288,8 +299,8 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 
 **Readings:**
 - European Union (2019), Commission Implementing Regulation (EU) 2019/947 on the rules and procedures for the operation of unmanned aircraft, with EASA's *Easy Access Rules for Unmanned Aircraft Systems*. Core. The European framework of open, specific and certified categories.
-- United States, 14 CFR Part 107, *Small Unmanned Aircraft Systems*, Federal Aviation Administration. Core. The US rules for commercial small-drone operation.
-- UK Civil Aviation Authority, CAP 722, *Unmanned Aircraft System Operations in UK Airspace: Guidance and Policy* (current edition). Core. Practical guidance on safety cases and operations.
+- United States, 14 CFR Part 107, *Small Unmanned Aircraft Systems*, Federal Aviation Administration. Core. The US rules for small drones flown for anything other than recreation, paid or not; recreational flying has its own statutory exception.
+- UK Civil Aviation Authority, CAP 722, *Unmanned Aircraft System Operations in UK Airspace: Guidance*, version 9.2 (April 2024), or the current version on the CAA's page. Core. Practical guidance on safety cases and operations.
 - Learners elsewhere must use their own national aviation authority's rules; the lessons teach how to read them, not a substitute for them.
 
 #### 6.1 `pre-flight-checks` — Pre-flight checks
@@ -306,7 +317,8 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 - **Concepts:** failsafe triggers and timeouts; actions (hold, return, land, terminate in a safe area); priorities between overlapping failsafes; battery thresholds with return margins; estimator failure and fallback to altitude-only modes; testing failsafes in simulation first.
 - **Prerequisites:** `pre-flight-checks`, `batteries-and-endurance`, `flight-modes-and-commands`
 - **Practice:** new problem idea: `failsafe-state-machine` (next failsafe state from current state and a sequence of fault events)
-- **Labs:** `sim-failsafe-link-loss`: the learner flies a mission and injects link loss, low battery and GNSS loss in any order; the failsafe state machine is drawn live and the vehicle's response is checked against expected behaviour.
+- **Labs:** `sim-failsafe-link-loss`: the learner flies a mission and picks link loss, low battery and GNSS loss from the fault menu in any order; the failsafe state machine is drawn live and the vehicle's response is checked against expected behaviour.
+- **Scope:** how the learner's own aircraft responds. Losses come from the sim's fault menu. No content on causing link or GNSS loss in someone else's aircraft, or on predicting or exploiting another aircraft's failsafe behaviour.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -316,6 +328,7 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 - **Prerequisites:** `failsafes`, `waypoint-missions`
 - **Practice:** new problem idea: `point-in-geofence` (inside, outside or within margin of a polygon fence with an altitude ceiling)
 - **Labs:** `sim-geofence-rth`: the learner draws a geofence over a park with a no-fly zone, flies toward the edge in wind with GNSS noise, and tunes margins so breaches trigger a return that clears obstacles.
+- **Scope:** setting up fences and staying inside them. No content on disabling, bypassing, spoofing or editing out a manufacturer's or authority's fence; the lesson points to the authorisation process instead.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -325,6 +338,7 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 - **Prerequisites:** `failsafes`, `mixing-and-control-allocation`
 - **Practice:** new problem idea: `motor-fault-detect` (flag a motor whose commanded-versus-measured speed error stays above a threshold)
 - **Labs:** `sim-motor-loss`: the learner fails a motor on a hexacopter and on a quadrotor mid-flight and compares detection time, reallocation and where each vehicle comes down.
+- **Scope:** failures of the learner's own aircraft and how to bring it down away from people. No content on causing a failure in another aircraft or on what a falling aircraft does to what it hits.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -334,6 +348,7 @@ Module slug: `safe-operations`. Goal: operate drones so that failures end safely
 - **Prerequisites:** `geofencing-and-return-to-home`
 - **Practice:** new problem idea: `flight-plan-compliance` (list rule violations for a planned flight against a simplified rule set)
 - **Labs:** `sim-airspace-map`: a 3-D map of a town with an airport zone, a hospital helipad, a crowd event and a quiet field; the learner plans a flight and the sim checks it against a configurable example rule set.
+- **Scope:** complying with the rules. No content on avoiding remote identification, registration, detection or enforcement, or on flying where the rules forbid it.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -354,7 +369,7 @@ Module slug: `simulation-and-logs`. Goal: test in simulation and hardware-in-the
 
 **Readings:**
 - Shah, Dey, Lovett and Kapoor (2017), "AirSim: High-fidelity visual and physical simulation for autonomous vehicles", Field and Service Robotics, arXiv:1705.05065. Core. How a photoreal drone simulator is built and what it is good for.
-- Furrer, Burri, Achtelik and Siegwart (2016), "RotorS: A modular Gazebo MAV simulator framework", in *Robot Operating System (ROS): The Complete Reference (Volume 1)*, Springer. Core. A modular open simulator for multirotors.
+- Furrer, Burri, Achtelik and Siegwart (2016), "RotorS: A modular Gazebo MAV simulator framework", in *Robot Operating System (ROS): The Complete Reference (Volume 1)*, Springer, pp. 595-625, doi:10.1007/978-3-319-26054-9_23. Core. A modular open simulator for multirotors.
 - PX4 and ArduPilot user guides (open-source project documentation, current editions), the simulation and log-analysis pages. Intro. Setup notes for learners who want to run software-in-the-loop locally.
 
 #### 7.1 `simulation-for-drones` — Simulation and software-in-the-loop
@@ -372,6 +387,7 @@ Module slug: `simulation-and-logs`. Goal: test in simulation and hardware-in-the
 - **Prerequisites:** `simulation-for-drones`, `loop-rates-and-latency`
 - **Practice:** new problem idea: `latency-from-timestamps` (median and worst-case loop latency from paired sensor-in and actuator-out timestamps)
 - **Labs:** `sim-hil-latency`: a virtual HIL bench where the learner adds the interface latency and jitter of a real link and sees which controller tunings that passed in pure simulation now fail.
+- **Scope:** sensor values are fed into the learner's own bench controller through its documented test interface. No content on feeding false data to an aircraft in flight or to anyone else's hardware.
 - **Notation:** none new
 - **Length:** 25 min
 
@@ -387,7 +403,7 @@ Module slug: `simulation-and-logs`. Goal: test in simulation and hardware-in-the
 #### 7.4 `capstone-tune-and-fly` — Capstone: tune, test and fly a mission
 - **Objective:** Take a new airframe from uncalibrated to a validated autonomous inspection mission: calibrate, tune, test failsafes, plan within the rules, fly in simulation and analyse the log.
 - **Concepts:** the full workflow; documented calibration and tune; failsafe tests; mission plan and rule check; flight in varied seeded weather; log-based acceptance; a short flight report.
-- **Prerequisites:** `flight-log-analysis`, `safe-testing-practice`, `hardware-in-the-loop`
+- **Prerequisites:** `flight-log-analysis`, `safe-testing-practice`, `hardware-in-the-loop`, `disturbance-and-wind-rejection`, `sensors-and-calibration/six-position-calibration`
 - **Practice:** none (capstone)
 - **Labs:** `sim-capstone-mission`: an uncalibrated quadrotor and a bridge-inspection task; the learner must pass hidden acceptance tests for calibration, tracking, gust rejection and failsafe behaviour before the mission counts.
 - **Notation:** none new

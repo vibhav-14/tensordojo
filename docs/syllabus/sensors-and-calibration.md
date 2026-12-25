@@ -15,9 +15,13 @@ How a robot's sensors actually behave and how to make their numbers trustworthy.
 - `mathematics-for-machine-learning`: `least-squares`, `pseudoinverse`, `jacobians`, `newton-methods`, `multivariate-gaussian`, `covariance-and-correlation`, `computing-the-svd`. Individual lessons list exactly what they need.
 - Python with NumPy.
 
+## Conventions
+
+The world (navigation) frame $n$ is right-handed with $z$ up (east-north-up) and body frames are forward-left-up, so gravity is $\mathbf{g}^n = (0, 0, -g)$ and a level accelerometer at rest reads $+g$ on $z$. ${}^{a}\mathbf{T}_{b}$ and ${}^{a}\mathbf{R}_{b}$ take coordinates in frame $b$ to frame $a$. Camera frames are $x$ right, $y$ down, $z$ forward. Datasheets, flight stacks and papers often use north-east-down and forward-right-down instead; lessons that meet them convert once, at the boundary, and say so.
+
 ## Modules
 
-1. Sensor models and noise (5 lessons)
+1. Sensor models and noise (6 lessons)
 2. Inertial and magnetic sensors (6)
 3. Altitude and global position (4)
 4. Cameras (6)
@@ -34,8 +38,9 @@ Module slug: `sensor-models`. Goal: describe any sensor as a measurement model w
 
 **Readings:**
 - Thrun, Burgard and Fox (2005), *Probabilistic Robotics*, MIT Press, chapter 6 (robot perception). Core. A clear account of measurement models as probability distributions over readings.
-- Barfoot (2017), *State Estimation for Robotics*, Cambridge University Press, part I; free PDF from the author. Core. Batch least squares and the treatment of biases that this module builds on.
+- Barfoot (2024), *State Estimation for Robotics*, 2nd edition, Cambridge University Press, part I; free PDF from the author. Core. Batch least squares and the treatment of biases that this module builds on.
 - El-Sheimy, Hou and Niu (2008), "Analysis and modeling of inertial sensors using Allan variance", *IEEE Transactions on Instrumentation and Measurement*. Core. The standard practical reference for reading an Allan deviation plot.
+- Smith (1999), *The Scientist and Engineer's Guide to Digital Signal Processing*, 2nd edition, California Technical Publishing; free from the author at dspguide.com, chapters 8 and 9. Intro. The discrete Fourier transform and its use for spectra and frequency response, with no advanced mathematics.
 
 #### 1.1 `why-calibrate` — What calibration is and why it matters
 - **Objective:** Distinguish intrinsic, extrinsic and temporal calibration, and trace how an uncalibrated parameter turns into position, heading or map error downstream. Build an error budget for a small sensor rig.
@@ -64,16 +69,25 @@ Module slug: `sensor-models`. Goal: describe any sensor as a measurement model w
 - **Notation:** $\sigma_A^2(\tau)$, $\tau$ (cluster time), $N$ (random-walk coefficient), $B$ (bias instability)
 - **Length:** 30 min
 
-#### 1.4 `quantisation-saturation-and-sampling` — Quantisation, saturation and sampling
+#### 1.4 `signals-and-frequency-response` — Signals, spectra and frequency response
+- **Objective:** Break a sampled signal into sinusoids with the discrete Fourier transform, read a spectrum and a spectrogram, and describe a filter by what it does to the size and timing of each frequency.
+- **Concepts:** amplitude, frequency and phase of a sinusoid; the discrete Fourier transform as dot products with sampled cosines and sines, and the complex exponential as shorthand for the pair; frequency bins, resolution and recording length; leakage and windowing; averaged spectra and spectrograms; frequency response as gain and phase at each frequency; the first-order low-pass filter, its time constant and cut-off, and the matching high-pass; decibels and log-frequency plots; a pure delay as a phase lag that grows with frequency.
+- **Prerequisites:** `measurement-models`, `mathematics-for-machine-learning/functions-and-graphs`, `mathematics-for-machine-learning/orthogonal-projection`
+- **Practice:** new problem idea: `dft-magnitude` (magnitude of each non-negative frequency bin of a real signal, from the definition); new problem idea: `first-order-response` (gain in decibels and phase in degrees of a first-order low-pass filter at given frequencies)
+- **Labs:** `sim-sampling-aliasing` (spectrum mode): the same motor mount shakes at a speed the learner sets, with the accelerometer trace and its live spectrum side by side; a low-pass filter or a delay can be switched in, and each spectral peak is seen to shrink or shift in phase.
+- **Notation:** $X_k = \sum_{n=0}^{N-1} x_n e^{-j2\pi kn/N}$, $f_k = k f_s/N$, $H(f)$, $|H|$, $\angle H$, $f_c = 1/(2\pi\tau)$
+- **Length:** 40 min
+
+#### 1.5 `quantisation-saturation-and-sampling` — Quantisation, saturation and sampling
 - **Objective:** Explain how analogue-to-digital conversion, measurement range, sample rate and anti-aliasing filters shape what a sensor reports, and choose settings that keep the signal of interest intact.
 - **Concepts:** resolution and quantisation noise; full-scale range and clipping; sample rate and the Nyquist limit; aliasing of vibration; anti-aliasing and digital low-pass filters; group delay; decimation.
-- **Prerequisites:** `measurement-models`
+- **Prerequisites:** `signals-and-frequency-response`
 - **Practice:** new problem idea: `alias-frequency` (the apparent frequency of a tone sampled at a given rate); new problem idea: `quantise-adc` (quantise readings for a given bit depth and range, with clipping)
 - **Labs:** `sim-sampling-aliasing`: an accelerometer bolted to a vibrating motor mount; the learner changes motor speed, sample rate, range and filter cut-off and sees aliased vibration and clipping appear in the readings.
 - **Notation:** $f_s$, $f_{\text{Nyquist}} = f_s/2$, $\Delta = \text{range}/2^{n}$
 - **Length:** 25 min
 
-#### 1.5 `estimating-calibration-parameters` — Estimating calibration parameters
+#### 1.6 `estimating-calibration-parameters` — Estimating calibration parameters
 - **Objective:** Pose calibration as linear or nonlinear least squares, solve it with Gauss-Newton or Levenberg-Marquardt, and judge from the parameter covariance whether the data excited every parameter.
 - **Concepts:** residuals and cost functions; linear least squares for linear models; Gauss-Newton and Levenberg-Marquardt; Jacobians of measurement models; parameter covariance from the information matrix; observability and excitation; conditioning and scaling of parameters; robust losses for outliers.
 - **Prerequisites:** `measurement-models`, `mathematics-for-machine-learning/least-squares`, `mathematics-for-machine-learning/newton-methods`, `mathematics-for-machine-learning/jacobians`
@@ -91,7 +105,7 @@ Module slug: `inertial-and-magnetic`. Goal: calibrate accelerometers, gyroscopes
 **Readings:**
 - Tedaldi, Pretto and Menegatti (2014), "A robust and easy to implement method for IMU calibration without external equipments", IEEE International Conference on Robotics and Automation (ICRA). Core. A multi-position procedure that calibrates without a turntable.
 - Groves (2013), *Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems*, 2nd edition, Artech House, the inertial sensor chapter. Core. Error models for accelerometers and gyros and how they are specified.
-- Vasconcelos, Elkaim, Silvestre, Oliveira and Cardeira (2011), "Geometric approach to strapdown magnetometer calibration in sensor frame", *IEEE Transactions on Aerospace and Electronic Systems*. Advanced. Ellipsoid fitting for hard- and soft-iron effects with a clear geometric view.
+- Vasconcelos, Elkaim, Silvestre, Oliveira and Cardeira (2011), "Geometric approach to strapdown magnetometer calibration in sensor frame", *IEEE Transactions on Aerospace and Electronic Systems* 47(2), pp. 1293-1306, doi:10.1109/TAES.2011.5751259. Advanced. Ellipsoid fitting for hard- and soft-iron effects with a clear geometric view.
 
 #### 2.1 `accelerometer-model` — What an accelerometer measures
 - **Objective:** Explain that an accelerometer measures specific force, not acceleration, and use a static reading to recover tilt. Write the full accelerometer error model.
@@ -99,17 +113,17 @@ Module slug: `inertial-and-magnetic`. Goal: calibrate accelerometers, gyroscopes
 - **Prerequisites:** `measurement-models`, `robotics-foundations/rotations-and-orientation`
 - **Practice:** new problem idea: `tilt-from-accel` (roll and pitch from a static accelerometer reading)
 - **Labs:** `sim-imu-six-position` (explore mode): an IMU on a gimbal the learner rotates freely; the gravity vector, the true and measured specific-force vectors and the inferred tilt are drawn in the 3-D scene.
-- **Notation:** $\mathbf{f}^b = \mathbf{R}_{bn}(\mathbf{a}^n - \mathbf{g}^n)$, $\phi$, $\theta$
+- **Notation:** $\mathbf{f}^b = {}^{b}\mathbf{R}_{n}(\mathbf{a}^n - \mathbf{g}^n)$, $\phi$, $\theta$
 - **Length:** 20 min
 
 #### 2.2 `six-position-calibration` — Six-position accelerometer calibration
-- **Objective:** Calibrate accelerometer bias and scale by placing the sensor with each axis up and down, extend the method to misalignment with more orientations, and quantify the residual error.
-- **Concepts:** six-position procedure; solving for bias and scale per axis; full 12-parameter model from many orientations; using the magnitude of gravity as the constraint; settling time and averaging; checking with orientations not used in the fit.
+- **Objective:** Calibrate accelerometer bias and scale by placing the sensor with each axis up and down, extend the method to misalignment with more orientations, say which parameters each procedure can and cannot identify, and quantify the residual error.
+- **Concepts:** six-position procedure; solving for bias and scale per axis when the axes are aligned with a levelled fixture; the 9-parameter model (3 bias, 3 scale, 3 non-orthogonality) from many unknown static orientations with the magnitude of gravity as the only constraint, needing at least nine well-spread orientations; why magnitude cannot see a rotation of the whole sensor triad; the full 12-parameter model (3 bias and a 3-by-3 matrix) when the orientations are known from a levelled fixture; settling time and averaging; checking with orientations not used in the fit.
 - **Prerequisites:** `accelerometer-model`, `estimating-calibration-parameters`
 - **Practice:** new problem idea: `six-position-accel-calib` (per-axis bias and scale from six averaged static readings)
 - **Labs:** `sim-imu-six-position`: the learner places a simulated IMU in six (or more) orientations on a levelled table, records each, runs the fit and sees the residual gravity-magnitude error before and after.
-- **Notation:** $b_i = \tfrac{1}{2}(f_i^{+} + f_i^{-})$, $s_i = \tfrac{1}{2g}(f_i^{+} - f_i^{-})$
-- **Length:** 25 min
+- **Notation:** $b_i = \tfrac{1}{2}(f_i^{+} + f_i^{-})$, $s_i = \tfrac{1}{2g}(f_i^{+} - f_i^{-})$, $\|\mathbf{M}^{-1}(\tilde{\mathbf{f}} - \mathbf{b})\| = g$ (unchanged when $\mathbf{M}$ becomes $\mathbf{M}\mathbf{Q}$ for any rotation $\mathbf{Q}$)
+- **Length:** 30 min
 
 #### 2.3 `gyroscope-bias-and-scale` — Gyroscope bias and scale
 - **Objective:** Estimate gyro bias from a still period and detect when the sensor is actually still. Estimate scale factor from known rotations, and explain why gyro bias dominates attitude drift.
@@ -131,19 +145,20 @@ Module slug: `inertial-and-magnetic`. Goal: calibrate accelerometers, gyroscopes
 
 #### 2.5 `magnetometer-hard-and-soft-iron` — Magnetometer hard- and soft-iron calibration
 - **Objective:** Explain how nearby magnets and ferrous material distort magnetometer readings into an offset ellipsoid, and recover the correction by fitting an ellipsoid to readings taken while rotating the sensor.
-- **Concepts:** the Earth's field as a constant vector; hard-iron offsets; soft-iron distortion as a symmetric matrix; readings on an ellipsoid; algebraic ellipsoid fitting; mapping the ellipsoid back to a sphere; coverage of orientations; field strength as a check.
+- **Concepts:** the Earth's field as a constant vector; hard-iron offsets; soft-iron distortion as a matrix; readings on an ellipsoid; algebraic ellipsoid fitting; mapping the ellipsoid back to a sphere; why the ellipsoid fixes the correction only up to a rotation, and why choosing the symmetric matrix is a convention rather than a measurement (the leftover rotation is resolved in `magnetometer-in-the-field`); coverage of orientations; field strength as a check.
 - **Prerequisites:** `estimating-calibration-parameters`, `mathematics-for-machine-learning/quadratic-forms`, `mathematics-for-machine-learning/spectral-theorem`
-- **Practice:** new problem idea: `ellipsoid-fit-hard-soft-iron` (fit offset and correction matrix to 3-D points so corrected points lie near a sphere)
+- **Practice:** new problem idea: `ellipsoid-fit-hard-soft-iron` (fit an offset and the symmetric correction matrix to 3-D points so corrected points lie near a sphere)
 - **Labs:** `sim-magnetometer-ellipsoid`: the learner rotates a drone carrying a magnetometer and watches raw readings trace an off-centre ellipsoid; after the fit, the corrected points collapse onto a sphere, with residual radius error shown before and after.
-- **Notation:** $\tilde{\mathbf{m}} = \mathbf{A}\mathbf{m} + \mathbf{h}$, $\mathbf{m} = \mathbf{A}^{-1}(\tilde{\mathbf{m}} - \mathbf{h})$
+- **Notation:** $\tilde{\mathbf{m}} = \mathbf{A}\mathbf{m} + \mathbf{h}$, $\mathbf{m} = \mathbf{A}^{-1}(\tilde{\mathbf{m}} - \mathbf{h})$, $(\tilde{\mathbf{m}} - \mathbf{h})^\top(\mathbf{A}\mathbf{A}^\top)^{-1}(\tilde{\mathbf{m}} - \mathbf{h}) = \|\mathbf{m}\|^2$ (only $\mathbf{A}\mathbf{A}^\top$ is observable)
 - **Length:** 30 min
 
 #### 2.6 `magnetometer-in-the-field` — Heading from a magnetometer in practice
 - **Objective:** Compute tilt-compensated heading, correct for declination, align the magnetometer frame with the IMU frame, and detect local disturbances that make heading untrustworthy.
-- **Concepts:** tilt-compensated heading; magnetic declination and inclination; magnetometer-to-IMU alignment; motor and power-cable interference; disturbance detection from field magnitude and dip angle; when to stop trusting the compass.
+- **Concepts:** tilt-compensated heading; magnetic declination and inclination; magnetometer-to-IMU alignment as the rotation the ellipsoid fit left undetermined, found by requiring a constant angle between the field and gravity over many orientations; motor and power-cable interference; disturbance detection from field magnitude and dip angle; when to stop trusting the compass.
 - **Prerequisites:** `magnetometer-hard-and-soft-iron`, `accelerometer-model`
 - **Practice:** new problem idea: `tilt-compensated-heading` (heading from calibrated magnetometer and accelerometer readings plus declination)
 - **Labs:** `sim-mag-imu-alignment`: a drone flies past a steel structure and spins its motors up; the learner watches heading error grow, then adds magnitude and dip checks that flag the disturbance.
+- **Scope:** disturbances are steel structures, motors and wiring met in normal use; the checks decide when to stop trusting the compass.
 - **Notation:** $\psi_m$, $\delta$ (declination), $I$ (inclination)
 - **Length:** 25 min
 
@@ -164,7 +179,7 @@ Module slug: `altitude-and-position`. Goal: use barometers and GNSS receivers kn
 - **Prerequisites:** `measurement-models`, `mathematics-for-machine-learning/exp-log-and-sigmoid`
 - **Practice:** new problem idea: `pressure-to-altitude` (altitude from pressure and a reference pressure using the standard-atmosphere formula)
 - **Labs:** `sim-barometer-altitude`: a drone climbs and hovers while weather pressure drifts and rotor wash changes; the learner sets the reference pressure and compares barometric altitude with ground truth.
-- **Notation:** $p$, $p_0$, $h = \frac{T_0}{L}\left(1 - (p/p_0)^{RL/g}\right)$
+- **Notation:** $p$, $p_0$, $h = \frac{T_0}{L}\left(1 - (p/p_0)^{R_{\text{air}}L/g}\right)$, $R_{\text{air}}$ (specific gas constant of dry air, about 287 J/(kg K)), $L$ (temperature lapse rate)
 - **Length:** 20 min
 
 #### 3.2 `gnss-fundamentals` — How GNSS positioning works
@@ -182,6 +197,7 @@ Module slug: `altitude-and-position`. Goal: use barometers and GNSS receivers kn
 - **Prerequisites:** `gnss-fundamentals`
 - **Practice:** new problem idea: `gnss-fix-filter` (reject fixes by fix type, satellite count, DOP and reported accuracy thresholds)
 - **Labs:** `sim-gnss-multipath`: a rover drives down a street of tall buildings; reflected paths are drawn as rays, and the learner sees position jumps appear and the receiver's reported accuracy fail to cover the true error.
+- **Scope:** natural error sources only. Deliberate interference is out of scope here and is covered, as detection and fallback only, in `safety-critical-autonomy/gnss-interference-detection`.
 - **Notation:** $C/N_0$, $\sigma_{\text{h}}$ (reported horizontal accuracy)
 - **Length:** 25 min
 
@@ -191,7 +207,7 @@ Module slug: `altitude-and-position`. Goal: use barometers and GNSS receivers kn
 - **Prerequisites:** `gnss-fundamentals`, `robotics-foundations/rigid-body-transforms`
 - **Practice:** new problem idea: `lever-arm-correction` (body-frame position from antenna position, attitude and lever arm)
 - **Labs:** `sim-gnss-lever-arm`: a vehicle with a mast-mounted antenna turns tight circles; the learner edits the assumed lever arm and watches the corrected track tighten onto ground truth.
-- **Notation:** $\mathbf{p}_{\text{ant}} = \mathbf{p}_b + \mathbf{R}_{nb}\,\boldsymbol{\ell}^b$, $\mathbf{v}_{\text{ant}} = \mathbf{v}_b + \mathbf{R}_{nb}(\boldsymbol{\omega}^b \times \boldsymbol{\ell}^b)$
+- **Notation:** $\mathbf{p}_{\text{ant}} = \mathbf{p}_b + {}^{n}\mathbf{R}_{b}\,\boldsymbol{\ell}^b$, $\mathbf{v}_{\text{ant}} = \mathbf{v}_b + {}^{n}\mathbf{R}_{b}(\boldsymbol{\omega}^b \times \boldsymbol{\ell}^b)$
 - **Length:** 20 min
 
 ---
@@ -210,7 +226,7 @@ Module slug: `cameras`. Goal: calibrate single cameras and multi-camera rigs wel
 - **Objective:** Project 3-D points into pixels with the pinhole model, interpret each intrinsic parameter, and relate focal length and sensor size to field of view.
 - **Concepts:** camera and image frames; perspective projection; homogeneous coordinates; focal lengths in pixels; principal point; skew; field of view; the camera matrix; back-projection to rays.
 - **Prerequisites:** `robotics-foundations/cameras-and-calibration`, `mathematics-for-machine-learning/matrix-multiplication`
-- **Practice:** new problem idea: `project-points-pinhole` (project 3-D points to pixels given intrinsics and a pose)
+- **Practice:** existing problem idea: `project-points` (from `robotics-foundations/cameras-and-calibration`)
 - **Labs:** `sim-pinhole-camera`: a virtual camera in a 3-D room with its view frustum drawn; the learner edits focal length and principal point and sees the rendered image and the projected rays change together.
 - **Notation:** $\mathbf{K} = \begin{bmatrix} f_x & s & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix}$, $\lambda\tilde{\mathbf{u}} = \mathbf{K}[\mathbf{R}\mid\mathbf{t}]\tilde{\mathbf{X}}$
 - **Length:** 25 min
@@ -270,15 +286,16 @@ Module slug: `extrinsics`. Goal: find where every sensor sits relative to every 
 - Zhang and Pless (2004), "Extrinsic calibration of a camera and laser range finder (improves camera calibration)", IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS). Core. Plane-based camera-to-range-sensor calibration.
 - Furgale, Rehder and Siegwart (2013), "Unified temporal and spatial calibration for multi-sensor systems", IROS. Core. Joint estimation of camera-IMU extrinsics and time offset with continuous-time trajectories.
 - Tsai and Lenz (1989), "A new technique for fully autonomous and efficient 3D robotics hand/eye calibration", *IEEE Transactions on Robotics and Automation*. Core. A classic solution to the AX = XB problem.
+- Umeyama (1991), "Least-squares estimation of transformation parameters between two point patterns", *IEEE Transactions on Pattern Analysis and Machine Intelligence* 13(4), pp. 376-380. Advanced. Closed-form alignment with the determinant correction that rules out reflections.
 - Lynch and Park (2017), *Modern Robotics: Mechanics, Planning, and Control*, Cambridge University Press; free PDF from the authors, chapters 3 and 4. Intro. Rigid-body motions and forward kinematics in the product-of-exponentials form used for kinematic calibration.
 
 #### 5.1 `extrinsic-calibration-problem` — The extrinsic calibration problem
 - **Objective:** State extrinsic calibration as estimating a rigid transform between sensor frames, compare target-based, motion-based and targetless approaches, and align two point sets in closed form.
-- **Concepts:** sensor frames and the transform tree; target-based calibration; motion-based calibration; targetless (scene-based) calibration; closed-form rigid alignment with the SVD; frame and sign conventions; uncertainty in a transform.
+- **Concepts:** sensor frames and the transform tree; target-based calibration; motion-based calibration; targetless (scene-based) calibration; closed-form rigid alignment with the SVD, from centred points; the determinant check that turns a reflection into the best rotation, and when it is needed (noisy or nearly flat point sets); frame and sign conventions; uncertainty in a transform.
 - **Prerequisites:** `estimating-calibration-parameters`, `robotics-foundations/rigid-body-transforms`, `mathematics-for-machine-learning/computing-the-svd`
-- **Practice:** new problem idea: `rigid-align-svd` (least-squares rotation and translation between matched 3-D point sets)
+- **Practice:** new problem idea: `rigid-align-svd` (least-squares rotation and translation between matched 3-D point sets, never returning a reflection)
 - **Labs:** `sim-extrinsics-frames`: a robot with several sensors and their TF axes drawn; the learner perturbs one sensor's mounting and sees points seen by that sensor drift away from the same points seen by the others.
-- **Notation:** ${}^{a}\mathbf{T}_{b}$, $\mathbf{R}^* = \mathbf{V}\mathbf{U}^\top$ (from $\mathbf{H} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$)
+- **Notation:** ${}^{a}\mathbf{T}_{b}$, $\mathbf{H} = \sum_i (\mathbf{p}_i - \bar{\mathbf{p}})(\mathbf{q}_i - \bar{\mathbf{q}})^\top = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$, $\mathbf{R}^* = \mathbf{V}\operatorname{diag}(1, 1, \det(\mathbf{V}\mathbf{U}^\top))\,\mathbf{U}^\top$, $\mathbf{t}^* = \bar{\mathbf{q}} - \mathbf{R}^*\bar{\mathbf{p}}$ (mapping $\mathbf{p}$ to $\mathbf{q}$)
 - **Length:** 25 min
 
 #### 5.2 `camera-lidar-extrinsics` — Camera-LiDAR extrinsics
@@ -368,7 +385,7 @@ Module slug: `time-and-validation`. Goal: put every measurement on the same cloc
 - **Objective:** Decide whether a calibration is good enough using held-out data, residual analysis, cross-sensor consistency and task-level checks, and write down the evidence.
 - **Concepts:** held-out sequences; residual statistics and whiteness; bias in residuals; consistency of estimated uncertainty; cross-checks between independent sensors; task-level metrics (map sharpness, reprojection on new scenes); acceptance criteria; calibration reports.
 - **Prerequisites:** `estimating-time-offsets`, `camera-lidar-extrinsics`, `mathematics-for-machine-learning/hypothesis-testing`
-- **Practice:** new problem idea: `residual-whiteness` (normalised autocorrelation of residuals and a pass flag against a bound); new problem idea: `nees-consistency` (average normalised estimation error squared over trials, compared with chi-square bounds)
+- **Practice:** new problem idea: `residual-whiteness` (normalised autocorrelation of residuals and a pass flag against a bound); new problem idea: `nees` (average normalised estimation error squared over runs with a chi-square pass flag)
 - **Labs:** `sim-calibration-validation`: the learner runs a calibrated rig over a held-out route; residual histograms, autocorrelation and map-sharpness views reveal which calibrations pass and which only fit their own data.
 - **Notation:** $\epsilon = \mathbf{e}^\top\boldsymbol{\Sigma}^{-1}\mathbf{e}$, $\chi^2_{n}$
 - **Length:** 30 min
@@ -376,8 +393,8 @@ Module slug: `time-and-validation`. Goal: put every measurement on the same cloc
 #### 6.5 `calibration-in-operation` — Calibration over a robot's life, and a capstone
 - **Objective:** Detect when a calibration has drifted in service, decide between online estimation and scheduled recalibration, and calibrate a complete simulated sensor rig end to end.
 - **Concepts:** online calibration and its risks; drift detection from residual monitoring; mechanical shocks and remounts; versioning calibration files with the hardware; calibration records and traceability; the full calibration workflow.
-- **Prerequisites:** `validating-a-calibration`
-- **Practice:** new problem idea: `cusum-drift-alarm` (one-sided cumulative-sum alarm on a residual stream, returning the first alarm index)
+- **Prerequisites:** `validating-a-calibration`, `six-position-calibration`, `magnetometer-in-the-field`, `gnss-errors-and-quality`, `lever-arms-and-antenna-offsets`, `stereo-calibration-and-rectification`
+- **Practice:** new problem idea: `cusum-detector` (two-sided cumulative-sum alarm on a residual stream, returning the first alarm index)
 - **Labs:** `sim-full-rig-calibration`: capstone; a delivery robot with an IMU, magnetometer, GNSS, stereo pair and LiDAR arrives uncalibrated, then takes a knock mid-mission; the learner calibrates everything, sets a drift monitor and must pass the hidden acceptance tests.
 - **Notation:** none new
 - **Length:** 60 min
