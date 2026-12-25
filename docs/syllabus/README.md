@@ -85,7 +85,7 @@ Reference conventions:
 
 - A bare slug in backticks (`gradients`) is a lesson in the same course. A prefixed slug (`mathematics-for-machine-learning/gradients`) is a lesson in another course. These map directly to the `prerequisites` front matter of lesson files.
 - Lesson slugs are unique within a course. Module slugs are given at the top of each module and are the folder names under `content/courses/<course>/`.
-- **Practice** names only problems that exist in `content/problems/`. Twelve current problems are linked from 93 lessons. A "new problem idea" is a proposal for the problem track, not a commitment: 353 distinct ideas appear, written as small, pure-Python functions with deterministic tests so they fit the existing judge. Ideas are added to the problem backlog when the lesson that needs them is written.
+- **Practice** names only problems that exist in `content/problems/`. Twelve current problems are linked from 93 lessons. A "new problem idea" is a proposal for the problem track, not a commitment: 353 distinct ideas appear, written as small, pure-Python functions with deterministic tests so they fit the existing judge. An "existing problem idea" points to an idea another lesson already proposes, so the two lessons share one problem. Ideas are added to the problem backlog when the lesson that needs them is written.
 - **Labs** names keys defined in labs.md. Three of them (`activation-explorer`, `softmax-temperature`, `gradient-descent-path`) exist already; the rest are to be built in Phase C. Inline "idea: ..." labs are suggestions the lesson can ship without.
 - **Length** is a budget, not a target. Lessons that run more than 50% over budget should be split.
 

@@ -86,7 +86,7 @@ Module slug: `probabilistic-estimation`. Goal: describe estimation as maintainin
 - **Objective:** Measure an estimator's accuracy and its consistency with its own reported uncertainty, using errors against ground truth and normalised innovation tests when no ground truth exists.
 - **Concepts:** root-mean-square error; normalised estimation error squared; normalised innovation squared; chi-square bounds; Monte Carlo trials with seeded noise; overconfident and underconfident filters; trajectory metrics in outline.
 - **Prerequisites:** `gaussians-and-linear-transforms`, `mathematics-for-machine-learning/hypothesis-testing`
-- **Practice:** new problem idea: `nees` (average normalised estimation error squared over runs with a chi-square pass flag); new problem idea: `nis-check` (normalised innovation squared per step and the fraction outside the bound)
+- **Practice:** existing problem idea: `nees` (from `sensors-and-calibration/validating-a-calibration`); new problem idea: `nis-check` (normalised innovation squared per step and the fraction outside the bound)
 - **Labs:** `sim-filter-consistency`: the learner runs many seeded trials of a filter with wrongly set noise; NEES and NIS bands are plotted live beside the 3-D scene, where the reported ellipsoid visibly fails to contain the truth.
 - **Notation:** $\epsilon_k = \mathbf{e}_k^\top\mathbf{P}_k^{-1}\mathbf{e}_k$, $\boldsymbol{\nu}_k^\top\mathbf{S}_k^{-1}\boldsymbol{\nu}_k$
 - **Length:** 25 min
@@ -106,7 +106,7 @@ Module slug: `kalman-filters`. Goal: derive, implement, tune and harden the line
 - **Objective:** Derive the scalar Kalman filter from fusing a prediction with a measurement, and explain the gain as a balance between trusting the model and trusting the sensor.
 - **Concepts:** scalar prediction and update; the Kalman gain; variance after update; steady-state gain; the effect of process and measurement noise ratios.
 - **Prerequisites:** `gaussians-and-linear-transforms`, `robotics-foundations/kalman-filters`
-- **Practice:** new problem idea: `kalman-1d` (one predict-update cycle of a 1D Kalman filter, returning mean, variance and gain)
+- **Practice:** existing problem idea: `kalman-1d` (from `robotics-foundations/kalman-filters`)
 - **Labs:** `sim-kalman-1d`: a cart on a rail with a noisy range sensor; the learner sets process and measurement noise and sees the estimate and its variance band follow the cart, lag it or chase noise.
 - **Notation:** $K = \frac{P^-}{P^- + R}$, $\hat{x} = \hat{x}^- + K(z - \hat{x}^-)$, $P = (1 - K)P^-$
 - **Length:** 20 min
@@ -306,7 +306,7 @@ Module slug: `particle-filters`. Goal: represent arbitrary beliefs with samples 
 - **Objective:** Diagnose weight degeneracy with the effective sample size, compare resampling schemes, and choose particle counts and proposals that keep a filter alive.
 - **Concepts:** weight degeneracy; effective sample size; multinomial, stratified and systematic resampling; resample only when needed; sample impoverishment and roughening; better proposals; cost versus particle count.
 - **Prerequisites:** `importance-sampling-and-sir`
-- **Practice:** new problem idea: `systematic-resample` (systematic resampling indices from weights and an offset); new problem idea: `effective-sample-size` (ESS from unnormalised log-weights)
+- **Practice:** existing problem idea: `systematic-resample` (from `robotics-foundations/particle-filters`); new problem idea: `effective-sample-size` (ESS from unnormalised log-weights)
 - **Labs:** `sim-particle-resampling`: the learner makes the sensor very accurate and watches all weight fall on one particle; switching resampling scheme, threshold and roughening keeps diversity, shown by the cloud and an ESS plot.
 - **Notation:** $N_{\text{eff}} = 1/\sum_i (w^{(i)})^2$
 - **Length:** 25 min

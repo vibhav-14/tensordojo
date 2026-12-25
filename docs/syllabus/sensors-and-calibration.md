@@ -226,7 +226,7 @@ Module slug: `cameras`. Goal: calibrate single cameras and multi-camera rigs wel
 - **Objective:** Project 3-D points into pixels with the pinhole model, interpret each intrinsic parameter, and relate focal length and sensor size to field of view.
 - **Concepts:** camera and image frames; perspective projection; homogeneous coordinates; focal lengths in pixels; principal point; skew; field of view; the camera matrix; back-projection to rays.
 - **Prerequisites:** `robotics-foundations/cameras-and-calibration`, `mathematics-for-machine-learning/matrix-multiplication`
-- **Practice:** new problem idea: `project-points` (project 3D points to pixel coordinates with intrinsics and extrinsics)
+- **Practice:** existing problem idea: `project-points` (from `robotics-foundations/cameras-and-calibration`)
 - **Labs:** `sim-pinhole-camera`: a virtual camera in a 3-D room with its view frustum drawn; the learner edits focal length and principal point and sees the rendered image and the projected rays change together.
 - **Notation:** $\mathbf{K} = \begin{bmatrix} f_x & s & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix}$, $\lambda\tilde{\mathbf{u}} = \mathbf{K}[\mathbf{R}\mid\mathbf{t}]\tilde{\mathbf{X}}$
 - **Length:** 25 min
