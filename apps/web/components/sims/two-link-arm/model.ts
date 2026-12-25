@@ -50,6 +50,8 @@ export const ARM_PARAMS: ArmParams = {
 
 /** The table's half width: the target's x and y stay within it, metres. */
 export const TARGET_LIMIT = 2;
+/** The grid the target snaps to, by slider or by drag, metres. */
+export const TARGET_STEP = 0.05;
 
 /** x = l1 cos q1 + l2 cos(q1 + q2), y = l1 sin q1 + l2 sin(q1 + q2). */
 export function forwardKinematics(

@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { PerspectiveCamera, Vector3 } from "three";
 import { expect, test } from "./fixtures";
 
 // Headless Chromium may or may not have WebGL, so nothing here depends on the 3-D view except
@@ -126,6 +127,22 @@ test("quadrotor: losing a motor brings it down, and reset flies it again", async
   await expect(value(page, "State")).toHaveText("Flying");
 });
 
+test("a hidden tab pauses the sim, and showing it again resumes", async ({ page }) => {
+  await page.goto("/sims/two-link-arm");
+  await expect.poll(() => seconds(page), { timeout: 15_000 }).toBeGreaterThan(0.1);
+  const setHidden = (hidden: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await setHidden(true);
+  await expect(button(page, "Play")).toBeVisible();
+  const paused = await seconds(page);
+  await setHidden(false);
+  await expect(button(page, "Pause")).toBeVisible();
+  await expect.poll(() => seconds(page)).toBeGreaterThan(paused);
+});
+
 test("without WebGL the plots, readout and controls still work", async ({ page }) => {
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;
@@ -160,9 +177,42 @@ test("with WebGL the scene draws, and the camera buttons and views move it", asy
   await expectMoved();
   await button(page, "Zoom in").click();
   await expectMoved();
+
   await page.getByText("On the arm").click();
   await expect(button(page, "Zoom in")).toBeDisabled();
   await expectMoved();
+});
+
+test("with WebGL the arm's target can be dragged across the table", async ({ page }) => {
+  await openPaused(page, "two-link-arm");
+  const canvas = page.getByRole("img", { name: /robot arm on a table/ }).locator("canvas");
+  test.skip((await page.getByText(/cannot show the 3-D view/).count()) > 0, "no WebGL 2");
+  await expect(canvas).toBeVisible({ timeout: 20_000 });
+  await canvas.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const box = (await canvas.boundingBox())!;
+
+  // The scene's own starting camera, to find where a point on the table is on screen.
+  const camera = new PerspectiveCamera(45, box.width / box.height);
+  camera.up.set(0, 0, 1);
+  camera.position.set(1.2, -3.6, 3.2);
+  camera.lookAt(0, 0.2, 0);
+  camera.updateMatrixWorld();
+  const onScreen = (x: number, y: number) => {
+    const point = new Vector3(x, y, 0).project(camera);
+    return [
+      box.x + ((point.x + 1) / 2) * box.width,
+      box.y + ((1 - point.y) / 2) * box.height,
+    ] as const;
+  };
+  await expect(async () => {
+    await page.mouse.move(...onScreen(1.1, 0.9));
+    await page.mouse.down();
+    await page.mouse.move(...onScreen(0.2, 0), { steps: 4 });
+    await page.mouse.move(...onScreen(-0.8, -0.6), { steps: 4 });
+    await page.mouse.up();
+    await expect(value(page, "Target")).toHaveText("−0.80, −0.60 m", { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(page.locator('p[role="status"]')).toContainText("x −0.80 m, y −0.60 m");
 });
 
 test("an unknown simulation is a 404 with a way back", async ({ page, consoleErrors }) => {

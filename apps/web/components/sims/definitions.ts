@@ -5,7 +5,7 @@ import type { SimKey } from "./sims";
 import { armDefinition } from "./two-link-arm/model";
 
 /** The physics behind every sim, by key. Only the worker needs all of them at once. */
-export const SIM_DEFINITIONS = {
+const SIM_DEFINITIONS = {
   "two-link-arm": armDefinition,
   "kalman-1d": kalmanDefinition,
   "quadrotor-attitude": quadrotorDefinition,

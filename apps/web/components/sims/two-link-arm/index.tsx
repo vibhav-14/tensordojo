@@ -14,7 +14,14 @@ import {
 } from "../runner/format";
 import { SimRunner } from "../runner/sim-runner";
 import type { ControlsProps, SimUi } from "../runner/sim-ui";
-import { armDefinition, TARGET_LIMIT, type ArmChannel, type ArmInputs, type Elbow } from "./model";
+import {
+  armDefinition,
+  TARGET_LIMIT,
+  TARGET_STEP,
+  type ArmChannel,
+  type ArmInputs,
+  type Elbow,
+} from "./model";
 
 const ELBOWS: { value: Elbow; label: string }[] = [
   { value: "up", label: "Elbow up" },
@@ -24,7 +31,7 @@ const ELBOWS: { value: Elbow; label: string }[] = [
 function ArmControls({ inputs, setInputs, onAction }: ControlsProps<ArmInputs>) {
   const { target, gains, elbow } = inputs;
   const [x, y] = target;
-  const range = { min: -TARGET_LIMIT, max: TARGET_LIMIT, step: 0.05, format: metres };
+  const range = { min: -TARGET_LIMIT, max: TARGET_LIMIT, step: TARGET_STEP, format: metres };
   const setGains = (patch: Partial<typeof gains>) => setInputs({ gains: { ...gains, ...patch } });
   return (
     <>

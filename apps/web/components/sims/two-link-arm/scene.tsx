@@ -8,7 +8,7 @@ import type { SceneProps } from "../runner/sim-ui";
 import { CoordinateFrame, MovingGroup, Trajectory, VectorArrow } from "../stage/overlays";
 import { useStagePalette } from "../stage/palette-context";
 import { Stage, type BodyPose } from "../stage/stage";
-import { ARM_PARAMS, TARGET_LIMIT, type ArmChannel, type ArmInputs } from "./model";
+import { ARM_PARAMS, TARGET_LIMIT, TARGET_STEP, type ArmChannel, type ArmInputs } from "./model";
 import type { Channels } from "../engine/model";
 
 const { l1, l2 } = ARM_PARAMS;
@@ -59,7 +59,6 @@ function Pedestal() {
 }
 
 const TABLE = new Plane(new Vector3(0, 0, 1), 0);
-const TARGET_SNAP = 0.01;
 
 function Target({
   target: [x, y],
@@ -87,8 +86,8 @@ function Target({
     const point = dragging && event.ray.intersectPlane(TABLE, new Vector3());
     if (!point) return;
     const place = (value: number) =>
-      Math.round(Math.min(TARGET_LIMIT, Math.max(-TARGET_LIMIT, value)) / TARGET_SNAP) *
-      TARGET_SNAP;
+      Math.round(Math.min(TARGET_LIMIT, Math.max(-TARGET_LIMIT, value)) / TARGET_STEP) *
+      TARGET_STEP;
     onMove([place(point.x), place(point.y)]);
   };
   return (
