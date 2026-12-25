@@ -9,7 +9,7 @@ Section: Learn · Slug: `robotics-foundations`
 
 The core of modern robotics for machine-learning engineers: how robots represent space and motion, how they sense and estimate their state, how they plan and control movement, and how learning methods (imitation, reinforcement learning, robot foundation models) are changing each of these. The course is grounded in a running project, a low-cost robot arm that learners model, simulate and finally build and program, with a simulation-only path for those without hardware.
 
-This course opens the Robotics and autonomous systems section (see `workflow.md`, Phase C additions). Its introductory lessons on sensors, cameras, Kalman and particle filters, SLAM and robot safety are developed in depth by [Sensors and Calibration](sensors-and-calibration.md), [State Estimation and Sensor Fusion](state-estimation-and-sensor-fusion.md), [Aerial Robotics: Drones](aerial-robotics-drones.md) and [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md).
+This course opens the Robotics and autonomous systems section (see `workflow.md`, Phase C additions). Its introductory lessons on sensors, cameras, Kalman and particle filters, SLAM, robot safety and robot learning are developed in depth by [Sensors and Calibration](sensors-and-calibration.md), [State Estimation and Sensor Fusion](state-estimation-and-sensor-fusion.md), [Aerial Robotics: Drones](aerial-robotics-drones.md), [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md) and [Machine Learning for Robots](machine-learning-for-robots.md).
 
 ## Prerequisites
 
@@ -250,7 +250,7 @@ Module slug: `motion-planning`. Goal: find collision-free paths and smooth traje
 
 ## Module 6: Robot learning
 
-Module slug: `robot-learning`. Goal: use learning to give robots skills that are hard to program by hand.
+Module slug: `robot-learning`. Goal: use learning to give robots skills that are hard to program by hand. Each lesson here is an introduction; [Machine Learning for Robots](machine-learning-for-robots.md) develops imitation, reinforcement learning, sim-to-real transfer and vision-language-action models over a module each, and adds perception for action and the evaluation of robot policies.
 
 #### 6.1 `imitation-learning-for-robots` — Learning from demonstrations
 - **Objective:** Collect demonstrations by teleoperation, train visuomotor policies by behaviour cloning, and use action chunking and expressive policy classes such as diffusion policies to handle multimodal demonstrations.
