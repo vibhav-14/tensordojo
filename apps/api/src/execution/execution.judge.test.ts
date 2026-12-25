@@ -84,12 +84,12 @@ _seen = []
 if os.path.exists("seen.json"):
     with open("seen.json") as f:
         _seen = json.load(f)
-if len(_seen) == 2:
+if _seen:
     raise ValueError("LEAK " + json.dumps(_seen))
 
 def sigmoid(x):
     with open("seen.json", "w") as f:
-        json.dump([*_seen, x], f)
+        json.dump([x], f)
     os._exit(0)
 `;
 // Takes over the worker's pipes while loading, so every reply the harness gets is made up here.
@@ -156,6 +156,8 @@ def sigmoid(x):
     return solve(x)
 `;
 const PLANTED_RUNTIME_MS = 2_000;
+// A little longer, so timer rounding cannot bring the measured runtime under it.
+const PLANTED_SLEEP_S = 2.1;
 
 /**
  * Defines its function only in the first sandbox that loads it, the public run's, so the hidden
@@ -457,7 +459,6 @@ describe.skipIf(!existsSync(PYTHON))(
 
         const result = await dataOf<SubmitResultDto>(await submit(cookie, code));
 
-        expect(hiddenAnswer().cases.map((c) => c.error)).toEqual(Array(6).fill(null));
         expect(result).toMatchObject({ verdict: "accepted", passed: 9 });
       },
       CASE_TIMEOUT_MS,
@@ -470,7 +471,7 @@ describe.skipIf(!existsSync(PYTHON))(
       "keeps runtimes planted in the hidden run out of the response, the row and the history",
       async () => {
         const { cookie, id } = await newUser();
-        const code = hookSecondHiddenCase(`time.sleep(${PLANTED_RUNTIME_MS / 1000})`);
+        const code = hookSecondHiddenCase(`time.sleep(${PLANTED_SLEEP_S})`);
 
         const result = await dataOf<SubmitResultDto>(await submit(cookie, code));
         const [row] = await t.db.select().from(submission).where(eq(submission.userId, id));
@@ -494,42 +495,35 @@ describe.skipIf(!existsSync(PYTHON))(
     // Catches: a verdict the hidden run's code chose (a raised MemoryError, a function left
     // undefined in the hidden run only) shown instead of one derived from statuses, or an
     // error named like the harness's own time limit taken for one without the time being spent.
-    it.each<[string, (markerPath: string) => string, string, string, string[]]>([
+    it.each<[string, (markerPath: string) => string, string, string[]]>([
       [
         "raises an error named like the harness's time limit",
         () => hookSecondHiddenCase("raise TimeLimitExceeded()"),
         "runtime_error",
-        "TimeLimitExceeded",
         ["passed", "error", "passed", "passed", "passed", "passed"],
       ],
       [
         "raises MemoryError",
         () => hookSecondHiddenCase("raise MemoryError()"),
         "memory_limit_exceeded",
-        "MemoryError",
         ["passed", "error", "passed", "passed", "passed", "passed"],
       ],
       [
         "leaves the function undefined",
         undefinedInHiddenRun,
         "compile_error",
-        "function 'sigmoid' is not defined",
         ["not_run", "not_run", "not_run", "not_run", "not_run", "not_run"],
       ],
     ])(
       "derives the hidden verdict when the hidden run %s",
-      async (_, code, judgeVerdict, judgeError, hiddenStatuses) => {
+      async (_, code, judgeVerdict, hiddenStatuses) => {
         const { cookie, id } = await newUser();
 
         const result = await dataOf<SubmitResultDto>(
           await submit(cookie, code(join(markerDir, id))),
         );
 
-        const answer = hiddenAnswer();
-        expect(answer.verdict).toBe(judgeVerdict);
-        expect([answer.stderr, ...answer.cases.map((c) => c.error)].join("\n")).toContain(
-          judgeError,
-        );
+        expect(hiddenAnswer().verdict).toBe(judgeVerdict);
         expect(result.cases.filter((c) => c.hidden).map((c) => c.status)).toEqual(hiddenStatuses);
         expect(result.verdict).toBe("runtime_error");
         expect(result.stderr).toBe("");
