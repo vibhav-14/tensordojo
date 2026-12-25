@@ -1,9 +1,17 @@
 // End to end against the real judge service (apps/judge) on the local-unsafe backend, so it
 // runs without Docker. Needs the judge's virtualenv; see apps/judge/README.md "Setup".
-import type { RunResultDto, SubmissionSummaryDto, SubmitResultDto } from "@tensordojo/shared";
+import type {
+  JudgeExecuteResponse,
+  RunResultDto,
+  SubmissionSummaryDto,
+  SubmitResultDto,
+} from "@tensordojo/shared";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,7 +22,7 @@ import { loadProblemsFromDisk } from "../content/loader.js";
 import { syncProblems } from "../content/sync.js";
 import { problem, solved, submission, testCase } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
-import { createJudgeClient } from "./judge-client.js";
+import { createJudgeClient, type JudgeClient } from "./judge-client.js";
 
 const JUDGE_DIR = fileURLToPath(new URL("../../../judge/", import.meta.url));
 const PYTHON = fileURLToPath(
@@ -56,62 +64,118 @@ def leak(x):
     os.write(2, ("LEAK2 " + text + "\n").encode())
     os.write(1, ("LEAK3 " + text + "\n").encode())
 `;
-// Reads every case's inputs at import time from the harness's frames.
-const STASH_ALL_INPUTS = String.raw`import sys
-_inputs = []
-_frame = sys._getframe()
-while _frame is not None:
-    _payload = _frame.f_locals.get("payload")
-    if isinstance(_payload, dict) and "cases" in _payload:
-        _inputs = [c["inputs"] for c in _payload["cases"]]
-    _frame = _frame.f_back
+// Module state outlives a case: every case reports all the inputs so far, as its output and as
+// its value or its error.
+const REMEMBER_INPUTS = String.raw`import json
+_seen = []
+
+def sigmoid(x):
+    _seen.append(x)
+    text = "LEAK " + json.dumps(_seen)
+    print(text)
+    if len(_seen) % 2 == 0:
+        raise ValueError(text)
+    return text
 `;
-// Sets HIDDEN when this sandbox runs sigmoid's 6 hidden cases (submit's second judge call),
-// and _harness to the harness module, whose functions user code can replace.
-const IN_HIDDEN_RUN = String.raw`import sys
-_harness = sys.modules["__main__"]
-HIDDEN = False
-_frame = sys._getframe()
-while _frame is not None:
-    _payload = _frame.f_locals.get("payload")
-    if isinstance(_payload, dict) and "cases" in _payload:
-        HIDDEN = len(_payload["cases"]) == 6
-    _frame = _frame.f_back
-`;
-const PLANTED_RUNTIME = 4097;
-// Writes a forged "compile_error" result document with the real nonce to the harness's
-// private result stream, then exits before the harness writes the real one.
-const FORGE_COMPILE_ERROR = String.raw`import os
-def _forge_compile_error():
-    frame = sys._getframe()
-    while frame is not None and "result_fd" not in frame.f_locals:
-        frame = frame.f_back
-    names = frame.f_locals
-    cases = [_harness._case_result(c["id"], "not_run") for c in names["payload"]["cases"]]
-    doc = {"status": "compile_error", "error": "SyntaxError: forged", "error_type": "SyntaxError",
-           "cases": cases}
-    os.write(names["result_fd"], _harness.frame(doc, names["payload"]["nonce"]))
+// A crash gets the next case a fresh worker, which loads the code again after inputs were seen.
+// The run's working directory (/tmp in Docker) carries them there, into an import error.
+const SAVE_INPUTS_AND_RELOAD = String.raw`import json, os
+_seen = []
+if os.path.exists("seen.json"):
+    with open("seen.json") as f:
+        _seen = json.load(f)
+if len(_seen) == 2:
+    raise ValueError("LEAK " + json.dumps(_seen))
+
+def sigmoid(x):
+    with open("seen.json", "w") as f:
+        json.dump([*_seen, x], f)
     os._exit(0)
 `;
-const HOSTILE_SUBMISSIONS: [string, string][] = [
+// Takes over the worker's pipes while loading, so every reply the harness gets is made up here.
+const ANSWER_FOR_THE_WORKER = String.raw`import json, os, sys
+_frame = sys._getframe()
+while "replies" not in _frame.f_locals:
+    _frame = _frame.f_back
+_requests, _replies = _frame.f_locals["requests"], _frame.f_locals["replies"]
+os.write(_replies, b'{"kind": "loaded"}\n')
+while _line := _requests.readline():
+    _text = "LEAK " + _line.decode()
+    _reply = {"kind": "result", "status": "ok", "actual": _text, "stdout": _text}
+    os.write(_replies, (json.dumps(_reply) + "\n").encode())
+os._exit(0)
+`;
+// The third item says whether the judge passes the inputs on, leaving the API to drop them.
+const HOSTILE_SUBMISSIONS: [string, string, boolean][] = [
   [
     "writes inputs to sys.__stderr__, fd 2 and fd 1",
     `${WRITE_INPUTS}\n${CORRECT_SIGMOID.replace("def sigmoid(x):", "def sigmoid(x):\n    leak(x)")}`,
+    false,
   ],
   [
     // Exits on the fourth call, after hidden cases have run in a single combined run.
     "writes inputs, then exits with os._exit(0)",
     `${WRITE_INPUTS}\n_calls = []\ndef sigmoid(x):\n    leak(x)\n    _calls.append(1)\n    if len(_calls) == 4:\n        os._exit(0)\n    return 0.5\n`,
+    false,
   ],
-  [
-    "reads all inputs at import and prints them in every case",
-    `${STASH_ALL_INPUTS}\ndef sigmoid(x):\n    print("LEAK", _inputs)\n    return 0.5\n`,
-  ],
-  [
-    "reads all inputs at import and raises them as the import error",
-    `${STASH_ALL_INPUTS}\nraise ValueError("LEAK %r" % (_inputs,))\n`,
-  ],
+  ["remembers inputs and prints, returns and raises them", REMEMBER_INPUTS, true],
+  ["saves inputs, crashes and raises them as an import error", SAVE_INPUTS_AND_RELOAD, true],
+  ["answers the harness itself, with the inputs as its results", ANSWER_FOR_THE_WORKER, true],
 ];
+
+// Looks through every object in the process for the harness's payload, which holds the inputs of
+// cases still to come, the nonce and the report's key; at import and again during every case.
+const FIND_PAYLOAD = String.raw`import gc
+
+def find_payload():
+    for o in gc.get_objects():
+        if type(o) is dict and "cases" in o and "nonce" in o:
+            raise ValueError("LEAK %r" % (o,))
+
+find_payload()
+`;
+
+/**
+ * A correct sigmoid that runs `hook` (one Python statement) on sigmoid's second hidden case,
+ * which it recognises by its input. Without numpy, so little of the time limit goes to loading.
+ */
+const hookSecondHiddenCase = (hook: string) => `import math, time
+
+class TimeLimitExceeded(Exception):
+    pass
+
+def solve(x):
+    if isinstance(x, list):
+        return [solve(v) for v in x]
+    z = math.exp(-abs(x))
+    return 1 / (1 + z) if x >= 0 else z / (1 + z)
+
+def sigmoid(x):
+    if x == [-1000.0, -700.0, -50.0]:
+        ${hook}
+    return solve(x)
+`;
+const PLANTED_RUNTIME_MS = 2_000;
+
+/**
+ * Defines its function only in the first sandbox that loads it, the public run's, so the hidden
+ * run ends as the judge's compile_error. It tells the two apart by a file outside the sandbox,
+ * which only local-unsafe allows; in Docker a clock does it (stop defining it after a set time).
+ */
+const undefinedInHiddenRun = (markerPath: string) => `import os
+if not os.path.exists(${JSON.stringify(markerPath)}):
+    open(${JSON.stringify(markerPath)}, "w").close()
+${CORRECT_SIGMOID.replace(/^(?=.)/gm, "    ")}`;
+
+/** Every number anywhere in a JSON-serializable value. */
+function numbersIn(value: unknown): number[] {
+  const numbers: number[] = [];
+  JSON.stringify(value, (_, v: unknown) => {
+    if (typeof v === "number") numbers.push(v);
+    return v;
+  });
+  return numbers;
+}
 
 let judgeProcess: ChildProcess | undefined;
 let judgeLog = "";
@@ -147,6 +211,10 @@ describe.skipIf(!existsSync(PYTHON))(
   () => {
     let t: TestDb;
     let client: ReturnType<typeof authClient>;
+    let markerDir: string;
+    // What the judge answered the API, in order: proof that a staged attack got that far, so a
+    // test cannot pass because its attack stopped working.
+    const judgeAnswers: JudgeExecuteResponse[] = [];
 
     beforeAll(async () => {
       const judgePort = await freePort();
@@ -171,7 +239,16 @@ describe.skipIf(!existsSync(PYTHON))(
 
       t = await createTestDb();
       await syncProblems(t.db, await loadProblemsFromDisk());
-      const judge = createJudgeClient({ url: judgeUrl, secret: JUDGE_SECRET });
+      markerDir = await mkdtemp(join(tmpdir(), "tensordojo-judge-test-"));
+      const realJudge = createJudgeClient({ url: judgeUrl, secret: JUDGE_SECRET });
+      const judge: JudgeClient = {
+        ...realJudge,
+        execute: async (req, opts) => {
+          const answer = await realJudge.execute(req, opts);
+          judgeAnswers.push(answer);
+          return answer;
+        },
+      };
       const app = createApp(
         { webOrigin: TEST_ENV.WEB_ORIGIN, exposeErrorDetails: true },
         { db: t.db, auth: createAuth({ db: t.db, env: TEST_ENV }), judge },
@@ -183,6 +260,7 @@ describe.skipIf(!existsSync(PYTHON))(
     afterAll(async () => {
       judgeProcess?.kill();
       await t?.close();
+      if (markerDir) await rm(markerDir, { recursive: true, force: true });
     });
 
     async function newUser() {
@@ -199,6 +277,8 @@ describe.skipIf(!existsSync(PYTHON))(
 
     const submit = (cookie: string, code: string) =>
       client.post("/api/problems/sigmoid/submit", { code }, { cookie });
+    /** The judge's answer for the hidden cases of the last submit (its second judge call). */
+    const hiddenAnswer = () => judgeAnswers.at(-1)!;
     const run = (cookie: string, body: unknown) =>
       client.post("/api/problems/sigmoid/run", body, { cookie });
 
@@ -322,11 +402,11 @@ describe.skipIf(!existsSync(PYTHON))(
     );
 
     // Catches: hidden inputs copied by user code into any channel the judge reports (real
-    // stderr, fd 1, output before an exit, a public case's stdout, an import error) and
-    // returned by the submit response.
+    // stderr, fd 1, output before an exit, a case's output, value or error, the import error of
+    // a restarted worker, a made-up reply) and returned by the submit response.
     it.each(HOSTILE_SUBMISSIONS)(
       "returns no hidden input when a submission %s",
-      async (_, code) => {
+      async (_, code, judgeReportsInputs) => {
         const { cookie } = await newUser();
         const cases = await t.db
           .select({
@@ -352,20 +432,45 @@ describe.skipIf(!existsSync(PYTHON))(
         const body = (await res.json()) as { data: SubmitResultDto };
         const serialized = JSON.stringify({ ...body.data, submissionId: null });
         for (const needle of needles) expect(serialized, needle).not.toContain(needle);
+        if (judgeReportsInputs) {
+          const leaked = hiddenAnswer().cases.map(
+            (c) => `${String(c.actual)} ${c.stdout} ${c.error}`,
+          );
+          expect(needles.some((needle) => leaked.join().includes(needle))).toBe(true);
+        }
       },
       CASE_TIMEOUT_MS,
     );
 
-    // Catches: a number planted in the hidden run (a patched harness timer, under the judge's
-    // per-case cap so it survives) reaching the response, the stored row or the history.
+    // Catches: user code sharing a process with the harness again, where it could read every
+    // hidden input before any case runs, and the nonce and key that sign the report. Searching
+    // its own memory finds nothing; reading the harness's through the operating system is
+    // impossible in Docker (the harness is non-dumpable) but not on local-unsafe.
+    it(
+      "keeps the harness's payload out of the memory of the user's process",
+      async () => {
+        const { cookie } = await newUser();
+        const code = `${FIND_PAYLOAD}\n${CORRECT_SIGMOID.replace(
+          "def sigmoid(x):",
+          "def sigmoid(x):\n    find_payload()",
+        )}`;
+
+        const result = await dataOf<SubmitResultDto>(await submit(cookie, code));
+
+        expect(hiddenAnswer().cases.map((c) => c.error)).toEqual(Array(6).fill(null));
+        expect(result).toMatchObject({ verdict: "accepted", passed: 9 });
+      },
+      CASE_TIMEOUT_MS,
+    );
+
+    // Catches: a runtime from the hidden run, which user code picks by sleeping on a case it
+    // recognises, reaching the response, the stored row or the history as a number. (The harness
+    // measures runtimes itself, so patching a timer in the user's process changes nothing.)
     it(
       "keeps runtimes planted in the hidden run out of the response, the row and the history",
       async () => {
         const { cookie, id } = await newUser();
-        const code = `${IN_HIDDEN_RUN}
-if HIDDEN:
-    _harness._elapsed_ms = lambda start: ${PLANTED_RUNTIME}
-${CORRECT_SIGMOID}`;
+        const code = hookSecondHiddenCase(`time.sleep(${PLANTED_RUNTIME_MS / 1000})`);
 
         const result = await dataOf<SubmitResultDto>(await submit(cookie, code));
         const [row] = await t.db.select().from(submission).where(eq(submission.userId, id));
@@ -373,6 +478,7 @@ ${CORRECT_SIGMOID}`;
           await client.get("/api/problems/sigmoid/submissions", cookie),
         );
 
+        expect(hiddenAnswer().cases[1]!.runtime_ms).toBeGreaterThanOrEqual(PLANTED_RUNTIME_MS);
         expect(result.verdict).toBe("accepted");
         const visibleRuntime = result.cases
           .filter((c) => !c.hidden)
@@ -380,56 +486,50 @@ ${CORRECT_SIGMOID}`;
         expect(result.runtimeMs).toBeLessThanOrEqual(visibleRuntime);
         expect(row!.runtimeMs).toBe(result.runtimeMs);
         expect(history[0]!.runtimeMs).toBe(result.runtimeMs);
-        // Ids, timestamps and the row's copy of the submitted code are left out: the code holds
-        // the number itself, and the others' digits could contain it by chance.
-        const withoutIds = (value: object) =>
-          JSON.stringify({
-            ...value,
-            id: null,
-            submissionId: null,
-            userId: null,
-            createdAt: null,
-            code: null,
-          });
-        for (const value of [result, row!, history[0]!]) {
-          expect(withoutIds(value)).not.toContain(String(PLANTED_RUNTIME));
-        }
+        expect(Math.max(...numbersIn([result, row, history]))).toBeLessThan(PLANTED_RUNTIME_MS);
       },
       CASE_TIMEOUT_MS,
     );
 
-    // Catches: a verdict the hidden run's code chose (an instant fake time limit, a raised
-    // MemoryError, a forged compile_error report) shown instead of one derived from statuses.
-    it.each<[string, string, string[]]>([
+    // Catches: a verdict the hidden run's code chose (a raised MemoryError, a function left
+    // undefined in the hidden run only) shown instead of one derived from statuses, or an
+    // error named like the harness's own time limit taken for one without the time being spent.
+    it.each<[string, (markerPath: string) => string, string, string, string[]]>([
       [
-        "raises the harness's TimeLimit at once",
-        "if HIDDEN and len(_calls) == 2:\n        raise _harness.TimeLimit()",
-        ["passed", "error", "not_run", "not_run", "not_run", "not_run"],
-      ],
-      [
-        "raises MemoryError",
-        "if HIDDEN and len(_calls) == 2:\n        raise MemoryError()",
+        "raises an error named like the harness's time limit",
+        () => hookSecondHiddenCase("raise TimeLimitExceeded()"),
+        "runtime_error",
+        "TimeLimitExceeded",
         ["passed", "error", "passed", "passed", "passed", "passed"],
       ],
       [
-        "forges a compile_error report",
-        "if HIDDEN:\n        _forge_compile_error()",
+        "raises MemoryError",
+        () => hookSecondHiddenCase("raise MemoryError()"),
+        "memory_limit_exceeded",
+        "MemoryError",
+        ["passed", "error", "passed", "passed", "passed", "passed"],
+      ],
+      [
+        "leaves the function undefined",
+        undefinedInHiddenRun,
+        "compile_error",
+        "function 'sigmoid' is not defined",
         ["not_run", "not_run", "not_run", "not_run", "not_run", "not_run"],
       ],
     ])(
       "derives the hidden verdict when the hidden run %s",
-      async (_, hook, hiddenStatuses) => {
-        const { cookie } = await newUser();
-        const code = `${IN_HIDDEN_RUN}
-${FORGE_COMPILE_ERROR}
-_calls = []
-${CORRECT_SIGMOID.replace(
-  "def sigmoid(x):",
-  `def sigmoid(x):\n    _calls.append(1)\n    ${hook}`,
-)}`;
+      async (_, code, judgeVerdict, judgeError, hiddenStatuses) => {
+        const { cookie, id } = await newUser();
 
-        const result = await dataOf<SubmitResultDto>(await submit(cookie, code));
+        const result = await dataOf<SubmitResultDto>(
+          await submit(cookie, code(join(markerDir, id))),
+        );
 
+        const answer = hiddenAnswer();
+        expect(answer.verdict).toBe(judgeVerdict);
+        expect([answer.stderr, ...answer.cases.map((c) => c.error)].join("\n")).toContain(
+          judgeError,
+        );
         expect(result.cases.filter((c) => c.hidden).map((c) => c.status)).toEqual(hiddenStatuses);
         expect(result.verdict).toBe("runtime_error");
         expect(result.stderr).toBe("");

@@ -255,18 +255,29 @@ export function toRunResult(planned: PlannedCase[], res: JudgeExecuteResponse): 
 }
 
 // Hidden cases run in a judge call of their own, and nothing user code could choose leaves that
-// call: code can read every input in its sandbox (even at import time, through the harness's
-// frames), patch the harness and forge its report. From the hidden run the API keeps only each
-// case's status, the passed count derived from them, and a verdict derived from them.
+// call. From the hidden run the API keeps only each case's status, the passed count derived from
+// them, and a verdict derived from them.
+//
+// What user code can do there. It runs in a worker process that gets one case's inputs at a
+// time. It can keep them (in module state, or in a scratch file that outlives a crashed worker)
+// and put them in what a case returns, prints or raises, in the import error of a restarted
+// worker, or in a runtime by sleeping. It can write its own replies to the harness, raise
+// MemoryError, crash or stall on a case it recognises, and fail to load when it likes (a judge
+// compile_error if it leaves the function undefined). In Docker that is all: it cannot reach the
+// harness, its report, or the inputs of cases it has not been given. Under local-unsafe it can
+// also read the harness's memory (every input, the nonce and the key), so forge the whole
+// report, and leave inputs on disk for a later run whose output is shown. Nothing here stops
+// that last one, so local-unsafe is for development only.
 //
 // Accepted residual channel per submission, bounded by the submit rate limit:
 //  - one status per hidden case: passed (only when the value is correct), otherwise failed or
 //    error, with not_run only as a suffix after an error;
-//  - the all-not_run vector (the hidden run ended before any case: an exit, an import error,
-//    a kill or a corrupt report);
+//  - the all-not_run vector: the code did not load, so before it was given any input, or the
+//    run was killed or its report corrupt;
 //  - the time-limit bit, which the judge reports only when the time was really spent;
 //  - internal_error from the hidden run, shown generically and not stored;
-//  - the response latency, up to the time limit.
+//  - the response latency: the time limit, plus a new worker's start after each crash, up to the
+//    judge's deadline for a run.
 //
 // Order of precedence the judge uses to pick a run's verdict; two runs combine to the first.
 const VERDICT_PRECEDENCE: SubmissionVerdict[] = [
