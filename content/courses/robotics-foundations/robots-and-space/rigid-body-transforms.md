@@ -7,7 +7,7 @@ prerequisites: [rotations-and-orientation]
 notation: [rf-se3, rf-pose, rf-transform-composition, rf-point-in-frame, rf-homogeneous-point, rf-rotation-between-frames, rf-so3, rf-elementary-rotation, homogeneous-matrix, matrix-inverse, transpose, zero-vector]
 ---
 
-At a tea-packing station, a camera spots a tin on the bench and reports where it is: 45 cm straight ahead of the lens, a little to one side. The arm cannot use that. Its motors need the tin's position relative to the arm's base, and the floor map of the workshop needs it relative to a corner of the room. All three descriptions are correct. They differ only in the frame they are measured from, and converting between them is one of the most frequent jobs in robot software.
+At a tea-packing station, a camera spots a tin on the bench and reports where it is: 45 cm in front of the lens and about 22 cm off to one side. The arm cannot use that. Its motors need the tin's position relative to the arm's base, and the floor map of the workshop needs it relative to a corner of the room. All three descriptions are correct. They differ only in the frame they are measured from, and converting between them is one of the most frequent jobs in robot software.
 
 ## Frames and poses
 
@@ -69,13 +69,13 @@ Order matters, and it has a physical meaning. Let $\mathbf{D}$ be a pure step of
 
 ## Inverting a transform
 
-If ${}^A\mathbf{T}_B$ converts from $B$ to $A$, its inverse ${}^B\mathbf{T}_A$ converts back. Solving ${}^A\mathbf{p} = \mathbf{R}\,{}^B\mathbf{p} + \mathbf{p}_{B}$ for ${}^B\mathbf{p}$ gives ${}^B\mathbf{p} = \mathbf{R}^\top{}^A\mathbf{p} - \mathbf{R}^\top\mathbf{p}_B$, so
+If ${}^A\mathbf{T}_B$ converts from $B$ to $A$, its inverse ${}^B\mathbf{T}_A$ converts back. Write $\mathbf{R}$ for ${}^A\mathbf{R}_B$ and $\mathbf{p}_B$ for ${}^A\mathbf{p}_B$. Solving ${}^A\mathbf{p} = \mathbf{R}\,{}^B\mathbf{p} + \mathbf{p}_{B}$ for ${}^B\mathbf{p}$ gives ${}^B\mathbf{p} = \mathbf{R}^\top{}^A\mathbf{p} - \mathbf{R}^\top\mathbf{p}_B$, so
 
 $$({}^A\mathbf{T}_B)^{-1} = \begin{bmatrix}\mathbf{R}^\top & -\mathbf{R}^\top\mathbf{p}_B\\ \mathbf{0}^\top & 1\end{bmatrix}.$$
 
 Note that the new translation is **not** just $-\mathbf{p}_B$: it must also be re-expressed in the new frame. For the base, the inverse has translation $(-1, 2, 0)$. That is where the world origin lies as seen from the base. The formula is cheaper and more accurate than a general $4 \times 4$ matrix inversion.
 
-Inverses give relative poses. Suppose the gripper currently points down, with ${}^B\mathbf{R}_G = \mathbf{R}_x(180°)$ and its origin at $(0.25, -0.05, 0.2)$ in the base. Where is the tin as seen from the gripper?
+Inverses give relative poses. Suppose the gripper currently points down (its pointing axis is its $z$ axis), with ${}^B\mathbf{R}_G = \mathbf{R}_x(180°)$ and its origin at $(0.25, -0.05, 0.2)$ in the base. Where is the tin as seen from the gripper?
 
 $${}^G\tilde{\mathbf{p}} = ({}^B\mathbf{T}_G)^{-1}\,{}^B\tilde{\mathbf{p}}.$$
 
@@ -119,3 +119,11 @@ explanation: 'The translation column is multiplied by the fourth component, whic
 ```
 
 With frames, rotations and transforms in hand, you can describe any arrangement of rigid parts. Kinematics, the next module, chains one transform per joint to find where an arm's hand is.
+
+## Summary
+
+- A pose is a rotation and a position of one frame as seen from another.
+- A homogeneous transform applies both at once; points get a 1 appended and directions a 0.
+- Transforms compose by multiplication, with matching inner frame labels.
+- The inverse transposes the rotation and uses $-\mathbf{R}^\top\mathbf{p}_B$ as the translation.
+- A transform tree stores one transform per frame, relative to its parent.
