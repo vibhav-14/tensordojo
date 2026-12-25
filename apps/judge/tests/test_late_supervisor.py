@@ -54,13 +54,14 @@ def test_an_answer_found_after_the_budget_is_a_timeout(clock, monkeypatch, how):
             send = run.worker._requests.put
 
             def send_then_late(data):
+                run.worker._requests.put = send  # this once: closing the worker sends too
                 send(data)
                 wait_until(lambda: run.worker._replies.qsize() > 0)
                 if how == "exit":
                     run.worker._proc.wait(timeout=30)
                 clock.late()
 
-            monkeypatch.setattr(run.worker._requests, "put", send_then_late)
+            run.worker._requests.put = send_then_late
             return ask(message, timeout_s)
 
         monkeypatch.setattr(run.worker, "ask", ask_while_descheduled)
