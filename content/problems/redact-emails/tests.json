@@ -1,0 +1,197 @@
+[
+  {
+    "id": "test-1",
+    "name": "both kinds beside punctuation",
+    "inputs": {
+      "text": "Send:ivy+3@R2.test, 000-555-0122!"
+    },
+    "expected": {
+      "text": "Send:[EMAIL], [PHONE]!",
+      "emails": 1,
+      "phones": 1
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "whole tokens only",
+    "inputs": {
+      "text": "note@site.test. x000-555-0122 (ok@mail.test)"
+    },
+    "expected": {
+      "text": "note@site.test. x000-555-0122 ([EMAIL])",
+      "emails": 1,
+      "phones": 0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "repeat contacts",
+    "inputs": {
+      "text": "id@a.test;id@a.test"
+    },
+    "expected": {
+      "text": "[EMAIL];[EMAIL]",
+      "emails": 2,
+      "phones": 0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "count unique phone tokens",
+    "inputs": {
+      "text": "000-555-0111,000-555-0111,000-555-0111"
+    },
+    "expected": {
+      "text": "[PHONE],[PHONE],[PHONE]",
+      "emails": 0,
+      "phones": 3
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "find a phone inside an email",
+    "inputs": {
+      "text": "000-555-0100@x.test"
+    },
+    "expected": {
+      "text": "[EMAIL]",
+      "emails": 1,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "allow Unicode digits or letters",
+    "inputs": {
+      "text": "\uff1900-555-0100 \u00e9@x.test mail@x.\u03b4\u03bf"
+    },
+    "expected": {
+      "text": "\uff1900-555-0100 \u00e9@x.test mail@x.\u03b4\u03bf",
+      "emails": 0,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "collapse whitespace",
+    "inputs": {
+      "text": "\tMR_1@x.Test\r\n  (000-555-0107)\t"
+    },
+    "expected": {
+      "text": "\t[EMAIL]\r\n  ([PHONE])\t",
+      "emails": 1,
+      "phones": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "ignore the suffix length bounds",
+    "inputs": {
+      "text": "q@x.a q@x.ab q@x.abcdef q@x.abcdefg"
+    },
+    "expected": {
+      "text": "q@x.a [EMAIL] [EMAIL] q@x.abcdefg",
+      "emails": 2,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "let any character stand for a dot",
+    "inputs": {
+      "text": "bad@aXtest bad@x_test ok@q.test"
+    },
+    "expected": {
+      "text": "bad@aXtest bad@x_test [EMAIL]",
+      "emails": 1,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "search for matching substrings",
+    "inputs": {
+      "text": "a.b@x.test;foo@a.b.test;z@x.test?;000-555-01000;*000-555-0123"
+    },
+    "expected": {
+      "text": "a.b@x.test;foo@a.b.test;z@x.test?;000-555-01000;*000-555-0123",
+      "emails": 0,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "miss plus and hyphen in the local part",
+    "inputs": {
+      "text": "+-_@7.test!Pay-Team+2@1.test"
+    },
+    "expected": {
+      "text": "[EMAIL]![EMAIL]",
+      "emails": 2,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "accept arbitrary phone separators",
+    "inputs": {
+      "text": "202 555 0156;202.555.0156;202-555-0156"
+    },
+    "expected": {
+      "text": "202 555 0156;202.555.0156;[PHONE]",
+      "emails": 0,
+      "phones": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "count replacement markers as contacts",
+    "inputs": {
+      "text": "[EMAIL] [PHONE] x@q.test 000-555-0189"
+    },
+    "expected": {
+      "text": "[EMAIL] [PHONE] [EMAIL] [PHONE]",
+      "emails": 1,
+      "phones": 1
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "empty log",
+    "inputs": {
+      "text": ""
+    },
+    "expected": {
+      "text": "",
+      "emails": 0,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "the domain or suffix pattern is too loose",
+    "inputs": {
+      "text": "ok@my-site.test ok@my_site.test ok@site.t3st ok@example.com\u00a0end"
+    },
+    "expected": {
+      "text": "ok@my-site.test ok@my_site.test ok@site.t3st ok@example.com\u00a0end",
+      "emails": 0,
+      "phones": 0
+    },
+    "is_public": false
+  }
+]
