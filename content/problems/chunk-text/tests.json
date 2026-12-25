@@ -1,0 +1,203 @@
+[
+  {
+    "id": "test-1",
+    "name": "prefer the last complete sentence before the cap",
+    "inputs": {
+      "tokens": [11, 7, 2, 8, 6, 3, 4, 9],
+      "sentence_ends": [2, 4, 7],
+      "max_tokens": 5,
+      "overlap": 1
+    },
+    "expected": [
+      [11, 7, 2, 8],
+      [8, 6, 3, 4, 9]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "skip a cut that cannot advance the start",
+    "inputs": {
+      "tokens": [8, 3, 5, 4, 2, 6, 1],
+      "sentence_ends": [2, 5],
+      "max_tokens": 4,
+      "overlap": 2
+    },
+    "expected": [
+      [8, 3, 5, 4],
+      [5, 4, 2],
+      [4, 2, 6, 1]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a short suffix fits intact",
+    "inputs": {
+      "tokens": [6, 7, 9],
+      "sentence_ends": [1, 2],
+      "max_tokens": 4,
+      "overlap": 0
+    },
+    "expected": [
+      [6, 7, 9]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty input must not create an empty chunk",
+    "inputs": {
+      "tokens": [],
+      "sentence_ends": [],
+      "max_tokens": 5,
+      "overlap": 2
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "strict upper bound misses an end exactly at the limit",
+    "inputs": {
+      "tokens": [8, 2, 9, 1, 7, 6, 3],
+      "sentence_ends": [2, 4],
+      "max_tokens": 4,
+      "overlap": 0
+    },
+    "expected": [
+      [8, 2, 9, 1],
+      [7, 6, 3]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "choosing the earliest eligible end fragments a passage",
+    "inputs": {
+      "tokens": [2, 4, 6, 8, 10, 12, 14, 16, 18],
+      "sentence_ends": [2, 3, 5, 7, 9],
+      "max_tokens": 6,
+      "overlap": 1
+    },
+    "expected": [
+      [2, 4, 6, 8, 10],
+      [10, 12, 14, 16, 18]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "fixed stride after an early cut loses the required overlap",
+    "inputs": {
+      "tokens": [91, 13, 24, 18, 71, 92, 44, 61, 3, 7],
+      "sentence_ends": [4, 8, 10],
+      "max_tokens": 6,
+      "overlap": 2
+    },
+    "expected": [
+      [91, 13, 24, 18],
+      [24, 18, 71, 92, 44, 61],
+      [44, 61, 3, 7]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "an end exactly one overlap ahead would stall after the first chunk",
+    "inputs": {
+      "tokens": [91, 82, 73, 64, 55, 46, 37, 28, 19],
+      "sentence_ends": [3, 8],
+      "max_tokens": 4,
+      "overlap": 2
+    },
+    "expected": [
+      [91, 82, 73],
+      [82, 73, 64, 55],
+      [64, 55, 46, 37],
+      [46, 37, 28, 19]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "splitting the final exact fit creates an extra passage",
+    "inputs": {
+      "tokens": [2, 5, 1, 8, 4, 7],
+      "sentence_ends": [5],
+      "max_tokens": 4,
+      "overlap": 2
+    },
+    "expected": [
+      [2, 5, 1, 8],
+      [1, 8, 4, 7]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "missing sentence ends still require repeated tokens",
+    "inputs": {
+      "tokens": [3, 3, 5, 6, 3, 7, 8, 2],
+      "sentence_ends": [],
+      "max_tokens": 3,
+      "overlap": 2
+    },
+    "expected": [
+      [3, 3, 5],
+      [3, 5, 6],
+      [5, 6, 3],
+      [6, 3, 7],
+      [3, 7, 8],
+      [7, 8, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "a unit cap must preserve repeated IDs",
+    "inputs": {
+      "tokens": [9, 9, 3, 9],
+      "sentence_ends": [1, 2, 4],
+      "max_tokens": 1,
+      "overlap": 0
+    },
+    "expected": [
+      [9],
+      [9],
+      [3],
+      [9]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "a one-token suffix is retained after a hard cut",
+    "inputs": {
+      "tokens": [9, 8, 7, 6, 5],
+      "sentence_ends": [],
+      "max_tokens": 4,
+      "overlap": 0
+    },
+    "expected": [
+      [9, 8, 7, 6],
+      [5]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "rejecting only exact stalls lets a shorter sentence move the start backwards",
+    "inputs": {
+      "tokens": [4, 8, 15, 16, 23, 42],
+      "sentence_ends": [1, 6],
+      "max_tokens": 5,
+      "overlap": 3
+    },
+    "expected": [
+      [4, 8, 15, 16, 23],
+      [15, 16, 23, 42]
+    ],
+    "is_public": false
+  }
+]
