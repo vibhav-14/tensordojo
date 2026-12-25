@@ -1,0 +1,22 @@
+slug: ndcg-at-k
+title: "Normalised Discounted Cumulative Gain at k"
+difficulty: easy
+tags: [metrics, ranking]
+function:
+  name: ndcg_at_k
+  parameters:
+    - name: grades
+      type: "list[int]"
+      description: "Relevance grades for every candidate in predicted order, first rank first."
+      example: "[2, 0, 1, 3]"
+    - name: k
+      type: "int"
+      description: "Maximum number of positions scored."
+      example: "3"
+  returns:
+    type: "float"
+    description: "The normalised discounted cumulative gain at the cutoff, or zero if the ideal gain is zero."
+is_premium: false
+visualization: null
+related: [recall-at-k, roc-auc]
+notation: [ml-dcg-at-k, ml-ndcg-at-k, log-base, summation]
