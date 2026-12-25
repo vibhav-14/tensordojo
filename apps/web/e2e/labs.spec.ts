@@ -241,6 +241,65 @@ test("at 360 px nothing scrolls sideways; screenshots of each new lab in light",
   }
 });
 
+// Catches: a table, plot or control that only appears after a choice breaking the phone layout or
+// contrast. The page checks above see each lab only as it opens.
+for (const theme of ["dark", "light"] as const) {
+  test(`the maths labs' other views fit 360 px and pass axe in ${theme} theme`, async ({
+    page,
+  }) => {
+    await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
+    await page.setViewportSize({ width: 360, height: 800 });
+    const radio = (name: string) => page.getByRole("radio", { name }).check({ force: true });
+    const press = (name: string) => page.getByRole("button", { name }).click();
+    const views: { name: string; lab: string; open: () => Promise<void> }[] = [
+      { name: "norms", lab: "vector-playground", open: () => radio("Norms of u") },
+      { name: "projection", lab: "vector-playground", open: () => radio("Project u onto v") },
+      {
+        name: "directions",
+        lab: "eigen-direction-finder",
+        open: async () => {
+          await page.getByRole("checkbox", { name: "Show the eigen-directions" }).check();
+          await press("Replace x by A x, rescaled");
+        },
+      },
+      {
+        name: "polynomial",
+        lab: "eigen-direction-finder",
+        open: () => radio("Characteristic polynomial"),
+      },
+      {
+        name: "rank-1",
+        lab: "svd-stretch",
+        open: async () => {
+          await radio("3. U turns");
+          await radio("Only σ₁ (rank 1)");
+        },
+      },
+      { name: "picture", lab: "svd-stretch", open: () => radio("Compress a picture") },
+      { name: "update", lab: "bayes-updater", open: () => press("Flagged, then a mismatch") },
+      {
+        name: "coin",
+        lab: "bayes-updater",
+        open: async () => {
+          await radio("Unknown coin");
+          await press("7 heads in 10 flips");
+        },
+      },
+    ];
+    for (const { name, lab, open } of views) {
+      await page.goto(`/labs/${lab}`);
+      await expect(main(page).locator('svg[role="img"]').first()).toBeVisible();
+      await open();
+      await expectNoHorizontalScroll(page);
+      await expectNoAxeViolations(page);
+      await page.screenshot({
+        path: `${outDir}lab-${lab}-${name}-${theme}-360.png`,
+        fullPage: true,
+      });
+    }
+  });
+}
+
 test("screenshot: labs at 1280 px light", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.addInitScript(() => localStorage.setItem("tensordojo-theme", "light"));

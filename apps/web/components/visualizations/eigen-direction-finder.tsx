@@ -16,6 +16,7 @@ import { apply, determinant, eigen, type Eigen, type Matrix } from "./matrix-mat
 import { MatrixGrid } from "./number-grid";
 import {
   Arrow,
+  LABEL_HALO,
   LineThrough,
   Plane,
   PlaneLabel,
@@ -181,6 +182,7 @@ function PolynomialPlot({
             textAnchor={eigenvalues.length === 1 ? "middle" : index === 0 ? "start" : "end"}
             fontSize={12}
             fill="var(--fg)"
+            {...LABEL_HALO}
           >
             λ = {fmt2(value)}
           </text>
@@ -289,6 +291,9 @@ export default function EigenDirectionFinder() {
                 </PlaneLabel>
               ))
             : null}
+          <PlaneLabel view={VIEW} at={current.x}>
+            x
+          </PlaneLabel>
           <PlaneLabel view={VIEW} at={current.image}>
             A x
           </PlaneLabel>

@@ -11,7 +11,11 @@ import { formatNumber, round } from "./plot";
 const ARROW_HEAD = 10;
 // Comfortable to hit on a phone, where the figure is drawn at a little under full size.
 const HANDLE_RADIUS = 12;
-const LABEL_OFFSET = 8;
+// Clear of the handle a labelled tip may carry.
+const LABEL_OFFSET = 11;
+
+/** Keeps text readable where it crosses a line of the figure. */
+export const LABEL_HALO = { stroke: "var(--bg)", strokeWidth: 3, paintOrder: "stroke" };
 
 export interface PlaneView {
   width: number;
@@ -153,6 +157,7 @@ export function PlaneLabel({ view, at, children }: { view: PlaneView; at: Vec; c
       textAnchor={right ? "start" : "end"}
       fontSize={13}
       fill="var(--fg)"
+      {...LABEL_HALO}
     >
       {children}
     </text>
