@@ -1,7 +1,7 @@
 - slug: sdf-availability-nines
   symbol_latex: '99.9\%'
   reading: "three nines of availability"
-  meaning: 'The fraction of time, or of requests, for which a service works. Three nines leaves $0.1\%$ unavailable, which is about $8.8$ hours in a year of downtime.'
+  meaning: 'The fraction of time, or of requests, for which a service works. Three nines leaves $0.1\%$ unavailable, which is about $8.8$ hours of downtime in a year.'
   example_latex: '0.001 \times 8760\ \text{h} = 8.76\ \text{h}'
   position: 1
 - slug: sdf-latency-percentile
