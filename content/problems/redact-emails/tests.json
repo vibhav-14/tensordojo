@@ -3,7 +3,7 @@
     "id": "test-1",
     "name": "both kinds beside punctuation",
     "inputs": {
-      "text": "Send:ivy+3@R2.test, 000-010-0022!"
+      "text": "Send:ivy+3@R2.test, 000-555-0122!"
     },
     "expected": {
       "text": "Send:[EMAIL], [PHONE]!",
@@ -16,10 +16,10 @@
     "id": "test-2",
     "name": "whole tokens only",
     "inputs": {
-      "text": "note@x.io. x000-010-0022 (ok@z.io)"
+      "text": "note@site.test. x000-555-0122 (ok@mail.test)"
     },
     "expected": {
-      "text": "note@x.io. x000-010-0022 ([EMAIL])",
+      "text": "note@site.test. x000-555-0122 ([EMAIL])",
       "emails": 1,
       "phones": 0
     },
@@ -42,7 +42,7 @@
     "id": "test-4",
     "name": "count unique phone tokens",
     "inputs": {
-      "text": "011-111-1111,011-111-1111,011-111-1111"
+      "text": "000-555-0111,000-555-0111,000-555-0111"
     },
     "expected": {
       "text": "[PHONE],[PHONE],[PHONE]",
@@ -55,7 +55,7 @@
     "id": "test-5",
     "name": "find a phone inside an email",
     "inputs": {
-      "text": "010-111-0000@x.io"
+      "text": "000-555-0100@x.test"
     },
     "expected": {
       "text": "[EMAIL]",
@@ -68,10 +68,10 @@
     "id": "test-6",
     "name": "allow Unicode digits or letters",
     "inputs": {
-      "text": "\uff1900-100-1000 \u00e9@x.io mail@x.\u03b4\u03bf"
+      "text": "\uff1900-555-0100 \u00e9@x.test mail@x.\u03b4\u03bf"
     },
     "expected": {
-      "text": "\uff1900-100-1000 \u00e9@x.io mail@x.\u03b4\u03bf",
+      "text": "\uff1900-555-0100 \u00e9@x.test mail@x.\u03b4\u03bf",
       "emails": 0,
       "phones": 0
     },
@@ -81,7 +81,7 @@
     "id": "test-7",
     "name": "collapse whitespace",
     "inputs": {
-      "text": "\tMR_1@x.Dev\r\n  (023-000-0007)\t"
+      "text": "\tMR_1@x.Test\r\n  (000-555-0107)\t"
     },
     "expected": {
       "text": "\t[EMAIL]\r\n  ([PHONE])\t",
@@ -107,10 +107,10 @@
     "id": "test-9",
     "name": "let any character stand for a dot",
     "inputs": {
-      "text": "bad@aXio bad@x_io ok@q.io"
+      "text": "bad@aXtest bad@x_test ok@q.test"
     },
     "expected": {
-      "text": "bad@aXio bad@x_io [EMAIL]",
+      "text": "bad@aXtest bad@x_test [EMAIL]",
       "emails": 1,
       "phones": 0
     },
@@ -120,10 +120,10 @@
     "id": "test-10",
     "name": "search for matching substrings",
     "inputs": {
-      "text": "a.b@x.io;foo@a.b.dev;z@x.io?;000-000-00000;*012-012-0123"
+      "text": "a.b@x.test;foo@a.b.test;z@x.test?;000-555-01000;*000-555-0123"
     },
     "expected": {
-      "text": "a.b@x.io;foo@a.b.dev;z@x.io?;000-000-00000;*012-012-0123",
+      "text": "a.b@x.test;foo@a.b.test;z@x.test?;000-555-01000;*000-555-0123",
       "emails": 0,
       "phones": 0
     },
@@ -133,7 +133,7 @@
     "id": "test-11",
     "name": "miss plus and hyphen in the local part",
     "inputs": {
-      "text": "+-_@7.us!Pay-Team+2@1.co"
+      "text": "+-_@7.test!Pay-Team+2@1.test"
     },
     "expected": {
       "text": "[EMAIL]![EMAIL]",
@@ -146,10 +146,10 @@
     "id": "test-12",
     "name": "accept arbitrary phone separators",
     "inputs": {
-      "text": "200 900 3456;200.900.3456;200-900-3456"
+      "text": "202 555 0156;202.555.0156;202-555-0156"
     },
     "expected": {
-      "text": "200 900 3456;200.900.3456;[PHONE]",
+      "text": "202 555 0156;202.555.0156;[PHONE]",
       "emails": 0,
       "phones": 1
     },
@@ -159,7 +159,7 @@
     "id": "test-13",
     "name": "count replacement markers as contacts",
     "inputs": {
-      "text": "[EMAIL] [PHONE] x@q.co 012-345-6789"
+      "text": "[EMAIL] [PHONE] x@q.test 000-555-0189"
     },
     "expected": {
       "text": "[EMAIL] [PHONE] [EMAIL] [PHONE]",
@@ -176,6 +176,19 @@
     },
     "expected": {
       "text": "",
+      "emails": 0,
+      "phones": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "the domain or suffix pattern is too loose",
+    "inputs": {
+      "text": "ok@my-site.test ok@my_site.test ok@site.t3st ok@example.com\u00a0end"
+    },
+    "expected": {
+      "text": "ok@my-site.test ok@my_site.test ok@site.t3st ok@example.com\u00a0end",
       "emails": 0,
       "phones": 0
     },

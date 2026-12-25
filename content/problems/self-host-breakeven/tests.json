@@ -130,5 +130,16 @@
     },
     "expected": 5,
     "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "dividing before scaling loses an exact tie",
+    "inputs": {
+      "fleet_cents": 201,
+      "api_rate": 245,
+      "local_rate": 45
+    },
+    "expected": 1005001,
+    "is_public": false
   }
 ]

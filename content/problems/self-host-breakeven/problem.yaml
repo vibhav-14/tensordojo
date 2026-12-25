@@ -1,7 +1,7 @@
 slug: self-host-breakeven
 title: "When Is Self-Hosting Cheaper?"
 difficulty: easy
-tags: [production-ml, infrastructure]
+tags: [production-ml]
 function:
   name: self_host_breakeven
   parameters:

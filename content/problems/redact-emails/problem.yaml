@@ -8,7 +8,7 @@ function:
     - name: text
       type: "str"
       description: "Original log text, including whitespace and punctuation."
-      example: "'Send:ivy+3@R2.test, 000-010-0022!'"
+      example: "'Send:ivy+3@R2.test, 000-555-0122!'"
   returns:
     type: "dict[str, str | int]"
     description: "Mask matching email and phone tokens and count each kind."

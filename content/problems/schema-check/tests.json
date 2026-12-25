@@ -216,5 +216,22 @@
     },
     "expected": [],
     "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "a string column accepts any non-null value",
+    "inputs": {
+      "rows": [
+        [7],
+        [true],
+        [1.5],
+        ["7"]
+      ],
+      "schema": [
+        ["string"]
+      ]
+    },
+    "expected": [0, 1, 2],
+    "is_public": false
   }
 ]

@@ -22,7 +22,7 @@ Return a dictionary with `text` for the redacted string, `emails` for the email 
 **Input**
 
 ```json
-{"text": "Send:ivy+3@R2.test, 000-010-0022!"}
+{"text": "Send:ivy+3@R2.test, 000-555-0122!"}
 ```
 
 **Output**
@@ -38,13 +38,13 @@ The colon and comma separate the two matches. The final exclamation mark stays i
 **Input**
 
 ```json
-{"text": "note@x.io. x000-010-0022 (ok@z.io)"}
+{"text": "note@site.test. x000-555-0122 (ok@mail.test)"}
 ```
 
 **Output**
 
 ```json
-{"text": "note@x.io. x000-010-0022 ([EMAIL])", "emails": 1, "phones": 0}
+{"text": "note@site.test. x000-555-0122 ([EMAIL])", "emails": 1, "phones": 0}
 ```
 
 The first token ends with an extra dot, and the second has an extra letter. Only the token in parentheses matches.
