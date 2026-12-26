@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Markdown } from "./markdown";
 
 describe("Markdown", () => {
@@ -24,6 +24,18 @@ describe("Markdown", () => {
     const { container } = render(<Markdown>{source}</Markdown>);
     expect(container.querySelectorAll(".katex")).toHaveLength(1);
     expect(container.querySelectorAll(".katex-display")).toHaveLength(displayed);
+  });
+
+  // Catches: a wide formula that the keyboard cannot scroll, or a focus stop on every formula.
+  it("makes a display formula focusable only while it is wider than its box", () => {
+    const width = vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(500);
+    const { unmount } = render(<Markdown>{"$$\\frac{a}{b}$$"}</Markdown>);
+    expect(screen.getByRole("group", { name: "Formula" })).toHaveAttribute("tabindex", "0");
+    unmount();
+    width.mockReturnValue(0);
+    render(<Markdown>{"$$\\frac{a}{b}$$"}</Markdown>);
+    expect(screen.queryByRole("group")).toBeNull();
+    width.mockRestore();
   });
 
   it("does not execute or render raw HTML from untrusted statements", () => {

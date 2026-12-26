@@ -1,7 +1,8 @@
 import ReactMarkdown, { type Components } from "react-markdown";
-import { safeMarkdownProps } from "@/components/markdown/markdown";
+import { mathsComponents, safeMarkdownProps } from "@/components/markdown/markdown";
 
 const inlineComponents: Components = {
+  ...mathsComponents,
   // Choice labels and table-of-contents links hold phrasing content only.
   p: ({ children }) => <>{children}</>,
 };
@@ -13,7 +14,7 @@ const inlineComponents: Components = {
  */
 export function MarkdownText({ children, inline = false }: { children: string; inline?: boolean }) {
   return (
-    <ReactMarkdown {...safeMarkdownProps} components={inline ? inlineComponents : undefined}>
+    <ReactMarkdown {...safeMarkdownProps} components={inline ? inlineComponents : mathsComponents}>
       {children}
     </ReactMarkdown>
   );

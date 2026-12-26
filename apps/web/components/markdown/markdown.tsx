@@ -5,6 +5,7 @@ import remarkMath from "remark-math";
 import rehypeKatex, { type Options as KatexOptions } from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { cn } from "@/lib/cn";
+import { DisplayMaths } from "./display-maths";
 import { remarkDisplayMath } from "./remark-display-math";
 
 const remarkPlugins = [remarkGfm, remarkMath, remarkDisplayMath];
@@ -55,7 +56,16 @@ export function ScrollablePre({ children, className }: ComponentProps<"pre">) {
   );
 }
 
+/** Every renderer needs this one, or a wide formula cannot be scrolled from the keyboard. */
+export const mathsComponents: Components = {
+  span: ({ node, ...props }) => {
+    void node; // The syntax tree's node, which must not reach the DOM.
+    return props.className === "katex-display" ? <DisplayMaths {...props} /> : <span {...props} />;
+  },
+};
+
 const defaultComponents: Components = {
+  ...mathsComponents,
   pre: ({ children, className }) => <ScrollablePre className={className}>{children}</ScrollablePre>,
   // Wide tables scroll inside their own box instead of widening the page.
   table: ({ children, className }) => (
