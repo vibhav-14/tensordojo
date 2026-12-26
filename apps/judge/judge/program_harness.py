@@ -77,8 +77,9 @@ FILE_SIZE_LIMIT = 16 * MB
 # Share of the memory limit a failed run must have reached to count as out of memory.
 MEMORY_LIMIT_SHARE = 0.9
 JOIN_TIMEOUT_S = 5
-# Address space for g++ and for the Python syntax check, so a template explosion is a compile
-# error, not a container OOM kill.
+# Address space for g++, so a template explosion is a compile error and not a container OOM kill,
+# and for the Python syntax check. A Python container can be smaller than this: then the kernel
+# kills the check, its largest process, which is a compile error too.
 COMPILE_ADDRESS_SPACE_MB = 448
 # Set only by DockerSandbox, where either harness is the container's PID 1.
 SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
@@ -409,12 +410,12 @@ def check_python(workdir: str) -> str | None:
 
 def syntax_main() -> None:
     """The child of check_python: prints the problem with main.py, or nothing."""
-    with open("main.py", encoding="utf-8", newline="") as fh:
+    with open("main.py", "rb") as fh:  # bytes, so that a BOM or a coding line counts as it will in the run
         problem = check_python_syntax(fh.read())
     write_all(1, (problem or "").encode("utf-8", "replace"))
 
 
-def check_python_syntax(code: str) -> str | None:
+def check_python_syntax(code: bytes) -> str | None:
     """None when the source parses, else the message for a compile error.
 
     compile() only parses and builds bytecode; it runs none of the user's code.

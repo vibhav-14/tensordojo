@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from conftest import RUNNER_IMAGE, TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
 from judge.app import create_app
 from judge.config import Settings
+from judge.sandbox import ContainerMissing, _inspect_state
 
 pytestmark = pytest.mark.docker
 
@@ -53,6 +54,12 @@ def execute(client, code, cases=None, time_ms=5_000, memory_mb=256):
 def test_health_sees_docker_and_the_image(client):
     # Catches: health reporting a usable runner when it is not (or the reverse).
     assert client.get("/health").json() == {"ok": True, "docker": True, "runner_image": True, "sandbox": "docker"}
+
+
+def test_docker_says_when_a_container_was_never_created(client):
+    # Catches: Docker wording its answer differently from the fake one the unit tests use.
+    with pytest.raises(ContainerMissing):
+        _inspect_state("tensordojo-no-such-container")
 
 
 TWO_CASES = [{"id": "c1", "inputs": {}, "expected": "ok"}, {"id": "c2", "inputs": {}, "expected": "ok"}]

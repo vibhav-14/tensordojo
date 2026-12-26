@@ -40,13 +40,16 @@ export type ProblemForJudge =
 // The judge's own budget for one program call (apps/judge/judge/executor.py: plan_program).
 const PROGRAM_MAX_TOTAL_MS = 20_000;
 const PROGRAM_CASE_OVERHEAD_MS = 250;
-const PROGRAM_COMPILE_BUDGET_MS = 12_000;
+const PROGRAM_COMPILE_BUDGET_MS: Record<ProgrammingLanguage, number> = {
+  cpp: 12_000,
+  python: 5_500, // the syntax check
+};
 /** Container start, the judge's start-up grace and the HTTP round trip, on top of a run. */
 const PROGRAM_CALL_SLACK_MS = 8_000;
 
 /**
  * The longest one judge call of a program problem can take: its cases' shared budget (capped
- * as the judge caps it), process start-up per case, the C++ compile step, and slack.
+ * as the judge caps it), process start-up per case, the compile step or syntax check, and slack.
  */
 export function programCallBudgetMs(
   program: ProgramSpec,
@@ -56,7 +59,7 @@ export function programCallBudgetMs(
   return (
     Math.min(program.timeMs * caseCount, PROGRAM_MAX_TOTAL_MS) +
     PROGRAM_CASE_OVERHEAD_MS * caseCount +
-    (language === "cpp" ? PROGRAM_COMPILE_BUDGET_MS : 0) +
+    PROGRAM_COMPILE_BUDGET_MS[language] +
     PROGRAM_CALL_SLACK_MS
   );
 }

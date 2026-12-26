@@ -106,6 +106,13 @@ def test_a_python_syntax_error_is_a_compile_error(local_sandbox, settings):
     assert "SyntaxError" in response.stderr
 
 
+@pytest.mark.parametrize("prefix", ["\ufeff", "# -*- coding: utf-8 -*-\n", "\ufeff# coding: utf-8\n"])
+def test_the_syntax_check_reads_the_file_as_the_run_does(local_sandbox, settings, prefix):
+    # Catches: a program Python runs, such as one saved with a BOM, refused as a compile error.
+    response = execute(program(prefix + SUM), local_sandbox, settings)
+    assert response.verdict == "accepted", response.stderr
+
+
 def test_a_program_that_is_slow_to_compile_is_stopped(monkeypatch, tmp_path):
     # Catches: source compiled in the harness itself, where no limit nor the backstop can stop it.
     def compile_here(*args, **kwargs):
@@ -230,6 +237,12 @@ def test_cpp_runs_get_compile_time_memory_and_an_executable_scratch_dir(settings
     assert cpp.run.native
     assert cpp.run.memory_mb >= 512 > python.run.memory_mb
     assert cpp.run.time_ms > python.run.time_ms
+
+
+def test_the_run_has_time_for_the_syntax_check(settings):
+    # Catches: a slow check ending as a time limit, because the run's deadline did not count it.
+    plan = plan_program(program(SUM), settings)
+    assert plan.run.time_ms >= plan.total_time_ms + program_harness.SYNTAX_TIMEOUT_S * 1000
 
 
 # --- Forged documents: the program harness's report is still untrusted ------------------------

@@ -929,6 +929,10 @@ describe("submit deadlines", () => {
     expect(programCallBudgetMs(slow.program, "cpp", 6)).toBeGreaterThanOrEqual(
       20_000 + 6 * 250 + 12_000,
     );
+    // Python has no compile step, but the judge checks its syntax first.
+    expect(programCallBudgetMs(slow.program, "python", 6)).toBeGreaterThanOrEqual(
+      20_000 + 6 * 250 + 5_500 + 3_000,
+    );
     expect(submitBudgetMs(program, "python", 3, 6)).toBe(60_000);
     const sigmoid = (await exec(db, "sigmoid", new Date()))!;
     expect(submitBudgetMs(sigmoid, "python", 3, 6)).toBe(60_000);

@@ -456,7 +456,7 @@ def plan_program(request: ProgramExecuteRequest, settings: Settings) -> ProgramP
 
     The cases share one time budget, capped at JUDGE_MAX_TIME_MS and PROGRAM_MAX_TOTAL_MS, so a request with many
     cases cannot hold a sandbox slot for long. The sandbox's own deadline adds process
-    start-up per case and, for C++, the compile step; its memory adds room for the harness
+    start-up per case and the compile step (C++) or the syntax check (Python); its memory adds room for the harness
     and, for C++, the compiler. The program itself is held to the per-case memory limit.
     """
     native = request.language == "cpp"
