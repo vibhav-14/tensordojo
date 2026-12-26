@@ -52,6 +52,7 @@ Branch `slice/judge-function-isolation`. This stops a submission from beating th
 
 Branch `slice/maths-labs-1`. The labs are finished and the maths is correct, but some on-screen messages are wrong for inputs learners will try. None of the review's findings has been fixed yet.
 
+- [ ] **Fix the one failing CI test:** `apps/web/e2e/visualizations.spec.ts:177`. It clicks a button named "Step", and with the new labs the style guide page has two. Make the test pick the one it means.
 - [ ] Fix all 8 should-fix items, each with a test that fails first, and the weak tests the review lists.
 - [ ] Finding 8: put `touch-none` on the drag handles only, in `matrix-transform-2d.tsx` too.
 - [ ] Fix the nits, except nit 10 (a later clean-up) and nit 11 (P5 gives every lab a picture). For nit 12, use "anticlockwise".
