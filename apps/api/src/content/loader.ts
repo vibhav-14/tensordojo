@@ -73,8 +73,9 @@ const kebab = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be kebab-case")
 const pythonName = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/, "must be a Python identifier");
 const text = z.string().min(1);
 
-/** Letters, digits, spaces, & . and -, starting and ending with a letter or digit. */
 const COMPANY_NAME = /^(?=.{1,40}$)[A-Za-z0-9]+([ &.-]+[A-Za-z0-9]+)*$/;
+const COMPANY_RULE =
+  "must be at most 40 letters, digits, spaces, & . or -, starting and ending with a letter or digit";
 
 const commonYamlShape = {
   slug: kebab,
@@ -82,7 +83,7 @@ const commonYamlShape = {
   difficulty: z.enum(["easy", "medium", "hard"]),
   kind: z.enum(KINDS).optional(),
   tags: z.array(kebab).min(1),
-  company: z.string().regex(COMPANY_NAME, "must be a company name of at most 40 characters").optional(),
+  company: z.string({ error: COMPANY_RULE }).regex(COMPANY_NAME, COMPANY_RULE).optional(),
   tolerance: z
     .strictObject({
       rtol: z.number().nonnegative().optional(),

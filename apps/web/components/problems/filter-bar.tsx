@@ -10,7 +10,7 @@ import { DIFFICULTIES, filtersToSearch, MAX_SEARCH_LENGTH, type CatalogueFilters
 import type { ChangeOptions, FilterPatch } from "./use-catalogue-filters";
 
 const SEARCH_DEBOUNCE_MS = 300;
-// Radix Select needs a non-empty value for "no filter"; not a valid slug, so it cannot collide.
+// Radix Select needs a non-empty value for "no filter"; not a valid slug or company name, so it cannot collide.
 const ANY = "__any";
 
 interface FilterBarProps {
@@ -99,7 +99,7 @@ export function FilterBar({
         maxLength={MAX_SEARCH_LENGTH}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className="col-span-2 sm:w-auto sm:min-w-56 sm:flex-1"
+        className="col-span-2 sm:w-auto sm:min-w-44 sm:flex-1"
       />
       <div className="col-span-2">
         <SegmentedControl

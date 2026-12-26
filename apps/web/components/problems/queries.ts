@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { filtersToSearch, type CatalogueFilters } from "./filters";
 
-// Tags and companies change only when content is re-seeded.
+// Tags and companies change only when content is re-seeded or a contest hides or shows a problem.
 const CONTENT_STALE_MS = 5 * 60_000;
 
 /** The viewer's part of a query key. Keys are compared as JSON, where undefined equals null. */

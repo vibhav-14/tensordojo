@@ -252,6 +252,15 @@ test("a signed-in user sees their progress and the status filter", async ({ page
   await expect(page.getByText(`0 / ${list.total} solved`)).toBeVisible();
   await expect(towers(page).getByRole("link").first()).toContainText(/\D0 \/ \d+ solved$/);
   await expect(page.getByRole("combobox", { name: "Status" })).toHaveText("Any status");
+
+  // Catches: "Clear filters" wrapping to a row of its own, which pushes the list down.
+  const bar = page.getByRole("search", { name: "Filter problems" });
+  const { height } = (await bar.boundingBox())!;
+  await page.locator("label", { hasText: "Easy" }).click();
+  await expect(bar.getByRole("button", { name: "Clear filters" })).toBeVisible();
+  expect((await bar.boundingBox())!.height).toBe(height);
+  await bar.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL("/problems");
   await expect(page.getByRole("columnheader", { name: "Status" })).toBeAttached();
   await expect(page.getByRole("table").getByText("Not solved")).toHaveCount(list.items.length);
   await choose(page, "Status", "Not solved");

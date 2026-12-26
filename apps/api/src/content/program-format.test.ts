@@ -138,6 +138,20 @@ describe("a valid program problem", () => {
   });
 });
 
+describe("a problem from a company's published work", () => {
+  // Catches: a company's work used without the section that credits it. Only validate.py reads
+  // a statement's sections.
+  it("needs a Source section", async () => {
+    await editYaml((s) => `${s}company: Netflix\n`);
+    const { code, stdout } = await validatePy(root);
+    expect(code).not.toBe(0);
+    expect(stdout).toContain("a problem with a company needs a '## Source' section");
+
+    await edit(`${GAMMA}/statement.md`, (s) => `${s.trimEnd()}\n\n## Source\n\nNetflix.\n`);
+    expect(await validatePy(root)).toMatchObject({ code: 0 });
+  });
+});
+
 describe("rejecting a broken program problem", () => {
   // Each case breaks one thing. The loader and validate.py must both reject it, naming the same
   // problem (and only that problem) and the same cause, word for word.
@@ -164,7 +178,13 @@ describe("rejecting a broken program problem", () => {
       "a company name with stray characters",
       () => editYaml((s) => `${s}company: "Net/flix"\n`),
       GAMMA,
-      /problem\.yaml: company: must be a company name of at most 40 characters/,
+      /problem\.yaml: company: must be at most 40 letters, digits, spaces, & \. or -/,
+    ],
+    [
+      "a blank company",
+      () => editYaml((s) => `${s}company:\n`),
+      GAMMA,
+      /problem\.yaml: company: must be at most 40 letters, digits, spaces, & \. or -/,
     ],
     [
       "no languages",

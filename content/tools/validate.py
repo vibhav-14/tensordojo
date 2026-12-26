@@ -206,7 +206,8 @@ def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str], notatio
     if "company" in meta:
         company = meta["company"]
         c.check(isinstance(company, str) and bool(COMPANY_RE.match(company)),
-                "problem.yaml: company: must be a company name of at most 40 characters")
+                "problem.yaml: company: must be at most 40 letters, digits, spaces, & . or -, "
+                "starting and ending with a letter or digit")
     c.check(isinstance(meta.get("is_premium"), bool), "problem.yaml: is_premium must be true or false")
     vis = meta.get("visualization")
     c.check(vis is None or (isinstance(vis, str) and bool(KEBAB_RE.match(vis))), "problem.yaml: visualization must be null or kebab-case")

@@ -62,7 +62,7 @@ content/problems/<slug>/
 | `title` | yes | display title |
 | `difficulty` | yes | `easy`, `medium` or `hard` |
 | `tags` | yes | non-empty list of kebab-case strings |
-| `company` | no | the company whose published work the problem is built from, such as `Netflix`; spell it the same way every time. See [Questions published by companies](#questions-published-by-companies) |
+| `company` | no | the company whose published work the problem is built from, such as `Netflix`: at most 40 letters, digits, spaces, `&`, `.` or `-`, starting and ending with a letter or digit. Spell it the same way every time. See [Questions published by companies](#questions-published-by-companies) |
 | `function.name` | yes | the Python function name the user implements |
 | `function.parameters` | yes | list of `{name, type, description, example}`, in signature order |
 | `function.returns` | yes | `{type, description}` |
