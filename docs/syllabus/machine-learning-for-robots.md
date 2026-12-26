@@ -7,7 +7,7 @@ Section: Robotics and autonomous systems · Slug: `machine-learning-for-robots`
 
 ## Scope
 
-The scope line in `workflow.md`, quoted in full in [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md), applies here too. Every robot in this course is civilian or generic and is the learner's own, simulated or real: a warehouse picker, a household or assistive arm, an orchard or inspection robot, a delivery robot, a quadrotor carrying a camera. Learned perception finds objects to handle, ground to cross and space to keep clear; people and vehicles are only ever things to stop for or steer clear of. The one exception is a person who is taking part: demonstrating, supervising, or receiving an object the robot holds out within force and speed limits. No lesson, sim, problem or dataset identifies, follows, approaches or predicts a person or a vehicle (noticing that one is there, so the robot can keep clear, is as far as it goes), and none covers weapons, munitions, lethality, evading detection or attack tactics.
+The scope line in `workflow.md`, quoted in full in [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md), applies here too. Every robot in this course is civilian or generic and is the learner's own, simulated or real: a warehouse picker, a household or assistive arm, an orchard or inspection robot, a delivery robot, a quadrotor carrying a camera. Learned perception finds objects to handle, ground to cross and space to keep clear; people and vehicles are only ever things to stop for or steer clear of. The one exception is a person who is taking part: demonstrating, supervising, or receiving an object at a fixed hand-over point, where the arm stops, within force and speed limits, and the person reaches for it. No lesson, sim, problem or dataset identifies, follows, approaches or predicts a person or a vehicle (noticing that one is there, so the robot can keep clear, is as far as it goes), and none covers weapon targeting, munition guidance, lethality, evading detection or countermeasures, or attack tactics.
 
 "Target" in this course always means a setpoint for the learner's own robot or a place to put an object. Failures come from ordinary causes (clutter, lighting, wear, delay, unfamiliar objects) and from fixed fault presets. Lessons near the line carry a **Scope** bullet, which binds the text, sim, problems and links alike; where an entry could be read two ways, the narrower reading applies.
 
@@ -86,7 +86,7 @@ Module slug: `robot-learning-problem`. Goal: decide what to learn, what the poli
 - **Concepts:** a policy at a few to tens of hertz above joint loops at hundreds of hertz or more; capture, inference and actuation delay, and the phase lag it adds; acting on stale observations; discarding the part of a prediction that is already in the past; interpolation, filtering and rate limits; asynchronous inference; training with the delay the robot will have; watchdogs when an output is late.
 - **Prerequisites:** `action-representations`, `robotics-foundations/trajectory-generation`, `sensors-and-calibration/signals-and-frequency-response`
 - **Practice:** new problem idea: `interpolate-policy-setpoints` (upsample low-rate policy targets to controller ticks under a velocity limit); new problem idea: `stale-action-index` (which element of a predicted action sequence to execute now, given capture time, delay and step length, or a hold when the prediction has run out)
-- **Labs:** `sim-loop-latency` (slow-policy mode): the hovering quadrotor takes its velocity setpoints from a slow policy; the learner sets policy rate and inference delay and toggles interpolation and delay compensation while the inner loops stay unchanged.
+- **Labs:** `sim-loop-latency` (slow-policy mode): the hovering quadrotor takes its velocity setpoints from a slow policy that holds position and visits fixed waypoints; the learner sets policy rate and inference delay and toggles interpolation and delay compensation while the inner loops stay unchanged.
 - **Notation:** $\Delta t_\pi$ (policy period), $\Delta t_c$ (controller period), $T_d$ (observation-to-action delay)
 - **Length:** 25 min
 
@@ -118,6 +118,7 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 - **Prerequisites:** `visual-representations-for-control`, `deep-learning-foundations/dense-prediction-and-video`, `sensors-and-calibration/hand-eye-calibration`
 - **Practice:** new problem idea: `symmetric-pose-error` (mean model-point distance between an estimated and a true pose, with nearest-point matching for symmetric objects)
 - **Labs:** `sim-hand-eye-arm` (object-pose mode): the wrist camera estimates the pose of a box and a mug and draws them as ghosts; the learner adds pose noise, a bad initial guess and a hand-eye error and sees each one arrive at the gripper tip.
+- **Scope:** the objects are household and warehouse items to be handled. No pose estimation or tracking of people or vehicles.
 - **Notation:** ${}^{C}\mathbf{T}_{O}$ (object in camera), ${}^{B}\mathbf{T}_{O} = {}^{B}\mathbf{T}_{G}\,{}^{G}\mathbf{T}_{C}\,{}^{C}\mathbf{T}_{O}$
 - **Length:** 30 min
 
@@ -132,7 +133,7 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 
 #### 2.4 `traversability-and-semantic-maps` — Traversability and semantic maps for navigation
 - **Objective:** Combine learned semantics with geometry into a cost map a planner can use, and learn traversability from the robot's own experience of the ground.
-- **Concepts:** why geometry alone misjudges tall grass and mud; projecting image semantics onto the ground; fusing class probabilities over time; costs from classes, slope and step height; unknown is not free; self-supervised labels from slip, vibration and energy use; a keep-clear margin around people and vehicles that grows with speed and delay; conservative costs outside the training data.
+- **Concepts:** why geometry alone misjudges tall grass and mud; projecting image semantics onto the ground; fusing class probabilities over time; costs from classes, slope and step height; unknown is not free; self-supervised labels from slip, vibration and energy use; a keep-clear margin around people and vehicles that grows with the robot's own speed and delay, with no prediction of where they will go; conservative costs outside the training data.
 - **Prerequisites:** `visual-representations-for-control`, `deep-learning-foundations/dense-prediction-and-video`, `robotics-foundations/localisation-and-slam`, `robotics-foundations/graph-search-planning`
 - **Practice:** new problem idea: `semantic-cost-grid` (traversal cost per cell from class probabilities, class costs and step height, with unknown cells given their own cost)
 - **Labs:** `sim-occupancy-mapping` (traversability mode): the robot and its ray-cast LiDAR move out into an orchard with grass, mud, hoses and a worker; the learner blends geometric and semantic costs and watches the planned route change from impassable to sensible, always leaving the worker a wide margin.
@@ -335,7 +336,7 @@ Module slug: `sim-to-real-transfer`. Goal: measure the reality gap, close what c
 - **Objective:** Train with information only a simulator has, distil it into a policy that uses only onboard sensors, and let the robot infer its conditions from recent history.
 - **Concepts:** privileged state (friction, terrain height, contact forces); teacher and student; critics that see more than actors; what a student can never recover from its sensors; collecting student data in the student's own states; encoding hidden parameters from a window of states and actions; adaptation versus robustness; adapting too fast on noisy data; detecting that conditions lie outside the training range.
 - **Prerequisites:** `domain-randomisation-in-practice`, `partial-observability-on-robots`, `transformers-and-language-models/distillation`
-- **Practice:** new problem idea: `payload-from-history` (least-squares estimate of an unknown payload mass from a window of applied forces and measured accelerations, held at the prior when the window has too little motion)
+- **Practice:** new problem idea: `parcel-mass-from-history` (least-squares estimate of an unknown parcel mass from a window of applied forces and measured accelerations, held at the prior when the window has too little motion)
 - **Labs:** `sim-reality-gap` (adaptation mode): the parcel's mass and the floor's friction change mid-run; the learner compares a fixed robust policy with one that estimates the change from a history window, and tunes the window against noise.
 - **Notation:** $\mathbf{z}_t = \mu(\boldsymbol{\xi})$ (teacher's encoding), $\hat{\mathbf{z}}_t = \psi(\mathbf{s}_{t-h:t}, \mathbf{a}_{t-h:t-1})$
 - **Length:** 30 min
@@ -371,6 +372,7 @@ Module slug: `vision-language-action-models`. Goal: understand, adapt and serve 
 - **Prerequisites:** `expressive-policy-classes`, `robotics-foundations/robot-foundation-models`, `transformers-and-language-models/multimodal-models`
 - **Practice:** new problem idea: `bin-action-tokens` (map continuous actions to per-dimension bin tokens and back to bin centres, with the worst-case error)
 - **Labs:** `sim-tabletop-arm` (instruction mode): the learner picks from a set of instructions for the household scene and replays precomputed policy rollouts with action tokens and chunks drawn along the gripper path, then swaps the instruction and checks whether the motion changes.
+- **Scope:** every instruction names an object and a place in the household scene. None refers to finding, going to or following a person.
 - **Notation:** $\pi_\theta(\mathbf{a}_{t:t+k} \mid \mathbf{o}_t, \ell)$, $\ell$ (instruction), $K$ (bins per dimension)
 - **Length:** 30 min
 
@@ -449,18 +451,18 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 - **Concepts:** hard limits on speed, force and workspace outside the network; a task envelope based on the evaluated conditions; monitors for unfamiliar inputs, disagreeing action chunks and lack of progress; thresholds set from successful runs with a false-alarm budget; detection delay against time to harm; fallbacks while holding an object, where stopping is not always safest; asking a person and handing over; staged rollout from supervised to unattended; logging for diagnosis and new training data; re-evaluating after every update.
 - **Prerequisites:** `statistics-for-few-trials`, `action-chunking`, `safety-critical-autonomy/runtime-monitors`, `safety-critical-autonomy/uncertainty-and-ood-detection`, `safety-critical-autonomy/graceful-degradation`
 - **Practice:** new problem idea: `chunk-disagreement-alarm` (first tick at which consecutive action chunks disagree on their overlap by more than a threshold for m predictions in a row)
-- **Labs:** `sim-runtime-monitor` (learned-policy mode): the arm beside the person now hands over objects with a learned policy; the learner sets familiarity, consistency and progress monitors, injects failures and compares caught failures with needless stops.
-- **Scope:** injected failures are ordinary ones from a fixed menu (an unfamiliar object, a slipped grasp, a stalled policy). The monitor protects the person beside the arm, who is only ever someone to give way to or hand an object to. No content on inputs built to get past a monitor.
+- **Labs:** `sim-runtime-monitor` (learned-policy mode): the arm beside the person now brings objects to a fixed hand-over point with a learned policy, and stops there; the learner sets familiarity, consistency and progress monitors, injects failures and compares caught failures with needless stops.
+- **Scope:** injected failures are ordinary ones from a fixed menu (an unfamiliar object, a slipped grasp, a stalled policy). The monitor protects the person beside the arm, who is only ever someone to give way to, or who takes an object from the fixed hand-over point once the arm has stopped. No content on inputs built to get past a monitor.
 - **Notation:** $s_t$ (monitor score), $\tau_{\text{alarm}}$ (threshold), $T_{\text{detect}}$
 - **Length:** 35 min
 
 #### 7.5 `capstone-learned-skill` — Capstone: a learned skill, from data to deployment
-- **Objective:** Take one assistive skill (fetching a chosen item and placing it within reach) from data collection to a monitored deployment, and write an evaluation report another engineer could repeat.
+- **Objective:** Take one assistive skill (fetching a chosen item and bringing it to a fixed hand-over point) from data collection to a monitored deployment, and write an evaluation report another engineer could repeat.
 - **Concepts:** integrating the course; a scripted baseline; a data plan with safety rules; the choice of observations, actions and policy class with its reasons; one round of corrections; evaluation plan fixed before testing; intervals and failure analysis; monitor, fallback and operating limits; stating what was not tested.
 - **Prerequisites:** `deploying-behind-a-monitor`, `expressive-policy-classes`, `distribution-shift-and-corrections`
 - **Practice:** none (capstone)
 - **Labs:** `sim-tabletop-arm` (capstone mode): the learner demonstrates, trains, corrects and wraps a small policy, then a hidden set of seeded trials with new object positions, a camera knock and a person reaching in scores success, interventions and unsafe events separately.
-- **Scope:** the limits of every lesson it draws on apply. The skill hands over household items, and the person is kept clear of except for the hand-over itself.
+- **Scope:** the limits of every lesson it draws on apply. The skill places a household item at a fixed hand-over point and stops. It never locates, moves towards or follows the person, who is otherwise kept clear of.
 - **Notation:** none new
 - **Length:** 90 min
 
