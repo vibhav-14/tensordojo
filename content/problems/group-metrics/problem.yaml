@@ -1,0 +1,26 @@
+slug: group-metrics
+title: "Accuracy and Recall Gaps Across Groups"
+difficulty: medium
+tags: [production-ml, metrics]
+function:
+  name: group_metrics
+  parameters:
+    - name: groups
+      type: "list[int]"
+      description: "Site ID of each inspection."
+      example: "[8, 3, 8, 8, 3]"
+    - name: actual
+      type: "list[int]"
+      description: "Whether each item was defective, with 1 for yes and 0 for no."
+      example: "[1, 0, 0, 1, 1]"
+    - name: predicted
+      type: "list[int]"
+      description: "Whether the classifier flagged each item, with 1 for yes and 0 for no."
+      example: "[1, 0, 0, 0, 1]"
+  returns:
+    type: "dict[str, list | float]"
+    description: "Calculate site metrics and the largest gaps in accuracy and recall."
+is_premium: false
+visualization: null
+related: [cohens-kappa, cascade-route]
+notation: [ml-confusion-counts, ml-recall]

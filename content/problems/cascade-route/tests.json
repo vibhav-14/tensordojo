@@ -1,0 +1,189 @@
+[
+  {
+    "id": "test-1",
+    "name": "two referrals and one boundary",
+    "inputs": {
+      "confidence": [0.3, 0.7, 0.9, 0.2],
+      "first_correct": [0, 0, 1, 0],
+      "second_correct": [1, 1, 0, 1],
+      "threshold": 0.7,
+      "first_cost": 2,
+      "second_cost": 9
+    },
+    "expected": {
+      "cost_cents": 26,
+      "accuracy": 0.75
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "a referral can lose a hit",
+    "inputs": {
+      "confidence": [0.8, 0.4],
+      "first_correct": [1, 1],
+      "second_correct": [0, 0],
+      "threshold": 0.6,
+      "first_cost": 3,
+      "second_cost": 5
+    },
+    "expected": {
+      "cost_cents": 11,
+      "accuracy": 0.5
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "no referrals at zero",
+    "inputs": {
+      "confidence": [0.0],
+      "first_correct": [0],
+      "second_correct": [1],
+      "threshold": 0.0,
+      "first_cost": 4,
+      "second_cost": 8
+    },
+    "expected": {
+      "cost_cents": 4,
+      "accuracy": 0.0
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "refer on equality",
+    "inputs": {
+      "confidence": [0.63],
+      "first_correct": [1],
+      "second_correct": [0],
+      "threshold": 0.63,
+      "first_cost": 7,
+      "second_cost": 4
+    },
+    "expected": {
+      "cost_cents": 7,
+      "accuracy": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "charge only the second call on referrals",
+    "inputs": {
+      "confidence": [0.1, 0.5],
+      "first_correct": [0, 0],
+      "second_correct": [1, 0],
+      "threshold": 1.0,
+      "first_cost": 6,
+      "second_cost": 13
+    },
+    "expected": {
+      "cost_cents": 38,
+      "accuracy": 0.5
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "use the better prediction after seeing both outcomes",
+    "inputs": {
+      "confidence": [0.1, 0.1, 0.1],
+      "first_correct": [1, 1, 0],
+      "second_correct": [0, 0, 1],
+      "threshold": 0.3,
+      "first_cost": 0,
+      "second_cost": 0
+    },
+    "expected": {
+      "cost_cents": 0,
+      "accuracy": 0.3333333333333333
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "index the second list by referral number",
+    "inputs": {
+      "confidence": [0.9, 0.1, 0.9, 0.1],
+      "first_correct": [1, 1, 1, 1],
+      "second_correct": [1, 0, 1, 0],
+      "threshold": 0.5,
+      "first_cost": 2,
+      "second_cost": 0
+    },
+    "expected": {
+      "cost_cents": 8,
+      "accuracy": 0.5
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "average confidences instead of outcomes",
+    "inputs": {
+      "confidence": [0.9, 0.8, 0.8],
+      "first_correct": [1, 0, 1],
+      "second_correct": [1, 1, 0],
+      "threshold": 0.7,
+      "first_cost": 5,
+      "second_cost": 3
+    },
+    "expected": {
+      "cost_cents": 15,
+      "accuracy": 0.6666666666666666
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "round before comparing",
+    "inputs": {
+      "confidence": [0.4999999, 0.5000001],
+      "first_correct": [0, 1],
+      "second_correct": [1, 0],
+      "threshold": 0.5,
+      "first_cost": 1,
+      "second_cost": 17
+    },
+    "expected": {
+      "cost_cents": 19,
+      "accuracy": 1.0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "divide by referrals only",
+    "inputs": {
+      "confidence": [0.7, 0.1, 0.8],
+      "first_correct": [1, 0, 0],
+      "second_correct": [0, 0, 1],
+      "threshold": 0.5,
+      "first_cost": 10,
+      "second_cost": 20
+    },
+    "expected": {
+      "cost_cents": 50,
+      "accuracy": 0.3333333333333333
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "no tickets",
+    "inputs": {
+      "confidence": [],
+      "first_correct": [],
+      "second_correct": [],
+      "threshold": 0.7,
+      "first_cost": 50,
+      "second_cost": 60
+    },
+    "expected": {
+      "cost_cents": 0,
+      "accuracy": 0.0
+    },
+    "is_public": false
+  }
+]

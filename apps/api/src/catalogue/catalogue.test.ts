@@ -176,7 +176,8 @@ describe("GET /api/problems", () => {
       total: ALL_SLUGS.length,
       counts: expectedList({}).counts,
     });
-    expect(list.items.find((i) => i.slug === "stable-softmax")).toEqual({
+    const { items } = await listAll(anonymous, "");
+    expect(items.find((i) => i.slug === "stable-softmax")).toEqual({
       slug: "stable-softmax",
       title: "Numerically Stable Softmax",
       difficulty: "medium",
