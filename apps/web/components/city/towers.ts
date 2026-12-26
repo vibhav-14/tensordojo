@@ -80,8 +80,29 @@ export function buildTowers(
 
 /** The most the API gives in one page. */
 const PAGE_SIZE = 100;
-/** The home page must not wait on a slow API for its picture. */
+/** A page must not wait on a slow API for its picture. */
 const TIMEOUT_MS = 3_000;
+
+async function fetchTowers(cookie: string | undefined, signal: AbortSignal): Promise<Tower[]> {
+  const headers = cookie ? { cookie } : undefined;
+  const page = (n: number) =>
+    apiFetch<ProblemListDto>(`/api/problems?pageSize=${PAGE_SIZE}&page=${n}`, {
+      signal,
+      headers,
+      cache: "no-store",
+      timeoutMs: TIMEOUT_MS,
+    });
+  const [first, tags] = await Promise.all([
+    page(1),
+    apiFetch<TagDto[]>("/api/tags", { signal, cache: "no-store", timeoutMs: TIMEOUT_MS }),
+  ]);
+  const more = Math.ceil(first.total / PAGE_SIZE) - 1;
+  const rest = await Promise.all(Array.from({ length: more }, (_, i) => page(i + 2)));
+  return buildTowers(
+    [first, ...rest].flatMap((list) => list.items),
+    tags,
+  );
+}
 
 /**
  * Every problem, as towers. The solved marks are the viewer's own, so their id is in the key:
@@ -90,25 +111,23 @@ const TIMEOUT_MS = 3_000;
 export function cityQuery(viewerId: string | null, cookie?: string) {
   return queryOptions({
     queryKey: ["problems", "city", viewerId],
-    queryFn: async ({ signal }) => {
-      const headers = cookie ? { cookie } : undefined;
-      const page = (n: number) =>
-        apiFetch<ProblemListDto>(`/api/problems?pageSize=${PAGE_SIZE}&page=${n}`, {
-          signal,
-          headers,
-          cache: "no-store",
-          timeoutMs: TIMEOUT_MS,
-        });
-      const [first, tags] = await Promise.all([
-        page(1),
-        apiFetch<TagDto[]>("/api/tags", { signal, cache: "no-store", timeoutMs: TIMEOUT_MS }),
-      ]);
-      const more = Math.ceil(first.total / PAGE_SIZE) - 1;
-      const rest = await Promise.all(Array.from({ length: more }, (_, i) => page(i + 2)));
-      return buildTowers(
-        [first, ...rest].flatMap((list) => list.items),
-        tags,
-      );
-    },
+    queryFn: ({ signal }) => fetchTowers(cookie, signal),
+  });
+}
+
+/** A topic's counts, without its problems. */
+export type TopicTower = Omit<Tower, "tag" | "blocks"> & { tag: string };
+
+/**
+ * The topics that have a tower of their own, with only what a filter needs: the page that shows
+ * them must not carry every problem of the catalogue in its HTML.
+ */
+export function topicTowersQuery(viewerId: string | null, cookie?: string) {
+  return queryOptions({
+    queryKey: ["problems", "topic-towers", viewerId],
+    queryFn: async ({ signal }) =>
+      (await fetchTowers(cookie, signal)).flatMap(({ tag, name, color, total, solved }) =>
+        tag === null ? [] : [{ tag, name, color, total, solved } satisfies TopicTower],
+      ),
   });
 }

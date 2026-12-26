@@ -2,7 +2,6 @@
 
 import { useCallback, useMemo } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import type { ProblemListDto } from "@tensordojo/shared";
 import { starListQuery } from "@/components/engagement/queries";
@@ -14,10 +13,11 @@ import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/cn";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { ProblemTableSkeleton } from "./catalogue-skeleton";
-import { FilterBar, type ChangeOptions, type FilterPatch } from "./filter-bar";
-import { filtersToSearch, parseFilters, type CatalogueFilters } from "./filters";
+import { FilterBar } from "./filter-bar";
+import type { CatalogueFilters } from "./filters";
 import { ProblemTable } from "./problem-table";
 import { problemListQuery, tagsQuery } from "./queries";
+import { useCatalogueFilters } from "./use-catalogue-filters";
 
 /** "x / y solved", or under a status filter (where every row has that status) just "y solved". */
 function progressText(counts: ProblemListDto["counts"], status: CatalogueFilters["status"]) {
@@ -53,16 +53,9 @@ function CountsSummary({
   );
 }
 
-/**
- * The filterable problem list. Filters live in the URL: changes go through history.pushState
- * (replaceState while a search is being typed), which Next.js syncs into useSearchParams
- * without a server round trip, so links are shareable and back/forward steps through
- * earlier filters.
- */
+/** The filterable problem list. Its filters live in the URL (see useCatalogueFilters). */
 export function Catalogue({ serverViewerId = null }: { serverViewerId?: string | null }) {
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const { filters, navigate, changeFilters } = useCatalogueFilters();
   // The viewer the server rendered for until the browser's session answers, so hydration
   // matches the server's HTML instead of flashing a signed-out list (see useViewerId).
   const viewerId = useViewerId(serverViewerId);
@@ -81,21 +74,6 @@ export function Catalogue({ serverViewerId = null }: { serverViewerId?: string |
     [stars.data],
   );
 
-  const navigate = useCallback(
-    (next: CatalogueFilters, { replace = false }: ChangeOptions = {}) => {
-      const search = filtersToSearch(next);
-      const url = search ? `${pathname}?${search}` : pathname;
-      if (replace) window.history.replaceState(null, "", url);
-      else window.history.pushState(null, "", url);
-    },
-    [pathname],
-  );
-  // Any filter change starts again from the first page.
-  const changeFilters = useCallback(
-    (patch: FilterPatch, options?: ChangeOptions) =>
-      navigate({ ...filters, ...patch, page: 1 }, options),
-    [filters, navigate],
-  );
   const clearFilters = useCallback(() => navigate({ page: 1 }), [navigate]);
   const tagNames = useMemo(
     () => new Map((tags.data ?? []).map((tag) => [tag.slug, tag.name])),

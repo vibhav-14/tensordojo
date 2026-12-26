@@ -73,7 +73,7 @@ test("the difficulty filter narrows the list and updates the URL", async ({ page
   const medium = await listFor(request, "?difficulty=medium");
   expect(titlesOf(medium)).toContain("Numerically Stable Softmax");
   await openCatalogue(page);
-  await choose(page, "Difficulty", "Medium");
+  await page.getByRole("radio", { name: "Medium" }).click({ force: true });
   await expect(page).toHaveURL(/\/problems\?difficulty=medium$/);
   await expect(titles(page)).toHaveText(titlesOf(medium));
   await expect(page.getByRole("img", { name: "Difficulty: Medium" })).toHaveCount(
@@ -101,6 +101,55 @@ test("the topic filter shows only problems with that tag", async ({ page, reques
   await expect(titles(page)).toHaveText(tagged);
 });
 
+const towers = (page: Page) => page.getByRole("navigation", { name: "Biggest topics" });
+
+test("a tower shows its topic's problems, keeps the other filters, and lets go again", async ({
+  page,
+  request,
+}) => {
+  const tag = (await apiData<TagDto[]>(request, "/api/tags")).find((t) => t.slug === "metrics")!;
+  const tagged = await listFor(request, "?difficulty=easy&tag=metrics");
+  await openCatalogue(page, "?difficulty=easy");
+  const tower = towers(page).getByRole("link", { name: tag.name });
+  await expect(tower).toHaveAccessibleName(`${tag.name} ${tag.problemCount} problems`);
+  await tower.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/problems\?difficulty=easy&tag=metrics$/);
+  await expect(titles(page)).toHaveText(titlesOf(tagged));
+  await expect(tower).toHaveAttribute("aria-current", "true");
+  await expect(tower).toBeFocused();
+  await expect(page.getByRole("combobox", { name: "Topic" })).toContainText(tag.name);
+
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/problems\?difficulty=easy$/);
+  await expect(tower).not.toHaveAttribute("aria-current");
+});
+
+test("a visitor's towers claim no progress", async ({ page }) => {
+  await openCatalogue(page);
+  await expect(towers(page).getByRole("link").first()).toBeVisible();
+  await expect(towers(page).getByText("solved")).toHaveCount(0);
+});
+
+test("the filters show what they are set to before the scripts load", async ({
+  page,
+  request,
+  consoleErrors,
+}) => {
+  await page.route("**/_next/static/chunks/**/*.js", (route) => route.abort());
+  await page.goto("/problems?tag=probability&difficulty=easy");
+  await expect(page.getByRole("combobox", { name: "Topic" })).toHaveText(
+    await topicOption(request, "probability"),
+  );
+  await expect(page.getByRole("radio", { name: "Easy" })).toBeChecked();
+  // The towers are plain links, so they work already.
+  await towers(page).getByRole("link", { name: "Metrics" }).click();
+  await expect(page).toHaveURL(/\/problems\?difficulty=easy&tag=metrics$/);
+  // The browser logs each script it was refused; the fixture must still catch anything else.
+  const unexpected = consoleErrors.filter((message) => !message.includes("/_next/static/chunks/"));
+  consoleErrors.splice(0, consoleErrors.length, ...unexpected);
+});
+
 test("a search that matches nothing offers to clear the filters", async ({ page, request }) => {
   const list = await listFor(request);
   await openCatalogue(page, "?q=no+such+problem");
@@ -123,13 +172,13 @@ test("the back button restores the previous filters", async ({ page, request }) 
   // A typed search replaces the current entry rather than adding one.
   await search.fill("soft");
   await expect(page).toHaveURL(/\?q=soft&tag=probability$/);
-  await choose(page, "Difficulty", "Easy");
+  await page.getByRole("radio", { name: "Easy" }).click({ force: true });
   await expect(page).toHaveURL(/\?q=soft&difficulty=easy&tag=probability$/);
   await expect(page.getByText("No problems match")).toBeVisible();
 
   await page.goBack();
   await expect(page).toHaveURL(/\?q=soft&tag=probability$/);
-  await expect(page.getByRole("combobox", { name: "Difficulty" })).toHaveText("All difficulties");
+  await expect(page.getByRole("radio", { name: "Any" })).toBeChecked();
   await expect(search).toHaveValue("soft");
   await expect(titles(page)).toHaveText(softProbability);
 
@@ -152,6 +201,8 @@ test("a signed-in user sees their progress and the status filter", async ({ page
 
   // A brand-new user: nothing solved yet, whoever else the shared database holds.
   await expect(page.getByText(`0 / ${list.total} solved`)).toBeVisible();
+  await expect(towers(page).getByRole("link").first()).toContainText(/^.*0 \/ \d+ solved$/);
+  await expect(page.getByRole("combobox", { name: "Status" })).toHaveText("Any status");
   await expect(page.getByRole("columnheader", { name: "Status" })).toBeAttached();
   await expect(page.getByRole("table").getByText("Not solved")).toHaveCount(list.items.length);
   await choose(page, "Status", "Not solved");
@@ -211,6 +262,9 @@ test("has no horizontal scroll at 360 px", async ({ page, request }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await openCatalogue(page);
   await expect(titles(page)).toHaveCount(list.items.length);
+  await expect(towers(page)).toBeVisible();
+  // Chrome zooms a phone out to fit a page that is too wide, so clientWidth alone would hide it.
+  expect(await page.evaluate(() => window.innerWidth)).toBe(360);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
@@ -238,12 +292,14 @@ const outDir = fileURLToPath(new URL("./__screenshots__/", import.meta.url));
 
 for (const shot of [
   { name: "problems-dark-1280", theme: "dark", width: 1280 },
+  { name: "problems-dark-1024", theme: "dark", width: 1024 },
   { name: "problems-light-360", theme: "light", width: 360 },
 ] as const) {
   test(`screenshot ${shot.name}`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), shot.theme);
     await page.setViewportSize({ width: shot.width, height: 900 });
     await openCatalogue(page);
+    await expect(towers(page)).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `${outDir}${shot.name}.png`, fullPage: true });
   });

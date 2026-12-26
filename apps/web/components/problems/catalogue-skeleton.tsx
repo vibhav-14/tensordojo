@@ -1,6 +1,8 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 const ROWS = 8;
+/** The room the topic towers take while they load, so the list below them does not jump. */
+export const TOWERS_HEIGHT = "h-57";
 
 /** Stands in for the problem table while it loads, at roughly the table's size. */
 export function ProblemTableSkeleton() {

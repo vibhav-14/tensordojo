@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
@@ -6,10 +7,12 @@ import { CatalogueIntro } from "@/components/problems/catalogue-intro";
 import { parseFilters, toSearchParams } from "@/components/problems/filters";
 import { problemListQuery, tagsQuery } from "@/components/problems/queries";
 import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
+import { TOWERS_HEIGHT } from "@/components/problems/catalogue-skeleton";
+import { TopicTowersSection } from "@/components/problems/topic-towers-section";
 
 export const metadata: Metadata = {
   title: "Problems",
-  description: "Browse NumPy and machine-learning practice problems by difficulty and topic.",
+  description: "Browse machine-learning practice problems by difficulty and topic.",
 };
 
 /**
@@ -28,14 +31,20 @@ export default async function ProblemsPage({
   const queryClient = new QueryClient();
   // The list's cache key holds the viewer id, so the session has to be known first.
   const [viewer] = await Promise.all([
-    queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => null),
+    queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => undefined),
     queryClient.prefetchQuery(tagsQuery()),
   ]);
   await queryClient.prefetchQuery(problemListQuery(filters, viewer?.id ?? null, cookie));
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
       <CatalogueIntro />
+      <Suspense fallback={<div className={TOWERS_HEIGHT} />}>
+        <TopicTowersSection
+          viewerId={viewer === undefined ? undefined : (viewer?.id ?? null)}
+          cookie={cookie}
+        />
+      </Suspense>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <Catalogue serverViewerId={viewer?.id ?? null} />
       </HydrationBoundary>
