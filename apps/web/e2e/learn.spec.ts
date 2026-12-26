@@ -335,6 +335,17 @@ test("the study pages never scroll sideways at 360 px", async ({ page }) => {
   }
 });
 
+// Catches: a long word in a course's title running over the picture beside it.
+test("a course title fits its column at every width", async ({ page }) => {
+  await page.goto("/learn/machine-learning-fundamentals");
+  const title = page.getByRole("heading", { level: 1 });
+  for (const width of [320, 640, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const extra = await title.evaluate((h1) => h1.scrollWidth - h1.clientWidth);
+    expect(extra, `${width} px`).toBeLessThanOrEqual(0);
+  }
+});
+
 // The lesson listing the entry with the widest worked example (a product of three matrices).
 const WIDE_SYMBOL_LESSON = "change-of-basis";
 const WIDE_SYMBOL = "similarity-transform";

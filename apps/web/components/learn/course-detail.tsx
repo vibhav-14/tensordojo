@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { SECTIONS } from "./course-index";
-import { LessonCells, lessonsDone } from "./lesson-cells";
+import { LessonCells, lessonsText } from "./lesson-cells";
 import { LessonMark } from "./lesson-mark";
 import { MarkdownText } from "./markdown-text";
 import { courseQuery, formatMinutes, lessonHref, plural, sameViewerPlaceholder } from "./queries";
@@ -123,10 +123,7 @@ export function CourseDetail({
         />
         <p className="text-sm font-semibold tabular-nums">
           {sectionTitle} · {plural(course.moduleCount, "module", "modules")} ·{" "}
-          {signedIn
-            ? lessonsDone(course.completedCount, course.lessonCount)
-            : plural(course.lessonCount, "lesson", "lessons")}{" "}
-          · {formatMinutes(course.estimatedMinutes)}
+          {lessonsText(signedIn, course)} · {formatMinutes(course.estimatedMinutes)}
         </p>
         <NextStep course={course} />
         {signedIn ? null : (

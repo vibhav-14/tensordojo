@@ -7,7 +7,7 @@ import type { RoadmapDto, RoadmapStepDto } from "@tensordojo/shared";
 import { roadmapArt } from "@/components/art/course-art";
 import { Cover } from "@/components/art/cover";
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
-import { LessonCells, lessonsDone } from "@/components/learn/lesson-cells";
+import { LessonCells, lessonsText } from "@/components/learn/lesson-cells";
 import { MarkdownText } from "@/components/learn/markdown-text";
 import { Markdown } from "@/components/markdown/markdown";
 import { demoteHeadings } from "@/components/study-plans/markdown-headings";
@@ -48,18 +48,29 @@ function Milestone({ number, done }: { number: number; done: boolean }) {
   );
 }
 
-function LessonRow({ lesson, isNext }: { lesson: StepLesson; isNext: boolean }) {
+function LessonRow({
+  lesson,
+  isNext,
+  signedIn,
+}: {
+  lesson: StepLesson;
+  isNext: boolean;
+  signedIn: boolean;
+}) {
   return (
     <li className={cn("flex items-center gap-3 px-4 py-3", isNext && "bg-accent-soft")}>
-      <span
-        className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-[5px] border",
-          lesson.completed ? DONE_CLASSES : "border-border-strong",
-        )}
-      >
-        {lesson.completed ? <CheckIcon width={12} height={12} strokeWidth={3} /> : null}
-        <span className="sr-only">{lesson.completed ? "Completed" : "Not completed"}</span>
-      </span>
+      {/* A visitor has no progress to show. */}
+      {signedIn ? (
+        <span
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center rounded-[5px] border",
+            lesson.completed ? DONE_CLASSES : "border-border-strong",
+          )}
+        >
+          {lesson.completed ? <CheckIcon width={12} height={12} strokeWidth={3} /> : null}
+          <span className="sr-only">{lesson.completed ? "Completed" : "Not completed"}</span>
+        </span>
+      ) : null}
       <Link
         href={lessonHref(lesson)}
         prefetch={LESSON_PREFETCH}
@@ -174,10 +185,7 @@ export function RoadmapDetail({
         />
         <p className="text-sm font-semibold tabular-nums">
           {sectionLabel(roadmap.section)} · {plural(roadmap.steps.length, "step", "steps")} ·{" "}
-          {signedIn
-            ? lessonsDone(roadmap.completedCount, roadmap.lessonCount)
-            : plural(roadmap.lessonCount, "lesson", "lessons")}{" "}
-          ·{" "}
+          {lessonsText(signedIn, roadmap)} ·{" "}
           <Link href="/topics/map" className="rounded-sm underline underline-offset-3">
             See how lessons connect
           </Link>
@@ -238,6 +246,7 @@ export function RoadmapDetail({
                         key={`${lesson.courseSlug}/${lesson.slug}`}
                         lesson={lesson}
                         isNext={sameLesson(next, lesson)}
+                        signedIn={signedIn}
                       />
                     ))}
                   </ul>

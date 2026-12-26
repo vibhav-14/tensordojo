@@ -147,8 +147,8 @@ const estimation: IsoBox[] = [3.2, 2.5, 1.8, 1.2].flatMap((spread, i): IsoBox[] 
 /** A quadrotor above its landing pad. */
 const drones: IsoBox[] = [
   { at: [1, -2.4, 1], color: LAVENDER, size: [3, 0.15, 3] },
-  { at: [0.4, 0, 2.3], color: INDIGO, size: [4.2, 0.3, 0.4] },
-  { at: [2.3, 0, 0.4], color: INDIGO, size: [0.4, 0.3, 4.2] },
+  { at: [0.6, 0, 2.3], color: INDIGO, size: [3.8, 0.3, 0.4] },
+  { at: [2.3, 0, 0.6], color: INDIGO, size: [0.4, 0.3, 3.8] },
   { at: [2, 0.3, 2], color: WHITE, size: [1, 0.8, 1] },
   ...(
     [

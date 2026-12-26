@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { CourseArt } from "./course-art";
 import { IsoPicture } from "./iso-picture";
 
-/** A coloured ground with dark text and a focus ring that shows on it. */
+/** A coloured ground, with a focus ring that shows on it. Its text is `text-ink`. */
 export const onColor = (color: string) =>
   ({ background: color, "--ring": "#1a1650" }) as CSSProperties;
 
@@ -12,10 +12,10 @@ export function Cover({ art, children }: { art: CourseArt; children: ReactNode }
   return (
     <header
       style={onColor(art.color)}
-      className="grid items-center gap-x-10 gap-y-6 rounded-xl p-6 text-ink sm:p-10 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]"
+      className="grid items-center gap-x-10 gap-y-6 rounded-xl p-6 text-ink sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]"
     >
       <div className="flex min-w-0 flex-col gap-5">{children}</div>
-      <IsoPicture boxes={art.boxes} className="order-first h-40 w-full md:order-none md:h-64" />
+      <IsoPicture boxes={art.boxes} className="order-first h-40 w-full lg:order-none lg:h-64" />
     </header>
   );
 }
@@ -40,9 +40,12 @@ export function PictureCard({
     <article
       aria-labelledby={id}
       style={onColor(art.color)}
-      className="relative flex h-full flex-col rounded-xl p-6 text-ink transition-transform duration-200 hover:-translate-y-1"
+      className="group relative flex h-full flex-col rounded-xl p-6 text-ink"
     >
-      <IsoPicture boxes={art.boxes} className="mb-5 h-44 w-full" />
+      <IsoPicture
+        boxes={art.boxes}
+        className="mb-5 h-44 w-full transition-transform duration-200 motion-safe:group-hover:-translate-y-1.5"
+      />
       <Heading
         id={id}
         className="text-2xl leading-tight font-extrabold tracking-[-0.03em] text-balance"

@@ -5,9 +5,9 @@ import { PictureCard } from "@/components/art/cover";
 import { ChevronRightIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { LessonCells, lessonsDone } from "./lesson-cells";
+import { LessonCells, lessonsText } from "./lesson-cells";
 import { MarkdownText } from "./markdown-text";
-import { formatMinutes, lessonHref, plural } from "./queries";
+import { formatMinutes, lessonHref } from "./queries";
 
 /** The first sentence of a Markdown summary: the card has room for one. */
 const firstSentence = (markdown: string) => /^[^]*?[.!?](?=\s|$)/.exec(markdown)?.[0] ?? markdown;
@@ -66,10 +66,7 @@ export function CourseCards({
                   label={signedIn ? `${course.title} progress` : undefined}
                 />
                 <p className="text-sm font-semibold tabular-nums">
-                  {signedIn
-                    ? lessonsDone(course.completedCount, course.lessonCount)
-                    : plural(course.lessonCount, "lesson", "lessons")}
-                  , {formatMinutes(course.estimatedMinutes)}
+                  {lessonsText(signedIn, course)}, {formatMinutes(course.estimatedMinutes)}
                 </p>
                 {withNextStep ? (
                   <Button asChild variant="ink" className="relative self-start">

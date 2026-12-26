@@ -6,15 +6,13 @@ import type { RoadmapSummaryDto } from "@tensordojo/shared";
 import { roadmapArt } from "@/components/art/course-art";
 import { PictureCard } from "@/components/art/cover";
 import { AlertIcon } from "@/components/icons";
-import { LessonCells, lessonsDone } from "@/components/learn/lesson-cells";
+import { LessonCells, lessonsText } from "@/components/learn/lesson-cells";
 import { MarkdownText } from "@/components/learn/markdown-text";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { roadmapsQuery, sectionLabel } from "./queries";
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function RoadmapCard({ roadmap, signedIn }: { roadmap: RoadmapSummaryDto; signedIn: boolean }) {
   return (
@@ -36,11 +34,7 @@ function RoadmapCard({ roadmap, signedIn }: { roadmap: RoadmapSummaryDto; signed
             label={signedIn ? `${roadmap.title} progress` : undefined}
           />
           <p className="flex justify-between gap-4 text-sm font-semibold tabular-nums">
-            <span>
-              {signedIn
-                ? lessonsDone(roadmap.completedCount, roadmap.lessonCount)
-                : plural(roadmap.lessonCount, "lesson", "lessons")}
-            </span>
+            <span>{lessonsText(signedIn, roadmap)}</span>
             <span>{sectionLabel(roadmap.section)}</span>
           </p>
         </div>

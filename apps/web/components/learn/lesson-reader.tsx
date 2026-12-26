@@ -102,7 +102,10 @@ function PracticePanel({ lesson, signedIn }: { lesson: LessonDto; signedIn: bool
                 {problem.title}
               </Link>
               {signedIn && problem.solved ? (
-                <CheckIcon className="shrink-0" aria-label="Solved" role="img" />
+                <>
+                  <CheckIcon className="shrink-0" />
+                  <span className="sr-only">Solved</span>
+                </>
               ) : null}
               <span className="text-sm capitalize">{problem.difficulty}</span>
             </li>

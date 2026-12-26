@@ -1,19 +1,19 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { courseArt, roadmapArt } from "./course-art";
 
 const root = join(import.meta.dirname, "../../../..");
 
+/** The files in docs/syllabus that are not about one course. */
+const NOT_COURSES = ["README.md", "coverage.md", "labs.md", "notation.md", "roadmaps.md"];
+
 /** Every published course, and every course that has a syllabus. */
 const slugs = new Set([
   ...readdirSync(join(root, "content/courses")),
   ...readdirSync(join(root, "docs/syllabus"))
-    .filter((file) => file !== "roadmaps.md")
-    .flatMap((file) => {
-      const text = readFileSync(join(root, "docs/syllabus", file), "utf8");
-      return /Slug: `([a-z-]+)`/.exec(text)?.[1] ?? [];
-    }),
+    .filter((file) => !NOT_COURSES.includes(file))
+    .map((file) => file.replace(/\.md$/, "")),
 ]);
 
 describe("courseArt", () => {

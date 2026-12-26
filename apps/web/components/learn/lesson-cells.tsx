@@ -1,13 +1,22 @@
 import { cn } from "@/lib/cn";
 import { plural } from "./queries";
 
-export const lessonsDone = (completed: number, total: number) =>
+const lessonsDone = (completed: number, total: number) =>
   `${completed} of ${plural(total, "lesson", "lessons")} done`;
+
+/** "3 of 8 lessons done" for a signed-in viewer, "8 lessons" for a visitor. */
+export const lessonsText = (
+  signedIn: boolean,
+  { completedCount, lessonCount }: { completedCount: number; lessonCount: number },
+) =>
+  signedIn && lessonCount > 0
+    ? lessonsDone(completedCount, lessonCount)
+    : plural(lessonCount, "lesson", "lessons");
 
 /**
  * One small square a lesson, for a course's or roadmap's coloured ground. With `label` it is the
- * viewer's progress, a labelled progressbar whose finished lessons are dark: show the same words
- * next to it with `lessonsDone`. Without it, the squares only picture the number of lessons.
+ * viewer's progress, a labelled progressbar whose finished lessons are dark: show
+ * `lessonsText` next to it. Without it, the squares only picture the number of lessons.
  */
 export function LessonCells({
   total,
