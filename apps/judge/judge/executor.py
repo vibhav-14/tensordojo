@@ -3,9 +3,10 @@
 Synchronous on purpose: the service runs it in a worker thread, so a request
 cancelled mid-run still finishes its sandbox cleanup.
 
-Everything read back from a sandbox is untrusted: user code can write a whole
-forged result document. It is validated field by field, capped again here,
-and a bad one is the user's runtime_error, never a crash or internal_error.
+Everything read back from a sandbox is untrusted. In Docker user code cannot reach
+the report, but it chooses most of what the report says, and on local-unsafe it can
+forge the whole document. So it is validated field by field, capped again here, and
+a bad one is the user's runtime_error, never a crash or internal_error.
 """
 
 from __future__ import annotations
@@ -13,7 +14,6 @@ from __future__ import annotations
 import hmac
 import json
 import logging
-import math
 import secrets
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -31,8 +31,6 @@ MIN_MEMORY_MB = 64
 TEXT_LIMIT = 10 * 1024
 # Room for a 100x100 float matrix; the response stays bounded by the 2 MB read cap anyway.
 ACTUAL_LIMIT_BYTES = 256 * 1024
-# Deepest nesting a returned value may have; pydantic refuses to serialize far deeper ones.
-MAX_JSON_DEPTH = 64
 TRUNCATION_NOTE = "\n[truncated]"
 REFERENCE_FAILED = "reference solution failed"
 INTERNAL_ERROR = "internal error: the submission could not be judged"
@@ -41,14 +39,20 @@ HARNESS_STATUSES = {"ok", "compile_error", "load_error", "harness_error"}
 PROGRAM_HARNESS_STATUSES = {"ok", "compile_error", "harness_error"}
 # Process start-up allowed per case on top of its time limit, in the run's overall deadline.
 PROGRAM_CASE_OVERHEAD_MS = 250
-# The compile step's share of a C++ run's deadline: the harness's compile timeout plus slack.
+# The compile step's share of a run's deadline: the harness's timeout for it plus slack.
 COMPILE_BUDGET_MS = program_harness.COMPILE_TIMEOUT_S * 1000 + 2_000
-# Seconds the in-sandbox backstop waits beyond the service's own deadline for a program run.
-PROGRAM_BACKSTOP_EXTRA_S = 5
+SYNTAX_BUDGET_MS = program_harness.SYNTAX_TIMEOUT_S * 1000 + 500
+# Seconds a harness's in-sandbox backstop waits beyond the service's own deadline.
+BACKSTOP_EXTRA_S = 5
 # Longest the cases of one program request may run in total, whatever JUDGE_MAX_TIME_MS allows:
 # a submit makes two calls, and both must fit in the API's deadline (content enforces this cap).
 PROGRAM_MAX_TOTAL_MS = 20_000
-# Container memory on top of a program's own limit, for the harness that supervises it.
+# Share of the startup grace the function harness may still use once it runs: it must report just
+# before the service's deadline. The rest covers starting the container and reading the report.
+HARNESS_GRACE_SHARE = 0.5
+# Harness reports that mean the sandbox failed. Both are written before any user code has run.
+INFRA_ERRORS = {program_harness.SANDBOX_INIT_ERROR, harness.WorkerFailure.__name__}
+# Container memory on top of the user's limit, for the harness that supervises their code.
 HARNESS_MEMORY_MB = 64
 # g++ on a typical solution needs a few hundred MB; a C++ run's container gets at least this.
 COMPILE_MEMORY_MB = 512
@@ -78,17 +82,22 @@ class RunOutcome:
 
 
 def clamp_limits(request: FunctionExecuteRequest, settings: Settings) -> RunLimits:
+    """The run's time limit, and its memory limit plus room for the harness."""
     return RunLimits(
         time_ms=min(request.limits.time_ms, settings.max_time_ms),
-        memory_mb=max(MIN_MEMORY_MB, min(request.limits.memory_mb, settings.max_memory_mb)),
+        memory_mb=max(MIN_MEMORY_MB, min(request.limits.memory_mb, settings.max_memory_mb)) + HARNESS_MEMORY_MB,
     )
 
 
 def build_sandbox_payload(code: str, function_name: str, cases: list[tuple[str, dict[str, Any]]],
-                          time_ms: int, nonce: str) -> bytes:
-    """The only bytes that enter a sandbox: code, function name, case ids and inputs."""
+                          time_ms: int, nonce: str, key: str, deadline_ms: int, backstop_s: float) -> bytes:
+    """The only bytes that enter a sandbox: code, function name, case ids and inputs, the time
+    limits, the nonce, and the report's MAC key (the harness keeps the last two from user code)."""
     return json.dumps({
         "nonce": nonce,
+        "key": key,
+        "deadline_ms": deadline_ms,
+        "backstop_s": backstop_s,
         "code": code,
         "function_name": function_name,
         "cases": [{"id": case_id, "inputs": inputs} for case_id, inputs in cases],
@@ -106,7 +115,7 @@ def parse_result_document(stdout: bytes, nonce: str, case_ids: list[str],
 
     `program` checks it against the program harness's contract: no load_error, and each
     case's `actual` is the program's stdout text. With `mac_key` the body must be followed by
-    its HMAC under that key (program_harness.frame), so knowing the nonce is not enough.
+    its HMAC under that key (both harnesses' frame), so knowing the nonce is not enough.
 
     Takes the last framed block: the harness writes it as its final act, so any
     earlier lookalike printed by user code is ignored.
@@ -157,9 +166,9 @@ def _validate_document(doc: Any, case_ids: list[str], program: bool = False) -> 
     for case in doc["cases"]:
         if set(case) != CASE_FIELDS or case["status"] not in CASE_STATUSES:
             raise MalformedOutput("result case has an unexpected shape")
-        if not (isinstance(case["stdout"], str) and _is_text(case["stdout"]) and _optional_text(case["error"])
+        if not (isinstance(case["stdout"], str) and harness.is_text(case["stdout"]) and _optional_text(case["error"])
                 and _optional_text(case["error_type"]) and type(case["runtime_ms"]) is int
-                and case["runtime_ms"] >= 0 and _is_sendable_json(case["actual"])):
+                and case["runtime_ms"] >= 0 and harness.is_sendable_json(case["actual"])):
             raise MalformedOutput("result case has fields of the wrong type")
         # A program case that ran has its stdout text as `actual`; one that did not has none.
         ran_ok = case["status"] == "ok"
@@ -185,44 +194,8 @@ def _validate_status_pattern(doc_status: str, statuses: list[str]) -> None:
         raise MalformedOutput("result document stops after a case that did not fail")
 
 
-def _is_text(value: str) -> bool:
-    """Encodable as UTF-8: a lone surrogate survives JSON but would fail the response."""
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
-
-
 def _optional_text(value: Any) -> bool:
-    return value is None or (isinstance(value, str) and _is_text(value))
-
-
-def _is_sendable_json(value: Any) -> bool:
-    """JSON-native and safe to send back: finite floats, encodable strings and dict keys, and at
-    most MAX_JSON_DEPTH levels of nesting (far deeper trips pydantic's recursion guard).
-    Iterative, so any depth is safe to check."""
-    stack: list[tuple[Any, int]] = [(value, 0)]
-    while stack:
-        item, depth = stack.pop()
-        if isinstance(item, float):
-            if not math.isfinite(item):
-                return False
-        elif isinstance(item, str):
-            if not _is_text(item):
-                return False
-        elif isinstance(item, (list, dict)):
-            if depth >= MAX_JSON_DEPTH:
-                return False
-            if isinstance(item, dict):
-                if not all(isinstance(k, str) and _is_text(k) for k in item):
-                    return False
-                stack.extend((v, depth + 1) for v in item.values())
-            else:
-                stack.extend((v, depth + 1) for v in item)
-        elif not (item is None or isinstance(item, (bool, int))):
-            return False
-    return True
+    return value is None or (isinstance(value, str) and harness.is_text(value))
 
 
 def _has_nonfinite(value: Any) -> bool:
@@ -238,31 +211,50 @@ def _has_nonfinite(value: Any) -> bool:
     return False
 
 
+def backstop_seconds(run_ms: int, settings: Settings) -> float:
+    """When a harness exits on its own: a little after the service would have killed the run."""
+    return (run_ms + settings.startup_grace_ms) / 1000 + BACKSTOP_EXTRA_S
+
+
+def run_deadline_ms(run_ms: int, settings: Settings) -> int:
+    """When the function harness stops the run and reports what it has, by its own clock."""
+    return run_ms + int(settings.startup_grace_ms * HARNESS_GRACE_SHARE)
+
+
 def run_in_sandbox(sandbox: Sandbox, code: str, function_name: str,
-                   cases: list[tuple[str, dict[str, Any]]], limits: RunLimits) -> RunOutcome:
-    nonce = secrets.token_hex(16)
-    payload = build_sandbox_payload(code, function_name, cases, limits.time_ms, nonce)
+                   cases: list[tuple[str, dict[str, Any]]], limits: RunLimits, settings: Settings) -> RunOutcome:
+    nonce, key = secrets.token_hex(16), secrets.token_hex(32)
+    payload = build_sandbox_payload(code, function_name, cases, limits.time_ms, nonce, key,
+                                    run_deadline_ms(limits.time_ms, settings),
+                                    backstop_seconds(limits.time_ms, settings))
     result = sandbox.run(payload, limits)
     if result.infra_error:
         return RunOutcome("infra", result, detail=result.infra_error)
     try:
-        doc = parse_result_document(result.stdout, nonce, [case_id for case_id, _ in cases])
+        doc = parse_result_document(result.stdout, nonce, [case_id for case_id, _ in cases], mac_key=key)
     except MalformedOutput as exc:
         return RunOutcome("malformed", result, detail=str(exc))
     if doc is None:
         return RunOutcome("exited", result, detail=f"exit code {result.exit_code}")
     if doc["status"] == "harness_error":
-        return RunOutcome("malformed", result, detail=f"harness error: {doc['error']}")
+        return _harness_error(result, doc)
     for case in doc["cases"]:
         _bound_case(case, limits)
     return RunOutcome("completed", result, doc)
 
 
+def _harness_error(result: SandboxResult, doc: dict[str, Any]) -> RunOutcome:
+    if doc["error_type"] in INFRA_ERRORS:
+        return RunOutcome("infra", result, detail=doc["error"])
+    return RunOutcome("malformed", result, detail=f"harness error: {doc['error']}")
+
+
 def _bound_case(case: dict[str, Any], limits: RunLimits) -> None:
     """Re-apply the caps the harness should have applied.
 
-    A case's runtime is the harness's word (user code can patch the timer), so it is capped
-    at the time limit; the run's total is capped at the measured wall time in _grade.
+    A case's runtime is the harness's measurement, which only the sandbox makes trustworthy
+    (local-unsafe isolates nothing), so it is capped at the time limit; the run's total is
+    capped at the measured wall time in _grade.
     """
     case["runtime_ms"] = min(case["runtime_ms"], limits.time_ms)
     case["stdout"] = _truncate(case["stdout"], TEXT_LIMIT)
@@ -294,7 +286,8 @@ def _execute(request: FunctionExecuteRequest, sandbox: Sandbox, settings: Settin
     missing = [(c.id, c.inputs) for c in request.cases if not c.has_expected]
     if missing:
         assert request.reference_code is not None  # guaranteed by request validation
-        reference = run_in_sandbox(sandbox, request.reference_code, request.function_name, missing, limits)
+        reference = run_in_sandbox(sandbox, request.reference_code, request.function_name, missing, limits,
+                                   settings)
         problem = _reference_problem(reference)
         if problem:
             # Details stay in the log: they can quote the hidden reference source.
@@ -304,7 +297,7 @@ def _execute(request: FunctionExecuteRequest, sandbox: Sandbox, settings: Settin
             expected[case["id"]] = case["actual"]
 
     user_cases = [(c.id, c.inputs) for c in request.cases]
-    outcome = run_in_sandbox(sandbox, request.code, request.function_name, user_cases, limits)
+    outcome = run_in_sandbox(sandbox, request.code, request.function_name, user_cases, limits, settings)
     response = _grade(request, expected, outcome, limits)
     log.info("execute verdict=%s passed=%d total=%d runtime_ms=%d",
              response.verdict, response.passed, response.total, response.runtime_ms)
@@ -367,9 +360,9 @@ def _user_visible_stderr(doc: dict[str, Any] | None, raw: str) -> str:
     os.write to fd 1 or 2, output before os._exit). Without a document we cannot tell
     whether a case ran, so that is withheld too.
 
-    Best effort only: user code can read every input of its sandbox even at import time and
-    can forge the document this decision rests on. A caller hiding some inputs must never show
-    any text from a run that held them.
+    In Docker, code at import time holds no case's inputs and cannot forge the document this
+    rests on; on local-unsafe it can do both. A caller hiding some inputs must never show any
+    text from a run that held them.
     """
     if doc is not None and doc["status"] in ("compile_error", "load_error"):
         return raw
@@ -382,8 +375,9 @@ def _verdict(outcome: RunOutcome, harness_cases: list[dict[str, Any]] | None, ti
     """The verdict decided by how the run ended, or None to decide from the comparisons.
 
     time_limit_exceeded needs the service to have killed the run, or a harness time-limit
-    report backed by a measured wall time of at least the limit: user code can raise the
-    harness's TimeLimit or forge the error type, but cannot fake the clock the service reads.
+    report backed by a measured wall time of at least the limit. The harnesses report one only
+    from their own clock, never from user code's exception; the wall time is a second check, by
+    a clock not even local-unsafe code can fake.
     """
     doc, result = outcome.doc, outcome.result
     error_types = {c["error_type"] for c in harness_cases or []}
@@ -462,14 +456,14 @@ def plan_program(request: ProgramExecuteRequest, settings: Settings) -> ProgramP
 
     The cases share one time budget, capped at JUDGE_MAX_TIME_MS and PROGRAM_MAX_TOTAL_MS, so a request with many
     cases cannot hold a sandbox slot for long. The sandbox's own deadline adds process
-    start-up per case and, for C++, the compile step; its memory adds room for the harness
+    start-up per case and the compile step (C++) or the syntax check (Python); its memory adds room for the harness
     and, for C++, the compiler. The program itself is held to the per-case memory limit.
     """
     native = request.language == "cpp"
     case_time_ms = min(request.limits.time_ms, settings.max_time_ms)
     case_memory_mb = max(MIN_MEMORY_MB, min(request.limits.memory_mb, settings.max_memory_mb))
     total_time_ms = min(case_time_ms * len(request.cases), settings.max_time_ms, PROGRAM_MAX_TOTAL_MS)
-    run_ms = total_time_ms + PROGRAM_CASE_OVERHEAD_MS * len(request.cases) + (COMPILE_BUDGET_MS if native else 0)
+    run_ms = total_time_ms + PROGRAM_CASE_OVERHEAD_MS * len(request.cases) + (COMPILE_BUDGET_MS if native else SYNTAX_BUDGET_MS)
     memory_mb = max(case_memory_mb + HARNESS_MEMORY_MB, COMPILE_MEMORY_MB if native else 0)
     return ProgramPlan(case_time_ms, case_memory_mb, total_time_ms,
                        RunLimits(time_ms=run_ms, memory_mb=memory_mb, harness="program", native=native))
@@ -495,8 +489,7 @@ def build_program_payload(request: ProgramExecuteRequest, plan: ProgramPlan, non
 def _execute_program(request: ProgramExecuteRequest, sandbox: Sandbox, settings: Settings) -> ExecuteResponse:
     plan = plan_program(request, settings)
     nonce, key = secrets.token_hex(16), secrets.token_hex(32)
-    # The harness exits on its own a little after the service would have killed the run.
-    backstop_s = (plan.run.time_ms + settings.startup_grace_ms) / 1000 + PROGRAM_BACKSTOP_EXTRA_S
+    backstop_s = backstop_seconds(plan.run.time_ms, settings)
     result = sandbox.run(build_program_payload(request, plan, nonce, key, backstop_s), plan.run)
     outcome = _program_outcome(result, nonce, key, [case.id for case in request.cases], plan)
     response = _grade_program(request, outcome, plan)
@@ -516,10 +509,7 @@ def _program_outcome(result: SandboxResult, nonce: str, key: str, case_ids: list
     if doc is None:
         return RunOutcome("exited", result, detail=f"exit code {result.exit_code}")
     if doc["status"] == "harness_error":
-        if doc["error_type"] == program_harness.SANDBOX_INIT_ERROR:
-            # Authenticated by the MAC and written before any user code ran: a host misconfiguration.
-            return RunOutcome("infra", result, detail=doc["error"])
-        return RunOutcome("malformed", result, detail=f"harness error: {doc['error']}")
+        return _harness_error(result, doc)
     for case in doc["cases"]:
         _bound_program_case(case, plan.case_time_ms)
     return RunOutcome("completed", result, doc)

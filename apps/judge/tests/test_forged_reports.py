@@ -1,7 +1,6 @@
 """Numbers and statuses in a result document are claims by code the user controls.
 
-User code can rewrite harness globals (`_elapsed_ms`, `_case_result`) or forge a whole framed
-document, so every number the response carries must be bounded by something the service
+On local-unsafe user code shares a user with the harness and can forge a whole framed document, so every number the response carries must be bounded by something the service
 measured, and status patterns the harness cannot produce must be refused.
 """
 
@@ -12,6 +11,7 @@ import json
 import pytest
 
 from judge.executor import execute
+from conftest import signed_frame
 from judge.harness import TIME_LIMIT_ERROR, begin_marker, end_marker
 from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
@@ -40,12 +40,38 @@ class DocSandbox:
         self._doc, self._wall_ms = doc, wall_ms
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
-        nonce = json.loads(payload)["nonce"]
-        out = f"\n{begin_marker(nonce)}\n{json.dumps(self._doc)}\n{end_marker(nonce)}\n".encode()
-        return SandboxResult(stdout=out, exit_code=0, wall_ms=self._wall_ms)
+        return SandboxResult(stdout=signed_frame(payload, json.dumps(self._doc)), exit_code=0, wall_ms=self._wall_ms)
 
     def health(self) -> tuple[bool, bool]:
         return True, True
+
+
+class UnsignedSandbox:
+    """Answers with a framed document whose MAC line is missing or made without the run's key."""
+
+    def __init__(self, mac: str | None) -> None:
+        self._mac = mac
+
+    def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
+        nonce = json.loads(payload)["nonce"]
+        body = json.dumps(ok_doc([case(1), case(2), case(3)]))
+        mac_line = "" if self._mac is None else f"{self._mac}\n"
+        out = f"\n{begin_marker(nonce)}\n{body}\n{mac_line}{end_marker(nonce)}\n".encode()
+        return SandboxResult(stdout=out, exit_code=0, wall_ms=50)
+
+    def health(self) -> tuple[bool, bool]:
+        return True, True
+
+
+@pytest.mark.parametrize("mac", [None, "0" * 64])
+def test_a_report_without_the_runs_mac_is_a_corrupt_report(settings, mac):
+    # Catches: the service taking a function report on the nonce alone, so code that learns
+    # the nonce (local-unsafe hides nothing) could forge an all-passing one.
+    response = execute(request(), UnsignedSandbox(mac), settings)
+
+    assert response.verdict == "runtime_error"
+    assert [c.status for c in response.cases] == ["not_run"] * 3
+    assert "corrupted its result report" in response.stderr
 
 
 def ok_doc(cases):
@@ -53,7 +79,7 @@ def ok_doc(cases):
 
 
 def test_runtimes_are_bounded_by_the_limit_and_the_measured_wall_time(settings):
-    # Catches: a patched _elapsed_ms planting arbitrary numbers (a channel for hidden inputs,
+    # Catches: a forged document planting arbitrary numbers (a channel for hidden inputs,
     # or an int overflow downstream) in per-case and total runtimes.
     planted = 987_654_321
     doc = ok_doc([case(i, runtime_ms=planted) for i in (1, 2, 3)])
