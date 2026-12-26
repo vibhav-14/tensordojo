@@ -35,7 +35,7 @@ const catalogue = (path: string) =>
   path === "/api/tags" ? TAGS : { items: PROBLEMS, total: 3, page: 1, pageSize: 100 };
 
 function renderBlock(tags: string[], firstSolve = true) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
   const show = () =>
     render(
       <QueryClientProvider client={client}>
@@ -63,6 +63,17 @@ describe("LitBlock", () => {
     expect(screen.queryByText("1 / 3 lit")).not.toBeInTheDocument();
     // One block, three faces.
     expect(container.querySelectorAll(".iso-drop")).toHaveLength(3);
+  });
+
+  // Catches: an empty space after a look at another tab, when the count needs no new request.
+  it("is still there when the results are shown again", async () => {
+    stubApi(catalogue);
+    const { show } = renderBlock(["metrics"]);
+    const first = show();
+    expect(await screen.findByText("2 / 3 lit")).toBeVisible();
+    first.unmount();
+    show();
+    expect(screen.getByText("2 / 3 lit")).toBeVisible();
   });
 
   // Catches: solving a problem again celebrated as a new block.

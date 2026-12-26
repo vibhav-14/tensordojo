@@ -14,13 +14,17 @@ export interface CityPlace {
  * place. A problem of a smaller topic, or a count that did not load, gets the block alone.
  */
 export function LitBlock({ tags, viewerId, firstSolve }: CityPlace & { firstSolve: boolean }) {
-  // A count from before this solve would be one short: wait for the fresh one.
-  const { data, isSuccess, isFetchedAfterMount } = useQuery(topicTowersQuery(viewerId));
+  const { data, isSuccess, fetchStatus } = useQuery({
+    ...topicTowersQuery(viewerId),
+    // The block alone will do; a late one would fall long after the verdict.
+    retry: false,
+  });
   const tower = isSuccess ? towerFor(data, tags) : undefined;
   const { color, total, solved } = tower ?? { color: OTHER_COLOR, total: 1, solved: 1 };
   return (
     <div className="flex h-32 w-28 shrink-0 flex-col items-center gap-1.5 text-center">
-      {isFetchedAfterMount ? (
+      {/* A count from before this solve is one short, and is being fetched again. */}
+      {fetchStatus === "idle" ? (
         <>
           <IsoPicture
             boxes={towerBoxes(
