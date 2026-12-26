@@ -1,0 +1,22 @@
+slug: bpe-encode
+title: "Byte Pair Encoding"
+difficulty: medium
+tags: [data-processing, llm-serving]
+company: OpenAI
+function:
+  name: bpe_encode
+  parameters:
+    - name: text
+      type: "str"
+      description: "The text to encode."
+      example: "\"low lower\""
+    - name: merges
+      type: "list[str]"
+      description: "The merged tokens, in the order they were learned."
+      example: "[\"lo\", \"low\", \" low\", \"er\"]"
+  returns:
+    type: "list[int]"
+    description: "The token IDs of the text, in order."
+is_premium: false
+visualization: null
+related: [chunk-text, fit-context, longest-cached-prefix]

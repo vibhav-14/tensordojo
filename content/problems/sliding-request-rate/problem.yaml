@@ -1,0 +1,26 @@
+slug: sliding-request-rate
+title: "Sliding Request Rate"
+difficulty: medium
+tags: [system-design, infrastructure]
+company: Cloudflare
+function:
+  name: sliding_request_rate
+  parameters:
+    - name: times_ms
+      type: "list[int]"
+      description: "When each request arrives, in milliseconds, in order."
+      example: "[0, 400, 1000, 1250]"
+    - name: clients
+      type: "list[str]"
+      description: "Which client sent each request."
+      example: "[\"a\", \"a\", \"a\", \"a\"]"
+    - name: interval_ms
+      type: "int"
+      description: "The length of one counting period, in milliseconds."
+      example: "1000"
+  returns:
+    type: "list[float]"
+    description: "The client's estimated requests per second, right after each request."
+is_premium: false
+visualization: null
+related: [token-bucket, vegas-limit, cautious-limiter]

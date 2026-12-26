@@ -1,0 +1,22 @@
+slug: jump-hash
+title: "Jump Consistent Hash"
+difficulty: medium
+tags: [system-design, infrastructure]
+company: Google
+function:
+  name: jump_hash
+  parameters:
+    - name: keys
+      type: "list[int]"
+      description: "The number of each item to place, such as a hashed user ID."
+      example: "[1, 2, 3, 4, 5, 6]"
+    - name: buckets
+      type: "int"
+      description: "How many buckets there are."
+      example: "3"
+  returns:
+    type: "list[int]"
+    description: "The bucket of each key, from 0 to buckets - 1."
+is_premium: false
+visualization: null
+related: [hash-ring-lookup, snowflake-ids, replica-router]
