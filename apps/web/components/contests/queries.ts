@@ -3,6 +3,8 @@ import type {
   ContestListDto,
   ContestRegistrationDto,
   ContestScoreboardDto,
+  IntegrityEventBatchDto,
+  IntegrityEventsStoredDto,
   ProgrammingLanguage,
   SubmitResultDto,
 } from "@tensordojo/shared";
@@ -77,4 +79,20 @@ export function submitContestCode(
     `${contestPath(slug)}/problems/${encodeURIComponent(label)}/submit`,
     { method: "POST", body: language ? { code, language } : { code } },
   );
+}
+
+/**
+ * Sends a rated contest's integrity events. `keepalive` lets the request finish after the tab
+ * is hidden or closed; it stays a CORS JSON request, so another site cannot forge one.
+ */
+export function sendIntegrityEvents(
+  slug: string,
+  batch: IntegrityEventBatchDto,
+  { keepalive }: { keepalive: boolean },
+): Promise<IntegrityEventsStoredDto> {
+  return apiFetch<IntegrityEventsStoredDto>(`${contestPath(slug)}/integrity-events`, {
+    method: "POST",
+    body: batch,
+    keepalive,
+  });
 }

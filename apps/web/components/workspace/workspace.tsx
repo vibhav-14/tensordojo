@@ -9,7 +9,7 @@ import type {
   ProgrammingLanguage,
   SubmitResultDto,
 } from "@tensordojo/shared";
-import { CodeEditor } from "@/components/editor/code-editor";
+import { CodeEditor, type CodeEditorProps } from "@/components/editor/code-editor";
 import { NotesPanel } from "@/components/engagement/notes-panel";
 import { isAuthRequired, starStateQuery, UNKNOWN_VIEWER } from "@/components/engagement/queries";
 import { StarButton } from "@/components/engagement/star-button";
@@ -85,10 +85,20 @@ interface WorkspaceProps {
   /** Shown above the statement and the editor, such as a contest's timer. */
   banner?: ReactNode;
   submitTarget?: SubmitTarget;
+  /**
+   * Where the draft is kept, instead of with the problem's practice draft. A program problem
+   * adds its language.
+   */
+  draftKey?: string;
+  /** The contest editor's lock and what goes with it; left out on practice pages. */
+  editor?: Pick<
+    CodeEditorProps,
+    "locked" | "clips" | "isProblemText" | "onBlockedInput" | "exitHint" | "autoFocus" | "focusRef"
+  >;
 }
 
 /** The problem page's client side: statement, editor, console. The server hydrates the problem. */
-export function Workspace({ slug, banner, submitTarget }: WorkspaceProps) {
+export function Workspace({ slug, ...view }: WorkspaceProps) {
   const { data: problem } = useQuery(problemDetailQuery(slug));
   if (!problem) {
     return (
@@ -97,13 +107,15 @@ export function Workspace({ slug, banner, submitTarget }: WorkspaceProps) {
       </div>
     );
   }
-  return <WorkspaceView problem={problem} banner={banner} submitTarget={submitTarget} />;
+  return <WorkspaceView problem={problem} {...view} />;
 }
 
 function WorkspaceView({
   problem,
   banner,
   submitTarget,
+  draftKey,
+  editor,
 }: Omit<WorkspaceProps, "slug"> & { problem: ProblemDetailDto }) {
   const { slug } = problem;
   const session = useSession();
@@ -115,8 +127,9 @@ function WorkspaceView({
   const mayCallApi = user !== null || (!sessionLoading && session.isError);
   const program = problem.kind === "program" ? problem : null;
   const [language, setLanguage] = useState<ProgrammingLanguage>(program?.languages[0] ?? "python");
+  const contestKey = draftKey && program ? `${draftKey}:${language}` : draftKey;
   const { code, setCode, reset } = useSavedCode(
-    codeStorageKey(slug, program ? language : undefined),
+    contestKey ?? codeStorageKey(slug, program ? language : undefined),
     problem.kind === "program" ? (problem.starterCodes[language] ?? "") : problem.starterCode,
   );
   const { outcome, running, submitting, solvedNow, run, submit } = useExecution(
@@ -286,6 +299,7 @@ function WorkspaceView({
           onSubmit={handleSubmit}
           ariaLabel="Solution code"
           language={program ? language : "python"}
+          {...editor}
         />
       </div>
 

@@ -86,3 +86,72 @@ export interface ContestScoreboardDto {
   labels: string[];
   rows: ScoreboardRowDto[];
 }
+
+// Integrity events (rated contests only): what the contest view logs about focus, fullscreen
+// and blocked input, for people to review. The API works out when each event happened from its
+// own clock; the client's clock is kept for context but never trusted.
+
+export const INTEGRITY_EVENT_TYPES = [
+  "fullscreen_enter",
+  "fullscreen_exit",
+  "fullscreen_unavailable",
+  "visibility_hidden",
+  "visibility_visible",
+  "window_blur",
+  "window_focus",
+  "paste_blocked",
+  "drop_blocked",
+  "page_left",
+  "contest_left",
+] as const;
+
+export type IntegrityEventType = (typeof INTEGRITY_EVENT_TYPES)[number];
+
+/** A few small facts about an event; the API accepts only the ones its type has. */
+export interface IntegrityEventMeta {
+  /** fullscreen_unavailable: why. */
+  reason?: "unsupported" | "refused";
+  /** visibility_visible and window_focus: how long the tab was hidden or the window unfocused. */
+  awayMs?: number;
+  /** paste_blocked: how long the text was. The text itself is never sent. */
+  chars?: number;
+  /** paste_blocked and drop_blocked: the text is part of the contest's own problems. */
+  fromProblem?: boolean;
+  /** drop_blocked: how many files, 0 for text. */
+  files?: number;
+}
+
+export interface IntegrityEventInput {
+  /** Its place in the session, counting from 0. */
+  seq: number;
+  type: IntegrityEventType;
+  /** When the client saw it, ISO 8601 from the client's clock. */
+  clientTs: string;
+  meta?: IntegrityEventMeta;
+}
+
+/** The most events one POST /api/contests/:slug/integrity-events may carry. */
+export const MAX_INTEGRITY_EVENTS_PER_BATCH = 50;
+
+/** POST /api/contests/:slug/integrity-events body. */
+export interface IntegrityEventBatchDto {
+  /**
+   * One per monitored page session. With an event's `seq` it identifies the event, so a batch
+   * sent again after a lost response is stored once.
+   */
+  sessionId: string;
+  /**
+   * The account being monitored. The API refuses a batch from another account's session: someone
+   * else may have signed in from another tab since.
+   */
+  userId: string;
+  /** When the client sent this batch, ISO 8601 from the same clock as `clientTs`. */
+  sentAt: string;
+  events: IntegrityEventInput[];
+}
+
+/** POST /api/contests/:slug/integrity-events response. */
+export interface IntegrityEventsStoredDto {
+  /** New events stored; ones already stored, or over the entrant's cap, are not counted. */
+  stored: number;
+}

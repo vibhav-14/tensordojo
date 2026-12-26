@@ -7,17 +7,20 @@
 // writes submission rows and stays unaware of contests, and the scoreboard reads only the
 // attempts made through a contest's own submit route.
 import { sql } from "drizzle-orm";
+import type { IntegrityEventMeta } from "@tensordojo/shared";
 import {
   boolean,
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth.js";
@@ -112,4 +115,57 @@ export const contestSubmission = pgTable(
     submittedAt: timestamptz("submitted_at").notNull(),
   },
   (t) => [index("contest_submission_contest_id_idx").on(t.contestId)],
+);
+
+export const integrityEventTypeEnum = pgEnum("contest_integrity_event_type", [
+  "fullscreen_enter",
+  "fullscreen_exit",
+  "fullscreen_unavailable",
+  "visibility_hidden",
+  "visibility_visible",
+  "window_blur",
+  "window_focus",
+  "paste_blocked",
+  "drop_blocked",
+  "page_left",
+  "contest_left",
+  "capped",
+]);
+
+/**
+ * What a rated contest's view logged about one entrant: fullscreen exits, tab and window
+ * switches, blocked pastes and drops. Evidence for people to review, never acted on by itself.
+ * `occurredAt` is our estimate of when it happened, on the server's clock (see
+ * insertIntegrityEvents); `serverTs` is when the API received it and `clientTs` the browser's
+ * own clock, kept for context. `capped` is the API's own marker that later events were not kept.
+ */
+export const contestIntegrityEvent = pgTable(
+  "contest_integrity_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    contestId: uuid("contest_id")
+      .notNull()
+      .references(() => contest.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** One page session of the entrant; `seq` orders its events. */
+    sessionId: uuid("session_id").notNull(),
+    seq: integer("seq").notNull(),
+    type: integrityEventTypeEnum("type").notNull(),
+    occurredAt: timestamptz("occurred_at").notNull(),
+    clientTs: timestamptz("client_ts").notNull(),
+    serverTs: timestamptz("server_ts").notNull(),
+    meta: jsonb("meta").$type<IntegrityEventMeta>(),
+  },
+  (t) => [
+    // Also serves one entrant's list. A resent event conflicts here and is stored once.
+    uniqueIndex("contest_integrity_event_entrant_session_seq_idx").on(
+      t.contestId,
+      t.userId,
+      t.sessionId,
+      t.seq,
+    ),
+    index("contest_integrity_event_user_id_idx").on(t.userId),
+  ],
 );

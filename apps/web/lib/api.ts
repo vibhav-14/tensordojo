@@ -25,7 +25,7 @@ export class ApiError extends Error {
 }
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
-const DEFAULT_API_URL = "http://localhost:4000";
+export const DEFAULT_API_URL = "http://localhost:4000";
 const NO_CONTENT = 204;
 
 /**

@@ -12,6 +12,17 @@ const SAVE_DELAY_MS = 400;
 export const codeStorageKey = (slug: string, language?: ProgrammingLanguage) =>
   language ? `tensordojo:code:${slug}:${language}` : `tensordojo:code:${slug}`;
 
+/**
+ * Where a contest problem's draft is kept: apart from the practice draft of the same problem,
+ * which may hold pasted code, and never seeded from it. Also per account, so that two entrants
+ * sharing a computer never open each other's code.
+ */
+export const contestCodeStorageKey = (
+  contestSlug: string,
+  label: string,
+  viewerId: string | null,
+) => `tensordojo:contest-code:${contestSlug}:${label}:${viewerId ?? "visitor"}`;
+
 function readSaved(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -35,7 +46,7 @@ const initialCode = (key: string, starterCode: string) =>
   typeof window === "undefined" ? starterCode : (readSaved(key) ?? starterCode);
 
 /**
- * The editor's code under one storage key (see codeStorageKey), kept in localStorage. Writes
+ * The editor's code under one storage key (see the key functions above), kept in localStorage. Writes
  * are debounced while typing and flushed when the page or tab is hidden, the workspace
  * unmounts or the key changes (another language), so a draft is never lost.
  */
