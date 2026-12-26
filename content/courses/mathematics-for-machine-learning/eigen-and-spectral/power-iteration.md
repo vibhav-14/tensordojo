@@ -4,6 +4,7 @@ title: "Finding eigenvectors numerically"
 summary: "Implement power iteration to find the dominant eigenvector, explain why it converges at the rate of the ratio of the two largest eigenvalues, and see it at work in ranking and in estimating a matrix's spectral norm."
 estimated_minutes: 20
 prerequisites: [diagonalisation]
+labs: [eigen-direction-finder]
 notation: [power-iteration-step]
 ---
 
@@ -51,6 +52,12 @@ Take $\mathbf{A} = \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$ with eigenvalue
 | 6 | $(0.4475, 0.8943)$ | $4.0003$ |
 
 The vector heads to $(1, 2)/\sqrt5 = (0.4472, 0.8944)$, the eigenvector for $\lambda_1 = 4$ from the earlier lessons, and the estimate heads to $4$. (The first estimate is exactly $4$ by coincidence.)
+
+The lab opens with this matrix and this start. Press **Replace x by A x, rescaled** and check the table row by row: $\mathbf{x} \cdot \mathbf{A}\mathbf{x}$ is the estimate in the last column. The lab rounds the vector to two decimals, so from row 5 on only the estimate shows the progress. Then pick **Rotation** and keep pressing. The vector circles and never settles, one of the failures described below.
+
+```lab
+key: eigen-direction-finder
+```
 
 ## How fast?
 

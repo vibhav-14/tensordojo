@@ -4,7 +4,7 @@ title: "Matrix norms and the condition number"
 summary: "Measure the size of a matrix with the spectral, Frobenius and nuclear norms, and use the condition number to bound how much errors in the data are amplified when solving a linear system."
 estimated_minutes: 20
 prerequisites: [computing-the-svd, norms-and-distances]
-labs: [matrix-transform-2d]
+labs: [svd-stretch]
 notation: [spectral-norm, nuclear-norm, condition-number, frobenius-norm, singular-value]
 ---
 
@@ -74,10 +74,10 @@ has singular values about $3.163$ and $0.000316$, so $\kappa \approx 10^4$. The 
 - $\mathbf{b} = (3, 3)$ gives $\mathbf{x} = (3, 0)$.
 - $\mathbf{b}' = (3, 3.001)$ gives $\mathbf{x}' = (1, 1)$, because the second equation minus the first reads $0.001\,x_2 = 0.001$.
 
-The data changed by a relative $0.001/\sqrt{18} \approx 2.4 \times 10^{-4}$, while the solution changed by $\|\mathbf{x}' - \mathbf{x}\|/\|\mathbf{x}\| = \sqrt{5}/3 \approx 0.75$, a factor of about $3 \times 10^3$, inside the bound of $10^4$. You can see the flattening in the lab: enter $\mathbf{C}$ and watch the unit square collapse towards a sliver.
+The data changed by a relative $0.001/\sqrt{18} \approx 2.4 \times 10^{-4}$, while the solution changed by $\|\mathbf{x}' - \mathbf{x}\|/\|\mathbf{x}\| = \sqrt{5}/3 \approx 0.75$, a factor of about $3 \times 10^3$, inside the bound of $10^4$. You can see the flattening in the lab: enter $\mathbf{C}$, step to **2. Σ stretches** and watch the unit circle collapse to a sliver, with the condition number printed beside it. Compare **Rotation**, whose condition number is $1$.
 
 ```lab
-key: matrix-transform-2d
+key: svd-stretch
 ```
 
 ```check

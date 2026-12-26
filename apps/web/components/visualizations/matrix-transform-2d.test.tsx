@@ -15,6 +15,51 @@ afterEach(() => {
 });
 
 describe("MatrixTransform2d", () => {
+  // Catches: typed entries rounded away, so the text shows two equal columns and an area of 0.
+  it("shows typed entries and a small determinant in full", () => {
+    render(<MatrixTransform2d />);
+    const typed = [
+      ["Row 1, column 1", "1"],
+      ["Row 1, column 2", "2"],
+      ["Row 2, column 1", "1"],
+      ["Row 2, column 2", "2.001"],
+    ] as const;
+    for (const [name, value] of typed) fireEvent.change(entry(name), { target: { value } });
+    described("The matrix [[1.00, 2.00], [1.00, 2.001]] sends î to (1.00, 1.00)");
+    described("Its determinant is 0.0010");
+  });
+
+  // Catches: a right-click starting a drag, or a second finger moving or ending one.
+  it("follows only the pointer that started the drag", () => {
+    const svg = render(<MatrixTransform2d />).container.querySelector("svg")!;
+    Object.assign(svg, {
+      getScreenCTM: () => ({ inverse: () => null }),
+      setPointerCapture: () => {},
+    });
+    vi.stubGlobal(
+      "DOMPoint",
+      class {
+        matrixTransform() {
+          return { x: 0, y: 0 };
+        }
+      },
+    );
+    const handle = svg.querySelector("circle.touch-none")!;
+    const text = () =>
+      document.getElementById(plane().getAttribute("aria-describedby")!)!.textContent;
+    const before = text();
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 2 });
+    fireEvent.pointerMove(svg, { pointerId: 1 });
+    expect(text()).toBe(before);
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 0 });
+    fireEvent.pointerMove(svg, { pointerId: 2 });
+    fireEvent.pointerUp(svg, { pointerId: 2 });
+    expect(text()).toBe(before);
+    fireEvent.pointerMove(svg, { pointerId: 1 });
+    expect(text()).not.toBe(before);
+    vi.unstubAllGlobals();
+  });
+
   // Catches: columns read as rows, or a determinant that is not ad − bc (1.5 − 0.25 = 1.25).
   it("describes where the basis vectors land and the signed area", () => {
     render(<MatrixTransform2d />);

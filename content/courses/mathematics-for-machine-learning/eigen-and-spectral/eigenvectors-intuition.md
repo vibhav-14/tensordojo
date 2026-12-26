@@ -4,7 +4,7 @@ title: "Directions a matrix only stretches"
 summary: "Define eigenvectors and eigenvalues, find them geometrically for 2 by 2 matrices, and see why a matrix is easy to describe along its eigenvectors."
 estimated_minutes: 20
 prerequisites: [linear-transformations, column-and-null-space]
-labs: [matrix-transform-2d]
+labs: [eigen-direction-finder]
 notation: [eigenpair, eigenspace]
 ---
 
@@ -100,10 +100,10 @@ answer: 1
 explanation: 'An eigenvector must stay on its own line. A $90^\circ$ turn moves every non-zero vector to a perpendicular line, never onto itself or its opposite. Rotations are linear, they do not collapse vectors to $\mathbf{0}$, and eigenvectors are not limited to symmetric matrices.'
 ```
 
-Open the lab, set the matrix to $\begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$ and look for the lines through the origin that the grid slides along without turning. Then try a rotation and watch them disappear.
+The lab opens with the matrix of the worked example. Slide the unit vector $\mathbf{x}$ around the circle and watch how far $\mathbf{A}\mathbf{x}$ turns away from it. Near $63^\circ$, the direction of $(1, 2)$, it hardly turns at all, and at $315^\circ$, the direction of $(1, -1)$, not at all. Tick **Show the eigen-directions** to check. Then pick **Rotation** and search again: every direction is turned by $90^\circ$.
 
 ```lab
-key: matrix-transform-2d
+key: eigen-direction-finder
 ```
 
 ## Where this shows up in ML

@@ -15,7 +15,9 @@ Given independent vectors $\mathbf{a}_1, \dots, \mathbf{a}_k$, build orthonormal
 
 1. Start with $\mathbf{q}_1 = \mathbf{a}_1 / \|\mathbf{a}_1\|$.
 2. For each next vector $\mathbf{a}_j$, remove its components along the $\mathbf{q}$'s already built. What is left is orthogonal to all of them, because it is the residual of a projection onto their span:
-$$\mathbf{v}_j = \mathbf{a}_j - (\mathbf{q}_1 \cdot \mathbf{a}_j)\,\mathbf{q}_1 - \cdots - (\mathbf{q}_{j-1} \cdot \mathbf{a}_j)\,\mathbf{q}_{j-1}.$$
+
+   $$\mathbf{v}_j = \mathbf{a}_j - (\mathbf{q}_1 \cdot \mathbf{a}_j)\,\mathbf{q}_1 - \cdots - (\mathbf{q}_{j-1} \cdot \mathbf{a}_j)\,\mathbf{q}_{j-1}.$$
+
 3. Normalise: $\mathbf{q}_j = \mathbf{v}_j / \|\mathbf{v}_j\|$.
 
 At every stage $\operatorname{span}\{\mathbf{q}_1, \dots, \mathbf{q}_j\} = \operatorname{span}\{\mathbf{a}_1, \dots, \mathbf{a}_j\}$, since each $\mathbf{q}_j$ is a combination of $\mathbf{a}_1, \dots, \mathbf{a}_j$ and vice versa. The subtracted terms are projections, which is why the previous lesson came first. Note that $\mathbf{v}_j$ cannot be zero when the $\mathbf{a}$'s are independent: $\mathbf{v}_j = \mathbf{0}$ would mean $\mathbf{a}_j$ lies in the span of the earlier vectors.
@@ -27,10 +29,13 @@ Take the columns $\mathbf{a}_1 = (1, 2, 2)$, $\mathbf{a}_2 = (1, 3, 4)$ and $\ma
 **Step 1.** $\|\mathbf{a}_1\| = \sqrt{1 + 4 + 4} = 3$, so $\mathbf{q}_1 = \tfrac13(1, 2, 2)$.
 
 **Step 2.** The coefficient is $\mathbf{q}_1 \cdot \mathbf{a}_2 = \tfrac13(1 + 6 + 8) = 5$. Then
+
 $$\mathbf{v}_2 = \mathbf{a}_2 - 5\mathbf{q}_1 = \left(1 - \tfrac53,\ 3 - \tfrac{10}{3},\ 4 - \tfrac{10}{3}\right) = \tfrac13(-2, -1, 2).$$
+
 Its length is $\tfrac13\sqrt{4 + 1 + 4} = 1$, so $\mathbf{q}_2 = \tfrac13(-2, -1, 2)$.
 
 **Step 3.** The coefficients are $\mathbf{q}_1 \cdot \mathbf{a}_3 = \tfrac13(2 + 2 + 8) = 4$ and $\mathbf{q}_2 \cdot \mathbf{a}_3 = \tfrac13(-4 - 1 + 8) = 1$. Then
+
 $$\mathbf{v}_3 = \mathbf{a}_3 - 4\mathbf{q}_1 - 1\mathbf{q}_2.$$
 
 Componentwise, $2 - \tfrac43 + \tfrac23 = \tfrac43$, $1 - \tfrac83 + \tfrac13 = -\tfrac43$ and $4 - \tfrac83 - \tfrac23 = \tfrac23$. So $\mathbf{v}_3 = \tfrac13(4, -4, 2)$, with length $\tfrac13\sqrt{16 + 16 + 4} = 2$, and $\mathbf{q}_3 = \tfrac13(2, -2, 1)$.
