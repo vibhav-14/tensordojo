@@ -11,7 +11,7 @@ A robot gripper approaching a jar has to be in the right place and also point th
 
 ## Conventions first
 
-Most rotation bugs are convention bugs, so here are ours. Frames are right-handed: point the fingers of your right hand along $x$, curl them towards $y$, and your thumb points along $z$. Vectors are **columns**, and a matrix acts from the left. A positive angle turns counter-clockwise when the axis points towards you (the right-hand rule).
+Most rotation bugs are convention bugs, so here are ours. Frames are right-handed: point the fingers of your right hand along $x$, curl them towards $y$, and your thumb points along $z$. Vectors are **columns**, and a matrix acts from the left. A positive angle turns anticlockwise when the axis points towards you (the right-hand rule).
 
 Take a fixed frame $A$ and a frame $B$ attached to the gripper, sharing an origin. The **rotation matrix** ${}^A\mathbf{R}_B$ has as its columns the three unit axes of $B$, written in the coordinates of $A$. It converts the coordinates of a point from $B$ to $A$:
 

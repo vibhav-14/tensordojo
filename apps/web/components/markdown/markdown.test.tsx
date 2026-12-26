@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Markdown } from "./markdown";
 
 describe("Markdown", () => {
@@ -11,6 +11,31 @@ describe("Markdown", () => {
     expect(container.querySelector(".katex-display")).not.toBeNull();
     // KaTeX's MathML copy keeps the maths readable by screen readers.
     expect(container.querySelector("math")).not.toBeNull();
+  });
+
+  // Catches: a one-line $$...$$, which most lessons use, shown as small inline maths that runs off
+  // a phone's screen; or maths inside a sentence broken out onto its own line.
+  it.each([
+    ["alone in a paragraph", "Text.\n\n$$\\frac{a}{b}$$\n\nMore.", 1],
+    ["alone in a list item", "- $$\\frac{a}{b}$$", 1],
+    ["in a sentence", "So $$x$$ holds.", 0],
+    ["one dollar, alone in a paragraph", "$x$", 0],
+  ])("shows one-line maths %s", (_where, source, displayed) => {
+    const { container } = render(<Markdown>{source}</Markdown>);
+    expect(container.querySelectorAll(".katex")).toHaveLength(1);
+    expect(container.querySelectorAll(".katex-display")).toHaveLength(displayed);
+  });
+
+  // Catches: a wide formula that the keyboard cannot scroll, or a focus stop on every formula.
+  it("makes a display formula focusable only while it is wider than its box", () => {
+    const width = vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(500);
+    const { unmount } = render(<Markdown>{"$$\\frac{a}{b}$$"}</Markdown>);
+    expect(screen.getByRole("group", { name: "Formula" })).toHaveAttribute("tabindex", "0");
+    unmount();
+    width.mockReturnValue(0);
+    render(<Markdown>{"$$\\frac{a}{b}$$"}</Markdown>);
+    expect(screen.queryByRole("group")).toBeNull();
+    width.mockRestore();
   });
 
   it("does not execute or render raw HTML from untrusted statements", () => {

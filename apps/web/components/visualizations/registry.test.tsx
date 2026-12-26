@@ -23,6 +23,10 @@ describe("visualisation registry", () => {
     ["set-operations", /venn diagram/i],
     ["summation-explorer", /bar chart of the terms/i],
     ["matrix-transform-2d", /the plane under a 2 by 2 matrix/i],
+    ["vector-playground", /two vectors u and v/i],
+    ["eigen-direction-finder", /a unit vector x on the unit circle/i],
+    ["svd-stretch", /the unit circle taken through the steps/i],
+    ["bayes-updater", /belief in each hypothesis/i],
   ])("lazily loads %s behind a skeleton", async (key, accessibleName) => {
     const Visualization = getVisualization(key)!;
     render(<Visualization />);

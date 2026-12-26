@@ -23,6 +23,10 @@ const LOADERS: Record<string, Loader> = {
   "gaussian-ellipse": () => import("./gaussian-ellipse"),
   "pca-projector": () => import("./pca-projector"),
   "threshold-and-roc": () => import("./threshold-and-roc"),
+  "vector-playground": () => import("./vector-playground"),
+  "eigen-direction-finder": () => import("./eigen-direction-finder"),
+  "svd-stretch": () => import("./svd-stretch"),
+  "bayes-updater": () => import("./bayes-updater"),
 };
 
 export const VISUALIZATION_KEYS: readonly string[] = Object.keys(LOADERS);

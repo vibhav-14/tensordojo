@@ -49,7 +49,7 @@
 - slug: rotation-matrix
   symbol_latex: '\mathbf{R}_\theta'
   reading: "R sub theta"
-  meaning: 'The $2 \times 2$ matrix that rotates every vector of the plane counter-clockwise by the angle $\theta$ about the origin.'
+  meaning: 'The $2 \times 2$ matrix that rotates every vector of the plane anticlockwise by the angle $\theta$ about the origin.'
   example_latex: '\mathbf{R}_\theta = \begin{bmatrix}\cos\theta & -\sin\theta\\ \sin\theta & \cos\theta\end{bmatrix}'
   position: 9
 - slug: composition

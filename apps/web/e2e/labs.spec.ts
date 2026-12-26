@@ -112,6 +112,45 @@ test("matrix-transform-2d lab page: keyboard and drag both edit the matrix", asy
   await expect(plane).toHaveAccessibleDescription(/ĵ to \(−1\.00, 2\.00\)/);
 });
 
+// Catches: a drag that lands somewhere other than the pointer (scale, origin or a flipped y
+// axis), which the unit tests cannot see because jsdom has no layout. Both labs share the plane.
+for (const { key, name, unit, from, to, expected } of [
+  {
+    key: "vector-playground",
+    name: /two vectors u and v/i,
+    unit: 38,
+    from: { x: 2, y: 1 },
+    to: { x: -1, y: 2 },
+    expected: /^u = \(−1\.00, 2\.00\) and v = \(0\.50, 2\.00\)/,
+  },
+  {
+    key: "eigen-direction-finder",
+    name: /a unit vector x on the unit circle/i,
+    unit: 36,
+    from: { x: 1, y: 0 },
+    // Off the circle on purpose: only the direction counts.
+    to: { x: 0, y: 2 },
+    expected: /x = \(0\.00, 1\.00\) goes to A x = \(1\.00, 3\.00\)/,
+  },
+]) {
+  test(`${key} lab page: dragging a tip follows the pointer`, async ({ page }) => {
+    await page.goto(`/labs/${key}`);
+    const plane = page.getByRole("img", { name });
+    await expect(plane).toBeVisible();
+    // Measure with the whole plane on screen, clear of the sticky header.
+    await plane.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const box = (await plane.boundingBox())!;
+    const scale = (box.width / 360) * unit;
+    const at = (v: { x: number; y: number }) =>
+      [box.x + box.width / 2 + v.x * scale, box.y + box.height / 2 - v.y * scale] as const;
+    await page.mouse.move(...at(from));
+    await page.mouse.down();
+    await page.mouse.move(...at(to), { steps: 5 });
+    await page.mouse.up();
+    await expect(plane).toHaveAccessibleDescription(expected);
+  });
+}
+
 // Catches: old links to the removed notation library ending on a 404 instead of the courses
 // that now explain each symbol where it is used.
 test("the old notation page redirects to Learn", async ({ page, request }) => {
@@ -141,6 +180,36 @@ test("fit a Gaussian mixture inside the lesson with the keyboard at 360 px", asy
   await expectNoHorizontalScroll(page);
 });
 
+// Catches: a lab wider than its card in a lesson. The card clips what sticks out, so the page does
+// not scroll sideways and the check on the lab's own page does not notice.
+for (const { lesson, open } of [
+  { lesson: "vectors-matrices-tensors/dot-product", open: "Norms of u" },
+  { lesson: "eigen-and-spectral/power-iteration", open: "Characteristic polynomial" },
+  { lesson: "matrix-decompositions/svd-geometry", open: "3. U turns" },
+  { lesson: "statistics-and-inference/bayesian-inference", open: "Unknown coin" },
+]) {
+  test(`at 360 px the lab in ${lesson} is not cut off`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/learn/mathematics-for-machine-learning/${lesson.split("/")[1]}`);
+    const card = main(page)
+      .locator("figure")
+      .filter({ has: page.locator('svg[role="img"]') })
+      .first();
+    const clipped = () =>
+      card.evaluate((figure) => {
+        const right = figure.getBoundingClientRect().right;
+        return Array.from(figure.querySelectorAll("*"))
+          .filter((el) => !el.closest(".sr-only") && el.getBoundingClientRect().right > right + 0.5)
+          .map((el) => el.outerHTML.slice(0, 120));
+      });
+    await expect(card.locator('svg[role="img"]').first()).toBeVisible();
+    expect(await clipped()).toEqual([]);
+    await card.getByRole("radio", { name: open }).check({ force: true });
+    expect(await clipped()).toEqual([]);
+    await expectNoHorizontalScroll(page);
+  });
+}
+
 const A11Y_PAGES = [
   { path: "/labs", ready: "article" },
   { path: "/labs/matrix-transform-2d", ready: 'svg[role="img"]' },
@@ -153,12 +222,17 @@ const A11Y_PAGES = [
   { path: "/labs/gaussian-ellipse", ready: 'svg[role="img"]' },
   { path: "/labs/pca-projector", ready: 'svg[role="img"]' },
   { path: "/labs/threshold-and-roc", ready: 'svg[role="img"]' },
+  { path: "/labs/vector-playground", ready: 'svg[role="img"]' },
+  { path: "/labs/eigen-direction-finder", ready: 'svg[role="img"]' },
+  { path: "/labs/svd-stretch", ready: 'svg[role="img"]' },
+  { path: "/labs/bayes-updater", ready: 'svg[role="img"]' },
 ];
 
+// One test for each page, so the time limit is per page and does not tighten as labs are added.
 for (const theme of ["dark", "light"] as const) {
-  test(`no WCAG A/AA violations on labs pages in ${theme} theme`, async ({ page }) => {
-    await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
-    for (const { path, ready } of A11Y_PAGES) {
+  for (const { path, ready } of A11Y_PAGES) {
+    test(`no WCAG A/AA violations on ${path} in ${theme} theme`, async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(main(page).locator(ready).first()).toBeVisible();
@@ -170,33 +244,101 @@ for (const theme of ["dark", "light"] as const) {
         ).toBeVisible();
         await expectNoAxeViolations(page);
       }
-    }
-  });
+    });
+  }
 }
 
-test("at 360 px nothing scrolls sideways; screenshots of each new lab in light", async ({
-  page,
-}) => {
-  await page.addInitScript(() => localStorage.setItem("tensordojo-theme", "light"));
-  await page.setViewportSize({ width: 360, height: 800 });
-  for (const path of ["/labs"]) {
-    await page.goto(path);
-    await expect(main(page).locator("article").first()).toBeVisible();
-    await expectNoHorizontalScroll(page);
-  }
-  for (const { path, ready } of [
-    { path: "/labs/set-operations", ready: 'svg[role="img"]' },
-    { path: "/labs/summation-explorer", ready: 'svg[role="img"]' },
-    ...A11Y_PAGES.filter((p) => p.path.startsWith("/labs/")),
-  ]) {
-    const key = path.slice("/labs/".length);
+for (const { path, ready } of [
+  { path: "/labs/set-operations", ready: 'svg[role="img"]' },
+  { path: "/labs/summation-explorer", ready: 'svg[role="img"]' },
+  ...A11Y_PAGES,
+]) {
+  test(`at 360 px ${path} does not scroll sideways; screenshot in light`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("tensordojo-theme", "light"));
+    await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(path);
     await expect(main(page).locator(ready).first()).toBeVisible();
     await expectNoHorizontalScroll(page);
+    if (path === "/labs") return;
     await page.evaluate(() => document.fonts.ready);
+    const key = path.slice("/labs/".length);
     await page.screenshot({ path: `${outDir}lab-${key}-light-360.png`, fullPage: true });
+  });
+}
+
+const chooseRadio = (page: Page, name: string) =>
+  page.getByRole("radio", { name }).check({ force: true });
+const press = (page: Page, name: string) => page.getByRole("button", { name }).click();
+
+/** Views of the maths labs that only appear after a choice. */
+const OTHER_VIEWS: { name: string; lab: string; open: (page: Page) => Promise<void> }[] = [
+  { name: "norms", lab: "vector-playground", open: (page) => chooseRadio(page, "Norms of u") },
+  {
+    name: "projection",
+    lab: "vector-playground",
+    open: (page) => chooseRadio(page, "Project u onto v"),
+  },
+  {
+    name: "directions",
+    lab: "eigen-direction-finder",
+    open: async (page) => {
+      await page.getByRole("checkbox", { name: "Show the eigen-directions" }).check();
+      await press(page, "Replace x by A x, rescaled");
+    },
+  },
+  {
+    name: "polynomial",
+    lab: "eigen-direction-finder",
+    open: (page) => chooseRadio(page, "Characteristic polynomial"),
+  },
+  {
+    name: "rank-1",
+    lab: "svd-stretch",
+    open: async (page) => {
+      await chooseRadio(page, "3. U turns");
+      await chooseRadio(page, "Only σ₁ (rank 1)");
+    },
+  },
+  {
+    name: "picture",
+    lab: "svd-stretch",
+    open: (page) => chooseRadio(page, "Compress a picture"),
+  },
+  {
+    name: "update",
+    lab: "bayes-updater",
+    open: (page) => press(page, "Flagged, then a mismatch"),
+  },
+  {
+    name: "coin",
+    lab: "bayes-updater",
+    open: async (page) => {
+      await chooseRadio(page, "Unknown coin");
+      await press(page, "7 heads in 10 flips");
+    },
+  },
+];
+
+// Catches: a table, plot or control that only appears after a choice breaking the phone layout or
+// contrast. The page checks above see each lab only as it opens.
+for (const theme of ["dark", "light"] as const) {
+  for (const { name, lab, open } of OTHER_VIEWS) {
+    test(`${lab}, ${name} view: fits 360 px and passes axe in ${theme} theme`, async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
+      await page.setViewportSize({ width: 360, height: 800 });
+      await page.goto(`/labs/${lab}`);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(main(page).locator('svg[role="img"]').first()).toBeVisible();
+      await open(page);
+      await expectNoHorizontalScroll(page);
+      await expectNoAxeViolations(page);
+      await page.screenshot({
+        path: `${outDir}lab-${lab}-${name}-${theme}-360.png`,
+        fullPage: true,
+      });
+    });
   }
-});
+}
 
 test("screenshot: labs at 1280 px light", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

@@ -4,7 +4,7 @@ title: "The SVD as rotate, stretch, rotate"
 summary: "Describe any matrix as a rotation or reflection, an axis-aligned stretch and another rotation or reflection, and read the singular values as the lengths of the axes of the ellipse that the unit circle becomes."
 estimated_minutes: 20
 prerequisites: [linear-transformations, transpose-and-symmetry, determinants, spectral-theorem]
-labs: [matrix-transform-2d]
+labs: [svd-stretch]
 notation: [svd, singular-value, diagonal-matrix, determinant]
 ---
 
@@ -72,10 +72,10 @@ So the unit circle becomes an ellipse with semi-axes of length $6.32$ along $(1,
 
 The determinants lesson showed that $|\det \mathbf{A}|$ is the area scale factor. Orthogonal matrices do not change area, so only $\boldsymbol{\Sigma}$ matters: $|\det\mathbf{A}| = \sigma_1\sigma_2 = 2\sqrt{10}\cdot\sqrt{10} = 20$, and indeed $5 \cdot 4 - 0 \cdot 3 = 20$. For a square matrix, $|\det\mathbf{A}|$ is always the product of the singular values.
 
-Try it: type $\tfrac12\mathbf{A} = \begin{bmatrix} 2.5 & 0 \ 1.5 & 2 \end{bmatrix}$ into the lab (the entries of $\mathbf{A}$ itself are too large for it). Halving the matrix halves both stretch factors, so the unit square becomes a parallelogram with signed area $5 = 20/4$, the product $\tfrac{\sqrt{10}}{2}\cdot\tfrac{2\sqrt{10}}{2}$. Then try other matrices and compare the area with your estimate of $\sigma_1\sigma_2$.
+Try it: the lab opens with $\tfrac12\mathbf{A} = \begin{bmatrix} 2.5 & 0 \\ 1.5 & 2 \end{bmatrix}$ (the entries of $\mathbf{A}$ itself are too large for it). Halving the matrix halves both singular values, to $3.16$ and $1.58$, and leaves the directions alone. The lab shows $\mathbf{v}_2$ and $\mathbf{u}_2$ with the opposite signs to the ones above. Both choices are right: flipping the two together leaves $\mathbf{A}$ unchanged. Press **Next step** three times and follow the two marked arrows: $\mathbf{V}^\top$ turns $\mathbf{v}_1$ onto the horizontal axis, $\boldsymbol{\Sigma}$ stretches it to length $3.16$, and $\mathbf{U}$ turns it to point along $(1, 1)$. Then try **Reflection**, where $\mathbf{U}$ has to flip the plane as well as turn it.
 
 ```lab
-key: matrix-transform-2d
+key: svd-stretch
 ```
 
 ```check

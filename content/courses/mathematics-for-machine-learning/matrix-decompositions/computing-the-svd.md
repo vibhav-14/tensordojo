@@ -4,6 +4,7 @@ title: "Computing and reading the SVD"
 summary: "Find the SVD from the eigendecompositions of A transpose A and A A transpose, tell the full, thin and compact forms apart, and read the rank and the four fundamental subspaces off the singular vectors."
 estimated_minutes: 25
 prerequisites: [svd-geometry, column-and-null-space, dimension-and-rank, transpose-and-symmetry, orthogonal-complements]
+labs: [svd-stretch]
 notation: [svd, singular-value, svd-outer-product-sum, rank, column-space, null-space]
 ---
 
@@ -65,6 +66,12 @@ choices:
   - '$8$ and $4.5$'
 answer: 0
 explanation: 'The eigenvalues of $\mathbf{A}^\top\mathbf{A}$ are the squares $\sigma_i^2$, so the singular values are their square roots, $\sqrt{16} = 4$ and $\sqrt{9} = 3$. Using the eigenvalues themselves would confuse $\sigma_i$ with $\sigma_i^2$.'
+```
+
+Try the recipe on the shear $\begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix}$. Here $\mathbf{A}^\top\mathbf{A} = \begin{bmatrix} 1 & 1 \\ 1 & 2 \end{bmatrix}$ has eigenvalues $(3 \pm \sqrt{5})/2$, about $2.618$ and $0.382$. Then pick **Shear** in the lab, which prints the three factors, and compare: the singular values are the square roots $1.62$ and $0.62$, and the first row of $\mathbf{V}^\top$ is $\mathbf{v}_1 \approx (0.53, 0.85)$. Your signs may differ, as long as each $\mathbf{u}_i$ and $\mathbf{v}_i$ flip together.
+
+```lab
+key: svd-stretch
 ```
 
 ## Full, thin and compact

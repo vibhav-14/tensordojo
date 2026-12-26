@@ -51,7 +51,7 @@ key: matrix-transform-2d
 ```
 
 - **Scaling**: $\begin{bmatrix}2 & 0\\ 0 & 3\end{bmatrix}$ stretches the $x$-direction by $2$ and the $y$-direction by $3$. The point $(1, 1)$ moves to $(2, 3)$.
-- **Rotation**: counter-clockwise by the angle $\theta$,
+- **Rotation**: anticlockwise by the angle $\theta$,
 
 $$\mathbf{R}_\theta = \begin{bmatrix}\cos\theta & -\sin\theta\\ \sin\theta & \cos\theta\end{bmatrix}$$
 

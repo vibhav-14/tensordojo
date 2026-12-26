@@ -4,6 +4,7 @@ title: "Vectors as arrows and as lists"
 summary: "See a vector both as an arrow with a length and a direction and as an ordered list of numbers, then add vectors, scale them and combine them into linear combinations."
 estimated_minutes: 20
 prerequisites: [cartesian-products, functions-and-mappings]
+labs: [vector-playground]
 notation: [vector-in-rn, vector-component, zero-vector, scalar-multiple, vector-sum, real-numbers]
 ---
 
@@ -59,6 +60,12 @@ explanation: 'Scale first: $2\,[2, 1] = [4, 2]$. Then subtract component by comp
 ```
 
 These operations obey the rules you expect from ordinary numbers: $\mathbf{u} + \mathbf{v} = \mathbf{v} + \mathbf{u}$, $(\mathbf{u} + \mathbf{v}) + \mathbf{w} = \mathbf{u} + (\mathbf{v} + \mathbf{w})$, and $\alpha(\mathbf{u} + \mathbf{v}) = \alpha\mathbf{u} + \alpha\mathbf{v}$. They let you manipulate vector expressions the way you manipulate algebra.
+
+Try it in the lab: with **u + v** shown, drag either tip and check that the sum is the arrow from the origin to the tip of $\mathbf{v}$ placed on the tip of $\mathbf{u}$. Then pick **c · u** and slide $c$ below $0$ to watch the arrow flip.
+
+```lab
+key: vector-playground
+```
 
 ## Linear combinations
 
