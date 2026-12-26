@@ -259,6 +259,21 @@ test("sign up from the prompt, run, add a bad custom case, submit and keep the c
     "Hidden test 1 — passed",
   );
   await expect(page.getByText("Solved", { exact: true })).toBeVisible();
+  // The block has landed: a half-faded one would fail the contrast check.
+  await expect(banner.locator(".iso-drop").first()).toHaveCSS("opacity", "1");
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: /Switch to (light|dark) theme/ }).click();
+  await expectNoAxeViolations(page);
+
+  // Catches: the tower beside the verdict widening a small phone's page.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole("tab", { name: "Code" }).click();
+  await expect(banner).toBeVisible();
+  for (const element of [page.locator("html"), banner]) {
+    const extra = await element.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(extra, "wider than its space at 320 px").toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   // The code outlives a reload.
   await page.reload();

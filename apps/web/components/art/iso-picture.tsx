@@ -5,6 +5,8 @@ export interface IsoBox {
   at: readonly [x: number, y: number, z: number];
   color: string;
   size?: readonly [x: number, y: number, z: number];
+  /** Falls into place when the picture appears. For a box with nothing above it. */
+  drops?: boolean;
 }
 
 type Flat = readonly [number, number];
@@ -26,18 +28,21 @@ export function IsoPicture({ boxes, className }: { boxes: readonly IsoBox[]; cla
   const isFlat = ({ size = DEFAULT_SIZE }: IsoBox) => size[1] < FLAT_HEIGHT;
   const faces = [...boxes]
     .sort((a, b) => Number(isFlat(b)) - Number(isFlat(a)) || depth(a) - depth(b))
-    .flatMap(({ at: [x, y, z], color, size: [w, h, d] = DEFAULT_SIZE }) => {
+    .flatMap(({ at: [x, y, z], color, size: [w, h, d] = DEFAULT_SIZE, drops }) => {
       const [X, Y, Z] = [x + w, y + h, z + d];
       return [
         {
+          drops,
           fill: color,
           points: [flatten(x, Y, z), flatten(X, Y, z), flatten(X, Y, Z), flatten(x, Y, Z)],
         },
         {
+          drops,
           fill: `color-mix(in srgb, ${color} 58%, #1a1650)`,
           points: [flatten(x, Y, Z), flatten(X, Y, Z), flatten(X, y, Z), flatten(x, y, Z)],
         },
         {
+          drops,
           fill: `color-mix(in srgb, ${color} 76%, #1a1650)`,
           points: [flatten(X, Y, z), flatten(X, Y, Z), flatten(X, y, Z), flatten(X, y, z)],
         },
@@ -54,9 +59,10 @@ export function IsoPicture({ boxes, className }: { boxes: readonly IsoBox[]; cla
       aria-hidden="true"
       focusable="false"
     >
-      {faces.map(({ fill, points }, i) => (
+      {faces.map(({ fill, points, drops }, i) => (
         <path
           key={i}
+          className={drops ? "iso-drop" : undefined}
           d={`M${points.map((point) => point.map((n) => n.toFixed(1)).join(" ")).join("L")}Z`}
           style={{ fill, stroke: fill }}
           strokeWidth={0.6}

@@ -33,7 +33,13 @@ const COLORS = [
   "#7fe37a",
   "#ffaee4",
 ] as const;
-const OTHER_COLOR = "#4cc9ee";
+export const OTHER_COLOR = "#4cc9ee";
+
+/** The one tower a problem with these tags stands in; undefined means the last, shared one. */
+export const towerFor = <T extends { tag: string | null }>(
+  towers: readonly T[],
+  tags: readonly string[],
+): T | undefined => towers.findLast(({ tag }) => tag !== null && tags.includes(tag));
 
 /**
  * Sorts every problem into exactly one tower. The most used tags get a tower each, and a problem
@@ -61,7 +67,7 @@ export function buildTowers(
   });
   const others: CityBlock[] = [];
   for (const { slug, title, difficulty, solved, tags: own } of problems) {
-    const tower = towers.findLast(({ tag }) => own.includes(tag!));
+    const tower = towerFor(towers, own);
     (tower?.blocks ?? others).push({ slug, title, difficulty, solved });
   }
   if (others.length > 0) {
