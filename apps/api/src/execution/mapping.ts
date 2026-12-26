@@ -307,12 +307,13 @@ function hiddenCaseResult(p: PlannedCase, status: CaseResultDto["status"]): Case
 }
 
 /**
- * The hidden run's verdict, derived from its case statuses so a forged or chosen judge verdict
- * (compile_error, memory_limit_exceeded from a raised MemoryError) adds nothing to them. Kept as
- * reported: internal_error (not stored, not the user's doing) and time_limit_exceeded (the judge
- * reports it only for a service kill or a harness report backed by measured wall time), and
- * for a program problem compile_error when no case ran. A real out-of-memory kill of the hidden run therefore shows
- * as runtime_error.
+ * The hidden run's verdict, derived from its case statuses so a verdict user code can choose
+ * (memory_limit_exceeded from a raised MemoryError, compile_error from a function run's worker)
+ * adds nothing to them. Kept as reported: internal_error (not stored, not the user's doing) and
+ * time_limit_exceeded, which the judge reports only from time it measured itself (its harness's
+ * clock or its own kill of the run), never from an exception the code raises under that name;
+ * and for a program problem compile_error when no case ran. A real out-of-memory kill of the
+ * hidden run therefore shows as runtime_error.
  */
 export function hiddenRunVerdict(
   run: JudgeExecuteResponse,
@@ -320,9 +321,9 @@ export function hiddenRunVerdict(
 ): SubmissionVerdict {
   if (run.verdict === "internal_error" || run.verdict === "time_limit_exceeded") return run.verdict;
   const statuses = run.cases.map((c) => c.status);
-  // A program's compile error is the judge's own finding (user code cannot write the program
-  // harness's authenticated report), so it is kept when no case ran; a function run's can be
-  // forged by user code, and a chosen compile_error could dodge a contest's penalty.
+  // A program's compile error is the judge's own finding (no user code has run by then), so it
+  // is kept when no case ran. A function's code has: its worker says whether the function
+  // exists, so user code can choose that answer, which could dodge a contest's penalty.
   if (
     kind === "program" &&
     run.verdict === "compile_error" &&

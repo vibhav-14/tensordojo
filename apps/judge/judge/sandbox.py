@@ -327,8 +327,10 @@ class LocalUnsafeSandbox:
     the environment Python needs to start, so service secrets are not inherited
     (though same-user code can still read the parent's environment, e.g. via
     /proc/<ppid>/environ on Linux). Everything the run starts is killed when it
-    ends: a process group on POSIX (unless user code calls setsid), a Job
-    Object on Windows.
+    ends: a process group on POSIX, a Job Object on Windows. On POSIX two things
+    escape: what calls setsid, and a program case still running when this has to
+    kill the program harness itself (each case has its own session, which that
+    harness normally kills).
     """
 
     _harnesses = {"function": Path(__file__).resolve().parent / "harness.py",
