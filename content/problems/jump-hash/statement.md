@@ -1,4 +1,4 @@
-Data is split over a number of servers, or buckets. With `key % buckets`, adding one bucket moves almost every key. Consistent hashing moves only the keys the new bucket needs. The usual way keeps a ring of server positions in memory. Jump consistent hash, which comes from Google and is part of its Guava library, needs no such table: it works out each answer with a few multiplications.
+Data is split over a number of servers, or buckets. With `key % buckets`, adding one bucket moves almost every key. Consistent hashing moves only the keys the new bucket needs. The usual way keeps a ring of server positions in memory. Jump consistent hash, which comes from Google and is part of its Guava library, needs no ring: it works out each answer with a few multiplications.
 
 It pictures the buckets being added one at a time. When bucket $n$ is added (counting from 0), a key moves there with chance $1/(n + 1)$. Instead of checking every step, the algorithm jumps straight to the next bucket the key would move to.
 
