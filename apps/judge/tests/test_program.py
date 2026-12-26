@@ -113,6 +113,7 @@ def test_a_program_that_is_slow_to_compile_is_stopped(monkeypatch, tmp_path):
 
     monkeypatch.setattr(program_harness, "compile", compile_here, raising=False)
     monkeypatch.setattr(program_harness, "SYNTAX_TIMEOUT_S", 1)
+    monkeypatch.setattr(program_harness, "COMPILE_ADDRESS_SPACE_MB", 8_192)  # so that time runs out first
     # CPython compiles a `finally` body twice, so each level of nesting doubles the work.
     code = "def f():\n" + "".join(f"{' ' * n}try:\n{' ' * n} pass\n{' ' * n}finally:\n" for n in range(1, 20)) \
         + " " * 20 + "pass\n"
