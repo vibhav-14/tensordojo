@@ -13,7 +13,7 @@ export const FLUSH_EVERY_MS = 10_000;
 export const MAX_QUEUED_EVENTS = 500;
 
 export type SendEvents = (
-  batch: IntegrityEventBatchDto,
+  batch: Omit<IntegrityEventBatchDto, "userId">,
   options: { keepalive: boolean },
 ) => Promise<unknown>;
 
@@ -26,12 +26,12 @@ export interface IntegrityLog {
   flush(options?: { keepalive?: boolean }): void;
 }
 
-/** No answer, a request to slow down, or a gateway without a working API behind it. */
-const RETRYABLE_STATUSES = new Set([0, 429, 502, 503, 504]);
-
-/** Worth sending again later. The API stores an event it already has only once. */
+/**
+ * Worth sending again later: no answer (0), a request to slow down, or a server error. The API
+ * stores an event it already has only once.
+ */
 const retryable = (error: unknown) =>
-  error instanceof ApiError && RETRYABLE_STATUSES.has(error.status);
+  error instanceof ApiError && (error.status === 0 || error.status === 429 || error.status >= 500);
 
 /**
  * Queues integrity events and sends them in batches. Sending is best effort: an event the API

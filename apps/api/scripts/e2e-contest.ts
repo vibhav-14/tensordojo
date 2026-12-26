@@ -15,7 +15,12 @@ const E2E_CONTESTS = [
     rated: false,
     problemSlugs: ["sigmoid", "leaky-relu"],
   },
-  { slug: "e2e-rated-round", title: "E2E Rated Round", rated: true, problemSlugs: ["sigmoid"] },
+  {
+    slug: "e2e-rated-round",
+    title: "E2E Rated Round",
+    rated: true,
+    problemSlugs: ["sigmoid", "leaky-relu"],
+  },
 ];
 const STARTED_MINUTES_AGO = 10;
 const RUNS_FOR_HOURS = 6;

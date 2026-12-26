@@ -14,10 +14,14 @@ export const codeStorageKey = (slug: string, language?: ProgrammingLanguage) =>
 
 /**
  * Where a contest problem's draft is kept: apart from the practice draft of the same problem,
- * which may hold pasted code, and never seeded from it.
+ * which may hold pasted code, and never seeded from it. Also per account, so that two entrants
+ * sharing a computer never open each other's code.
  */
-export const contestCodeStorageKey = (contestSlug: string, label: string) =>
-  `tensordojo:contest-code:${contestSlug}:${label}`;
+export const contestCodeStorageKey = (
+  contestSlug: string,
+  label: string,
+  viewerId: string | null,
+) => `tensordojo:contest-code:${contestSlug}:${label}:${viewerId ?? "visitor"}`;
 
 function readSaved(key: string): string | null {
   try {

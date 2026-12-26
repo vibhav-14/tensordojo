@@ -98,8 +98,15 @@ const batch = (events: unknown[], overrides: Partial<IntegrityEventBatchDto> = {
   events,
 });
 
-const send = (slug: string, body: unknown, cookie?: string, c = client) =>
-  c.post(`/api/contests/${slug}/integrity-events`, body, { cookie });
+type Sender = { cookie: string; id: string };
+
+/** Posts `body` as `user`, naming them as the monitored account unless the body names one. */
+const send = (slug: string, body: unknown, user?: Sender, c = client) =>
+  c.post(
+    `/api/contests/${slug}/integrity-events`,
+    typeof body === "object" ? { userId: user?.id ?? "nobody", ...body } : body,
+    { cookie: user?.cookie },
+  );
 
 describe("POST /api/contests/:slug/integrity-events", () => {
   // Catches: the log losing events or what they carry, or trusting the browser's clock: this
@@ -120,7 +127,7 @@ describe("POST /api/contests/:slug/integrity-events", () => {
       { sentAt: "2027-05-01T13:00:00.000Z" },
     );
 
-    const res = await send(slug, body, user.cookie);
+    const res = await send(slug, body, user);
 
     expect(res.status, await res.clone().text()).toBe(200);
     expect(((await res.json()) as { data: IntegrityEventsStoredDto }).data).toEqual({ stored: 2 });
@@ -156,10 +163,23 @@ describe("POST /api/contests/:slug/integrity-events", () => {
     const { slug, id } = await insertContest();
     const user = await registered(id);
 
-    await send(slug, batch([event({ clientTs })]), user.cookie);
+    await send(slug, batch([event({ clientTs })]), user);
 
     const [stored] = await listIntegrityEvents(db, id, user.id);
     expect(stored!.occurredAt).toEqual(expected);
+  });
+
+  // Catches: a tab still open from one entrant writing into the log of whoever signed in since.
+  it("refuses a batch about another account", async () => {
+    const { slug, id } = await insertContest();
+    const ada = await registered(id);
+    const bob = await registered(id);
+
+    const res = await send(slug, { ...batch([event()]), userId: ada.id }, bob);
+
+    expect(res.status).toBe(409);
+    expect(await listIntegrityEvents(db, id, ada.id)).toEqual([]);
+    expect(await listIntegrityEvents(db, id, bob.id)).toEqual([]);
   });
 
   // Catches: a batch resent after a lost response turning one fullscreen exit into two.
@@ -168,8 +188,8 @@ describe("POST /api/contests/:slug/integrity-events", () => {
     const user = await registered(id);
     const body = batch([event({ seq: 0 }), event({ seq: 1 })]);
 
-    await send(slug, body, user.cookie);
-    const again = await send(slug, { ...body, sentAt: at(1).toISOString() }, user.cookie);
+    await send(slug, body, user);
+    const again = await send(slug, { ...body, sentAt: at(1).toISOString() }, user);
 
     expect(again.status).toBe(200);
     expect(((await again.json()) as { data: IntegrityEventsStoredDto }).data.stored).toBe(0);
@@ -202,9 +222,9 @@ describe("POST /api/contests/:slug/integrity-events", () => {
         { sessionId },
       );
 
-    const first = await send(slug, next(last), user.cookie);
-    const second = await send(slug, next(last + 3), user.cookie);
-    await send(slug, batch([event()]), other.cookie);
+    const first = await send(slug, next(last), user);
+    const second = await send(slug, next(last + 3), user);
+    await send(slug, batch([event()]), other);
 
     expect(((await first.json()) as { data: IntegrityEventsStoredDto }).data.stored).toBe(1);
     expect(second.status).toBe(200);
@@ -213,6 +233,41 @@ describe("POST /api/contests/:slug/integrity-events", () => {
     expect(stored).toHaveLength(MAX_STORED_EVENTS_PER_ENTRANT + 1);
     expect(stored.slice(-2).map((e) => e.type)).toEqual(["fullscreen_exit", "capped"]);
     expect(await listIntegrityEvents(db, id, other.id)).toHaveLength(1);
+  });
+
+  // Catches: events the API already has using up the last places, so that new ones vanish with
+  // nothing to say so.
+  it("does not count resent events towards the cap", async () => {
+    const { slug, id } = await insertContest();
+    const user = await registered(id);
+    const sessionId = randomUUID();
+    await db.insert(contestIntegrityEvent).values(
+      Array.from({ length: MAX_STORED_EVENTS_PER_ENTRANT - 2 }, (_, seq) => ({
+        contestId: id,
+        userId: user.id,
+        sessionId,
+        seq,
+        type: "window_blur" as const,
+        occurredAt: T0,
+        clientTs: T0,
+        serverTs: T0,
+      })),
+    );
+    const from = MAX_STORED_EVENTS_PER_ENTRANT - 5;
+    const mixed = batch(
+      [0, 1, 2, 3, 4, 5].map((i) => event({ seq: from + i })),
+      { sessionId },
+    );
+
+    const res = await send(slug, mixed, user);
+
+    expect(((await res.json()) as { data: IntegrityEventsStoredDto }).data.stored).toBe(2);
+    const stored = await listIntegrityEvents(db, id, user.id);
+    expect(stored.slice(-3).map((e) => e.type)).toEqual([
+      "fullscreen_exit",
+      "fullscreen_exit",
+      "capped",
+    ]);
   });
 
   // Catches: anyone but a registered entrant of a running, rated contest adding to the log,
@@ -233,7 +288,7 @@ describe("POST /api/contests/:slug/integrity-events", () => {
     const res = await send(
       setup === "missing" ? "no-such-contest" : slug,
       batch([event()]),
-      setup === "anonymous" ? undefined : user.cookie,
+      setup === "anonymous" ? undefined : user,
     );
 
     expect(res.status, await res.clone().text()).toBe(expected);
@@ -249,7 +304,7 @@ describe("POST /api/contests/:slug/integrity-events", () => {
     const user = await registered(id);
     now = at(minutes);
 
-    const res = await send(slug, batch([event()]), user.cookie);
+    const res = await send(slug, batch([event()]), user);
 
     expect(res.status, await res.clone().text()).toBe(expected);
     expect(await listIntegrityEvents(db, id, user.id)).toHaveLength(expected === 200 ? 1 : 0);
@@ -288,7 +343,7 @@ describe("POST /api/contests/:slug/integrity-events", () => {
     const { slug, id } = await insertContest();
     const user = await registered(id);
 
-    const res = await send(slug, body, user.cookie);
+    const res = await send(slug, body, user);
 
     expect(res.status, await res.clone().text()).toBe(400);
     expect(await listIntegrityEvents(db, id, user.id)).toEqual([]);
@@ -302,7 +357,7 @@ describe("POST /api/contests/:slug/integrity-events", () => {
 
     const res = await client.post(
       `/api/contests/${slug}/integrity-events`,
-      JSON.stringify(batch([event()])),
+      JSON.stringify({ userId: user.id, ...batch([event()]) }),
       { cookie: user.cookie, headers: { "content-type": "text/plain" } },
     );
 
@@ -317,7 +372,7 @@ describe("POST /api/contests/:slug/integrity-events", () => {
       event({ seq }),
     );
 
-    const res = await send(slug, batch(events), user.cookie);
+    const res = await send(slug, batch(events), user);
 
     expect(res.status, await res.clone().text()).toBe(200);
     expect(await listIntegrityEvents(db, id, user.id)).toHaveLength(MAX_INTEGRITY_EVENTS_PER_BATCH);
@@ -333,9 +388,9 @@ describe("POST /api/contests/:slug/integrity-events", () => {
 
     const statuses = [];
     for (let i = 0; i < 3; i++) {
-      statuses.push((await send(slug, batch([event()]), first.cookie, limited)).status);
+      statuses.push((await send(slug, batch([event()]), first, limited)).status);
     }
-    const other = await send(slug, batch([event()]), second.cookie, limited);
+    const other = await send(slug, batch([event()]), second, limited);
 
     expect(statuses).toEqual([200, 200, 429]);
     expect(other.status).toBe(200);
@@ -346,7 +401,7 @@ describe("POST /api/contests/:slug/integrity-events", () => {
   it.each(["GET", "PUT", "PATCH", "DELETE"])("has no %s route", async (method) => {
     const { slug, id } = await insertContest();
     const user = await registered(id);
-    await send(slug, batch([event()]), user.cookie);
+    await send(slug, batch([event()]), user);
 
     const res = await buildApp().request(`/api/contests/${slug}/integrity-events`, {
       method,
@@ -375,24 +430,12 @@ describe("listIntegrityEvents", () => {
     const focus = event({ seq: 1, type: "window_focus", clientTs: atT0, meta: { awayMs: 5 } });
     const blur = event({ seq: 0, type: "window_blur", clientTs: atT0 });
 
-    await send(contestA.slug, batch([focus], session), ada.cookie);
+    await send(contestA.slug, batch([focus], session), ada);
     now = at(1);
-    await send(
-      contestA.slug,
-      batch([blur], { ...session, sentAt: at(1).toISOString() }),
-      ada.cookie,
-    );
-    await send(contestA.slug, batch([event({ clientTs: atT0 })], reloaded), ada.cookie);
-    await send(
-      contestA.slug,
-      batch([event({ type: "drop_blocked", meta: { files: 0 } })]),
-      bob.cookie,
-    );
-    await send(
-      contestB.slug,
-      batch([event({ type: "paste_blocked", meta: { chars: 1 } })]),
-      ada.cookie,
-    );
+    await send(contestA.slug, batch([blur], { ...session, sentAt: at(1).toISOString() }), ada);
+    await send(contestA.slug, batch([event({ clientTs: atT0 })], reloaded), ada);
+    await send(contestA.slug, batch([event({ type: "drop_blocked", meta: { files: 0 } })]), bob);
+    await send(contestB.slug, batch([event({ type: "paste_blocked", meta: { chars: 1 } })]), ada);
 
     const events = await listIntegrityEvents(db, contestA.id, ada.id);
 

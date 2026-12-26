@@ -327,6 +327,9 @@ export function contestsRouter({
         .join("; ");
       return fail(`Invalid request: ${detail}`, "VALIDATION", 400);
     }
+    if (parsed.data.userId !== userId) {
+      return fail("Another account has signed in", "VALIDATION", 409);
+    }
     const { id: contestId, startsAt } = row;
     const stored = await insertIntegrityEvents(
       db,

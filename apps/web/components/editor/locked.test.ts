@@ -4,7 +4,7 @@ import { python } from "@codemirror/lang-python";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createClipMemory, normalizeLineEndings } from "./clip-memory";
+import { createClipMemory, MAX_REMEMBERED_COPIES, normalizeLineEndings } from "./clip-memory";
 import {
   LANGUAGE_KEYWORDS,
   lockedCompletionOptions,
@@ -215,7 +215,35 @@ describe("the locked editor's paste guard", () => {
     expect(reloaded.isOwn("secret_name = 1")).toBe(true);
     expect(reloaded.isOwn("secret_name = 2")).toBe(false);
     expect(createClipMemory("other-contest").isOwn("secret_name = 1")).toBe(false);
-    expect(sessionStorage.getItem("clip-test")).not.toContain("secret");
+    expect(localStorage.getItem("clip-test")).not.toContain("secret");
+  });
+
+  // Catches: an honest paste being refused, and logged, because it was copied in another tab of
+  // the contest after this one last looked, or came from the system's clipboard history.
+  it("knows recent copies, those of another tab included", () => {
+    const here = createClipMemory("clip-tabs");
+    const there = createClipMemory("clip-tabs");
+    here.remember("first");
+    expect(there.isOwn("first")).toBe(true);
+    there.remember("second");
+    expect(here.isOwn("second")).toBe(true);
+    expect(here.isOwn("first")).toBe(true);
+
+    for (let i = 0; i < MAX_REMEMBERED_COPIES; i++) there.remember(`later ${i}`);
+    expect(createClipMemory("clip-tabs").isOwn("first")).toBe(false);
+  });
+
+  // Catches: blocked or damaged storage breaking the contestant's own paste.
+  it("works without usable storage", () => {
+    localStorage.setItem("clip-damaged", "{not json");
+    const clips = createClipMemory("clip-damaged");
+    expect(clips.isOwn("a")).toBe(false);
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    clips.remember("a");
+    blocked.mockRestore();
+    expect(clips.isOwn("a")).toBe(true);
   });
 
   // Catches: the guard comparing raw text, so "\r\n" and "\n" copies would not match.

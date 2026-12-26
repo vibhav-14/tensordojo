@@ -10,7 +10,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { ContestSolve } from "./contest-solve";
 import { FLUSH_EVERY_MS } from "./integrity-log";
-import { INTEGRITY_NOTICE_HEADING, IntegrityProvider, LAST_SEND_BEFORE_END_MS } from "./integrity";
+import {
+  INTEGRITY_NOTICE_HEADING,
+  IntegrityProvider,
+  KEYBOARD_ANSWER_WAIT_MS,
+  LAST_SEND_BEFORE_END_MS,
+} from "./integrity";
 import { contestQuery } from "./queries";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -23,6 +28,8 @@ const ADA: SessionUser = {
   username: "ada",
   plan: "free",
 };
+
+const BOB: SessionUser = { ...ADA, id: "bob", email: "bob@example.com", username: "bob" };
 
 const PROBLEM: ProblemDetailDto = {
   kind: "function",
@@ -79,6 +86,7 @@ function runningContest(overrides: Partial<ContestDetailDto> = {}): ContestDetai
 interface SentBatch {
   path: string;
   keepalive: boolean;
+  userId: string;
   events: IntegrityEventInput[];
 }
 
@@ -121,8 +129,11 @@ beforeEach(() => {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = new URL(String(input)).pathname;
       if (path.endsWith("/integrity-events")) {
-        const { events } = JSON.parse(String(init?.body)) as { events: IntegrityEventInput[] };
-        sent.push({ path, keepalive: init?.keepalive === true, events });
+        const { events, userId } = JSON.parse(String(init?.body)) as Pick<
+          SentBatch,
+          "events" | "userId"
+        >;
+        sent.push({ path, keepalive: init?.keepalive === true, events, userId });
         return Response.json({ status: "success", data: { stored: events.length } });
       }
       return Response.json(
@@ -156,7 +167,7 @@ function renderSolve(detail: ContestDetailDto) {
       </TooltipProvider>
     </QueryClientProvider>,
   );
-  return { user: userEvent.setup(), ...view };
+  return { user: userEvent.setup(), client, ...view };
 }
 
 /** Replaces the solution with `text`, as typing it would. */
@@ -217,7 +228,7 @@ describe("ContestSolve in a running rated contest", () => {
 
     expect(
       screen.getByText(
-        "You have left fullscreen 3 times and switched tabs. Your attempt may be reviewed.",
+        "You have left fullscreen 3 times and this tab was hidden. Your attempt may be reviewed.",
       ),
     ).toBeVisible();
     expect(sent.at(-1)!.keepalive).toBe(true);
@@ -247,6 +258,56 @@ describe("ContestSolve in a running rated contest", () => {
     expect(sent.flatMap((b) => b.events)).toContainEqual(
       expect.objectContaining({ type: "paste_blocked", meta: { chars: 9 } }),
     );
+    setVisibility("visible");
+  });
+
+  // Catches: a copy of the statement, of this problem or of another one of the contest, looking
+  // like outside code to a reviewer.
+  it("says when a blocked paste came from any of the contest's problems", async () => {
+    const contest = runningContest();
+    const other = { ...PROBLEM, slug: "relu", statementMd: "Keep only the positive part." };
+    contest.problems.push({ ...contest.problems[0]!, label: "B", slug: "relu" });
+    const { user, client } = renderSolve(contest);
+    client.setQueryData(problemDetailKey("relu"), other);
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    pasteOutsideText("Squash every value.");
+    pasteOutsideText("only the positive");
+    setVisibility("hidden");
+
+    const pastes = sent.flatMap((b) => b.events).filter((e) => e.type === "paste_blocked");
+    expect(pastes.map((e) => e.meta)).toEqual([
+      { chars: 19, fromProblem: true },
+      { chars: 17, fromProblem: true },
+    ]);
+    setVisibility("visible");
+  });
+
+  // Catches: one person's behaviour landing in the log of whoever signs in next on the same
+  // computer, or that person being monitored without having read the notice.
+  it("ends when another account signs in, who gets the notice and a log of their own", async () => {
+    const contest = runningContest();
+    const { user, client } = renderSolve(contest);
+    client.setQueryData(contestQuery(contest.slug, BOB.id).queryKey, contest);
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    act(() => {
+      client.setQueryData(SESSION_QUERY_KEY, BOB);
+    });
+    expect(await screen.findByRole("heading", { name: INTEGRITY_NOTICE_HEADING })).toBeVisible();
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(sent.every((batch) => batch.userId === ADA.id)).toBe(true);
+
+    sent = [];
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+    setVisibility("hidden");
+    expect(sent.map((batch) => batch.userId)).toEqual([BOB.id]);
+    expect(sentEvents()).toEqual(["fullscreen_enter", "visibility_hidden"]);
     setVisibility("visible");
   });
 
@@ -300,6 +361,25 @@ describe("ContestSolve in a running rated contest", () => {
     const { user } = renderSolve(runningContest());
     await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
     expect(lock).toHaveBeenCalledWith(["Escape"]);
+  });
+
+  // Catches: the contestant being stuck on the notice by a browser question they never answer,
+  // or a second click starting twice.
+  it("starts even if the browser's keyboard question is never answered", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    const lock = vi.fn(() => new Promise<void>(() => {}));
+    vi.stubGlobal("navigator", Object.assign(navigator, { keyboard: { lock, unlock: vi.fn() } }));
+    const { user } = renderSolve(runningContest());
+    const start = screen.getByRole("button", { name: "Enter fullscreen and start" });
+    await user.click(start);
+    expect(screen.getByText(/Waiting for your browser/)).toBeVisible();
+    await user.click(start);
+    expect(lock).toHaveBeenCalledOnce();
+
+    await act(() => vi.advanceTimersByTimeAsync(KEYBOARD_ANSWER_WAIT_MS));
+
+    expect(await screen.findByRole("textbox", { name: "Solution code" })).toBeVisible();
+    Object.assign(navigator, { keyboard: undefined });
   });
 
   // Catches: going to the practice page of the same problem (where pasting works) mid-contest
@@ -393,6 +473,29 @@ describe("ContestSolve in a running rated contest", () => {
     setVisibility("visible");
   });
 
+  // Catches: a return with the Back button leaving "left the page" as the last word, so the
+  // time after it looks unexplained.
+  it("logs coming back from the back-forward cache, and how long it took", async () => {
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    });
+    setVisibility("hidden");
+
+    expect(sentEvents()).toEqual([
+      "fullscreen_enter",
+      "page_left",
+      "visibility_visible",
+      "visibility_hidden",
+    ]);
+    expect(sent.flatMap((b) => b.events)[2]!.meta).toEqual({ awayMs: expect.any(Number) });
+    setVisibility("visible");
+  });
+
   // Catches: what happened in the last seconds being refused by the API after the end, and
   // monitoring going on once the contest is over.
   it("sends the last events before the contest ends, then stops", async () => {
@@ -446,7 +549,19 @@ describe("the contest draft", () => {
       window.dispatchEvent(new Event("pagehide"));
     });
     expect(localStorage.getItem("tensordojo:code:sigmoid")).toBe("pasted_on_practice_page = 1");
-    expect(localStorage.getItem("tensordojo:contest-code:round-1:A")).toContain("contest_line = 2");
+    expect(localStorage.getItem("tensordojo:contest-code:round-1:A:ada")).toContain(
+      "contest_line = 2",
+    );
+  });
+});
+
+describe("the contest draft on a shared computer", () => {
+  // Catches: the next entrant opening the previous one's code, which would later look copied.
+  it("belongs to one account", async () => {
+    localStorage.setItem("tensordojo:contest-code:round-1:A:bob", "bobs_code = 1");
+    renderSolve(runningContest({ rated: false }));
+    const editor = await screen.findByRole("textbox", { name: "Solution code" });
+    expect(editor).not.toHaveTextContent("bobs_code");
   });
 });
 

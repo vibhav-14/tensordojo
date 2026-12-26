@@ -6,13 +6,13 @@ export function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n?/g, "\n");
 }
 
-/**
- * What the contest editor last put on the clipboard (copy or cut). Only the latest matters: the
- * system clipboard holds one thing, so an older copy can only come back by copying it again.
- */
+/** Copies remembered per memory. A clipboard history (Win+V) brings back older ones too. */
+export const MAX_REMEMBERED_COPIES = 25;
+
+/** What the contest editor recently put on the clipboard (copy or cut). */
 export interface ClipMemory {
   remember(text: string): void;
-  /** Whether `text` is what was last copied or cut. */
+  /** Whether `text` is one of the recent copies. */
   isOwn(text: string): boolean;
 }
 
@@ -30,30 +30,37 @@ function fingerprint(text: string): string {
   return `${text.length}:${4294967296 * (2097151 & h2) + (h1 >>> 0)}`;
 }
 
-/** With a `storageKey`, the memory survives a reload of the tab (as a hash, not the text). */
+/** The newest `MAX_REMEMBERED_COPIES` of `prints`, each once, newest first. */
+const newest = (prints: string[]) => [...new Set(prints)].slice(0, MAX_REMEMBERED_COPIES);
+
+function readStored(storageKey: string): string[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((print) => typeof print === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * With a `storageKey`, tabs share the memory and it survives a reload: two problems open side by
+ * side are one contest. Only hashes are stored, never the text. Storage is read at every check,
+ * since another tab may have copied since the last one.
+ */
 export function createClipMemory(storageKey?: string): ClipMemory {
-  let last: string | null = null;
-  const restore = () => {
-    if (!storageKey) return null;
-    try {
-      return sessionStorage.getItem(storageKey);
-    } catch {
-      return null;
-    }
-  };
+  // Also what is left when storage is blocked or full.
+  let own: string[] = [];
+  const known = () => (storageKey ? newest([...own, ...readStored(storageKey)]) : own);
   return {
     remember(text) {
-      last = fingerprint(normalizeLineEndings(text));
+      own = newest([fingerprint(normalizeLineEndings(text)), ...known()]);
       if (!storageKey) return;
       try {
-        sessionStorage.setItem(storageKey, last);
+        localStorage.setItem(storageKey, JSON.stringify(own));
       } catch {
-        // Storage blocked or full: the memory lasts until the page is left.
+        // The memory then lasts until the problem's page is left.
       }
     },
-    isOwn(text) {
-      last ??= restore();
-      return last === fingerprint(normalizeLineEndings(text));
-    },
+    isOwn: (text) => known().includes(fingerprint(normalizeLineEndings(text))),
   };
 }

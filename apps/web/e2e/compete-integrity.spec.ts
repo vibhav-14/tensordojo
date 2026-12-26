@@ -201,9 +201,56 @@ test("a monitored editor can be left by keyboard, and a reload is not a tab swit
 
   await page.reload();
   await expect(page.getByRole("heading", { name: NOTICE })).toBeVisible();
-  const types = (await sentEvents()).map((e) => e.type);
-  expect(types).toContain("page_left");
-  expect(types).not.toContain("visibility_hidden");
+  expect((await sentEvents()).map((e) => e.type)).toEqual([
+    "fullscreen_enter",
+    "fullscreen_exit",
+    "fullscreen_enter",
+    "page_left",
+  ]);
+});
+
+test("moving between a rated contest's problems keeps one session", async ({ page }) => {
+  test.setTimeout(120_000);
+  const sentEvents = await recordSentEvents(page);
+  await registeredEntrant(page);
+  await page.goto(`${RATED}/A`);
+  await startRated(page);
+
+  await page.locator(`a[href="${RATED}"]`).first().click();
+  await page.locator(`a[href="${RATED}/B"]`).first().click();
+
+  // Still fullscreen, with no second notice; the statement's own text is refused, as such.
+  await expect(page).toHaveURL(`${RATED}/B`);
+  await expect(editor(page)).toBeVisible();
+  await expect(page.getByRole("heading", { name: NOTICE })).toHaveCount(0);
+  expect(await isFullscreen(page)).toBe(true);
+  await paste(editor(page), "leaky_relu");
+  await expect(page.getByText(/Pasting is off/)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: NOTICE })).toBeVisible();
+  expect(await sentEvents()).toEqual([
+    expect.objectContaining({ type: "fullscreen_enter" }),
+    expect.objectContaining({ type: "paste_blocked", meta: { chars: 10, fromProblem: true } }),
+    expect.objectContaining({ type: "page_left" }),
+  ]);
+});
+
+test("a copy from one tab pastes in another tab of the contest", async ({ page, context }) => {
+  await page.goto(`${UNRATED}/A`);
+  const other = await context.newPage();
+  await other.goto(`${UNRATED}/B`);
+  await editor(other).click();
+
+  await page.bringToFront();
+  await typeAndCopy(page, "helper = 1");
+  await other.bringToFront();
+  await editor(other).click();
+  await other.keyboard.press("ControlOrMeta+a");
+  await other.keyboard.press("ControlOrMeta+v");
+
+  await expect(editor(other)).toHaveText("helper = 1");
+  await expect(other.getByText(/Pasting is off/)).toHaveCount(0);
 });
 
 test("a contestant's own copy pastes in another problem and after a reload", async ({ page }) => {

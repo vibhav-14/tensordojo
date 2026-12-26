@@ -115,7 +115,7 @@ export interface IntegrityEventMeta {
   awayMs?: number;
   /** paste_blocked: how long the text was. The text itself is never sent. */
   chars?: number;
-  /** paste_blocked: the text is part of the problem's own statement or test cases. */
+  /** paste_blocked and drop_blocked: the text is part of the contest's own problems. */
   fromProblem?: boolean;
   /** drop_blocked: how many files, 0 for text. */
   files?: number;
@@ -140,6 +140,11 @@ export interface IntegrityEventBatchDto {
    * sent again after a lost response is stored once.
    */
   sessionId: string;
+  /**
+   * The account being monitored. The API refuses a batch from another account's session: someone
+   * else may have signed in from another tab since.
+   */
+  userId: string;
   /** When the client sent this batch, ISO 8601 from the same clock as `clientTs`. */
   sentAt: string;
   events: IntegrityEventInput[];

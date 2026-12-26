@@ -3,10 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 import { createIntegrityLog, MAX_QUEUED_EVENTS, type SendEvents } from "./integrity-log";
 
+type Batch = Omit<IntegrityEventBatchDto, "userId">;
+
 const NOW = new Date("2027-03-01T12:00:00.000Z");
 
-function recorder(result: (batch: IntegrityEventBatchDto) => Promise<unknown> = async () => ({})) {
-  const calls: (IntegrityEventBatchDto & { keepalive: boolean })[] = [];
+function recorder(result: (batch: Batch) => Promise<unknown> = async () => ({})) {
+  const calls: (Batch & { keepalive: boolean })[] = [];
   const send: SendEvents = vi.fn((batch, { keepalive }) => {
     calls.push({ ...batch, keepalive });
     return result(batch);
@@ -67,6 +69,7 @@ describe("createIntegrityLog", () => {
     { name: "a network failure", error: new ApiError(0, "NETWORK", "offline"), resent: true },
     { name: "a rate limit", error: new ApiError(429, "RATE_LIMITED", "slow down"), resent: true },
     { name: "a restarting API", error: new ApiError(503, "INTERNAL", "down"), resent: true },
+    { name: "a server error", error: new ApiError(500, "INTERNAL", "oops"), resent: true },
     { name: "a refusal", error: new ApiError(409, "VALIDATION", "not running"), resent: false },
   ])("after $name, resends only what may still be stored", async ({ error, resent }) => {
     let fail = true;

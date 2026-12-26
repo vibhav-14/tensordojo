@@ -9,7 +9,7 @@ import {
   type IntegrityEventMeta,
   type IntegrityEventType,
 } from "@tensordojo/shared";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "../db/index.js";
 import { contestIntegrityEvent, contestRegistration } from "../db/schema/index.js";
@@ -50,7 +50,7 @@ const META_SCHEMAS = {
   window_blur: z.undefined(),
   window_focus: awayMeta,
   paste_blocked: z.strictObject({ chars: count, fromProblem: z.literal(true).optional() }),
-  drop_blocked: z.strictObject({ files: count }),
+  drop_blocked: z.strictObject({ files: count, fromProblem: z.literal(true).optional() }),
   page_left: z.undefined(),
   contest_left: z.undefined(),
 } satisfies Record<IntegrityEventType, z.ZodType<IntegrityEventMeta | undefined>>;
@@ -73,6 +73,7 @@ const eventSchema = z
 
 export const integrityBatchSchema = z.object({
   sessionId: z.uuid(),
+  userId: z.string().min(1).max(200),
   sentAt: clientTime,
   events: z.array(eventSchema).min(1).max(MAX_INTEGRITY_EVENTS_PER_BATCH),
 });
@@ -96,7 +97,7 @@ interface BatchContext {
 export async function insertIntegrityEvents(
   db: Db,
   { contestId, userId, startsAt, serverTs }: BatchContext,
-  { sessionId, sentAt, events }: IntegrityEventBatchDto,
+  { sessionId, sentAt, events }: Pick<IntegrityEventBatchDto, "sessionId" | "sentAt" | "events">,
 ): Promise<number> {
   const occurredAt = (clientTs: string) => {
     const heldMs = Math.max(0, Date.parse(sentAt) - Date.parse(clientTs));
@@ -129,8 +130,25 @@ export async function insertIntegrityEvents(
     );
     // The marker is the one row past the cap.
     if (stored > MAX_STORED_EVENTS_PER_ENTRANT) return 0;
-    const kept = events.slice(0, MAX_STORED_EVENTS_PER_ENTRANT - stored);
-    const firstDropped = events[kept.length];
+    // A resent event takes no room; it must not push a new one past the cap.
+    const already = await tx
+      .select({ seq: contestIntegrityEvent.seq })
+      .from(contestIntegrityEvent)
+      .where(
+        and(
+          eq(contestIntegrityEvent.contestId, contestId),
+          eq(contestIntegrityEvent.userId, userId),
+          eq(contestIntegrityEvent.sessionId, sessionId),
+          inArray(
+            contestIntegrityEvent.seq,
+            events.map((event) => event.seq),
+          ),
+        ),
+      );
+    const storedSeqs = new Set(already.map((row) => row.seq));
+    const fresh = events.filter((event) => !storedSeqs.has(event.seq));
+    const kept = fresh.slice(0, MAX_STORED_EVENTS_PER_ENTRANT - stored);
+    const firstDropped = fresh[kept.length];
     const inserted =
       kept.length === 0
         ? []

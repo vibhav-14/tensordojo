@@ -13,9 +13,9 @@ import {
 } from "react";
 import type { IntegrityEventMeta, IntegrityEventType } from "@tensordojo/shared";
 import { Button } from "@/components/ui/button";
-import { type ClipMemory, createClipMemory } from "@/components/editor/clip-memory";
 import { cn } from "@/lib/cn";
-import { createIntegrityLog, FLUSH_EVERY_MS } from "./integrity-log";
+import { useSession } from "@/lib/session";
+import { createIntegrityLog, FLUSH_EVERY_MS, type IntegrityLog } from "./integrity-log";
 import { sendIntegrityEvents } from "./queries";
 
 /** Fullscreen exits after which the banner turns stronger, if the page was also left. */
@@ -28,24 +28,31 @@ export const REVIEW_WARNING_EXITS = 3;
 export const LAST_SEND_BEFORE_END_MS = 3_000;
 /** setTimeout's limit; no page stays open that long. */
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+/**
+ * How long entering fullscreen waits for an answer about the keyboard. The browser may ask the
+ * contestant, and monitoring starts after that, or answering would be logged as a lost focus.
+ */
+export const KEYBOARD_ANSWER_WAIT_MS = 10_000;
 
 export interface ContestIntegrity {
-  /** What the contest's editors last copied, kept across its problems and a reload. */
-  clips?: ClipMemory;
-  /** The contestant has read the notice and started; only then is anything logged. */
-  started: boolean;
+  /** The account that has read the notice and started; only then is anything logged. */
+  startedBy: string | null;
   /** The document is fullscreen right now. */
   fullscreen: boolean;
   exits: number;
   /** The tab was hidden at least once since starting. */
   leftTab: boolean;
   /**
-   * Requests fullscreen and starts monitoring for the `remainingMs` the contest still runs;
-   * false when the browser refused.
+   * Requests fullscreen and starts monitoring `viewerId` for the `remainingMs` the contest
+   * still runs; false when the browser refused.
    */
-  start(remainingMs: number): Promise<boolean>;
+  start(viewerId: string, remainingMs: number): Promise<boolean>;
   /** Starts monitoring without fullscreen, logging that it was unavailable. */
-  startWithoutFullscreen(reason: "unsupported" | "refused", remainingMs: number): void;
+  startWithoutFullscreen(
+    viewerId: string,
+    remainingMs: number,
+    reason: "unsupported" | "refused",
+  ): void;
   /** False when the browser refused. */
   reenterFullscreen(): Promise<boolean>;
   /** Logs an event; does nothing until started. */
@@ -53,7 +60,7 @@ export interface ContestIntegrity {
 }
 
 const inert: ContestIntegrity = {
-  started: false,
+  startedBy: null,
   fullscreen: false,
   exits: 0,
   leftTab: false,
@@ -96,9 +103,13 @@ async function requestFullscreen(): Promise<boolean> {
   }
   // Where it works, a press of Escape reaches the page (the editor, a dialog) and only holding
   // it leaves fullscreen. Elsewhere Escape leaves fullscreen, as the notice says.
-  await keyboardLock()
+  const answered = keyboardLock()
     ?.lock(["Escape"])
     .catch(() => {});
+  if (answered) {
+    const waited = new Promise((resolve) => setTimeout(resolve, KEYBOARD_ANSWER_WAIT_MS));
+    await Promise.race([answered, waited]);
+  }
   return true;
 }
 
@@ -106,41 +117,56 @@ async function requestFullscreen(): Promise<boolean> {
  * Focus and fullscreen monitoring for one contest (layer 3 of the anti-cheat plan), shared by
  * the contest's pages so moving between problems and the scoreboard keeps one session. It logs
  * nothing until the contestant starts from the notice, which only a registered entrant of a
- * running rated contest sees. Logs go to people for review; nothing here decides anything.
+ * running rated contest sees, and it ends when another account signs in. Logs go to people for
+ * review; nothing here decides anything.
  */
 export function IntegrityProvider({ slug, children }: { slug: string; children: ReactNode }) {
-  const [started, setStarted] = useState(false);
+  const [startedBy, setStartedBy] = useState<string | null>(null);
   const [exits, setExits] = useState(0);
   const [leftTab, setLeftTab] = useState(false);
   const fullscreen = useSyncExternalStore(subscribeFullscreen, isFullscreen, () => false);
-  const [log] = useState(() =>
-    createIntegrityLog((batch, options) => sendIntegrityEvents(slug, batch, options)),
-  );
-  const [clips] = useState(() => createClipMemory(`tensordojo:contest-clip:${slug}`));
   // On from the start until just before the contest ends.
   const [monitoring, setMonitoring] = useState(false);
   // Read by record, so an event in the same tick as starting is not lost to a stale render.
   const monitoringRef = useRef(false);
-  const session = useRef({ remainingMs: 0, inFullscreen: false });
+  const session = useRef<{
+    remainingMs: number;
+    inFullscreen: boolean;
+    log: IntegrityLog;
+  } | null>(null);
 
-  const record = useCallback(
-    (type: IntegrityEventType, meta?: IntegrityEventMeta) => {
-      if (monitoringRef.current) log.record(type, meta);
-    },
-    [log],
-  );
+  // Someone else signed in, or the contestant signed out: they read the notice for themselves.
+  // Whatever is still sent names the first account, so the API stores nothing for the other.
+  const { user, isLoading, isError } = useSession();
+  if (startedBy !== null && !isLoading && !isError && user?.id !== startedBy) {
+    setStartedBy(null);
+    setMonitoring(false);
+  }
 
-  const begin = useCallback((remainingMs: number, inFullscreen: boolean) => {
-    session.current = { remainingMs, inFullscreen };
-    monitoringRef.current = true;
-    setMonitoring(true);
-    setStarted(true);
+  const record = useCallback((type: IntegrityEventType, meta?: IntegrityEventMeta) => {
+    if (monitoringRef.current) session.current?.log.record(type, meta);
   }, []);
 
+  const begin = useCallback(
+    (userId: string, remainingMs: number, inFullscreen: boolean) => {
+      const log = createIntegrityLog((batch, options) =>
+        sendIntegrityEvents(slug, { ...batch, userId }, options),
+      );
+      session.current = { remainingMs, inFullscreen, log };
+      monitoringRef.current = true;
+      setExits(0);
+      setLeftTab(false);
+      setMonitoring(true);
+      setStartedBy(userId);
+    },
+    [slug],
+  );
+
   const start = useCallback(
-    async (remainingMs: number) => {
+    async (viewerId: string, remainingMs: number) => {
+      const asked = performance.now();
       if (!(await requestFullscreen())) return false;
-      begin(remainingMs, true);
+      begin(viewerId, remainingMs - (performance.now() - asked), true);
       record("fullscreen_enter");
       return true;
     },
@@ -148,20 +174,22 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
   );
 
   const startWithoutFullscreen = useCallback(
-    (reason: "unsupported" | "refused", remainingMs: number) => {
-      begin(remainingMs, false);
+    (viewerId: string, remainingMs: number, reason: "unsupported" | "refused") => {
+      begin(viewerId, remainingMs, false);
       record("fullscreen_unavailable", { reason });
     },
     [begin, record],
   );
 
   useEffect(() => {
-    if (!monitoring) return;
+    if (!monitoring || !session.current) return;
+    const { remainingMs, log } = session.current;
     let { inFullscreen } = session.current;
     let hiddenAt: number | null = null;
     let blurredAt: number | null = null;
     // A reload or a followed link also hides the page, which is not a tab switch.
     let unloading = false;
+    let leftAt = 0;
     const awayMs = (since: number) => Math.round(performance.now() - since);
 
     const onFullscreenChange = () => {
@@ -194,11 +222,17 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
     };
     const onPageHide = () => {
       unloading = true;
+      leftAt = performance.now();
       record("page_left");
       log.flush({ keepalive: true });
     };
-    // The browser brought the page back from its back-forward cache.
-    const onPageShow = () => (unloading = false);
+    const onPageShow = (event: PageTransitionEvent) => {
+      unloading = false;
+      if (!event.persisted) return;
+      // The browser brought the page back from its back-forward cache.
+      record("visibility_visible", { awayMs: awayMs(leftAt) });
+      onFullscreenChange();
+    };
     const stop = () => {
       log.flush();
       monitoringRef.current = false;
@@ -206,7 +240,6 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
     };
 
     const sendTimer = setInterval(() => log.flush(), FLUSH_EVERY_MS);
-    const { remainingMs } = session.current;
     const stopTimer = setTimeout(
       stop,
       Math.min(MAX_TIMEOUT_MS, Math.max(0, remainingMs - LAST_SEND_BEFORE_END_MS)),
@@ -235,12 +268,11 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
       record("contest_left");
       log.flush({ keepalive: true });
     };
-  }, [monitoring, record, log]);
+  }, [monitoring, record]);
 
   const value = useMemo<ContestIntegrity>(
     () => ({
-      clips,
-      started,
+      startedBy,
       fullscreen,
       exits,
       leftTab,
@@ -249,7 +281,7 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
       reenterFullscreen: requestFullscreen,
       record,
     }),
-    [clips, started, fullscreen, exits, leftTab, start, startWithoutFullscreen, record],
+    [startedBy, fullscreen, exits, leftTab, start, startWithoutFullscreen, record],
   );
   return <IntegrityContext.Provider value={value}>{children}</IntegrityContext.Provider>;
 }
@@ -262,9 +294,12 @@ export const INTEGRITY_NOTICE_HEADING = "Before you start: this contest is monit
  */
 export function IntegrityNotice({
   contestTitle,
+  viewerId,
   remainingMs,
 }: {
   contestTitle: string;
+  /** The registered entrant reading this. */
+  viewerId: string;
   /** How long the contest still runs. */
   remainingMs: number;
 }) {
@@ -272,6 +307,7 @@ export function IntegrityNotice({
   // Support never changes, so there is nothing to subscribe to; the server assumes it.
   const supported = useSyncExternalStore(subscribeToNothing, fullscreenSupported, () => true);
   const [refused, setRefused] = useState(false);
+  const [starting, setStarting] = useState(false);
   const canFullscreen = supported && !refused;
 
   return (
@@ -289,7 +325,8 @@ export function IntegrityNotice({
       <ul className="flex list-disc flex-col gap-2 pl-5">
         <li>
           You solve in fullscreen. In most browsers Escape leaves it. To move out of the code editor
-          with the keyboard, press Control+M (Shift+Option+M on a Mac), then Tab.
+          with the keyboard, press Control+M (Shift+Option+M on a Mac), then Tab. Your browser may
+          ask to use your keyboard, so that Escape works inside the page; you can refuse.
         </li>
         <li>
           Pasting works only for code you copied from the contest editor itself, and dragging text
@@ -305,11 +342,18 @@ export function IntegrityNotice({
             </li>
             <li>reloading or closing the page, or leaving the contest&apos;s pages;</li>
             <li>
-              pastes the editor blocks: how long the text was and whether it came from the problem
-              itself, never the text;
+              pastes the editor blocks: how long the text was and whether it came from the
+              contest&apos;s problems, never the text;
             </li>
-            <li>drops the editor blocks, with the number of files.</li>
+            <li>
+              drops the editor blocks: the number of files, or whether the text came from the
+              contest&apos;s problems.
+            </li>
           </ul>
+        </li>
+        <li>
+          Each entry also has your browser&apos;s own clock time and a random number for this visit.
+          After 2,000 entries we only note that later ones were not kept.
         </li>
         <li>
           A window also loses focus to the address bar, the find bar, a password manager or a system
@@ -324,7 +368,9 @@ export function IntegrityNotice({
       {/* Present from the start, so screen readers announce what appears in it. */}
       <p role="status">
         {canFullscreen
-          ? null
+          ? starting
+            ? "Waiting for your browser. If it asks you something, either answer is fine."
+            : null
           : `${
               supported
                 ? "Your browser did not allow fullscreen."
@@ -336,8 +382,12 @@ export function IntegrityNotice({
         {canFullscreen ? (
           <Button
             size="lg"
+            aria-disabled={starting}
             onClick={async () => {
-              if (!(await integrity.start(remainingMs))) setRefused(true);
+              if (starting) return;
+              setStarting(true);
+              if (!(await integrity.start(viewerId, remainingMs))) setRefused(true);
+              setStarting(false);
             }}
           >
             Enter fullscreen and start
@@ -346,7 +396,11 @@ export function IntegrityNotice({
           <Button
             size="lg"
             onClick={() =>
-              integrity.startWithoutFullscreen(supported ? "refused" : "unsupported", remainingMs)
+              integrity.startWithoutFullscreen(
+                viewerId,
+                remainingMs,
+                supported ? "refused" : "unsupported",
+              )
             }
           >
             Continue without fullscreen
@@ -363,10 +417,10 @@ export function IntegrityNotice({
  * `onReturned` runs once fullscreen is back and the button is gone, to move focus on.
  */
 export function FullscreenBanner({ onReturned }: { onReturned: () => void }) {
-  const { started, fullscreen, exits, leftTab, reenterFullscreen } = useContestIntegrity();
+  const { startedBy, fullscreen, exits, leftTab, reenterFullscreen } = useContestIntegrity();
   // The exit after which the browser refused to go back, so a later exit starts afresh.
   const [refusedAtExit, setRefusedAtExit] = useState(0);
-  const shown = started && !fullscreen && exits > 0;
+  const shown = startedBy !== null && !fullscreen && exits > 0;
   const strong = leftTab && exits >= REVIEW_WARNING_EXITS;
   const refused = refusedAtExit === exits;
   return (
@@ -381,7 +435,7 @@ export function FullscreenBanner({ onReturned }: { onReturned: () => void }) {
         {shown ? (
           <p key={exits}>
             {strong
-              ? `You have left fullscreen ${exits} times and switched tabs. Your attempt may be reviewed.`
+              ? `You have left fullscreen ${exits} times and this tab was hidden. Your attempt may be reviewed.`
               : "You left fullscreen, and the time is recorded. You can keep solving; please go back when you can."}
             {refused ? " Your browser did not allow fullscreen just now." : null}
           </p>

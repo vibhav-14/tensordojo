@@ -24,7 +24,6 @@ import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
 import { MAX_CUSTOM_CASES, casesForRun, newCaseText, type CustomCase } from "./custom-cases";
 import { ProblemStatement } from "./problem-statement";
-import { isProblemText } from "./problem-text";
 import { problemDetailQuery } from "./queries";
 import { ResultsPanel, VERDICT_BANNER_ID } from "./results-panel";
 import { SubmissionsPanel } from "./submissions-panel";
@@ -94,7 +93,7 @@ interface WorkspaceProps {
   /** The contest editor's lock and what goes with it; left out on practice pages. */
   editor?: Pick<
     CodeEditorProps,
-    "locked" | "clips" | "onBlockedInput" | "exitHint" | "autoFocus" | "focusRef"
+    "locked" | "clips" | "isProblemText" | "onBlockedInput" | "exitHint" | "autoFocus" | "focusRef"
   >;
 }
 
@@ -300,7 +299,6 @@ function WorkspaceView({
           onSubmit={handleSubmit}
           ariaLabel="Solution code"
           language={program ? language : "python"}
-          isProblemText={(text) => isProblemText(problem, text)}
           {...editor}
         />
       </div>

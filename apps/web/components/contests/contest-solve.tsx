@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ContestDetailDto, ProgrammingLanguage } from "@tensordojo/shared";
 import { ChevronLeftIcon } from "@/components/icons";
+import { createClipMemory } from "@/components/editor/clip-memory";
 import { FULLSCREEN_EDITOR_EXIT_HINT } from "@/components/editor/code-editor";
 import type { BlockedDetail, BlockedInput } from "@/components/editor/locked";
+import { isProblemText } from "@/components/workspace/problem-text";
+import { problemDetailQuery } from "@/components/workspace/queries";
 import { contestCodeStorageKey } from "@/components/workspace/use-saved-code";
 import { Workspace } from "@/components/workspace/workspace";
 import { useViewerId } from "@/lib/use-viewer-id";
@@ -103,7 +106,12 @@ export function ContestSolve({
   const integrity = useContestIntegrity();
   // Starting from the notice removes the pressed button, so focus goes to the editor. Arriving
   // on a later problem of a started session leaves focus alone.
-  const [startedBefore] = useState(integrity.started);
+  const started = viewerId !== null && integrity.startedBy === viewerId;
+  const [startedBefore] = useState(started);
+  const clips = useMemo(
+    () => createClipMemory(`tensordojo:contest-clip:${slug}:${viewerId ?? "visitor"}`),
+    [slug, viewerId],
+  );
   const focusEditor = useRef<(() => void) | null>(null);
   // The server cannot know, so it renders the page; the client checks once it is in charge.
   const needsCspReload = useSyncExternalStore(
@@ -147,6 +155,18 @@ export function ContestSolve({
     [record],
   );
 
+  // Every problem of the contest seen in this visit, since people look back at the others.
+  const isContestText = useCallback(
+    (text: string) =>
+      (contest?.problems ?? []).some(({ slug: problem }) => {
+        const detail = problem
+          ? queryClient.getQueryData(problemDetailQuery(problem).queryKey)
+          : undefined;
+        return detail !== undefined && isProblemText(detail, text);
+      }),
+    [contest, queryClient],
+  );
+
   if (!contest) return null;
   const blockedReason = submitBlockedReason(phase, contest.registration !== null);
   const bar = (
@@ -164,12 +184,13 @@ export function ContestSolve({
   }
   const running = phase === "running";
   const monitored = running && contest.rated && contest.registration !== null;
-  if (monitored && !integrity.started) {
+  if (monitored && viewerId !== null && !started) {
     return (
       <div className="flex flex-1 flex-col">
         {bar}
         <IntegrityNotice
           contestTitle={contest.title}
+          viewerId={viewerId}
           remainingMs={Date.parse(contest.endsAt) - now}
         />
       </div>
@@ -186,10 +207,11 @@ export function ContestSolve({
         </>
       }
       submitTarget={{ submit, blockedReason }}
-      draftKey={contestCodeStorageKey(slug, label)}
+      draftKey={contestCodeStorageKey(slug, label, viewerId)}
       editor={{
         locked: running,
-        clips: integrity.clips,
+        clips,
+        isProblemText: isContestText,
         onBlockedInput,
         exitHint: monitored ? FULLSCREEN_EDITOR_EXIT_HINT : undefined,
         autoFocus: monitored && !startedBefore,

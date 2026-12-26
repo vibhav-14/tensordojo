@@ -19,7 +19,7 @@ export type BlockedInput = "paste" | "drop";
 export interface BlockedDetail {
   /** The length of a refused paste. */
   chars?: number;
-  /** The refused paste is part of the problem's own text. */
+  /** What was refused is part of the contest's own problem text. */
   fromProblem?: true;
   /** How many files were dropped; 0 for text. */
   files?: number;
@@ -185,7 +185,7 @@ const BROWSER_INSERTIONS: Record<string, BlockedInput> = {
 export interface LockedEditorOptions {
   language: ProgrammingLanguage;
   clips: ClipMemory;
-  /** Whether `text` appears in the problem itself, so a refused paste of it can say so. */
+  /** Whether `text` appears in the problem itself, so that refusing it can say so. */
   isProblemText?: (text: string) => boolean;
   /**
    * `detail` is null when the refusal says nothing about outside code: the contestant's own
@@ -264,7 +264,16 @@ export function lockedEditor({
       },
       drop(event) {
         event.preventDefault();
-        onBlocked("drop", draggingOwn ? null : { files: event.dataTransfer?.files.length ?? 0 });
+        const text = event.dataTransfer?.getData("text/plain") ?? "";
+        onBlocked(
+          "drop",
+          draggingOwn
+            ? null
+            : {
+                files: event.dataTransfer?.files.length ?? 0,
+                ...(text !== "" && isProblemText(text) ? { fromProblem: true } : {}),
+              },
+        );
         draggingOwn = false;
         return true;
       },
