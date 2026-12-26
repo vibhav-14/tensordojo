@@ -329,6 +329,7 @@ async function writeProblems(tx: Db, problems: LoadedProblem[]): Promise<SyncSum
       rtol: p.rtol,
       atol: p.atol,
       isPremium: p.isPremium,
+      company: p.company,
       visualizationKey: p.visualizationKey,
       relatedSlugs: p.relatedSlugs,
       notationSlugs: p.notationSlugs,

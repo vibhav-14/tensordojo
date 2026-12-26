@@ -26,10 +26,11 @@ export function ProblemTableSkeleton() {
 export function CatalogueSkeleton() {
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-        <Skeleton className="col-span-2 h-9 sm:flex-1" />
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <Skeleton className="col-span-2 h-9 sm:w-auto sm:min-w-44 sm:flex-1" />
         <Skeleton className="col-span-2 h-8 sm:w-60" />
         <Skeleton className="h-9 sm:w-52" />
+        <Skeleton className="h-9 sm:w-44" />
       </div>
       <Skeleton className="h-5 w-56" />
       <ProblemTableSkeleton />

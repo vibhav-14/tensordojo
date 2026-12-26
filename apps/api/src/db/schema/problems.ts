@@ -71,6 +71,8 @@ export const problem = pgTable(
     rtol: doublePrecision("rtol").notNull(),
     atol: doublePrecision("atol").notNull(),
     isPremium: boolean("is_premium").notNull(),
+    /** The company whose published work the problem is built from, if any. */
+    company: text("company"),
     visualizationKey: text("visualization_key"),
     relatedSlugs: jsonb("related_slugs").$type<string[]>().notNull(),
     /** Notation entries the statement uses, in reading order; resolved by slug when read. */

@@ -62,6 +62,7 @@ content/problems/<slug>/
 | `title` | yes | display title |
 | `difficulty` | yes | `easy`, `medium` or `hard` |
 | `tags` | yes | non-empty list of kebab-case strings |
+| `company` | no | the company whose published work the problem is built from, such as `Netflix`: at most 40 letters, digits, spaces, `&`, `.` or `-`, starting and ending with a letter or digit. Spell it the same way every time. See [Questions published by companies](#questions-published-by-companies) |
 | `function.name` | yes | the Python function name the user implements |
 | `function.parameters` | yes | list of `{name, type, description, example}`, in signature order |
 | `function.returns` | yes | `{type, description}` |
@@ -277,7 +278,8 @@ A problem or self-check may come from a company's own published work when all of
 1. **The company published it itself**, in a repository, paper, course or contest archive of its own.
 2. **Its licence allows changing and sharing it**, such as MIT, Apache 2.0 or CC BY. A page with no licence is not enough: link to it, or write an original problem from the idea.
 3. **It is credited where the learner sees it.** A problem ends with a `## Source` section: the publisher, the original's name, a link pinned to a commit or version, the licence, and what was changed. A self-check has a one-line credit directly above it.
-4. **The licence text is in `licenses/`**, named after the source, with its copyright line. If the source has a `NOTICE` file, include that too.
+4. **`problem.yaml` names the company** in `company`, so learners can find it with the company filter.
+5. **The licence text is in `licenses/`**, named after the source, with its copyright line. If the source has a `NOTICE` file, include that too.
 
 Never use leaked, confidential or remembered interview questions, and never say or suggest that a company asks a question in its interviews.
 

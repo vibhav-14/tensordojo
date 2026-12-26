@@ -2,6 +2,7 @@ slug: hexagon-dispatch
 title: "Hexagon Cells for Dispatch"
 difficulty: hard
 tags: [ride-hailing, system-design]
+company: Uber
 function:
   name: hexagon_dispatch
   parameters:

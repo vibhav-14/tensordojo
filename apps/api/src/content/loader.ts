@@ -73,12 +73,17 @@ const kebab = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be kebab-case")
 const pythonName = z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/, "must be a Python identifier");
 const text = z.string().min(1);
 
+const COMPANY_NAME = /^(?=.{1,40}$)[A-Za-z0-9]+([ &.-]+[A-Za-z0-9]+)*$/;
+const COMPANY_RULE =
+  "must be at most 40 letters, digits, spaces, & . or -, starting and ending with a letter or digit";
+
 const commonYamlShape = {
   slug: kebab,
   title: text,
   difficulty: z.enum(["easy", "medium", "hard"]),
   kind: z.enum(KINDS).optional(),
   tags: z.array(kebab).min(1),
+  company: z.string({ error: COMPANY_RULE }).regex(COMPANY_NAME, COMPANY_RULE).optional(),
   tolerance: z
     .strictObject({
       rtol: z.number().nonnegative().optional(),
@@ -146,6 +151,8 @@ export interface LoadedProblem {
   difficulty: "easy" | "medium" | "hard";
   kind: ProblemKind;
   tags: string[];
+  /** The company whose published work the problem is built from, if any. */
+  company: string | null;
   statementMd: string;
   /** starter.py of a function problem; "" for a program problem (its starters are in `program`). */
   starterCode: string;
@@ -521,6 +528,7 @@ function parseProblem(
       difficulty: m.difficulty,
       kind: "function",
       tags: m.tags,
+      company: m.company ?? null,
       statementMd: files.statement,
       starterCode: files.starter!,
       referenceSolution: files.solution,
@@ -588,6 +596,7 @@ function parseProgramProblem(
       difficulty: m.difficulty,
       kind: "program",
       tags: m.tags,
+      company: m.company ?? null,
       statementMd: files.statement,
       starterCode: "",
       referenceSolution: files.solution,

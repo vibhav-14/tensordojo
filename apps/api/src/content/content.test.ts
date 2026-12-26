@@ -349,6 +349,19 @@ describe("tolerance", () => {
 });
 
 describe("syncing edits", () => {
+  // Catches: a problem that stays under a company after its `company` line is removed.
+  it("stores a company and clears it again", async () => {
+    const companyOf = async (slug: string) =>
+      (await t.db.select().from(problem).where(eq(problem.slug, slug)))[0]!.company;
+    await edit("alpha", "problem.yaml", (s) => `${s}company: Netflix\n`);
+    await seed();
+    expect([await companyOf("alpha"), await companyOf("beta")]).toEqual(["Netflix", null]);
+
+    await edit("alpha", "problem.yaml", (s) => s.replace("company: Netflix\n", ""));
+    await seed();
+    expect(await companyOf("alpha")).toBeNull();
+  });
+
   // Catches: an edit rewriting untouched rows, missing a changed expected value, or leaving
   // stale test cases and tag links behind.
   it("updates exactly the changed statement, edited and removed cases, and removed tag", async () => {

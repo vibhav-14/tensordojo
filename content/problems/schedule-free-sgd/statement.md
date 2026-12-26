@@ -1,4 +1,4 @@
-Training usually needs a learning-rate schedule, and many schedules, such as cosine decay, need to know in advance when training will stop. Researchers at Meta showed that averaging the weights in the right way gives the benefit of a schedule without choosing a stopping time. Their optimiser keeps two sets of weights: one for computing gradients and one for evaluating the model.
+Training usually needs a learning-rate schedule, and many schedules, such as cosine decay, need to know in advance when training will stop. Researchers at Meta showed that averaging the weights in the right way gives the benefit of a schedule without choosing a stopping time. Their optimiser works with two sets of weights: one for computing gradients and one for evaluating the model.
 
 Given the gradient of every step, run the optimiser and return both sets.
 

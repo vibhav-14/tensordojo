@@ -2,6 +2,7 @@ slug: schedule-free-sgd
 title: "Schedule-Free SGD"
 difficulty: medium
 tags: [optimization, neural-networks]
+company: Meta
 function:
   name: schedule_free_sgd
   parameters:
