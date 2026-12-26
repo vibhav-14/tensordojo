@@ -13,6 +13,7 @@ import type { JudgeClient } from "./execution/judge-client.js";
 import type { RateLimit } from "./execution/rate-limit.js";
 import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
 import { labsRouter } from "./labs/router.js";
+import { libraryRouter } from "./library/router.js";
 import { sessionMiddleware } from "./middleware/session.js";
 import { profilesRouter } from "./profiles/router.js";
 import { roadmapsRouter } from "./roadmaps/router.js";
@@ -86,6 +87,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   app.route("/api", studyRouter());
   app.route("/api", roadmapsRouter);
   app.route("/api", labsRouter);
+  app.route("/api", libraryRouter);
   // A contest submit goes through the app again, so it runs the normal submit pipeline with
   // its validation and rate limit.
   app.route(

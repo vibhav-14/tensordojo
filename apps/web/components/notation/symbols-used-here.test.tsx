@@ -100,6 +100,7 @@ const LESSON: LessonDto = {
   problems: [],
   labs: [],
   notation: [SUM, HAT],
+  readings: [],
   completed: false,
   prev: null,
   next: null,

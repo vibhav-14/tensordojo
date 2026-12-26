@@ -6,6 +6,15 @@ estimated_minutes: 20
 prerequisites: [linear-transformations, transpose-and-symmetry, determinants, spectral-theorem]
 labs: [matrix-transform-2d]
 notation: [svd, singular-value, diagonal-matrix, determinant]
+readings:
+  - kind: book
+    title: "Mathematics for Machine Learning"
+    authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
+    year: 2020
+    where: "Section 4.5, Singular Value Decomposition"
+    url: "https://mml-book.com"
+    level: intro
+    why: "Derives the SVD and illustrates it geometrically as rotations and a stretch."
 ---
 
 A matrix can look like an arbitrary table of numbers, yet as a map it does something simple. Feed it every unit-length input and the outputs trace out an ellipse (or its higher-dimensional cousin). The **singular value decomposition**, or SVD, says exactly which ellipse and which inputs land where. It works for every real matrix, square or not, invertible or not, which is why it is the workhorse of numerical linear algebra and shows up all over machine learning.

@@ -21,6 +21,7 @@ const LESSON: LessonDto = {
   problems: [],
   labs: [],
   notation: [],
+  readings: [],
   completed: false,
   prev: null,
   next: null,

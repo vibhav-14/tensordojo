@@ -6,6 +6,23 @@ estimated_minutes: 25
 prerequisites: [optimisation-problems]
 problems: [binary-cross-entropy]
 notation: [convexity-inequality, jensen-inequality, positive-semidefinite, positive-definite]
+readings:
+  - kind: book
+    title: "Mathematics for Machine Learning"
+    authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
+    year: 2020
+    where: "Section 7.3, Convex Optimization"
+    url: "https://mml-book.com"
+    level: intro
+    why: "A short ML-oriented introduction to convex sets, convex functions and why they make optimisation easy."
+  - kind: book
+    title: "Convex Optimization"
+    authors: ["Stephen Boyd", "Lieven Vandenberghe"]
+    year: 2004
+    where: "Chapter 3, Convex functions"
+    url: "https://web.stanford.edu/~boyd/cvxbook/"
+    level: core
+    why: "The standard reference: the main convexity tests, the operations that preserve it, and many examples."
 ---
 
 The last lesson ended with a warning: a local minimum may not be the best one. There is a large and useful class of problems where that warning does not apply, because every local minimum is already global. Those are the **convex** problems. Linear regression and logistic regression belong to it; deep networks do not. Knowing which side of the line you are on tells you how much to trust an optimiser.

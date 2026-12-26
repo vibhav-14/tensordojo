@@ -11,6 +11,7 @@ import {
   ClockIcon,
 } from "@/components/icons";
 import { SymbolsUsedHere } from "@/components/notation/symbols-used-here";
+import { GoDeeper } from "@/components/readings/go-deeper";
 import { DifficultyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -249,6 +250,8 @@ export function LessonReader({
         <LessonMarkdown labs={lesson.labs}>{lesson.bodyMd}</LessonMarkdown>
 
         <PracticePanel lesson={lesson} signedIn={viewerId !== null} />
+
+        <GoDeeper readings={lesson.readings} />
 
         <div className="flex flex-col gap-6 border-t border-border pt-6">
           <CompleteToggle lesson={lesson} viewerId={viewerId} />
