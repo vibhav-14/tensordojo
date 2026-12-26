@@ -12,7 +12,7 @@ A free, open-source platform for learning machine learning by doing:
 - **Study section.** Courses made of short lessons with worked maths, embedded interactive labs and self-check questions. Each lesson links to the practice problems that put it into code. Roadmaps and a topic map tie the courses together.
 - **No paywall, ever.** There is no billing, no "Pro" tier and no AI tutor. Everything is free and will be open-sourced.
 
-The full plan lives in [`workflow.md`](../workflow.md). The lesson-by-lesson syllabus for every course lives in [`docs/syllabus/`](syllabus/): 16 courses and about 700 lessons.
+The full plan lives in [`workflow.md`](../workflow.md). The lesson-by-lesson syllabus for every course lives in [`docs/syllabus/`](syllabus/): 16 courses and about 700 lessons, including five robotics courses whose lessons are not written yet.
 
 ### Where things stand (2026-12-26)
 
