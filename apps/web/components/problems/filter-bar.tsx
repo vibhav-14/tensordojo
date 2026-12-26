@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { TagDto } from "@tensordojo/shared";
+import type { CompanyDto, TagDto } from "@tensordojo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -18,6 +18,7 @@ interface FilterBarProps {
   onChange: (patch: FilterPatch, options?: ChangeOptions) => void;
   onClear: () => void;
   tags: TagDto[];
+  companies: CompanyDto[];
   /** The status filter needs a signed-in user. */
   showStatus: boolean;
 }
@@ -26,7 +27,14 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const orAny = <T extends string>(value: string): T | undefined =>
   value === ANY ? undefined : (value as T);
 
-export function FilterBar({ filters, onChange, onClear, tags, showStatus }: FilterBarProps) {
+export function FilterBar({
+  filters,
+  onChange,
+  onClear,
+  tags,
+  companies,
+  showStatus,
+}: FilterBarProps) {
   const [text, setText] = useState(filters.q ?? "");
   // When the URL changes (back/forward, or another filter), show the search text that belongs
   // to it. That also drops any search still waiting on the debounce, which would otherwise
@@ -65,7 +73,11 @@ export function FilterBar({ filters, onChange, onClear, tags, showStatus }: Filt
   };
 
   const filtered = Boolean(
-    filters.q || filters.difficulty || filters.tag || (showStatus && filters.status),
+    filters.q ||
+    filters.difficulty ||
+    filters.tag ||
+    filters.company ||
+    (showStatus && filters.status),
   );
 
   return (
@@ -110,6 +122,16 @@ export function FilterBar({ filters, onChange, onClear, tags, showStatus }: Filt
           ...tags.map((tag) => ({ value: tag.slug, label: `${tag.name} (${tag.problemCount})` })),
         ]}
         className="sm:w-52"
+      />
+      <Select
+        aria-label="Company"
+        value={filters.company ?? ANY}
+        onValueChange={(value) => change({ company: orAny(value) })}
+        options={[
+          { value: ANY, label: "All companies" },
+          ...companies.map((c) => ({ value: c.name, label: `${c.name} (${c.problemCount})` })),
+        ]}
+        className="sm:w-44"
       />
       {showStatus ? (
         <Select

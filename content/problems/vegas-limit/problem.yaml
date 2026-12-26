@@ -2,6 +2,7 @@ slug: vegas-limit
 title: "Adaptive Concurrency Limit"
 difficulty: medium
 tags: [system-design, infrastructure]
+company: Netflix
 function:
   name: vegas_limit
   parameters:

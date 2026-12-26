@@ -2,6 +2,7 @@ slug: cautious-limiter
 title: "Cautious Concurrency Limiter"
 difficulty: medium
 tags: [system-design, infrastructure]
+company: Palantir
 function:
   name: cautious_limiter
   parameters:

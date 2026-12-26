@@ -102,6 +102,15 @@ test("the topic filter shows only problems with that tag", async ({ page, reques
   await expect(titles(page)).toHaveText(tagged);
 });
 
+test("the company filter shows only that company's problems", async ({ page, request }) => {
+  const fromNetflix = await listFor(request, "?company=Netflix");
+  expect(titlesOf(fromNetflix)).toContain("Adaptive Concurrency Limit");
+  await openCatalogue(page);
+  await choose(page, "Company", `Netflix (${fromNetflix.total})`);
+  await expect(page).toHaveURL(/\/problems\?company=Netflix$/);
+  await expect(titles(page)).toHaveText(titlesOf(fromNetflix));
+});
+
 const towers = (page: Page) => page.getByRole("navigation", { name: "Biggest topics" });
 
 test("a tower shows its topic's problems, keeps the other filters, and lets go again", async ({

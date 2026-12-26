@@ -2,6 +2,7 @@ slug: exp-golomb-decode
 title: "Exp-Golomb Decoder"
 difficulty: medium
 tags: [data-processing]
+company: Cisco
 function:
   name: exp_golomb_decode
   parameters:

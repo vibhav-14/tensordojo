@@ -161,6 +161,12 @@ describe("rejecting a broken program problem", () => {
       /problem\.yaml: languages is only allowed when kind is program/,
     ],
     [
+      "a company name with stray characters",
+      () => editYaml((s) => `${s}company: "Net/flix"\n`),
+      GAMMA,
+      /problem\.yaml: company: must be a company name of at most 40 characters/,
+    ],
+    [
       "no languages",
       () => editYaml((s) => s.replace("languages: [python, cpp]\n", "")),
       GAMMA,

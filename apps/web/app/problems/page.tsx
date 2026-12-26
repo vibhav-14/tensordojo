@@ -5,14 +5,14 @@ import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query
 import { Catalogue } from "@/components/problems/catalogue";
 import { CatalogueIntro } from "@/components/problems/catalogue-intro";
 import { parseFilters, toSearchParams } from "@/components/problems/filters";
-import { problemListQuery, tagsQuery } from "@/components/problems/queries";
+import { companiesQuery, problemListQuery, tagsQuery } from "@/components/problems/queries";
 import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
 import { TopicTowersSection } from "@/components/problems/topic-towers-section";
 import { TOWERS_HEIGHT } from "@/components/problems/towers-height";
 
 export const metadata: Metadata = {
   title: "Problems",
-  description: "Browse machine-learning practice problems by difficulty and topic.",
+  description: "Browse machine-learning practice problems by difficulty, topic and company.",
 };
 
 /**
@@ -33,6 +33,7 @@ export default async function ProblemsPage({
   const [viewer] = await Promise.all([
     queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => undefined),
     queryClient.prefetchQuery(tagsQuery()),
+    queryClient.prefetchQuery(companiesQuery()),
   ]);
   // undefined: the session lookup failed, so who this is is unknown.
   const viewerId = viewer === undefined ? undefined : (viewer?.id ?? null);

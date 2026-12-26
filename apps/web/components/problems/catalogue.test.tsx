@@ -4,7 +4,7 @@ import type { ProblemListDto, StarredProblemDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Catalogue } from "./catalogue";
 import { parseFilters } from "./filters";
-import { problemListQuery, tagsQuery } from "./queries";
+import { companiesQuery, problemListQuery, tagsQuery } from "./queries";
 import { starListKey, starStateKey } from "@/components/engagement/queries";
 import { ToastProvider } from "@/components/ui/toast";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
@@ -65,6 +65,7 @@ function renderWith(
     { slug: "activation-functions", name: "Activation functions", problemCount: 1 },
     { slug: "probability", name: "Probability", problemCount: 1 },
   ]);
+  client.setQueryData(companiesQuery().queryKey, [{ name: "Netflix", problemCount: 1 }]);
   client.setQueryData(SESSION_QUERY_KEY, viewer);
   if (viewer) client.setQueryData(starListKey(viewer.id), stars);
   render(

@@ -2,6 +2,7 @@ slug: knorm-press
 title: "Compress a KV Cache by Key Norm"
 difficulty: easy
 tags: [llm-serving, ai-infra]
+company: NVIDIA
 function:
   name: knorm_press
   parameters:

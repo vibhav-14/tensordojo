@@ -1,8 +1,20 @@
 // Read-side queries for the problem catalogue. Every query selects only the columns a DTO
 // needs and maps rows to DTOs field by field: reference solutions, expected outputs and
 // hidden test cases are never read here, so no later change to a table can leak them.
-import type { ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
-import { and, asc, count, eq, exists, inArray, not, or, sql, type SQL } from "drizzle-orm";
+import type { CompanyDto, ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  not,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import { notHiddenByContest } from "../contests/visibility.js";
 import { problem, problemTag, solved, tag, testCase } from "../db/schema/index.js";
@@ -13,6 +25,7 @@ export interface ListParams {
   pageSize: number;
   difficulty?: "easy" | "medium" | "hard";
   tag?: string;
+  company?: string;
   q?: string;
   status?: "solved" | "unsolved";
 }
@@ -94,6 +107,7 @@ export async function listProblems(
   const isSolved = solvedBy(db, userId);
   const filters: SQL[] = [listed(db, now)];
   if (params.tag !== undefined) filters.push(hasTag(db, params.tag));
+  if (params.company !== undefined) filters.push(eq(problem.company, params.company));
   if (params.q !== undefined) filters.push(matchesText(params.q));
   if (params.status !== undefined && userId !== null) {
     filters.push(params.status === "solved" ? isSolved : not(isSolved));
@@ -176,6 +190,17 @@ export async function listTags(db: Db, now: Date, problemId?: string): Promise<T
     .where(ofProblem)
     .groupBy(tag.id)
     .orderBy(asc(tag.name), asc(tag.slug));
+}
+
+/** Companies behind at least one problem listed at `now`, with that count, sorted by name. */
+export async function listCompanies(db: Db, now: Date): Promise<CompanyDto[]> {
+  const name = sql<string>`${problem.company}`;
+  return db
+    .select({ name, problemCount: count() })
+    .from(problem)
+    .where(and(isNotNull(problem.company), listed(db, now)))
+    .groupBy(problem.company)
+    .orderBy(sql`lower(${problem.company}) collate "C"`);
 }
 
 async function neighbours(

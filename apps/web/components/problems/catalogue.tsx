@@ -16,7 +16,7 @@ import { ProblemTableSkeleton } from "./catalogue-skeleton";
 import { FilterBar } from "./filter-bar";
 import type { CatalogueFilters } from "./filters";
 import { ProblemTable } from "./problem-table";
-import { problemListQuery, tagsQuery } from "./queries";
+import { companiesQuery, problemListQuery, tagsQuery } from "./queries";
 import { useCatalogueFilters } from "./use-catalogue-filters";
 
 /** "x / y solved", or under a status filter (where every row has that status) just "y solved". */
@@ -71,6 +71,7 @@ export function Catalogue({ serverViewerId }: { serverViewerId: string | null | 
         : undefined,
   });
   const tags = useQuery(tagsQuery());
+  const companies = useQuery(companiesQuery());
   // One request for every row's star; the catalogue API itself knows nothing about stars.
   const stars = useQuery({ ...starListQuery(viewerId ?? ""), enabled: signedIn });
   const starredSlugs = useMemo(
@@ -123,7 +124,7 @@ export function Catalogue({ serverViewerId }: { serverViewerId: string | null | 
         ) : (
           <EmptyState
             title="No problems match"
-            description="Try a shorter search or a different topic."
+            description="Try a shorter search, or a different topic or company."
             action={
               <Button variant="secondary" onClick={clearFilters}>
                 Clear filters
@@ -169,6 +170,7 @@ export function Catalogue({ serverViewerId }: { serverViewerId: string | null | 
         onChange={changeFilters}
         onClear={clearFilters}
         tags={tags.data ?? []}
+        companies={companies.data ?? []}
         showStatus={signedIn}
       />
       {body}

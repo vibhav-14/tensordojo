@@ -6,11 +6,14 @@ const parse = (search: string) => parseFilters(new URLSearchParams(search));
 describe("parseFilters", () => {
   // Catches: a shared link losing a filter on the way from the URL to the API.
   it("reads every filter", () => {
-    expect(parse("q=soft&difficulty=medium&tag=linear-algebra&status=solved&page=2")).toEqual({
+    expect(
+      parse("q=soft&difficulty=medium&tag=linear-algebra&company=NVIDIA&status=solved&page=2"),
+    ).toEqual({
       page: 2,
       q: "soft",
       difficulty: "medium",
       tag: "linear-algebra",
+      company: "NVIDIA",
       status: "solved",
     });
   });
@@ -24,6 +27,8 @@ describe("parseFilters", () => {
     "difficulty=extreme",
     "tag=Not%20A%20Slug",
     "status=done",
+    "company=%00",
+    `company=${"a".repeat(41)}`,
     `tag=${"a".repeat(65)}`,
     "q=%20%20%20",
   ])("drops the invalid value in %s", (search) => {
@@ -40,9 +45,12 @@ describe("filtersToSearch", () => {
   // Catches: equal filters producing different URLs, which splits the query cache and makes
   // the server-rendered page miss its hydrated data.
   it("writes a canonical string that parses back to the same filters", () => {
-    const search = "page=3&status=unsolved&tag=metrics&difficulty=easy&q=mean+squared";
+    const search =
+      "page=3&company=Cisco&status=unsolved&tag=metrics&difficulty=easy&q=mean+squared";
     const canonical = filtersToSearch(parse(search));
-    expect(canonical).toBe("q=mean+squared&difficulty=easy&tag=metrics&status=unsolved&page=3");
+    expect(canonical).toBe(
+      "q=mean+squared&difficulty=easy&tag=metrics&company=Cisco&status=unsolved&page=3",
+    );
     expect(filtersToSearch(parse(canonical))).toBe(canonical);
   });
 

@@ -1,10 +1,10 @@
-import type { ProblemListDto, TagDto } from "@tensordojo/shared";
+import type { CompanyDto, ProblemListDto, TagDto } from "@tensordojo/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { filtersToSearch, type CatalogueFilters } from "./filters";
 
-// Tags change only when content is re-seeded.
-const TAGS_STALE_MS = 5 * 60_000;
+// Tags and companies change only when content is re-seeded.
+const CONTENT_STALE_MS = 5 * 60_000;
 
 /** The viewer's part of a query key. Keys are compared as JSON, where undefined equals null. */
 export const viewerKey = (viewerId: string | null | undefined) =>
@@ -39,6 +39,14 @@ export function tagsQuery() {
   return queryOptions({
     queryKey: ["tags"],
     queryFn: ({ signal }) => apiFetch<TagDto[]>("/api/tags", { signal }),
-    staleTime: TAGS_STALE_MS,
+    staleTime: CONTENT_STALE_MS,
+  });
+}
+
+export function companiesQuery() {
+  return queryOptions({
+    queryKey: ["companies"],
+    queryFn: ({ signal }) => apiFetch<CompanyDto[]>("/api/companies", { signal }),
+    staleTime: CONTENT_STALE_MS,
   });
 }

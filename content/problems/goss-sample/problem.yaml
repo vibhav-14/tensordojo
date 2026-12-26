@@ -2,6 +2,7 @@ slug: goss-sample
 title: "Gradient-Based One-Side Sampling"
 difficulty: medium
 tags: [ensembles, decision-trees]
+company: Microsoft
 function:
   name: goss_sample
   parameters:
