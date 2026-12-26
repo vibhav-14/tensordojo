@@ -1,10 +1,10 @@
-A rate limiter must know how fast each client is sending requests. Storing the time of every request is exact, but it uses a lot of memory. Counting per period uses little, but the count falls to zero at every new period, so a burst across the boundary slips through. Cloudflare's Pingora, the library behind its proxy servers, can blend the two latest periods instead: it keeps only two counts per client and still gives a smooth estimate.
+A rate limiter must know how fast each client is sending requests. Storing the time of every request is exact, but it uses a lot of memory. Counting per period uses little, but the count falls to zero at every new period, so a burst across the boundary slips through. Cloudflare's Pingora, the library behind its proxy servers, can blend the two latest periods instead. This needs only two counts per client and still gives a smooth estimate.
 
 Replay a list of requests and return the client's estimated rate right after each one.
 
 ## Formula
 
-Let $f$ be the part of the current period that has passed, from 0 to 1. The estimated number of requests in the last full interval is
+Let $f$ be the part of the current period that has passed, from 0 to 1. The estimated number of requests in the last `interval_ms` milliseconds is
 
 $$\text{estimate} = \text{previous} \cdot (1 - f) + \text{current}$$
 

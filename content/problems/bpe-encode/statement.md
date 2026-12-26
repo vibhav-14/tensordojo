@@ -16,7 +16,7 @@ A list of token IDs:
 
 ## Rules
 
-1. Turn the text into its UTF-8 bytes. Each byte is a part.
+1. Turn the text into its UTF-8 bytes. Each byte is a part. Turn every entry of `merges` into UTF-8 bytes too, and compare bytes with bytes.
 2. Look at every pair of neighbouring parts. Join the two and look the result up in `merges`.
 3. Of all the pairs found, take the one that comes **earliest in `merges`**. If it occurs more than once, take the leftmost.
 4. Replace those two parts with the joined part and go back to step 2.

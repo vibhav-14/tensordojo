@@ -11,7 +11,7 @@ An ID is made of four fields. From the highest bits to the lowest:
 3. `worker_id`, 5 bits
 4. the sequence number, `sequence_bits` bits
 
-With $s$ = `sequence_bits`, that is
+With $s$ = `sequence_bits`, and $t$ the time of the ID in milliseconds since 1970 (the clock reading, or the next millisecond after a wait), that is
 
 $$\text{id} = (t - 1288834974657) \cdot 2^{s+10} + \text{datacenter} \cdot 2^{s+5} + \text{worker} \cdot 2^{s} + \text{sequence}$$
 
@@ -60,7 +60,7 @@ One bit allows two IDs per millisecond. The third request finds the field full a
 
 ## Constraints
 
-- Up to 500 requests. Every reading is at least `1288834974657` and below `4000000000000`.
+- Up to 500 requests. Every reading is at least `1288834974657` and below `3400000000000`.
 - `datacenter_id` and `worker_id` are from 0 to 31. `sequence_bits` is from 1 to 12.
 - The answer must match exactly.
 
@@ -68,4 +68,4 @@ One bit allows two IDs per millisecond. The third request finds the field full a
 
 Twitter (now X) · [`IdWorker.scala` in Snowflake](https://github.com/twitter-archive/snowflake/blob/b3f6a3c6ca8e1b6847baa6ff42bf72201e2c2231/src/main/scala/com/twitter/service/snowflake/IdWorker.scala) · [Apache License 2.0](https://github.com/twitter-archive/snowflake/blob/b3f6a3c6ca8e1b6847baa6ff42bf72201e2c2231/LICENSE)
 
-Copyright 2010-2012 Twitter, Inc. TensorDojo replays a list of clock readings instead of reading the clock, makes the size of the sequence field an input, returns `"rejected"` where the original raises an error, and returns IDs as strings. The statement, examples and tests are new.
+Copyright 2010-2012 Twitter, Inc. TensorDojo replays a list of clock readings instead of reading the clock, makes the size of the sequence field an input, treats a wait as exactly one millisecond where the original keeps reading the clock until it moves on, returns `"rejected"` where the original raises an error, and returns IDs as strings. The statement, examples and tests are new.

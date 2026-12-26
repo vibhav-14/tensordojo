@@ -8,7 +8,7 @@ For timestamps $t_0, t_1, \dots$ the gap and its change are
 
 $$\Delta_i = t_i - t_{i-1}, \qquad c_i = \Delta_i - \Delta_{i-1}$$
 
-There is no gap before $t_1$, so use $\Delta_0 = 60$.
+The first timestamp has no gap before it, so use $\Delta_0 = 60$. That makes $c_1 = \Delta_1 - 60$.
 
 ## Input
 
@@ -45,7 +45,7 @@ timestamps = [5, 65, 60065, 60125]
 Output: "00000000000000000000000000001010111110000000000000001110101000100011111101111111111111110001010111011100"
 ```
 
-The second gap is 60000, so $c = 59940$ and $v = 59939$, which needs the 32-bit form. The last gap is back to 60, so $c = -59940$, and $v$ is the same.
+The second gap is 60000, so $c = 59940$ and $v = 59939$, which needs the 32-bit form. The last gap is back to 60, so $c = -59940$. It is negative, so $v = -59940$ too, which also needs the 32-bit form.
 
 ## Constraints
 
@@ -56,4 +56,4 @@ The second gap is 60000, so $c = 59940$ and $v = 59939$, which needs the 32-bit 
 
 Meta (published as Facebook) · [`TimeSeriesStream::appendTimestamp` in Beringei](https://github.com/facebookarchive/beringei/blob/75c3002b179d99c8709323d605e7d4b53484035c/beringei/lib/TimeSeriesStream.cpp#L111) · [BSD 3-Clause License](https://github.com/facebookarchive/beringei/blob/75c3002b179d99c8709323d605e7d4b53484035c/LICENSE)
 
-Copyright (c) 2016-present, Facebook, Inc. All rights reserved. TensorDojo compresses only the timestamps, not the values stored between them, and returns the bits as text instead of packing them into bytes. The statement, examples and tests are new.
+Copyright (c) 2016-present, Facebook, Inc. All rights reserved. TensorDojo compresses only the timestamps, not the values stored between them, keeps every timestamp where the original can drop one that comes too soon after the last, and returns the bits as text instead of packing them into bytes. The statement, examples and tests are new.
