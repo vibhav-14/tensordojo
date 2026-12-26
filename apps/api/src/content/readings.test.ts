@@ -216,7 +216,7 @@ describe("lesson readings", () => {
     ],
     // jsonb cannot store either, so the seed would fail; and Python and JavaScript disagree on
     // which of the others are whitespace, so they would disagree on duplicate titles.
-    ...["\\u0000", "\\ud800", "\\u0085", "\\u001c", "\\ufeff", "\\u00a0", "\\u202e"].map(
+    ...["\\u0000", "\\ud800", "\\u0085", "\\u001c", "\\ufeff", "\\u00a0", "\\u202e", "\\u00ad", "\\u200f"].map(
       (escape): [string, () => Promise<unknown>, RegExp] => [
         `a title containing ${escape}`,
         () => setReadings(reading({ title: `"A${escape}Paper"` })),
@@ -252,6 +252,43 @@ describe("lesson readings", () => {
       "an empty item in authors",
       () => setReadings(reading({ authors: '["A",,]' })),
       /empty item in flow sequence|invalid YAML/,
+    ],
+    [
+      "authors as dashes inside brackets",
+      () => setReadings(reading({ authors: "[\n      - Ada Lovelace\n    ]" })),
+      /quote this value|nested flow collections/,
+    ],
+    [
+      "a no-break space before an unquoted author",
+      () => setReadings(reading({ authors: "[Ada, \u00a0Bob]" })),
+      /readings\.0\.authors.*: must not contain control or invisible characters/,
+    ],
+    ...[
+      ["a value on the line after its key", { url: '\n      "https://example.org/a"' }],
+      ["a list on the line after its key", { authors: '\n      ["A"]' }],
+    ].map(([label, override]): [string, () => Promise<unknown>, RegExp] => [
+      label as string,
+      () => setReadings(reading(override as Record<string, string>)),
+      /expected 'key: value' on one line/,
+    ]),
+    [
+      "a quoted key",
+      () => setReadings(reading().replace("level:", '"level":')),
+      /expected 'key: value' on one line/,
+    ],
+    [
+      "a tab before an item on a line of its own",
+      () => setReadings(reading({ authors: '[\n    \t"A"\n    ]' })),
+      /tabs are not allowed for indentation/,
+    ],
+    [
+      "the same book, once with a comment after an apostrophe in its title",
+      () =>
+        setReadings(
+          reading({ kind: "book", url: null, title: "Bishop's Book # 2nd edition" }) +
+            reading({ kind: "book", url: null, title: `"Bishop's Book"` }),
+        ),
+      /readings\.1: cites the same work as readings\.0/,
     ],
     [
       "the same URL twice",

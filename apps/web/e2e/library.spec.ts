@@ -28,9 +28,20 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-type Entry = { course: LibraryCourseDto; work: LibraryReadingDto };
+/** One card: a work under a topic, with that topic's citations. */
+type Entry = { course: LibraryCourseDto; topic: string; work: LibraryReadingDto };
 const entries = (library: LibraryCourseDto[]): Entry[] =>
-  library.flatMap((course) => course.readings.map((work) => ({ course, work })));
+  library.flatMap((course) =>
+    course.modules.flatMap(({ slug, title: topic }) =>
+      course.readings
+        .map((work) => ({
+          ...work,
+          citations: work.citations.filter((c) => c.moduleSlug === slug),
+        }))
+        .filter((work) => work.citations.length > 0)
+        .map((work) => ({ course, topic, work })),
+    ),
+  );
 
 /** The titles the page lists, sorted; each work's name ends in a note for screen readers. */
 async function expectTitles(page: Page, expected: Entry[]) {
@@ -45,8 +56,8 @@ async function expectTitles(page: Page, expected: Entry[]) {
   }
 }
 
-// Catches: courses or topics missing, empty or out of order, a work listed once per citing
-// lesson, a citing lesson missing or linking nowhere, or an outbound link that hands the page to
+// Catches: courses or topics missing, empty or out of order, a work missing under a
+// topic that cites it, a citing lesson missing or linking nowhere, or an outbound link that hands the page to
 // the site it opens.
 test("library: groups works by course and topic, with links to the lessons citing them", async ({
   page,
@@ -62,16 +73,14 @@ test("library: groups works by course and topic, with links to the lessons citin
   );
   await expect(works(page)).toHaveCount(entries(library).length);
 
-  const { course, work } =
+  const { course, topic, work } =
     entries(library).find((e) => e.work.citations.length > 1) ?? entries(library)[0]!;
   const section = main(page).getByRole("region", { name: course.title, exact: true });
-  const topics = course.modules.filter((m) =>
-    course.readings.some((r) => r.citations[0]!.moduleSlug === m.slug),
-  );
-  await expect(section.getByRole("heading", { level: 3 })).toHaveText(topics.map((t) => t.title));
-  const topic = topics.find((t) => t.slug === work.citations[0]!.moduleSlug)!;
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText([
+    ...new Set(entries([course]).map((e) => e.topic)),
+  ]);
   const card = section
-    .getByRole("region", { name: topic.title, exact: true })
+    .getByRole("region", { name: topic, exact: true })
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name: work.title }) });
   await expect(card.getByRole("list").getByRole("link")).toHaveText(

@@ -115,7 +115,7 @@ WHITESPACE_RE = re.compile(r"[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2
 # What reading text may not hold: control characters (jsonb cannot store U+0000), lone
 # surrogates, any space but U+0020, and invisible or direction-changing characters.
 BAD_TEXT_CHAR_RE = re.compile(
-    r"[\x00-\x1f\x7f-\xa0\u1680\u2000-\u200b\u2028-\u202f\u205f\u2060\u2066-\u2069\u3000\ufeff\ud800-\udfff]"
+    r"[\x00-\x1f\x7f-\xa0\xad\u061c\u1680\u2000-\u200b\u200e\u200f\u2028-\u202f\u205f\u2060\u2066-\u2069\u3000\ufeff\ud800-\udfff]"
 )
 # Markup a reader would see as typed, since reading text is shown as plain text: an HTML tag or
 # comment, a Markdown link, or maths ("P<NP?" and "$5 or $6" are none of these).

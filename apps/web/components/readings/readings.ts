@@ -1,6 +1,7 @@
 import {
   READING_KINDS,
   READING_LEVELS,
+  type LibraryCitationDto,
   type LibraryCourseDto,
   type LibraryReadingDto,
   type ReadingDto,
@@ -63,12 +64,14 @@ export function parseLibraryFilters(
   };
 }
 
+const topicTitle = (course: LibraryCourseDto, { moduleSlug }: LibraryCitationDto) =>
+  course.modules.find((m) => m.slug === moduleSlug)?.title ?? "";
 const normalise = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 
 /**
  * The library with only the citations that match every filter, and only the works and courses
- * that still have one. The search matches the work's title, an author or the year, or what a
- * citing lesson says about it.
+ * that still have one. The search matches the work's title, an author or the year, or a citing
+ * lesson, its topic, or what it says about the work.
  */
 export function filterLibrary(
   courses: LibraryCourseDto[],
@@ -87,7 +90,7 @@ export function filterLibrary(
           const citations = work.citations.filter(
             (x) =>
               (!filters.level || x.level === filters.level) &&
-              (workFound || found([x.where, x.why, x.lessonTitle])),
+              (workFound || found([x.where, x.why, x.lessonTitle, topicTitle(c, x)])),
           );
           return { ...work, citations };
         })
@@ -103,14 +106,19 @@ export interface LibraryTopic {
 }
 
 /**
- * A course's works by topic, in course order. Each work is listed once, under the topic that
- * cites it first; a topic with none is left out.
+ * A course's works by topic, in course order. A work is listed under every topic citing it, with
+ * that topic's citations only; a topic with none is left out.
  */
 export function topicsOf(course: LibraryCourseDto): LibraryTopic[] {
   return course.modules
     .map((m) => ({
       ...m,
-      readings: course.readings.filter((work) => work.citations[0]?.moduleSlug === m.slug),
+      readings: course.readings
+        .map((work) => ({
+          ...work,
+          citations: work.citations.filter((c) => c.moduleSlug === m.slug),
+        }))
+        .filter((work) => work.citations.length > 0),
     }))
     .filter((topic) => topic.readings.length > 0);
 }

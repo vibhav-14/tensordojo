@@ -133,7 +133,7 @@ const WHITESPACE_RE =
 // surrogates, any space but U+0020, and invisible or direction-changing characters.
 const BAD_TEXT_CHAR_RE =
   // eslint-disable-next-line no-control-regex
-  /[\x00-\x1f\x7f-\xa0\u1680\u2000-\u200b\u2028-\u202f\u205f\u2060\u2066-\u2069\u3000\ufeff\ud800-\udfff]/u;
+  /[\x00-\x1f\x7f-\xa0\xad\u061c\u1680\u2000-\u200b\u200e\u200f\u2028-\u202f\u205f\u2060\u2066-\u2069\u3000\ufeff\ud800-\udfff]/u;
 // Markup a reader would see as typed, since reading text is shown as plain text: an HTML tag or
 // comment, a Markdown link, or maths ("P<NP?" and "$5 or $6" are none of these).
 const MARKUP_RE =

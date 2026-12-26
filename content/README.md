@@ -80,6 +80,7 @@ Rules of the subset (they apply to `problem.yaml` and study plans alike):
 
 - No block scalars (`|`, `>`), anchors (`&`), aliases (`*`), tags (`!`), flow mappings (`{a: 1}`), nested bracket lists, strings over several lines, or `---` document markers.
 - A bracket list may run over several lines, indented more than its key, with comments and a trailing comma.
+- Keys are unquoted, and a value starts on the same line as its key.
 - Double-quoted strings may use only JSON escapes (`\n`, `\t`, `\"`, `\\`, `\uXXXX`, ...). YAML-only escapes such as `\x41` are rejected.
 - Unquoted values follow the YAML 1.2 core schema, as the app's parser does: `true`/`false`, `null`/`~`, decimal numbers, and also `0x1F` (hex), `0o17` (octal), `.inf` and `.nan`, which are numbers, not strings. Quote any string that could be read as one of these (`title: "0x1F"`).
 - Integers and floats are different types: `1.0` is a float, so it is rejected where an integer is required (a study plan's `position`).

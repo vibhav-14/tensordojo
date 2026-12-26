@@ -134,6 +134,7 @@ describe("library filters", () => {
         ["ml", "book pca"],
       ],
     ],
+    ["a topic", { q: "matrices" }, [["maths", "book svd"]]],
     ["what a lesson says about it", { q: "full  derivation" }, [["ml", "book pca"]]],
     [
       "a search and a level together",
@@ -147,22 +148,30 @@ describe("library filters", () => {
 
 describe("library topics", () => {
   const outline = (course: LibraryCourseDto) =>
-    topicsOf(course).map((topic) => [topic.slug, ...topic.readings.map((r) => r.title)]);
+    topicsOf(course).map((topic) => [
+      topic.slug,
+      ...topic.readings.map((r) => [r.title, ...r.citations.map((c) => c.lessonSlug)].join(" / ")),
+    ]);
 
-  // Catches: a work listed under every topic that cites it, topics out of course order, or an
-  // empty topic heading.
-  it("lists each work once, under the first topic citing it, in course order", () => {
-    expect(outline(MATHS)).toEqual([["vectors", MML.title]]);
+  // Catches: a work missing under a later topic that cites it, listed there with another topic's
+  // lessons, or topics in the order of the works instead of the course.
+  it("lists a work under every topic citing it, in course order", () => {
+    expect(outline(MATHS)).toEqual([
+      ["vectors", `${MML.title} / dot-product`],
+      ["matrices", `${MML.title} / svd`],
+    ]);
+    const swapped = { ...MATHS, modules: MATHS.modules.toReversed() };
+    expect(outline(swapped).map(([slug]) => slug)).toEqual(["matrices", "vectors"]);
     expect(outline(ML)).toEqual([
-      ["training", ADAM.title],
-      ["models", MML.title],
+      ["training", `${ADAM.title} / optimisers`],
+      ["models", `${MML.title} / pca`],
     ]);
   });
 
-  // Catches: a filtered work filed under a topic none of its remaining lessons belong to.
-  it("moves a work to the first topic still citing it after filtering", () => {
+  // Catches: an empty heading for a topic whose citations were all filtered out.
+  it("leaves out a topic with no citation left after filtering", () => {
     const [maths] = filterLibrary([MATHS], { ...ANY, level: "core" });
-    expect(outline(maths!)).toEqual([["matrices", MML.title]]);
+    expect(outline(maths!)).toEqual([["matrices", `${MML.title} / svd`]]);
   });
 
   // Catches: the page's count including a work once per course.
