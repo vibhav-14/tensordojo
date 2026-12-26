@@ -77,12 +77,14 @@ def test_argv_carries_every_isolation_flag():
                  ("--pull", "never"), ("--log-driver", "none"), ("--name", "tensordojo-run-x")]:
         assert pair in _pairs(argv), pair
     assert {"-i", "--read-only"} <= set(argv)
-    for forbidden in ("-v", "--volume", "--mount", "-e", "--env", "--env-file", "--privileged", "--rm",
+    for forbidden in ("-v", "--volume", "--mount", "-e", "--env-file", "--privileged", "--rm",
                       "-p", "--publish", "--network=host", "--pid", "--userns"):
         assert forbidden not in argv
-    # After the image comes only the fixed command: an in-container KILL backstop around the harness.
-    image_at = argv.index(SETTINGS.runner_image)
-    assert argv[image_at + 1:] == ["timeout", "--signal=KILL", "6.0", *HARNESS_COMMAND]
+    # After the image comes only the fixed command: the function harness itself, as the container's
+    # PID 1 (no `timeout` wrapper), told so by the one environment variable it gets.
+    assert argv[argv.index(SETTINGS.runner_image) + 1:] == HARNESS_COMMAND
+    assert [argv[i + 1] for i, arg in enumerate(argv) if arg == "--env"] == ["TENSORDOJO_SANDBOX_INIT=1"]
+    assert argv.index("--init=false") < argv.index(SETTINGS.runner_image)
     assert "--runtime" not in argv
 
 
@@ -168,8 +170,27 @@ def test_inspect_failure_is_reported_as_such_and_still_removes(fake_docker, capl
         response = execute(request(), DockerSandbox(SETTINGS), SETTINGS)
     assert response.verdict == "internal_error"
     assert "inspect" in caplog.text and "did not start" not in caplog.text
-    assert "No such container" not in response.stderr
+    assert "Error response from daemon" not in response.stderr
     assert len(fake_docker.commands("rm")) == 1
+
+
+def test_an_inspect_failure_after_a_timeout_is_still_a_timeout(fake_docker):
+    # Catches: a run that passed its deadline and then slowed Docker until the inspect failed being
+    # an infrastructure error, which is not stored and carries no contest penalty.
+    fake_docker.mode("hang_inspect_fail")
+    response = execute(request(time_ms=300), DockerSandbox(SETTINGS), SETTINGS)
+    assert response.verdict == "time_limit_exceeded"
+    assert len(fake_docker.commands("rm")) == 1
+
+
+def test_a_container_that_was_never_created_is_not_the_users_timeout(fake_docker, caplog):
+    # Catches: an overloaded daemon that blocks `docker run` past the deadline being charged to the
+    # user as a time limit (a contest penalty) for code that never ran.
+    fake_docker.mode("hang_uncreated")
+    with caplog.at_level(logging.ERROR):
+        response = execute(request(time_ms=300), DockerSandbox(SETTINGS), SETTINGS)
+    assert response.verdict == "internal_error"
+    assert "never created" in caplog.text
 
 
 def test_health_probes_are_cached(fake_docker):

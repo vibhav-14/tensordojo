@@ -395,8 +395,8 @@ describe("POST /problems/:slug/submit", () => {
 
   // Catches: one run's verdict hiding a worse one from the other run, counts not summed, or a
   // hidden-run verdict that user code can choose (memory_limit_exceeded by raising MemoryError)
-  // passed on instead of one derived from the hidden statuses, compile_error included: a
-  // function run's report is forgeable, and a chosen compile error could dodge a penalty.
+  // passed on instead of one derived from the hidden statuses, compile_error included: user code
+  // can leave its function undefined when it likes, and a chosen one could dodge a penalty.
   it.each<[JudgeVerdict, JudgeVerdict, JudgeVerdict, number]>([
     ["accepted", "accepted", "accepted", 9],
     ["accepted", "wrong_answer", "wrong_answer", 3],
@@ -449,8 +449,7 @@ describe("POST /problems/:slug/submit", () => {
     expect(result.passed).toBe(3 + statuses.filter((s) => s === "passed").length);
   });
 
-  // Catches: numbers from the hidden run (runtimes user code can plant by patching the
-  // harness timer) reaching the response, the stored submission or the history.
+  // Catches: numbers from the hidden run (runtimes user code can plant by sleeping) reaching the response, the stored submission or the history.
   it("reports and stores only the public run's runtime", async () => {
     const { cookie, id } = await newUser();
     respond = (req) => {
@@ -604,7 +603,7 @@ describe("POST /problems/:slug/submit", () => {
     });
 
     // Catches: a compile error going unexplained when no public run exists to show it, or
-    // being taken from the hidden run, whose report user code can forge.
+    // being taken from the hidden run, where user code can fail to load on purpose.
     it("shows a compile error from a probe run that holds no hidden input", async () => {
       const { cookie } = await newUser();
       respond = (req) => judgeResult(req, "compile_error", "SyntaxError: invalid syntax");
@@ -929,6 +928,10 @@ describe("submit deadlines", () => {
     // per case and the compile step.
     expect(programCallBudgetMs(slow.program, "cpp", 6)).toBeGreaterThanOrEqual(
       20_000 + 6 * 250 + 12_000,
+    );
+    // Python has no compile step, but the judge checks its syntax first.
+    expect(programCallBudgetMs(slow.program, "python", 6)).toBeGreaterThanOrEqual(
+      20_000 + 6 * 250 + 5_500 + 3_000,
     );
     expect(submitBudgetMs(program, "python", 3, 6)).toBe(60_000);
     const sigmoid = (await exec(db, "sigmoid", new Date()))!;

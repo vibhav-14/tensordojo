@@ -9,7 +9,7 @@ TensorDojo is free and open source, and so is every lesson. All content is writt
 
 ## How the study section is organised
 
-The study section has two sections.
+The study section has three sections.
 
 **Learn** teaches the ideas, from mathematics up to current research and the systems that run models.
 
@@ -32,12 +32,26 @@ The study section has two sections.
 | 2 | [Production AI Systems](production-ai-systems.md) | `production-ai-systems` | 51 | 20 |
 | 3 | [ML Engineering and MLOps](ml-engineering-and-mlops.md) | `ml-engineering-and-mlops` | 18 | 10 |
 
-Total: 11 courses, 94 modules, 528 lessons, about 224 hours of reading and lab time before practice.
+**Robotics and autonomous systems** teaches the engineering of robots, drones and autonomous systems, with a live 3-D simulation in every lesson of the new courses. It opens with [Robotics Foundations](robotics-foundations.md), listed under Learn above until the section exists in the platform, and continues with five courses. Machine Learning for Robots comes last because its deployment lessons build on the runtime monitors of the safety-critical course.
+
+| Order | Course | Slug | Lessons | Hours (approx.) |
+| --- | --- | --- | --- | --- |
+| 1 | [Sensors and Calibration](sensors-and-calibration.md) | `sensors-and-calibration` | 33 | 15 |
+| 2 | [State Estimation and Sensor Fusion](state-estimation-and-sensor-fusion.md) | `state-estimation-and-sensor-fusion` | 37 | 18 |
+| 3 | [Aerial Robotics: Drones](aerial-robotics-drones.md) | `aerial-robotics-drones` | 32 | 16 |
+| 4 | [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md) | `safety-critical-autonomy` | 35 | 18 |
+| 5 | [Machine Learning for Robots](machine-learning-for-robots.md) | `machine-learning-for-robots` | 36 | 18 |
+
+The safety-critical autonomy course carries the scope line from `workflow.md` at its top, and the estimation, drone and robot-learning courses apply it to their own examples: the section teaches reliability, security, verification and law, and never weapon targeting, munition guidance, lethality, evading detection or countermeasures, or attack tactics.
+
+The files of the five new robotics courses extend the entry format in three small ways: each module lists **Readings** (real, legally available books and papers, with a level and a reason), every lesson's **Labs** names a `sim-` key from labs.md, and lessons near the scope line carry a **Scope** bullet saying what they leave out. Where a course has a Scope section, it binds every lesson in that course.
+
+Total: 16 courses, 128 modules, 701 lessons, about 309 hours of reading and lab time before practice.
 
 Supporting documents:
 
 - [roadmaps.md](roadmaps.md): eight ordered paths across courses for different goals.
-- [labs.md](labs.md): the 60 interactive labs to build, each mapped to the lessons that embed it.
+- [labs.md](labs.md): the 60 interactive labs to build, each mapped to the lessons that embed it, and the 133 live 3-D robotics simulations with the 14 shared scenes they are built from.
 - [notation.md](notation.md): notation categories, the symbols each must cover, house conventions and the decoded-formula set.
 - [coverage.md](coverage.md): lesson counts and the coverage review behind this syllabus.
 
@@ -72,7 +86,7 @@ Reference conventions:
 
 - A bare slug in backticks (`gradients`) is a lesson in the same course. A prefixed slug (`mathematics-for-machine-learning/gradients`) is a lesson in another course. These map directly to the `prerequisites` front matter of lesson files.
 - Lesson slugs are unique within a course. Module slugs are given at the top of each module and are the folder names under `content/courses/<course>/`.
-- **Practice** names only problems that exist in `content/problems/`. The ten current problems are linked from 91 lessons. A "new problem idea" is a proposal for the problem track, not a commitment: 209 distinct ideas appear, written as small, pure-Python functions with deterministic tests so they fit the existing judge. Ideas are added to the problem backlog when the lesson that needs them is written.
+- **Practice** names only problems that exist in `content/problems/`. Twelve current problems are linked from 93 lessons. A "new problem idea" is a proposal for the problem track, not a commitment: 390 distinct ideas appear, written as small, pure-Python functions with deterministic tests so they fit the existing judge. An "existing problem idea" points to an idea another lesson already proposes, so the two lessons share one problem. Ideas are added to the problem backlog when the lesson that needs them is written.
 - **Labs** names keys defined in labs.md. Three of them (`activation-explorer`, `softmax-temperature`, `gradient-descent-path`) exist already; the rest are to be built in Phase C. Inline "idea: ..." labs are suggestions the lesson can ship without.
 - **Length** is a budget, not a target. Lessons that run more than 50% over budget should be split.
 

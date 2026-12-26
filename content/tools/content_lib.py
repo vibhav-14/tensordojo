@@ -432,8 +432,8 @@ def problem_dirs(root: Path, only: str | None) -> list[Path]:
 # the same table; change them together.
 
 CHECKERS = ("exact", "tokens", "float")
-_NUMBER_TOKEN_RE = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
-_INTEGER_TOKEN_RE = re.compile(r"([+-]?)0*(\d+)", re.ASCII)
+_NUMBER_TOKEN_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
+_INTEGER_TOKEN_RE = re.compile(r"([+-]?)(\d+)", re.ASCII)
 # Only ASCII whitespace separates tokens and trails lines, as in the content tools and C++.
 _WHITESPACE_RE = re.compile(r"[ \t\n\r\f\v]+")
 _TRAILING = " \t\r\f\v"
@@ -447,7 +447,8 @@ def _normalise_lines(text: str) -> str:
 def _canonical_integer(match: re.Match[str]) -> str:
     """An integer token without leading zeros, and with no sign on zero."""
     sign, digits = match.groups()
-    return digits if digits == "0" else ("-" if sign == "-" else "") + digits
+    digits = digits.lstrip("0")
+    return ("-" if sign == "-" else "") + digits if digits else "0"
 
 
 def _tokens(text: str) -> list[str]:
