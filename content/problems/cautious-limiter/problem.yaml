@@ -1,0 +1,21 @@
+slug: cautious-limiter
+title: "Cautious Concurrency Limiter"
+difficulty: medium
+tags: [system-design, infrastructure]
+function:
+  name: cautious_limiter
+  parameters:
+    - name: events
+      type: "list[list[str]]"
+      description: "Pairs of an action (start, success, drop or ignore) and a request id, in time order."
+      example: "[[\"start\", \"a\"], [\"success\", \"a\"]]"
+    - name: initial_limit
+      type: "int"
+      description: "The concurrency limit before the first event."
+      example: "2"
+  returns:
+    type: "dict[str, list[bool] | list[float]]"
+    description: "A dictionary with admitted (one boolean per start event) and limits (the limit after every event)."
+is_premium: false
+visualization: null
+related: [circuit-breaker, token-bucket]
