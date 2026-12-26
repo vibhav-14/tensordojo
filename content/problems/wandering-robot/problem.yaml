@@ -1,0 +1,17 @@
+slug: wandering-robot
+title: "Wandering Robot"
+difficulty: hard
+kind: program
+tags: [competitive-programming, google-kick-start, probability]
+company: Google
+languages: [python, cpp]
+limits:
+  time_ms: 3000
+  memory_mb: 256
+checker: float
+tolerance:
+  rtol: 1.0e-5
+  atol: 1.0e-5
+is_premium: false
+visualization: null
+related: [robot-path-decoding, merge-cards]

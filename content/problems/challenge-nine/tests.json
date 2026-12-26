@@ -1,0 +1,72 @@
+[
+  {
+    "id": "test-1",
+    "name": "Google's sample",
+    "stdin": "3\n5\n33\n12121\n",
+    "expected_stdout": "Case #1: 45\nCase #2: 333\nCase #3: 121212\n",
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "small cases from Google's tests",
+    "stdin": "5\n9677\n23\n109\n75096\n80512\n",
+    "expected_stdout": "Case #1: 79677\nCase #2: 234\nCase #3: 1089\nCase #4: 705096\nCase #5: 280512\n",
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "more small cases from Google's tests",
+    "stdin": "5\n87\n64\n16\n6\n86953\n",
+    "expected_stdout": "Case #1: 387\nCase #2: 648\nCase #3: 126\nCase #4: 36\nCase #5: 586953\n",
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "Google's test set 1, part 1",
+    "stdin": "45\n328\n28039\n897\n81594\n97407\n67071\n30627\n41389\n8060\n69\n813\n52\n9\n7931\n4885\n41\n42\n7044\n5\n5552\n64917\n755\n3236\n2468\n7932\n493\n77\n1999\n862\n33188\n845\n39\n56\n8053\n269\n3\n100000\n634\n730\n90583\n36018\n56673\n837\n71\n32607\n",
+    "expected_stdout": "Case #1: 3258\nCase #2: 258039\nCase #3: 3897\nCase #4: 801594\nCase #5: 907407\nCase #6: 667071\nCase #7: 300627\nCase #8: 241389\nCase #9: 48060\nCase #10: 369\nCase #11: 6813\nCase #12: 252\nCase #13: 90\nCase #14: 77931\nCase #15: 24885\nCase #16: 414\nCase #17: 342\nCase #18: 37044\nCase #19: 45\nCase #20: 15552\nCase #21: 604917\nCase #22: 1755\nCase #23: 32346\nCase #24: 24678\nCase #25: 67932\nCase #26: 2493\nCase #27: 477\nCase #28: 18999\nCase #29: 2862\nCase #30: 331488\nCase #31: 1845\nCase #32: 369\nCase #33: 567\nCase #34: 28053\nCase #35: 1269\nCase #36: 36\nCase #37: 1000008\nCase #38: 5634\nCase #39: 7308\nCase #40: 290583\nCase #41: 306018\nCase #42: 506673\nCase #43: 8037\nCase #44: 171\nCase #45: 302607\n",
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "Google's test set 1, part 2",
+    "stdin": "45\n300\n72153\n36615\n53\n68\n2734\n96983\n47997\n9731\n554\n58033\n370\n20\n44460\n50\n10773\n11111\n67\n2888\n725\n622\n2863\n88888\n8425\n7312\n1\n92\n7\n5289\n4541\n430\n977\n65073\n63255\n24\n842\n29\n715\n16133\n25128\n76\n2562\n18612\n667\n26\n",
+    "expected_stdout": "Case #1: 3006\nCase #2: 702153\nCase #3: 366156\nCase #4: 153\nCase #5: 468\nCase #6: 22734\nCase #7: 196983\nCase #8: 407997\nCase #9: 79731\nCase #10: 4554\nCase #11: 580338\nCase #12: 3708\nCase #13: 207\nCase #14: 404460\nCase #15: 450\nCase #16: 100773\nCase #17: 111114\nCase #18: 567\nCase #19: 12888\nCase #20: 4725\nCase #21: 6228\nCase #22: 28638\nCase #23: 588888\nCase #24: 84258\nCase #25: 57312\nCase #26: 18\nCase #27: 792\nCase #28: 27\nCase #29: 35289\nCase #30: 44541\nCase #31: 2430\nCase #32: 4977\nCase #33: 650673\nCase #34: 632556\nCase #35: 234\nCase #36: 4842\nCase #37: 279\nCase #38: 5715\nCase #39: 146133\nCase #40: 205128\nCase #41: 576\nCase #42: 23562\nCase #43: 108612\nCase #44: 6678\nCase #45: 126\n",
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "Google's test set 2, part 1",
+    "stdin": "17\n678\n24\n40\n5472\n239\n99578\n4088\n27981\n69001\n83\n7095\n29466\n53\n74250\n7627\n93\n361\n",
+    "expected_stdout": "Case #1: 6678\nCase #2: 234\nCase #3: 405\nCase #4: 50472\nCase #5: 2349\nCase #6: 799578\nCase #7: 40788\nCase #8: 207981\nCase #9: 269001\nCase #10: 783\nCase #11: 67095\nCase #12: 209466\nCase #13: 153\nCase #14: 704250\nCase #15: 57627\nCase #16: 693\nCase #17: 3618\n",
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "Google's test set 2, part 2",
+    "stdin": "18\n1714\n9481\n88574\n663\n4\n9\n41292\n66951\n86\n84\n67\n4626\n5638\n68024\n69\n991\n540\n70164\n",
+    "expected_stdout": "Case #1: 15714\nCase #2: 59481\nCase #3: 488574\nCase #4: 3663\nCase #5: 45\nCase #6: 90\nCase #7: 401292\nCase #8: 606951\nCase #9: 486\nCase #10: 684\nCase #11: 567\nCase #12: 40626\nCase #13: 55638\nCase #14: 678024\nCase #15: 369\nCase #16: 8991\nCase #17: 5040\nCase #18: 700164\n",
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "Google's test set 2, part 3",
+    "stdin": "18\n78879\n174\n34781\n2043\n151\n18\n627\n188\n4806\n635\n20196\n61\n2\n4638\n5\n15259\n27\n46313\n",
+    "expected_stdout": "Case #1: 678879\nCase #2: 1674\nCase #3: 344781\nCase #4: 20043\nCase #5: 1251\nCase #6: 108\nCase #7: 3627\nCase #8: 1188\nCase #9: 40806\nCase #10: 4635\nCase #11: 200196\nCase #12: 261\nCase #13: 27\nCase #14: 46368\nCase #15: 45\nCase #16: 152559\nCase #17: 207\nCase #18: 146313\n",
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "Google's test set 2, part 4",
+    "stdin": "18\n59202\n8\n98062\n650\n457\n58001\n4140\n217\n78\n1\n79500\n127\n175\n35\n7036\n28987\n8623\n81\n",
+    "expected_stdout": "Case #1: 509202\nCase #2: 18\nCase #3: 298062\nCase #4: 6507\nCase #5: 2457\nCase #6: 458001\nCase #7: 40140\nCase #8: 2178\nCase #9: 378\nCase #10: 18\nCase #11: 679500\nCase #12: 1278\nCase #13: 1575\nCase #14: 135\nCase #15: 27036\nCase #16: 228987\nCase #17: 86238\nCase #18: 801\n",
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "Google's test set 2, part 5",
+    "stdin": "18\n311\n803\n839\n709\n47207\n7\n1681\n3\n445\n28\n46388\n3687\n3100\n51409\n49693\n15\n73\n83842\n",
+    "expected_stdout": "Case #1: 3114\nCase #2: 7803\nCase #3: 7839\nCase #4: 2709\nCase #5: 472077\nCase #6: 27\nCase #7: 12681\nCase #8: 36\nCase #9: 4455\nCase #10: 288\nCase #11: 463788\nCase #12: 33687\nCase #13: 31005\nCase #14: 514089\nCase #15: 459693\nCase #16: 135\nCase #17: 738\nCase #18: 283842\n",
+    "is_public": false
+  }
+]

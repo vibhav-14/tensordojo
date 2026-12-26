@@ -1,0 +1,17 @@
+slug: image-labeler
+title: "Image Labeler"
+difficulty: easy
+kind: program
+tags: [competitive-programming, google-kick-start, statistics]
+company: Google
+languages: [python, cpp]
+limits:
+  time_ms: 2000
+  memory_mb: 256
+checker: float
+tolerance:
+  rtol: 1.0e-6
+  atol: 1.0e-6
+is_premium: false
+visualization: null
+related: [record-breaker, percentile-latency]

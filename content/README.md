@@ -281,6 +281,8 @@ A problem or self-check may come from a company's own published work when all of
 4. **`problem.yaml` names the company** in `company`, so learners can find it with the company filter.
 5. **The licence text is in `licenses/`**, named after the source, with its copyright line. If the source has a `NOTICE` file, include that too.
 
+Prefer a complete question the company wrote, with its own wording, samples and tests, over a problem built from its code. Google's [contest archive](https://github.com/google/coding-competitions-archive) (Apache 2.0) has hundreds. Keep the original wording, and check the reference solution against the original answers.
+
 Never use leaked, confidential or remembered interview questions, and never say or suggest that a company asks a question in its interviews.
 
 Files use UTF-8, LF line endings, 2-space indentation in YAML and JSON, no trailing whitespace and exactly one trailing newline. The validator checks this.

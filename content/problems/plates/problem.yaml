@@ -1,0 +1,14 @@
+slug: plates
+title: "Plates"
+difficulty: medium
+kind: program
+tags: [competitive-programming, google-kick-start, optimization]
+company: Google
+languages: [python, cpp]
+limits:
+  time_ms: 2000
+  memory_mb: 256
+checker: tokens
+is_premium: false
+visualization: null
+related: [merge-cards, image-labeler]
