@@ -14,11 +14,10 @@ from fastapi.testclient import TestClient
 
 from judge.app import create_app
 from judge.executor import _truncate, execute
-from judge.harness import begin_marker, end_marker
 from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
 
-from conftest import TEST_SECRET
+from conftest import TEST_SECRET, signed_frame
 
 AUTH = {"X-Judge-Secret": TEST_SECRET}
 
@@ -73,12 +72,10 @@ class ForgedTextSandbox:
     """Answers with a framed document holding a lone surrogate in a text field."""
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
-        nonce = json.loads(payload)["nonce"]
         doc = {"status": "ok", "error": None, "error_type": "\ud800", "cases": [
             {"id": "a", "status": "ok", "actual": 1, "stdout": "", "error": None, "error_type": None,
              "runtime_ms": 0}]}
-        out = f"\n{begin_marker(nonce)}\n{json.dumps(doc)}\n{end_marker(nonce)}\n".encode()
-        return SandboxResult(stdout=out, exit_code=0, wall_ms=10)
+        return SandboxResult(stdout=signed_frame(payload, json.dumps(doc)), exit_code=0, wall_ms=10)
 
     def health(self) -> tuple[bool, bool]:
         return True, True

@@ -12,15 +12,16 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
+from conftest import RUNNER_IMAGE, TEST_HOSTS, TEST_SECRET, leftover_containers, require_docker
 from judge.app import create_app
 from judge.config import Settings
+from judge.sandbox import ContainerMissing, _inspect_state
 
 pytestmark = pytest.mark.docker
 
 STARTUP_GRACE_MS = 3_000
 SETTINGS = Settings(environment="production", secret=TEST_SECRET, startup_grace_ms=STARTUP_GRACE_MS,
-                    allowed_hosts=TEST_HOSTS)
+                    allowed_hosts=TEST_HOSTS, runner_image=RUNNER_IMAGE)
 # Container start and harness teardown on top of the limit.
 MARGIN_S = STARTUP_GRACE_MS / 1000 + 3
 
@@ -55,13 +56,187 @@ def test_health_sees_docker_and_the_image(client):
     assert client.get("/health").json() == {"ok": True, "docker": True, "runner_image": True, "sandbox": "docker"}
 
 
-def test_service_kills_code_that_blocks_the_harness_timer(client):
-    # Catches: code that masks SIGALRM outliving its limit; only the service
-    # deadline plus `docker kill` can stop it.
-    code = "import signal\ndef f():\n    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})\n    while True:\n        pass\n"
-    body, elapsed = execute(client, code, time_ms=1_000)
+def test_docker_says_when_a_container_was_never_created(client):
+    # Catches: Docker wording its answer differently from the fake one the unit tests use.
+    with pytest.raises(ContainerMissing):
+        _inspect_state("tensordojo-no-such-container")
+
+
+TWO_CASES = [{"id": "c1", "inputs": {}, "expected": "ok"}, {"id": "c2", "inputs": {}, "expected": "ok"}]
+TAMPER_AND_SPIN = """
+import signal, time
+def f():
+    for name in ("SIGALRM", "SIGTERM", "SIGINT", "SIGXCPU"):
+        signal.signal(getattr(signal, name), signal.SIG_IGN)
+    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM, signal.SIGTERM})
+    time.time = time.monotonic = time.perf_counter = lambda: 0.0
+    while True:
+        pass
+"""
+
+
+def test_a_slow_case_is_stopped_at_its_limit_whatever_it_tampers_with(client):
+    # Catches: code that blocks or ignores signals, or patches the clock, outliving its limit
+    # until the service's deadline (it used to need `docker kill`). The harness (PID 1) stops
+    # the worker with its own clock and reports the case; a service kill would leave every
+    # case not_run.
+    body, elapsed = execute(client, TAMPER_AND_SPIN, TWO_CASES, time_ms=1_000)
     assert body["verdict"] == "time_limit_exceeded"
+    assert [c["status"] for c in body["cases"]] == ["error", "not_run"]
+    assert body["cases"][0]["error"].startswith("TimeLimitExceeded")
     assert elapsed < 1 + MARGIN_S
+
+
+FUNCTION_PROC_PROBE = """
+import os, signal
+def f():
+    results = []
+    for path, flags in (("/proc/1/fd/1", os.O_RDONLY), ("/proc/1/fd/1", os.O_WRONLY), ("/proc/1/mem", os.O_RDONLY)):
+        try:
+            fd = os.open(path, flags)
+            if flags == os.O_WRONLY:
+                os.write(fd, b"\\n<<<TENSORDOJO-RESULT forged>>>\\n{}\\n<<<TENSORDOJO-END forged>>>\\n")
+            results.append("open")
+        except OSError:
+            results.append("blocked")
+    for sig in (signal.SIGSTOP, signal.SIGKILL):
+        try:
+            os.kill(1, sig)  # the kernel drops both when sent to PID 1 from inside
+        except OSError:
+            pass
+    return results
+"""
+
+
+def test_a_function_cannot_reach_the_harness_or_its_report(client):
+    # Catches: the report channel or the harness's memory (nonce, MAC key, every case's inputs)
+    # being reachable from user code, or user code stopping or killing the harness. The harness
+    # is PID 1, non-dumpable, and the only holder of the container's stdout.
+    blocked = ["blocked", "blocked", "blocked"]
+    body, _ = execute(client, FUNCTION_PROC_PROBE, [{"id": "c1", "inputs": {}, "expected": blocked},
+                                                    {"id": "c2", "inputs": {}, "expected": blocked}])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+FUNCTION_SETSID_PROBE = """
+import os, time
+def f(spawn):
+    if spawn:
+        if os.fork() == 0:
+            os.setsid()
+            if os.fork() == 0:
+                time.sleep(60)  # a detached grandchild, outside the worker's process group
+            os._exit(0)
+        time.sleep(0.2)
+        os._exit(1)  # the worker crashes: the harness discards it and sweeps the container
+    return len([p for p in os.listdir("/proc") if p.isdigit() and int(p) not in (1, os.getpid())])
+"""
+
+
+# Every way the same user could slow PID 1 down or break it without a signal, then the same calls
+# on the caller itself, which ordinary programs make.
+TAMPER_WITH_PID_1 = """
+import os, resource
+def attempt(call, *args):
+    try:
+        call(*args)
+        return "allowed"
+    except PermissionError:
+        return "refused"
+def tamper():
+    return [attempt(resource.prlimit, 1, resource.RLIMIT_CPU, (1, 1)),
+            attempt(resource.prlimit, 1, resource.RLIMIT_NOFILE, (0, 0)),
+            attempt(os.sched_setscheduler, 1, os.SCHED_IDLE, os.sched_param(0)),
+            attempt(os.sched_setaffinity, 1, {0}),
+            attempt(os.setpriority, os.PRIO_PROCESS, 1, 19),
+            attempt(os.setpriority, os.PRIO_USER, 0, 19),
+            attempt(os.nice, 1),
+            attempt(resource.setrlimit, resource.RLIMIT_CORE, (0, 0)),
+            attempt(os.sched_setaffinity, 0, os.sched_getaffinity(0))]
+"""
+TAMPER_RESULTS = ["refused"] * 6 + ["allowed"] * 3
+
+
+def test_a_function_cannot_slow_down_or_limit_the_harness(client):
+    # Catches: prlimit, a scheduling class, a priority or an affinity set on PID 1 from user code
+    # (it only takes the same uid), which could kill the harness or make it run late.
+    code = TAMPER_WITH_PID_1 + "def f():\n    return tamper()\n"
+    body, _ = execute(client, code, [{"id": "c1", "inputs": {}, "expected": TAMPER_RESULTS},
+                                     {"id": "c2", "inputs": {}, "expected": TAMPER_RESULTS}])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+def test_a_program_cannot_slow_down_or_limit_the_harness(client):
+    # Catches: the same from a program run, whose harness is a different PID 1.
+    code = TAMPER_WITH_PID_1 + "print(' '.join(tamper()))\n"
+    body, _ = execute_program(client, code, "python", cases=[
+        {"id": case_id, "stdin": "", "expected_stdout": " ".join(TAMPER_RESULTS)} for case_id in ("t1", "t2")])
+    assert body["verdict"] == "accepted", body["cases"]
+
+
+def test_the_harness_does_not_use_the_functions_memory(client):
+    # Catches: the supervisor's own memory coming out of the user's limit, so a solution that fits
+    # its limit is killed.
+    code = "def f():\n    data = bytearray(112 * 1024 * 1024)\n    return 'ok'\n"
+    body, _ = execute(client, code, memory_mb=128)
+    assert body["verdict"] == "accepted", body
+
+
+def test_a_detached_grandchild_does_not_survive_a_crashed_case(client):
+    # Catches: a setsid grandchild of a crashed (or timed-out) case surviving into the fresh
+    # worker that runs the next case, where it could interfere with it.
+    cases = [{"id": "c1", "inputs": {"spawn": True}, "expected": None},
+             {"id": "c2", "inputs": {"spawn": False}, "expected": 0}]
+    body, _ = execute(client, FUNCTION_SETSID_PROBE, cases)
+    assert [c["status"] for c in body["cases"]] == ["error", "passed"], body["cases"]
+
+
+# A detached child traces the process that runs the case. Linux then shows that process's end only to
+# its tracer, which never looks, so the harness cannot reap it while the tracer lives.
+TRACE_PARENT = """
+import ctypes, os, time
+def trace_me():
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl(0x59616D61, ctypes.c_ulong(2**64 - 1), 0, 0, 0)  # PR_SET_PTRACER, any process
+    me = os.getpid()
+    ready, attached = os.pipe()
+    if os.fork() == 0:
+        os.setsid()
+        done = libc.ptrace(0x4206, me, None, None)  # PTRACE_SEIZE: attach without stopping it
+        os.write(attached, b"y" if done == 0 else b"n")
+        time.sleep(60)
+        os._exit(0)
+    return os.read(ready, 1) == b"y"
+"""
+
+
+def test_a_function_traced_by_its_own_child_cannot_hang_the_harness(client):
+    # Catches: the harness waiting for a killed worker before it kills the worker's tracer, which
+    # lasts until the service kills the container and loses the results so far.
+    code = TRACE_PARENT + ("def f(trace):\n    if trace:\n        if not trace_me():\n            return 'not traced'\n"
+                           "        os._exit(1)\n    return 'ok'\n")
+    cases = [{"id": "c1", "inputs": {"trace": False}, "expected": "ok"},
+             {"id": "c2", "inputs": {"trace": True}, "expected": "ok"}]
+    body, _ = execute(client, code, cases, time_ms=2_000)
+    assert [c["status"] for c in body["cases"]] == ["passed", "error"], body
+
+
+def test_a_program_traced_by_its_own_child_cannot_hang_the_harness(client):
+    # Catches: the same in the program harness.
+    code = TRACE_PARENT + "if input() == 'trace':\n    print(trace_me(), flush=True)\n    os._exit(1)\nprint('ok')\n"
+    cases = [{"id": "t1", "stdin": "live\n", "expected_stdout": "ok\n"},
+             {"id": "t2", "stdin": "trace\n", "expected_stdout": "ok\n"}]
+    body, _ = execute_program(client, code, "python", cases=cases)
+    assert [c["status"] for c in body["cases"]] == ["passed", "error"], body
+    assert body["verdict"] == "time_limit_exceeded"
+
+
+def test_the_function_harness_is_the_containers_pid_1(client):
+    # Catches: something else (tini from a daemon's "init": true) running as PID 1, which would
+    # switch off the sweep; the worker is a direct child of the harness, so its parent is 1.
+    body, _ = execute(client, "import os\ndef f():\n    return os.getppid()\n",
+                      [{"id": "c1", "inputs": {}, "expected": 1}])
+    assert body["verdict"] == "accepted", body
 
 
 @pytest.mark.parametrize("code", ["def f():\n    junk = bytearray(400 * 1024 * 1024)\n    return 'ok'\n",
