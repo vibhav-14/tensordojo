@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/page-header";
 import { CourseIndex } from "@/components/learn/course-index";
 import { coursesQuery, prefetchViewerId } from "@/components/learn/queries";
 
@@ -25,16 +26,11 @@ export default async function LearnPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-4xl font-extrabold tracking-[-0.03em] text-balance sm:text-5xl">
-          Learn the ideas, then code them
-        </h1>
-        <p className="max-w-[60ch] text-lg text-pretty text-fg-muted">
-          Short lessons with worked maths, interactive labs and quick self-checks. Every lesson
-          points at the practice problems that use it, so reading and solving stay one loop. Free,
-          like everything here.
-        </p>
-      </header>
+      <PageHeader title="Learn the ideas, then code them">
+        Short lessons with worked maths, interactive labs and quick self-checks. Every lesson points
+        at the practice problems that use it, so reading and solving stay one loop. Free, like
+        everything here.
+      </PageHeader>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <CourseIndex serverViewerId={viewerId ?? null} />
       </HydrationBoundary>

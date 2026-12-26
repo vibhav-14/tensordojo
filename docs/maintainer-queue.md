@@ -42,7 +42,7 @@ One PR each:
 2. [x] `design/2-problems`: the Problems page, with topic towers that filter the list. Merged in #46.
 3. [x] `design/3-learn`: course, lesson and roadmap pages, with a picture for every course. Merged in #47.
 4. [x] `design/4-solve`: the problem workspace, with the block that lights up when a solution is accepted. Merged in #48.
-5. [ ] `design/5-rest`: labs (a real picture for each, not the shared placeholder), contests, profile and sign-in.
+5. [x] `design/5-rest`: labs (a real picture for each, not the shared placeholder), contests, profile and sign-in. Merged in #49.
 
 What must hold:
 - Real data only. The mockup's progress is made up; a signed-out visitor must not see fake progress as their own.

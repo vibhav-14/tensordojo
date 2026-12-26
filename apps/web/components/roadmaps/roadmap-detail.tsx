@@ -172,7 +172,7 @@ export function RoadmapDetail({
       </nav>
 
       <Cover art={roadmapArt}>
-        <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance sm:text-5xl">
+        <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-5xl">
           {roadmap.title}
         </h1>
         <div className="flex max-w-[60ch] flex-col gap-3 text-lg leading-snug text-pretty">

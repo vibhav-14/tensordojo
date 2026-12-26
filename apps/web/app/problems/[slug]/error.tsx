@@ -31,7 +31,7 @@ export default function ProblemError({
       className="mx-auto flex w-full max-w-xl flex-1 flex-col items-start justify-center gap-4 px-4 py-20 sm:px-6"
     >
       <p className="font-mono text-sm text-fg-subtle">ConnectionError</p>
-      <h1 className="text-3xl font-semibold tracking-tight">This problem did not load</h1>
+      <h1 className="text-3xl font-extrabold tracking-[-0.03em]">This problem did not load</h1>
       <p className="text-fg-muted">
         We could not reach the problem service just now. Any code you wrote here is saved in this
         browser, so nothing is lost. Try again in a moment.
