@@ -28,7 +28,11 @@ export function TopicTowers({ serverViewerId }: { serverViewerId: string | null 
   const waiting = isPending && !(viewerId === undefined && session.isError);
   if (waiting) return <div className={TOWERS_HEIGHT} />;
   if (towers.length === 0) return null;
-  const side = towerSide(Math.max(...towers.map((tower) => tower.total)));
+  const tallest = towers.reduce((a, b) => (b.total > a.total ? b : a));
+  const side = towerSide(tallest.total);
+  // Every tower is drawn at the tallest one's scale, and the picture's height is fixed, so the
+  // row keeps its height as problems are added (see TOWERS_HEIGHT).
+  const frame = towerBoxes(tallest, side, signedIn);
 
   return (
     <nav aria-label="Biggest topics">
@@ -58,7 +62,8 @@ export function TopicTowers({ serverViewerId }: { serverViewerId: string | null 
               >
                 <IsoPicture
                   boxes={towerBoxes(tower, side, signedIn)}
-                  className="w-14 self-end transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none"
+                  frame={frame}
+                  className="h-28 w-full transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none"
                 />
                 <span className="text-sm leading-tight font-semibold text-fg">
                   {tower.name}

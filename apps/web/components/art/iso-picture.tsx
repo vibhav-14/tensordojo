@@ -22,8 +22,30 @@ const flatten = (x: number, y: number, z: number): Flat => [
   (x + z) * UNIT * 0.5 - y * UNIT,
 ];
 
-/** A decorative isometric drawing, cropped to its boxes. */
-export function IsoPicture({ boxes, className }: { boxes: readonly IsoBox[]; className?: string }) {
+/** The view box that just holds these boxes. */
+function crop(boxes: readonly IsoBox[]): string {
+  const corners = boxes.flatMap(({ at: [x, y, z], size: [w, h, d] = DEFAULT_SIZE }) => [
+    flatten(x, y + h, z),
+    flatten(x + w, y + h, z),
+    flatten(x, y + h, z + d),
+    flatten(x + w, y, z + d),
+  ]);
+  const xs = corners.map(([px]) => px);
+  const ys = corners.map(([, py]) => py);
+  const [left, top] = [Math.min(...xs) - 1, Math.min(...ys) - 1];
+  const sides = [left, top, Math.max(...xs) - left + 1, Math.max(...ys) - top + 1];
+  return sides.map((n) => n.toFixed(1)).join(" ");
+}
+
+interface IsoPictureProps {
+  boxes: readonly IsoBox[];
+  /** What to crop to: its own boxes, or the largest picture of a row so that all share a scale. */
+  frame?: readonly IsoBox[];
+  className?: string;
+}
+
+/** A decorative isometric drawing. */
+export function IsoPicture({ boxes, frame = boxes, className }: IsoPictureProps) {
   const depth = ({ at: [x, y, z] }: IsoBox) => x + z + y * 0.01;
   const isFlat = ({ size = DEFAULT_SIZE }: IsoBox) => size[1] < FLAT_HEIGHT;
   const faces = [...boxes]
@@ -48,13 +70,9 @@ export function IsoPicture({ boxes, className }: { boxes: readonly IsoBox[]; cla
         },
       ];
     });
-  const xs = faces.flatMap(({ points }) => points.map(([px]) => px));
-  const ys = faces.flatMap(({ points }) => points.map(([, py]) => py));
-  const [left, top] = [Math.min(...xs) - 1, Math.min(...ys) - 1];
-  const viewBox = [left, top, Math.max(...xs) - left + 1, Math.max(...ys) - top + 1];
   return (
     <svg
-      viewBox={viewBox.map((n) => n.toFixed(1)).join(" ")}
+      viewBox={crop(frame)}
       className={cn("block", className)}
       aria-hidden="true"
       focusable="false"
