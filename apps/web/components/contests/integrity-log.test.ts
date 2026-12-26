@@ -1,15 +1,15 @@
-import { MAX_INTEGRITY_EVENTS_PER_BATCH, type IntegrityEventInput } from "@tensordojo/shared";
+import { MAX_INTEGRITY_EVENTS_PER_BATCH, type IntegrityEventBatchDto } from "@tensordojo/shared";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 import { createIntegrityLog, MAX_QUEUED_EVENTS, type SendEvents } from "./integrity-log";
 
 const NOW = new Date("2027-03-01T12:00:00.000Z");
 
-function recorder(result: (batch: IntegrityEventInput[]) => Promise<unknown> = async () => ({})) {
-  const calls: { events: IntegrityEventInput[]; keepalive: boolean }[] = [];
-  const send: SendEvents = vi.fn((events, { keepalive }) => {
-    calls.push({ events, keepalive });
-    return result(events);
+function recorder(result: (batch: IntegrityEventBatchDto) => Promise<unknown> = async () => ({})) {
+  const calls: (IntegrityEventBatchDto & { keepalive: boolean })[] = [];
+  const send: SendEvents = vi.fn((batch, { keepalive }) => {
+    calls.push({ ...batch, keepalive });
+    return result(batch);
   });
   return { send, calls };
 }
@@ -43,7 +43,9 @@ describe("createIntegrityLog", () => {
 
     expect(calls).toEqual([
       {
-        events: [{ type: "visibility_hidden", clientTs: "2027-03-01T12:00:00.000Z" }],
+        sessionId: expect.any(String),
+        sentAt: "2027-03-01T12:00:00.000Z",
+        events: [{ seq: 0, type: "visibility_hidden", clientTs: "2027-03-01T12:00:00.000Z" }],
         keepalive: true,
       },
     ]);
@@ -55,7 +57,7 @@ describe("createIntegrityLog", () => {
     log.record("paste_blocked", { chars: 40 });
     log.flush();
     expect(calls[0]!.events).toEqual([
-      { type: "paste_blocked", clientTs: "2027-03-01T12:00:00.000Z", meta: { chars: 40 } },
+      { seq: 0, type: "paste_blocked", clientTs: "2027-03-01T12:00:00.000Z", meta: { chars: 40 } },
     ]);
   });
 
@@ -64,6 +66,7 @@ describe("createIntegrityLog", () => {
   it.each([
     { name: "a network failure", error: new ApiError(0, "NETWORK", "offline"), resent: true },
     { name: "a rate limit", error: new ApiError(429, "RATE_LIMITED", "slow down"), resent: true },
+    { name: "a restarting API", error: new ApiError(503, "INTERNAL", "down"), resent: true },
     { name: "a refusal", error: new ApiError(409, "VALIDATION", "not running"), resent: false },
   ])("after $name, resends only what may still be stored", async ({ error, resent }) => {
     let fail = true;
@@ -80,6 +83,34 @@ describe("createIntegrityLog", () => {
     log.flush();
 
     expect(calls.length).toBe(resent ? 2 : 1);
+  });
+
+  // Catches: an outage turning the log around (each failed batch put back in front of the
+  // others), or a resend the API cannot recognise as the same events.
+  it("resends failed batches in their first order, under the same session", async () => {
+    let fail = true;
+    let time = NOW;
+    const { send, calls } = recorder(async () => {
+      if (fail) throw new ApiError(0, "NETWORK", "offline");
+      return {};
+    });
+    const log = createIntegrityLog(send, () => time);
+    for (let i = 0; i < MAX_INTEGRITY_EVENTS_PER_BATCH + 10; i++) log.record("window_blur");
+    log.flush();
+    await settle();
+    log.record("window_focus");
+    fail = false;
+    time = new Date(NOW.getTime() + 60_000);
+
+    log.flush();
+
+    const resent = calls.slice(2);
+    expect(resent.flatMap((c) => c.events.map((e) => e.seq))).toEqual(
+      Array.from({ length: MAX_INTEGRITY_EVENTS_PER_BATCH + 11 }, (_, i) => i),
+    );
+    expect(new Set(calls.map((c) => c.sessionId)).size).toBe(1);
+    expect(resent[0]!.sentAt).toBe("2027-03-01T12:01:00.000Z");
+    expect(resent[0]!.events[0]!.clientTs).toBe("2027-03-01T12:00:00.000Z");
   });
 
   // Catches: a long outage growing the queue without bound.

@@ -3,7 +3,7 @@ import type {
   ContestListDto,
   ContestRegistrationDto,
   ContestScoreboardDto,
-  IntegrityEventInput,
+  IntegrityEventBatchDto,
   IntegrityEventsStoredDto,
   ProgrammingLanguage,
   SubmitResultDto,
@@ -87,12 +87,12 @@ export function submitContestCode(
  */
 export function sendIntegrityEvents(
   slug: string,
-  events: IntegrityEventInput[],
+  batch: IntegrityEventBatchDto,
   { keepalive }: { keepalive: boolean },
 ): Promise<IntegrityEventsStoredDto> {
   return apiFetch<IntegrityEventsStoredDto>(`${contestPath(slug)}/integrity-events`, {
     method: "POST",
-    body: { events },
+    body: batch,
     keepalive,
   });
 }

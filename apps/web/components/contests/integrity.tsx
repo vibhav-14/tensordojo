@@ -99,7 +99,7 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
   const [leftTab, setLeftTab] = useState(false);
   const fullscreen = useSyncExternalStore(subscribeFullscreen, isFullscreen, () => false);
   const [log] = useState(() =>
-    createIntegrityLog((events, options) => sendIntegrityEvents(slug, events, options)),
+    createIntegrityLog((batch, options) => sendIntegrityEvents(slug, batch, options)),
   );
   // Read by record, so an event in the same tick as starting is not lost to a stale render.
   const startedRef = useRef(false);

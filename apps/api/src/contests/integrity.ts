@@ -60,7 +60,7 @@ const eventSchema = z
     seq: count,
     type: z.enum(INTEGRITY_EVENT_TYPES),
     clientTs: clientTime,
-    meta: z.unknown(),
+    meta: z.unknown().optional(),
   })
   .transform((event, ctx): IntegrityEventInput => {
     const meta = META_SCHEMAS[event.type].safeParse(event.meta);
