@@ -401,18 +401,18 @@ Count: 60 new labs, plus 3 visualisations that already exist.
 
 Live 3-D simulations for the Robotics and autonomous systems section, planned in `workflow.md` (Phase C additions, item 3). They are a separate kind of lab: each runs a fixed-step physics loop in a Web Worker, renders in WebGL with three.js, is seeded and replayable, and is defined as content in `content/sims/<key>/sim.yaml`. A lesson may request a *mode* of a sim, as with labs. Sims in every robotics course are civilian and defensive only, under the scope section of the course they belong to. Faults, interference and tamper events are fixed presets picked from a menu, with parameters that are neither shown nor adjustable where the cause could be deliberate; detectors are reported by false-alarm rate and detection delay; drones carry cameras and survey sensors and release nothing in flight.
 
-Count: 133 simulations, used by 172 lessons.
+Count: 133 simulations, used by 173 lessons.
 
 ### Shared simulations and build order
 
 A key is what a lesson embeds; it is not a separate scene to build. The 133 keys are presets of 14 shared simulations plus 5 small standalone ones, and the **Shared simulation** column in the table below says which. Build a shared simulation once, with its scene, physics loop, plots and fault menu, and add each key as a configuration of it.
 
-Build the first six, in this order; they carry 79 keys and 108 of the 172 lessons. The rest can follow in any order that suits the lesson batches.
+Build the first six, in this order; they carry 79 keys and 109 of the 173 lessons. The rest can follow in any order that suits the lesson batches.
 
 | Order | Shared simulation | What it is | Keys | Lessons |
 | --- | --- | --- | --- | --- |
 | **1** | Quadrotor bench | one quadrotor model with motors, sensors, wind and a full control cascade | 18 | 21 |
-| **2** | Ground-robot world | a wheeled robot, people, beacons and walls on a floor plan, with grid, EKF and particle estimators and a safety layer | 18 | 23 |
+| **2** | Ground-robot world | a wheeled robot, people, beacons and walls on a floor plan, with grid, EKF and particle estimators and a safety layer | 18 | 24 |
 | **3** | IMU and magnetometer bench | an inertial and magnetic sensor on a gimbal, with live traces, fits and attitude filters | 12 | 15 |
 | **4** | Linear-filter bench | a cart, a ball or a point with a Gaussian belief drawn as a band or ellipsoid | 9 | 10 |
 | **5** | Evidence viewer | a tree, graph, table or log beside a replay of a run | 15 | 15 |
@@ -557,7 +557,7 @@ Build the first six, in this order; they carry 79 keys and 108 of the 172 lesson
 | `sim-assurance-lifecycle` | Safety-critical autonomy | a robot product moves through lifecycle stages in a 3-D "factory floor" view; the learner attaches artefacts at each gate and sees which gates block for missing evidence. | `safety-critical-autonomy/assurance-frameworks` | Evidence viewer |
 | `sim-scenario-falsification` | Safety-critical autonomy | a mobile robot crossing a corridor with people; the learner sets scenario parameter ranges and runs random and falsification searches, watching the worst cases replay in 3-D. | `safety-critical-autonomy/simulation-based-testing` | Ground-robot world |
 | `sim-test-range-plan` | Safety-critical autonomy | a 3-D test site with zones, observers and a road-crossing course for a delivery robot; the learner lays out exclusion zones and stages, then runs the plan and sees where safety rules would be broken. | `safety-critical-autonomy/range-and-field-testing` | Ground-robot world |
-| `sim-rare-event-estimation` | Safety-critical autonomy | thousands of seeded robot runs are sampled plainly and with importance sampling toward risky scenarios; the learner watches both estimates and their confidence intervals converge. *Few-trials mode:* robots with hidden success rates are run a few times each; the learner sets the number of trials, repeats the experiment hundreds of times and sees how often the interval covers the truth and, with two robots, how often the worse one wins. | `safety-critical-autonomy/statistical-evidence`, `machine-learning-for-robots/statistics-for-few-trials` | Ground-robot world |
+| `sim-rare-event-estimation` | Safety-critical autonomy | thousands of seeded robot runs are sampled plainly and with importance sampling toward risky scenarios; the learner watches both estimates and their confidence intervals converge. *Few-trials mode:* robots with hidden success rates are run a few times each; the learner sets the number of trials, repeats the experiment hundreds of times and sees how often the interval covers the truth and, with two robots, how often the worse one wins. | `safety-critical-autonomy/statistical-evidence`, `machine-learning-for-robots/success-rate-intervals`, `machine-learning-for-robots/comparing-two-policies` | Ground-robot world |
 | `sim-supervisory-control` | Safety-critical autonomy | the learner supervises three inspection drones from a ground-station view; automation level, alert design and takeover requests can be changed, and missed or late interventions are measured. | `safety-critical-autonomy/human-machine-teaming` | Operator and link console |
 | `sim-human-control-loop` | Safety-critical autonomy | a search-and-rescue robot works in a collapsed building with a remote operator; the learner varies link latency, autonomy bounds and display information and sees when the operator's ability to predict and stop the robot breaks down. | `safety-critical-autonomy/meaningful-human-control` | Operator and link console |
 | `sim-incident-replay` | Safety-critical autonomy | the learner replays recorded incidents from civilian robots (a delivery robot blocking a wheelchair user, a camera drone over gardens) with their decision logs, and records the ethical issues and the design changes that address them. | `safety-critical-autonomy/ethics-of-autonomous-systems` | Evidence viewer |

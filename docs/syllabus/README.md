@@ -40,13 +40,13 @@ The study section has three sections.
 | 2 | [State Estimation and Sensor Fusion](state-estimation-and-sensor-fusion.md) | `state-estimation-and-sensor-fusion` | 37 | 18 |
 | 3 | [Aerial Robotics: Drones](aerial-robotics-drones.md) | `aerial-robotics-drones` | 32 | 16 |
 | 4 | [Safety-Critical and Defence-Relevant Autonomy](safety-critical-autonomy.md) | `safety-critical-autonomy` | 35 | 18 |
-| 5 | [Machine Learning for Robots](machine-learning-for-robots.md) | `machine-learning-for-robots` | 35 | 18 |
+| 5 | [Machine Learning for Robots](machine-learning-for-robots.md) | `machine-learning-for-robots` | 36 | 18 |
 
 The safety-critical autonomy course carries the scope line from `workflow.md` at its top, and the estimation, drone and robot-learning courses apply it to their own examples: the section teaches reliability, security, verification and law, and never weapon targeting, munition guidance, lethality, evading detection or countermeasures, or attack tactics.
 
 The files of the five new robotics courses extend the entry format in three small ways: each module lists **Readings** (real, legally available books and papers, with a level and a reason), every lesson's **Labs** names a `sim-` key from labs.md, and lessons near the scope line carry a **Scope** bullet saying what they leave out. Where a course has a Scope section, it binds every lesson in that course.
 
-Total: 16 courses, 128 modules, 700 lessons, about 309 hours of reading and lab time before practice.
+Total: 16 courses, 128 modules, 701 lessons, about 309 hours of reading and lab time before practice.
 
 Supporting documents:
 

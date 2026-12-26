@@ -11,8 +11,8 @@ This document records how complete the TensorDojo syllabus is and how that was c
 | --- | --- | --- | --- | --- |
 | Learn | 8 | 64 | 375 | 154 |
 | Build in production | 3 | 30 | 153 | 70 |
-| Robotics and autonomous systems | 5 | 34 | 172 | 85 |
-| **Total** | **16** | **128** | **700** | **309** |
+| Robotics and autonomous systems | 5 | 34 | 173 | 85 |
+| **Total** | **16** | **128** | **701** | **309** |
 
 Robotics Foundations is counted under Learn until the robotics section exists in the platform; the robotics row counts the five courses added after it.
 
@@ -243,7 +243,7 @@ Result: every checklist topic is covered by at least one lesson, except for the 
 | 6. Assurance frameworks and testing | 4 |
 | 7. Humans, ethics and law | 6 |
 
-#### Machine Learning for Robots (`machine-learning-for-robots`): 35 lessons
+#### Machine Learning for Robots (`machine-learning-for-robots`): 36 lessons
 
 | Module | Lessons |
 | --- | --- |
@@ -253,6 +253,6 @@ Result: every checklist topic is covered by at least one lesson, except for the 
 | 4. Reinforcement learning and learned dynamics | 6 |
 | 5. Sim-to-real transfer | 5 |
 | 6. Vision-language-action models | 4 |
-| 7. Evaluating and deploying robot policies | 5 |
+| 7. Evaluating and deploying robot policies | 6 |
 
 <!-- prettier-ignore-end -->
