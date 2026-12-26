@@ -1,13 +1,16 @@
 import sys
-from math import exp, lgamma, log
+
+import numpy as np
+
+# log_factorial[n] is the logarithm of n!
+log_factorial = np.concatenate(([0.0], np.cumsum(np.log(np.arange(1, 200_001)))))
 
 
 def at_least(steps: int, least: int) -> float:
     """Return the chance of at least `least` heads in `steps` fair coin flips."""
-    first = lgamma(steps + 1) - steps * log(2)
-    return sum(
-        exp(first - lgamma(k + 1) - lgamma(steps - k + 1)) for k in range(least, steps + 1)
-    )
+    k = np.arange(least, steps + 1)
+    ways = log_factorial[steps] - log_factorial[k] - log_factorial[steps - k]
+    return float(np.exp(ways - steps * np.log(2)).sum())
 
 
 def main() -> None:

@@ -1,10 +1,10 @@
-You have been hired recently as the Chief Decision Maker (CDM) at a famous parcel delivery company, congratulations! Customers love speedy deliveries of their parcels and you have decided to decrease the time it takes to deliver parcels around the world to win customers. You have introduced this idea to the authorities and they have allocated you enough budget to build at most one new delivery office.
+You have been hired recently as the Chief Decision Maker (CDM) at a famous parcel delivery company, congratulations! Customers love speedy deliveries of their parcels and you have decided to decrease the time it takes to deliver parcels around the world to win customers. You have introduced this idea to the authorities and they have allocated you enough budget to build *at most one* new delivery office.
 
 The world can be divided into an $R \times C$ grid of squares. Each square either contains a delivery office or is empty. You may pick a grid square that does not already contain a delivery office and build a new delivery office there.
 
-The delivery time of a parcel to a square is $0$ if that square contains a delivery office. Otherwise, it is defined as the minimum Manhattan distance between that square and any other square containing a delivery office. The overall delivery time is the maximum of delivery times of all the squares. What is the minimum overall delivery time you can obtain by building at most one new delivery office?
+The delivery time of a parcel to a square is $0$ if that square contains a delivery office. Otherwise, it is defined as the minimum Manhattan distance between that square and any other square containing a delivery office. The overall delivery time is the maximum of delivery times of all the squares. What is the minimum overall delivery time you can obtain by building *at most one* new delivery office?
 
-Note: The Manhattan distance between two squares $(r_1,c_1)$ and $(r_2,c_2)$ is defined as $|r_1 - r_2| + |c_1 - c_2|$, where $|x|$ denotes the absolute value of $x$.
+Note: The [Manhattan distance](https://en.wikipedia.org/wiki/Taxicab_geometry) between two squares $(r_1,c_1)$ and $(r_2,c_2)$ is defined as $|r_1 - r_2| + |c_1 - c_2|$, where $|x|$ denotes the absolute value of $x$.
 
 ## Input
 
@@ -54,7 +54,7 @@ In Sample Case #3, to get a minimum overall delivery time of $2$, you can build 
 - There is at least one delivery office in the initial grid.
 - Test Set 1: $1 \le R \le 10$. $1 \le C \le 10$.
 - Test Set 2: $1 \le R \le 250$. $1 \le C \le 250$.
-- TensorDojo allows 2 seconds and 256 MB of memory per test. A test holds at most 65,536 bytes of input, so the largest inputs from Google are not included.
+- TensorDojo allows 2 seconds and 256 MB of memory per test.
 - The judge compares the words and numbers in your output exactly and ignores extra whitespace.
 
 ## Source

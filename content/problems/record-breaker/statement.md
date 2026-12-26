@@ -1,4 +1,4 @@
-Isyana is given the number of visitors at her local theme park on $N$ consecutive days. The number of visitors on the $i$-th day is $V_i$. A day is record breaking if it satisfies both of the following conditions:
+Isyana is given the number of visitors at her local theme park on $N$ consecutive days. The number of visitors on the $i$-th day is $V_i$. A day is *record breaking* if it satisfies both of the following conditions:
 
 - Either it is the first day, or the number of visitors on the day is strictly larger than the number of visitors on each of the previous days.
 - Either it is the last day, or the number of visitors on the day is strictly larger than the number of visitors on the following day.
@@ -61,4 +61,4 @@ In Sample Case #4, there is no record breaking day: $9\,9\,9\,9\,9\,9$.
 
 Google · Kick Start 2022, Coding Practice with Kick Start Session #3 · [Record Breaker](https://github.com/google/coding-competitions-archive/tree/87385db7dbd81b281225412b8ad496334536d016/kickstart/2022/coding_practice_with_kick_start_session_3/record_breaker) · [Apache License 2.0](https://github.com/google/coding-competitions-archive/blob/87385db7dbd81b281225412b8ad496334536d016/LICENSE)
 
-The question, samples and test cases are Google's own, from its public contest archive. TensorDojo turned the page into Markdown, left out Google's run limits, set its own, and put a selection of Google's test cases into smaller files. The starters and the reference solution are new.
+The question, samples and test cases are Google's own, from its public contest archive. TensorDojo turned the page into Markdown, left out Google's run limits, set its own, and put a selection of Google's test cases into smaller files. One large hidden test is new, because Google's large ones do not fit. The starters and the reference solution are new.

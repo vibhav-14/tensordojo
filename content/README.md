@@ -279,7 +279,7 @@ A problem or self-check may come from a company's own published work when all of
 2. **Its licence allows changing and sharing it**, such as MIT, Apache 2.0 or CC BY. A page with no licence is not enough: link to it, or write an original problem from the idea.
 3. **It is credited where the learner sees it.** A problem ends with a `## Source` section: the publisher, the original's name, a link pinned to a commit or version, the licence, and what was changed. A self-check has a one-line credit directly above it.
 4. **`problem.yaml` names the company** in `company`, so learners can find it with the company filter.
-5. **The licence text is in `licenses/`**, named after the source, with its copyright line. If the source has a `NOTICE` file, include that too.
+5. **The licence text is in `licenses/`**, named after the source, with its copyright line if it has one. If the source has a `NOTICE` file, include that too.
 
 Prefer a complete question the company wrote, with its own wording, samples and tests, over a problem built from its code. Google's [contest archive](https://github.com/google/coding-competitions-archive) (Apache 2.0) has hundreds. Keep the original wording, and check the reference solution against the original answers.
 

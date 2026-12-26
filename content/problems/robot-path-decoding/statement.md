@@ -1,6 +1,6 @@
 Your country's space agency has just landed a rover on a new planet. The planet's surface can be thought of as a grid of squares containing $10^{9}$ columns (numbered starting from 1 from west to east) and $10^{9}$ rows (numbered starting from 1 from north to south). Let (w, h) denote the square in the w-th column and the h-th row. The rover begins on the square (1, 1).
 
-The rover can be maneuvered around on the surface of the planet by sending it a program, which contains a string of characters representing movements in the four cardinal directions. The robot executes each character of the string in order. The rover moves according to the following rules:
+The rover can be maneuvered around on the surface of the planet by sending it a *program*, which contains a string of characters representing movements in the four cardinal directions. The robot executes each character of the string in order. The rover moves according to the following rules:
 
 - `N`: Move one unit north.
 - `S`: Move one unit south.

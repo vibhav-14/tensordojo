@@ -5,7 +5,7 @@ from heapq import heappop, heappush
 def main() -> None:
     lines = iter(sys.stdin.read().splitlines())
     for case in range(1, int(next(lines)) + 1):
-        papers = int(next(lines))
+        next(lines)  # the number of papers
         citations = list(map(int, next(lines).split()))
         useful: list[int] = []  # citations of the papers that count, smallest first
         scores = []
@@ -14,7 +14,6 @@ def main() -> None:
             while useful[0] < len(useful):
                 heappop(useful)
             scores.append(len(useful))
-        assert len(scores) == papers
         print(f"Case #{case}:", *scores)
 
 

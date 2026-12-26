@@ -4,7 +4,7 @@ John learned that a string $C$ of length $L$ consisting of uppercase English cha
 
 For example, the strings `ABC` and `ADF` are strictly increasing, however the strings `ACC` and `FDA` are not.
 
-Now that he taught you this new exciting property, John decided to challenge you: given a string $S$ of length $N$, you have to find out, for every position $1 \le i \le N$, what is the length of the longest strictly increasing substring that ends at position $i$.
+Now that he taught you this new exciting property, John decided to challenge you: given a string $S$ of length $N$, you have to find out, for every position $1 \le i \le N$, what is the length of the longest strictly increasing [substring](https://en.wikipedia.org/wiki/Substring) that ends at position $i$.
 
 ## Input
 
