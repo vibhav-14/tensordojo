@@ -4,6 +4,23 @@ title: "Choosing, downloading and loading an open model"
 summary: "Pick an open-weight model that fits your task, licence and hardware, read its files before you run them, and load it in the precision you meant."
 estimated_minutes: 20
 prerequisites: [gpu-machine-setup]
+readings:
+  - kind: paper
+    title: "Neural Machine Translation of Rare Words with Subword Units"
+    authors: ["Rico Sennrich", "Barry Haddow", "Alexandra Birch"]
+    year: 2015
+    where: "arXiv:1508.07909"
+    url: "https://arxiv.org/abs/1508.07909"
+    level: core
+    why: "The paper that brought byte-pair encoding to language models, with a short implementation."
+  - kind: paper
+    title: "SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing"
+    authors: ["Taku Kudo", "John Richardson"]
+    year: 2018
+    where: "arXiv:1808.06226"
+    url: "https://arxiv.org/abs/1808.06226"
+    level: core
+    why: "How one tokenizer can turn text into pieces and back without losing spaces, in any language."
 ---
 
 You have a working GPU machine. The next step sounds trivial: download a model and load it. Yet this is where many projects go wrong quietly. The licence forbids the use you had in mind, the weights load in a format twice the size you expected, or next month's download is not the model you tested.

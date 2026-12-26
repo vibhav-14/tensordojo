@@ -4,6 +4,15 @@ title: "Generating and streaming tokens"
 summary: "Run the generation loop, show text as it is produced without broken characters, and get chat templates, sampling settings and stop conditions right."
 estimated_minutes: 20
 prerequisites: [loading-an-open-model]
+readings:
+  - kind: paper
+    title: "The Curious Case of Neural Text Degeneration"
+    authors: ["Ari Holtzman", "Jan Buys", "Li Du", "Maxwell Forbes", "Yejin Choi"]
+    year: 2019
+    where: "arXiv:1904.09751"
+    url: "https://arxiv.org/abs/1904.09751"
+    level: core
+    why: "Shows why always taking the likeliest token gives dull, repetitive text, and introduces nucleus (top-p) sampling."
 ---
 
 A language model does one thing: given some tokens, it scores every possible next token. Everything a user sees, from a streamed answer to a tidy ending, is built around that step. This lesson writes the loop by hand once, so that the options of any generation library make sense.

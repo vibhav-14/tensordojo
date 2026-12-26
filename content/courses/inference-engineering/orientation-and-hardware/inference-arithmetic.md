@@ -6,6 +6,23 @@ estimated_minutes: 20
 prerequisites: [inference-stack]
 problems: [decode-time-lower-bound, arithmetic-intensity]
 notation: [ie-flops, ie-flops-per-second, ie-teraflops-per-second, ie-gigabytes-per-second, ie-time-lower-bound]
+readings:
+  - kind: paper
+    title: "Roofline: An Insightful Visual Performance Model for Multicore Architectures"
+    authors: ["Samuel Williams", "Andrew Waterman", "David Patterson"]
+    year: 2009
+    where: "Communications of the ACM, volume 52, issue 4"
+    url: "https://doi.org/10.1145/1498765.1498785"
+    level: core
+    why: "Where the picture of memory-bound and compute-bound work comes from, explained by its authors."
+  - kind: paper
+    title: "Efficiently Scaling Transformer Inference"
+    authors: ["Reiner Pope", "Sholto Douglas", "Aakanksha Chowdhery", "Jacob Devlin", "James Bradbury", "Anselm Levskaya", "Jonathan Heek", "Kefan Xiao", "Shivani Agrawal", "Jeff Dean"]
+    year: 2022
+    where: "arXiv:2211.05102"
+    url: "https://arxiv.org/abs/2211.05102"
+    level: advanced
+    why: "The same kind of estimate carried through for very large models on many chips."
 ---
 
 Before profiling anything, you should be able to say roughly how fast it could possibly be. If your estimate says a model can produce at most 60 tokens a second for one user and you are measuring 55, further tuning has little left to give. If you measure 8, something is badly wrong.

@@ -1,0 +1,4 @@
+slug: inside-generation
+title: "Inside generation"
+summary: "Open up one generation step: which operations cost what, why recomputing the past is wasteful, how the key-value cache avoids it, and how much memory that takes."
+lessons: [tracing-the-forward-pass, generation-loop, prefill-and-decode, kv-cache, kv-cache-memory]
