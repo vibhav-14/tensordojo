@@ -73,7 +73,7 @@ def forward(tokens):
     return norm(x) @ embed.T  # [T, VOCAB]
 ```
 
-Compare it with the table in the last lesson: embedding, attention, feed-forward, output head. A few details differ from large models, to keep the code short. All heads have their own keys and values. The output head reuses the embedding table. The position of each token is encoded by adding a vector from a second table, where many recent models rotate the queries and keys instead.
+Compare it with the table in the last lesson: embedding, attention, feed-forward, output head. A few details differ from large models, to keep the code short. All heads have their own keys and values, and the feed-forward block has no gate. The output head reuses the embedding table. The position of each token is encoded by adding a vector from a second table, where many recent models rotate the queries and keys instead.
 
 `norm` keeps the numbers in a steady range from layer to layer. Dividing the scores by $\sqrt{\text{HEAD}}$ does the same for the softmax, whose result would otherwise put nearly all weight on one token.
 
@@ -192,7 +192,7 @@ for length in (128, 256, 512, 1024, 2048):
     print(f"{length:5} tokens  {min(times) * 1000:7.1f} ms")
 ```
 
-One laptop gave 30, 73, 215, 719 and 2,698 ms. If all the work were proportional to the length, doubling the length would double the time. At first it does a little more than that. By the last step it takes almost four times as long, which is what quadratic growth looks like. This model is narrow, so the quadratic part takes over much earlier than the 8,000 tokens and more we computed for the example model.
+One laptop gave 30, 73, 215, 719 and 2,698 ms. If all the work were proportional to the length, doubling the length would double the time. At first it does a little more than that. By the last step it takes almost four times as long, which is what quadratic growth looks like. This model is narrow, so the quadratic part takes over early: its scores need more FLOPs than its weight matrices from about 1,500 tokens on, against some 27,000 in the example model. The softmax over that square table, which our FLOP counts leave out, adds to it.
 
 Each step of the loop is a full pass over a longer text than the step before. So the user sees every token arrive a little later than the previous one. If you ever watch a server whose tokens slow down steadily as an answer grows, suspect that something is being recomputed.
 

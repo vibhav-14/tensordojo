@@ -29,7 +29,7 @@ explanation: "Prefill processes the 300 prompt tokens and yields the first new t
 
 Every pass has to bring all the weights from memory to the processor once. What changes is how much arithmetic is done with each weight while it is there.
 
-Take the example accelerator and model from the lesson on inference arithmetic: 100 TFLOP/s, 1,000 GB/s, 16 GB of weights and about 16 GFLOP per token. Reading the weights takes at least 16 ms. The arithmetic takes at least 0.16 ms for each token in the pass. The pass cannot be faster than the larger of the two:
+Take the example accelerator and model from the lesson on inference arithmetic: 100 TFLOP/s, 1,000 GB/s, 16 GB of weights and about 16 GFLOP per token. Reading the weights takes at least 16 ms. The arithmetic takes at least 0.16 ms for each token in the pass. The pass cannot be faster than the larger of the two (this uses the rounded rule of two FLOPs per parameter, so take it as an estimate good to about 10 percent):
 
 | Tokens in the pass | Reading weights | Arithmetic | Lower bound | Per token |
 | --- | --- | --- | --- | --- |
@@ -65,12 +65,12 @@ How much is that last part? Our model stores 131,072 bytes of keys and values pe
 
 ## Which phase dominates?
 
-Put the two bounds together for some typical requests, each running alone:
+Put the two bounds together for some typical requests, each running alone. The decode times include reading the cache, which adds up to 1 ms per step:
 
 | Workload | Prompt | Output | Prefill | Decode | Prefill share |
 | --- | --- | --- | --- | --- | --- |
 | Chat | 500 | 500 | 0.08 s | 8.03 s | 1 percent |
-| Question about a document | 8,000 | 200 | 1.28 s | 3.40 s | 27 percent |
+| Question about a document | 7,000 | 200 | 1.12 s | 3.37 s | 25 percent |
 | Extracting a few fields | 3,000 | 30 | 0.48 s | 0.48 s | 50 percent |
 | Yes or no classification | 2,000 | 1 | 0.32 s | none | 100 percent |
 
@@ -138,7 +138,7 @@ choices:
   - "Passes up to at least 50 tokens are limited by something other than arithmetic; long ones by arithmetic."
   - "The measurement must be wrong, because 50 tokens cannot take as long as one."
 answer: 1
-explanation: "Fifty times the arithmetic added 1 ms, so arithmetic was not the limit; reading weights and fixed costs were. From 50 to 1,000 tokens the time grows roughly with the length, which is the sign of a compute-bound pass."
+explanation: "Fifty times the arithmetic added 1 ms, so arithmetic was not the limit; reading weights and fixed costs were. At 1,000 tokens, each token costs 0.21 ms. At that rate the arithmetic reaches 22 ms near 105 tokens. That is the bend: beyond it, time grows with the length, which is the sign of a compute-bound pass."
 ```
 
 ## Summary

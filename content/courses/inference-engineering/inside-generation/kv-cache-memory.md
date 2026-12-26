@@ -28,7 +28,7 @@ $$2 \times 32 \times 8 \times 128 \times 2 = 131{,}072 \text{ bytes per token.}$
 | 8,192 | 1.07 GB |
 | 128,000 | 16.8 GB |
 
-The last row is worth a pause. One request with a very long context needs more memory than the weights of the model.
+The example model accepts at most 8,192 tokens. The last row imagines a version trained for much longer texts, and is worth a pause: a single request needs more memory than the weights of the model.
 
 $T$ counts prompt *and* output tokens. Both occupy rows in the same way.
 
@@ -54,7 +54,19 @@ def cache_bytes_per_token(config, bytes_per_number=2):
 print(cache_bytes_per_token(model.config))
 ```
 
-The formula fits models that store plain keys and values for the whole context in every layer. Models with a sliding window keep only the most recent tokens in some layers, and others compress what they store. Check the model's description before you trust the number, then check it against `torch.cuda.memory_allocated()` before and after a long prefill.
+The formula fits models that store plain keys and values for the whole context in every layer. Models with a sliding window keep only the most recent tokens in some layers, and others compress what they store. Check the model's description before you trust the number, then measure:
+
+```python
+import torch
+
+ids = torch.randint(0, model.config.vocab_size, (1, 4000), device=model.device)
+with torch.inference_mode():
+    before = torch.cuda.memory_allocated()
+    out = model(ids, logits_to_keep=1)  # out holds the cache, so keep it
+    print((torch.cuda.memory_allocated() - before) / 4000, "bytes per token")
+```
+
+The result is slightly above the formula, since `out` also holds the scores. If you do not keep the output in a variable, the cache is freed at once and the difference is about zero.
 
 ## Fewer heads, smaller cache
 
@@ -68,7 +80,7 @@ Of all the factors, the number of key-value heads is the one that model designer
 
 All rows are for a model shaped like our example. **Grouped-query attention** is the common compromise. It cuts the cache to a quarter here with little loss of quality, while a single shared head saves more and tends to lose more.
 
-Another route is **latent attention**. It stores one short vector per token and layer, from which keys and values are rebuilt by a matrix when needed. If that vector had 576 numbers in our example, a token would take $32 \times 576 \times 2 = 36{,}864$ bytes, a bit more than a quarter of the grouped version. The price is some extra arithmetic at each step.
+Another route is **latent attention**. It stores one short vector per token and layer, from which keys and values are rebuilt by a matrix when needed. If that vector had 640 numbers in our example, a token would take $32 \times 640 \times 2 = 40{,}960$ bytes, a bit less than a third of the grouped version. The price is some extra arithmetic at each step.
 
 These choices are part of training. As an engineer running a finished model, you can change $b$ (by storing the cache in 8 bits, say), the length you allow, and the number of requests.
 
@@ -100,7 +112,7 @@ On the example accelerator with 24 GB, $24 - 16 - 1.5 = 6.5$ GB remain. Divide b
 
 The first module got 15 requests of 4,000 tokens because it ignored working memory. A gigabyte and a half cost three users.
 
-Turned around, the longest single request that fits has $6.5 \times 10^9 / 131{,}072$ tokens, about 49,600. The model may be advertised with a context of 128,000 tokens. On this card it cannot have it.
+Turned around, the longest single request that fits has $6.5 \times 10^9 / 131{,}072$ tokens, about 49,600. A long-context version of the model may be advertised with 128,000 tokens. On this card it cannot have them.
 
 ```check
 question: "The weights are stored in 8 bits instead, which takes 8 GB. Working memory and the cache precision stay the same. How many requests of 4,000 tokens fit on the 24 GB card now?"
@@ -123,7 +135,7 @@ Cache that fits must still be read. Every decode step reads all the rows of all 
 
 - A token's cache takes $2 L n_{\text{kv}} d_h b$ bytes; multiply by all tokens of the request, prompt and output.
 - Read the numbers from the configuration, and check the result against measured memory.
-- Fewer key-value heads or compressed storage shrink the cache, but only at training time.
+- The number of key-value heads and latent attention are fixed when a model is trained. The cache's precision, the length and the number of requests are yours to choose.
 - Requests that fit: device memory minus weights minus working memory, divided by the cache per request, rounded down.
 - Reserving the maximum length is safe and wasteful; handing out blocks is efficient and needs a plan for running out.
 

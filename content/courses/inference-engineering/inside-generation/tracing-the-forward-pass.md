@@ -17,7 +17,7 @@ Call the number of tokens in the input $T$. A forward pass has four kinds of wor
 
 1. **Embedding.** Each token id picks one row from a table. Out comes one vector of 4,096 numbers per token.
 2. **Attention**, once per layer. Each token collects information from itself and the tokens before it.
-3. **Feed-forward**, once per layer. Each token's vector is processed on its own: made wider, passed through a simple nonlinear function, and made narrow again.
+3. **Feed-forward**, once per layer. Each token's vector is processed on its own: made wider, passed through a simple nonlinear function, and made narrow again. Our example uses a common *gated* form, where the vector is widened twice, by two matrices, and one result is multiplied by the other.
 4. **Output head.** Each vector is compared with every entry of the vocabulary, which gives one score per possible next token.
 
 Attention and feed-forward each *add* their result to the vector they received. So the shape between layers never changes: it is $[T, 4096]$ from the embedding to the output head. The interesting shapes are inside.
@@ -38,14 +38,14 @@ Attention and feed-forward each *add* their result to the vector they received. 
 
 Attention first multiplies each token's vector by three weight matrices. The results are a **query** (what this token is looking for), a **key** (what it can be found by) and a **value** (what it hands over). The dot product of one token's query with another token's key is a score. A softmax turns a token's scores into weights that add up to 1, and the token receives the weighted average of the values. **Heads** do this several times side by side, each on its own slice of the numbers. A fourth matrix mixes the heads' results. Here four query heads share one key-value head, which saves memory. We come back to that at the end of the module.
 
-Notice the one shape in the table that contains $T$ twice. Every token is scored against every other, so that part grows with the square of the length.
+Notice the one shape in the table that contains $T$ twice. The table of scores has a row and a column for every token, so that part grows with the square of the length. (Scores against later tokens are then hidden, as the next lesson shows.)
 
 ## Counting the work
 
 Multiplying one vector by an $a \times b$ matrix takes $ab$ multiplications and about as many additions, so about $2ab$ FLOPs. For **one token**:
 
 - **Attention matrices.** Queries and output are $4096 \times 4096$, keys and values $4096 \times 1024$. That is 41.9 million weights, or 83.9 MFLOP in each layer and 2.7 GFLOP in all 32.
-- **Feed-forward.** Three matrices of $4096 \times 14336$ hold 176.2 million weights: 352.3 MFLOP per layer, 11.3 GFLOP in total.
+- **Feed-forward.** Three matrices of $4096 \times 14336$ (two to widen, one to narrow) hold 176.2 million weights: 352.3 MFLOP per layer, 11.3 GFLOP in total.
 - **Output head.** One matrix of $4096 \times 128000$: 1.05 GFLOP.
 
 Together this is 15.0 GFLOP, a little below the 16 GFLOP that the rule "twice the parameter count" gives. The difference is the embedding table, which has parameters but only looks up a row.
@@ -129,7 +129,7 @@ for name, value in seconds.items():
 
 The part names follow a common layout. If yours differ, `print(model)` shows them. The shapes have an extra 1 in front, because models accept a *batch* of several inputs and this batch has one. `logits_to_keep=1` is the trick from the last section, so the output head shows one position instead of 1,000.
 
-To follow memory as well, print `torch.cuda.memory_allocated()` inside `after`. You will see it jump within a layer and drop again at its end, since intermediate results are freed as soon as nothing needs them.
+To follow memory as well, call `torch.cuda.reset_peak_memory_stats()` in `before`, and print two numbers in `after`: `torch.cuda.max_memory_allocated()`, the peak while that part ran, and `torch.cuda.memory_allocated()`, what is still held once it has finished. The peak is higher, because each part needs room for intermediate results such as the $[T, 14336]$ tensor, which are freed as soon as nothing needs them. The second number climbs a little with every attention block. Those are the keys and values, which the library keeps for later. The lesson on the KV cache explains why.
 
 ## Reading the result with care
 
