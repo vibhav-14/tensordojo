@@ -38,3 +38,23 @@
   summary: "Fit polynomials to repeated samples. Change the degree and compare the contributions of squared bias, variance and noise to prediction error."
   category: regression
   position: 8
+- key: decision-boundary
+  title: "Decision Boundary"
+  summary: "Add labelled points, then switch between logistic regression and k-nearest neighbours to compare the regions each model predicts."
+  category: supervised-learning
+  position: 9
+- key: gaussian-ellipse
+  title: "Gaussian Ellipse"
+  summary: "Move a Gaussian cloud and change its spread and correlation. Compare the covariance matrix, density contours and sampled points."
+  category: probability
+  position: 10
+- key: pca-projector
+  title: "PCA Projector"
+  summary: "Rotate a line through a curved cloud of points. Track the variance it captures, find the first principal component and compare it with distance along the curve."
+  category: linear-algebra
+  position: 11
+- key: threshold-and-roc
+  title: "Threshold and ROC"
+  summary: "Move a decision threshold across two score distributions and trace the ROC curve. Change the class balance to see why precision can fall at the same recall."
+  category: supervised-learning
+  position: 12

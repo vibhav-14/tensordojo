@@ -19,6 +19,10 @@ const LOADERS: Record<string, Loader> = {
   "matrix-transform-2d": () => import("./matrix-transform-2d"),
   "least-squares-fit": () => import("./least-squares-fit"),
   "bias-variance-polyfit": () => import("./bias-variance-polyfit"),
+  "decision-boundary": () => import("./decision-boundary"),
+  "gaussian-ellipse": () => import("./gaussian-ellipse"),
+  "pca-projector": () => import("./pca-projector"),
+  "threshold-and-roc": () => import("./threshold-and-roc"),
 };
 
 export const VISUALIZATION_KEYS: readonly string[] = Object.keys(LOADERS);

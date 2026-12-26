@@ -194,8 +194,10 @@ test.describe("styleguide", () => {
     await expect(separator).toHaveAttribute("aria-valuenow", String(wideMax));
 
     await page.setViewportSize({ width: 800, height: 900 });
-    const narrowMax = Number(await separator.getAttribute("aria-valuemax"));
-    expect(narrowMax).toBeLessThan(wideMax);
+    // The bounds follow a ResizeObserver, so they change shortly after the viewport does.
+    const currentMax = async () => Number(await separator.getAttribute("aria-valuemax"));
+    await expect.poll(currentMax).toBeLessThan(wideMax);
+    const narrowMax = await currentMax();
     await expect(separator).toHaveAttribute("aria-valuenow", String(narrowMax));
   });
 });

@@ -1,0 +1,22 @@
+slug: reciprocal-rank-fusion
+title: "Reciprocal Rank Fusion"
+difficulty: easy
+tags: [production-ml, data-processing]
+function:
+  name: reciprocal_rank_fusion
+  parameters:
+    - name: rankings
+      type: "list[list[int]]"
+      description: "One list of document IDs per search system, best result first."
+      example: "[[9, 6, 4], [6, 3]]"
+    - name: k
+      type: "int"
+      description: "Nonnegative smoothing constant shared by all lists."
+      example: "2"
+  returns:
+    type: "list[int]"
+    description: "Fuse ranked lists and return unique document IDs in decreasing score order."
+is_premium: false
+visualization: null
+related: [fit-context, recall-at-k]
+notation: [summation]

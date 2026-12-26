@@ -6,23 +6,27 @@ The ordered to-do list for the collaborator. Work from the top. When you finish 
 
 ## Do these next (updated 2026-12-10)
 
-## Right now (2026-12-19): your next moves, in order
+## Right now (2026-12-25): your next moves
 
-1. **Fix and finish your two open drafts** (both are rebased on main and green):
-   - **[#16](https://github.com/vibhav-14/tensordojo/pull/16), evaluation:** the 4 should-fix items in its review comment. These are three ECE tests that don't catch their named mistake, and one wrong sentence in the precision/recall statement.
-   - **[#18](https://github.com/vibhav-14/tensordojo/pull/18), labs 2:** the 3 blockers. They are the same fixes you already made in #19: `useAnnouncer` instead of `aria-live`, adding both labs to the a11y and 360 px e2e lists, and scrambling the seed. Plus the two stronger tests.
-2. **Then open one PR in each lane at the same time:**
+**Merged since the last update:** #16 (evaluation), #18 (labs 2), #22 (production ML 1), #23 (System Design in Practice). Nice work: #22 needed no fixes at all.
+
+1. **Finish [#24](https://github.com/vibhav-14/tensordojo/pull/24) (unsupervised learning).** There is one fix: add `norm-l2` and `expectation` to the `notation:` lists named in the review. Then mark it ready.
+2. **Open one PR in each lane now (four at once):**
 
 | Lane | Open now | Branch |
 |---|---|---|
-| A | Study plan `system-design-in-practice.yaml` | `content/sd-study-plan` |
-| B | MLF module 5, unsupervised learning (+ `kmeans-step`, `gmm-responsibilities`, `zscore-outliers`) | `content/mlf-m05-unsupervised-learning` |
-| C | Production ML part 1 (`chunk-text`, `fit-context`, `recall-at-k`, `reciprocal-rank-fusion`, `product-quantize`) | `content/pb-production-1` |
-| D | Labs part 3 (`pca-projector`, `threshold-and-roc`), checked against the "things the reviews keep catching" list | `content/labs-3` |
+| A | **Wave 3, part 1:** `hash-ring-lookup`, `capacity-estimate`, `partition-skew`, `power-of-two-choices` | `content/sd-wave3-1` |
+| B | **MLF module 6, structured data**, with `lag-features` and `ndcg-at-k`. **This finishes ML Fundamentals.** | `content/mlf-m06-structured-data` |
+| C | **Production ML, part 2:** `cascade-route`, `self-host-breakeven`, `cohens-kappa`, `population-stability-index`, `group-metrics`, `redact-emails`, `schema-check` | `content/pb-production-2` |
+| D | **Labs, part 3:** `pca-projector`, `threshold-and-roc`. Then embed `gaussian-ellipse` (mixture mode, if you add one) and `pca-projector` in the module 5 lessons that want them. | `content/labs-3` |
 
-3. As each one merges, take the next row for that lane in the queue below.
+3. **When those merge, the next batch:**
+   - **A:** wave 3 part 2, then wave 4 cloud storage (8 problems), then cloud networking (10 problems), then the `sd-queueing-simulator`.
+   - **B:** Deep Learning Foundations, starting with course setup plus module 1 (`tensors-and-frameworks`), then modules 2 and 3.
+   - **C:** databases parts 1 to 4 (20 problems), then maths problems part 1 (C5).
+   - **D:** `dlf-*` labs for your Deep Learning Foundations lessons as you write them.
 
-**New on main you can use:** program problems (stdin/stdout, Python and C++; see "Program problems" in `content/README.md`) and contests (`content/contests/`). Program problems are a good fit for the database and system-design simulations, but keep using function problems unless the brief says otherwise.
+**20 of your PRs** are merged so far. Keep the same habits: open drafts, run the wrong approach yourself, check the notation in both directions, and leave the merging to the maintainer.
 
 **Status (2026-12-14).** 14 of your PRs are merged (#1–#14). #15–#18 are drafts in review; the maintainer merged `main` into them, so CI should go green. Below is everything still on your list, **in order per lane**. Keep at most one open PR per lane (four at a time), and never merge your own.
 

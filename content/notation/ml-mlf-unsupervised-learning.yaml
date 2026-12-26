@@ -1,0 +1,60 @@
+- slug: ml-centroid
+  symbol_latex: '\boldsymbol{\mu}_k'
+  reading: "mu sub k"
+  meaning: 'The representative vector for group $k$. In k-means its update averages the assigned rows.'
+  position: 1
+- slug: ml-inertia
+  symbol_latex: '\sum_i\min_k\Vert\mathbf{x}^{(i)}-\boldsymbol{\mu}_k\Vert^2'
+  reading: "sum of nearest squared distances"
+  meaning: 'The within-cluster sum of squares, using the nearest centre for each observation.'
+  position: 2
+- slug: ml-mixture-weight
+  symbol_latex: '\pi_k'
+  reading: "pi sub k"
+  meaning: 'The probability of drawing component $k$ before seeing the observation.'
+  position: 3
+- slug: ml-gaussian-mixture
+  symbol_latex: 'p(\mathbf{x})=\sum_k\pi_k\mathcal{N}(\mathbf{x}\mid\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k)'
+  reading: "Gaussian mixture density at x"
+  meaning: 'Sum of component densities weighted by their mixing probabilities.'
+  position: 4
+- slug: ml-responsibility
+  symbol_latex: '\gamma_{ik}'
+  reading: "gamma sub i k"
+  meaning: 'The conditional probability of component $k$ after observing row $i$.'
+  position: 5
+- slug: ml-linkage
+  symbol_latex: 'd(C_a,C_b)'
+  reading: "distance between clusters a and b"
+  meaning: 'The dissimilarity that determines which clusters merge next in an agglomerative tree.'
+  position: 6
+- slug: ml-density-radius
+  symbol_latex: '\varepsilon'
+  reading: "epsilon"
+  meaning: 'The radius of a closed neighbourhood used to count points in density clustering.'
+  position: 7
+- slug: ml-min-points
+  symbol_latex: '\mathrm{MinPts}'
+  reading: "minimum points"
+  meaning: 'The number of neighbours required for a core point, counting the point itself.'
+  position: 8
+- slug: ml-silhouette
+  symbol_latex: 's_i'
+  reading: "silhouette of point i"
+  meaning: 'Separation from the nearest other cluster compared with the average distance to members of the same cluster.'
+  position: 9
+- slug: ml-neighbour-probability
+  symbol_latex: 'p_{j\mid i}'
+  reading: "p of j given i"
+  meaning: 'The conditional probability that point $i$ chooses $j$ as a neighbour in the original space.'
+  position: 10
+- slug: ml-embedding-affinity
+  symbol_latex: 'q_{ij}'
+  reading: "q sub i j"
+  meaning: 'The normalised affinity for an ordered pair of distinct points in the t-SNE map.'
+  position: 11
+- slug: ml-anomaly-score
+  symbol_latex: 's(\mathbf{x})'
+  reading: "anomaly score of x"
+  meaning: 'A score ordered so that larger values indicate more unusual examples.'
+  position: 12

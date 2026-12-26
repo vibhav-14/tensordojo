@@ -1,0 +1,33 @@
+slug: hash-ring-lookup
+title: "Look Up Owners on a Hash Ring"
+difficulty: medium
+tags: [system-design, infrastructure]
+function:
+  name: hash_ring_lookup
+  parameters:
+    - name: nodes
+      type: "list[int]"
+      description: "IDs of the servers initially in the ring."
+      example: "[1, 4]"
+    - name: copies
+      type: "int"
+      description: "Number of virtual positions per server."
+      example: "2"
+    - name: keys
+      type: "list[int]"
+      description: "Integer cache keys in lookup order."
+      example: "[22, 85, 42, 57]"
+    - name: new_node
+      type: "int"
+      description: "ID of the server joining the ring."
+      example: "2"
+  returns:
+    type: "dict[str, list[int]]"
+    description: "Return a dictionary. before and after list the owner IDs for each input key before and after the join. moved lists the keys whose owners change, in input order, including repeats."
+is_premium: false
+visualization: null
+related: [partition-skew, lru-cache]
+notation: []
+tolerance:
+  rtol: 0
+  atol: 0
