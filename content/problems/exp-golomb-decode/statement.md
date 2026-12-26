@@ -1,4 +1,4 @@
-A video file is full of small numbers: block types, motion, corrections. Most are close to zero, so H.264 video stores them in a code where small numbers take fewer bits. Zero takes a single bit. Cisco's open-source H.264 decoder, `openh264`, reads millions of these **Exp-Golomb** codes for every film.
+A video file is full of small numbers, and most are close to zero. H.264 video stores many of them in **Exp-Golomb** codes, where small numbers take fewer bits and zero takes only one. Its headers always use them, and in its simpler coding mode so do block types and motion. Cisco's open-source H.264 library, `openh264`, has a short function that reads one.
 
 Write the reader. There are no separators in the stream, so each code has to say how long it is.
 
@@ -54,4 +54,4 @@ The first code is `00101`: $z = 2$ and $b = 1$, so $u = 3 + 1 = 4$. The second s
 
 Cisco · [`dec_golomb.h` in openh264](https://github.com/cisco/openh264/blob/d6f1960cdd746f6dc2702d90a4162d483b932782/codec/decoder/core/inc/dec_golomb.h) · [BSD 2-Clause License](https://github.com/cisco/openh264/blob/d6f1960cdd746f6dc2702d90a4162d483b932782/LICENSE)
 
-Copyright (c) 2009-2013, Cisco Systems. TensorDojo reads a string in place of packed bytes, decodes a whole list of numbers in one call and returns the numbers read so far where the original reports an error. The statement, examples and tests are new.
+Copyright (c) 2009-2013, Cisco Systems. TensorDojo reads a string in place of packed bytes, decodes a whole list of numbers in one call and stops cleanly at a code that is cut off, where the original may fill in zeros or report an error. The statement, examples and tests are new.

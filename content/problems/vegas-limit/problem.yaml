@@ -30,4 +30,4 @@ function:
     description: "The limit after each request, in input order."
 is_premium: false
 visualization: null
-related: [circuit-breaker, mm1-queue]
+related: [cautious-limiter, circuit-breaker, mm1-queue]

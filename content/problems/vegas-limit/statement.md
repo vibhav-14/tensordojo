@@ -1,4 +1,4 @@
-How many requests should a service accept at once? A fixed number is wrong as soon as traffic or hardware changes. Netflix's `concurrency-limits` library measures instead. When responses take longer than the fastest one seen, requests must be waiting in a queue, so the limit comes down. When nothing is waiting, it goes up. The idea comes from TCP Vegas, which controls network congestion in the same way.
+How many requests should a service accept at once? A fixed number is wrong as soon as traffic or hardware changes. Netflix's `concurrency-limits` library measures instead. When responses take much longer than the fastest one seen, requests must be waiting in a queue, so the limit comes down. When little or nothing is waiting, it goes up. The idea comes from TCP Vegas, which controls network congestion in the same way.
 
 Replay a list of finished requests and return the limit after each one.
 
@@ -73,4 +73,4 @@ The second request took twice the fastest time, so $q = 20$ and the limit drops 
 
 Netflix · [`VegasLimit.java` in concurrency-limits](https://github.com/Netflix/concurrency-limits/blob/78a74b9878d38c4c048b0304ce12a162ab7b7222/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/VegasLimit.java) · [Apache License 2.0](https://github.com/Netflix/concurrency-limits/blob/78a74b9878d38c4c048b0304ce12a162ab7b7222/LICENSE)
 
-Copyright 2018 Netflix, Inc. TensorDojo turns the class into one function that replays a list, uses its default settings, leaves out the random re-measuring of the fastest time and computes the queue exactly. The statement, examples and tests are new.
+Copyright 2018 Netflix, Inc. TensorDojo turns the class into one function that replays a list, takes the starting and highest limits as inputs, uses the default settings otherwise, leaves out the random re-measuring of the fastest time and computes the queue exactly. The statement, examples and tests are new.

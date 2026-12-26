@@ -23,7 +23,7 @@ function:
       example: "1"
     - name: draws
       type: "list[float]"
-      description: "One random number in [0, 1) per row, used only when that row is sampled."
+      description: "One random number in [0, 1) per row, used only for rows below the threshold."
       example: "[0.9, 0.7, 0.2, 0.1]"
   returns:
     type: "dict[str, list[int] | list[float]]"

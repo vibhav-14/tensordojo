@@ -1,4 +1,4 @@
-To match riders with drivers, a city is divided into cells. With square cells, a diagonal neighbour is further away than one beside you. With hexagons, all six neighbours are equally far, so counting cells is a fair measure of distance. Uber built its open-source H3 grid on this idea, and names each hexagon with three whole numbers.
+To match riders with drivers, a city is divided into cells. With square cells, a diagonal neighbour is further away than one beside you. With hexagons, all six neighbours are equally far, so counting cells is a fair measure of distance. Uber built its open-source H3 grid on this idea. Inside the library, a cell's place on a flat grid is written as three whole numbers.
 
 Find each rider's cell, and how many cells away it is from the driver.
 
@@ -54,4 +54,4 @@ The driver is in cell $(1, 0, 0)$. The first rider's cell differs from it by $(0
 
 Uber · [`coordijk.h` in H3](https://github.com/uber/h3/blob/41ee4ef6497b65bc670002cfd3b2fafdf3427a16/src/h3lib/include/coordijk.h) · [Apache License 2.0](https://github.com/uber/h3/blob/41ee4ef6497b65bc670002cfd3b2fafdf3427a16/LICENSE)
 
-Copyright 2016-2018, 2020-2022, 2026 Uber Technologies, Inc. TensorDojo uses H3's flat hexagon coordinates without its map of the Earth, joins the cell lookup and the distance into one function and rounds in a different way that gives the same cells. The statement, examples and tests are new.
+Copyright 2016-2018, 2020-2022, 2026 Uber Technologies, Inc. TensorDojo uses H3's flat hexagon coordinates without its map of the Earth or the single index number that names each real H3 cell, joins the cell lookup and the distance into one function and rounds in a different way that gives the same cells. The statement, examples and tests are new.

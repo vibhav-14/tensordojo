@@ -68,4 +68,4 @@ Three rows share the largest score, so all three are kept. For row 3, $\text{rem
 
 Microsoft · [`goss.hpp` in LightGBM](https://github.com/microsoft/LightGBM/blob/9ec6449d4947d7e010ced668447a0f642545d523/src/boosting/goss.hpp) · [MIT License](https://github.com/microsoft/LightGBM/blob/9ec6449d4947d7e010ced668447a0f642545d523/LICENSE)
 
-Copyright (c) Microsoft Corporation. Copyright (c) The LightGBM developers. TensorDojo takes row counts in place of rates and a given random number for each row, returns weights in place of scaling the gradients, and covers one output and one thread. The statement, examples and tests are new.
+Copyright (c) Microsoft Corporation. Copyright (c) The LightGBM developers. TensorDojo takes row counts in place of rates and a given random number for each row, returns weights in place of scaling the gradients and hessians, leaves out the first rounds, in which LightGBM uses every row, and covers one output and one thread. The statement, examples and tests are new.

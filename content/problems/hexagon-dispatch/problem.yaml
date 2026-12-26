@@ -18,4 +18,4 @@ function:
     description: "A dictionary with cells (the normalised [i, j, k] of each rider's cell) and steps (cells to cross from the driver to each rider)."
 is_premium: false
 visualization: null
-related: [geohash-encode, nearest-drivers]
+related: [driver-dispatch, geohash-encode, nearest-drivers]

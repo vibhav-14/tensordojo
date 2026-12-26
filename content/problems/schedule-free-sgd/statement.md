@@ -1,8 +1,16 @@
-Training usually needs a learning-rate schedule, and a schedule needs to know in advance when training will stop. Researchers at Meta showed that averaging the weights in the right way gives the benefit of a schedule without choosing a stopping time. Their optimiser keeps two sets of weights: one for computing gradients and one for evaluating the model.
+Training usually needs a learning-rate schedule, and many schedules, such as cosine decay, need to know in advance when training will stop. Researchers at Meta showed that averaging the weights in the right way gives the benefit of a schedule without choosing a stopping time. Their optimiser keeps two sets of weights: one for computing gradients and one for evaluating the model.
 
 Given the gradient of every step, run the optimiser and return both sets.
 
 ## Formula
+
+There are three sets of numbers, each as long as `weights`:
+
+- $\mathbf{y}$ holds the weights used for computing gradients.
+- $\mathbf{z}$ is where plain gradient descent would be after the same gradients.
+- $\mathbf{x}$, the weights for evaluation, is a weighted average of the values $\mathbf{z}$ takes. Step $t$ has the share $c_t$ in the average so far.
+
+Only $\mathbf{y}$ and $\mathbf{z}$ are stored, because $\mathbf{x}$ can be worked out from them.
 
 Start with $\mathbf{y} = \mathbf{z} = $ `weights`. Let $\eta$ be `lr`, $\beta$ be `momentum` and $T$ be `warmup_steps`. For step $t = 1, 2, \dots$ with gradient $\mathbf{g}_t$:
 
