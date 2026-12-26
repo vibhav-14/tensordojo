@@ -1,0 +1,1 @@
+ALTER TABLE "lesson" ADD COLUMN "readings" jsonb DEFAULT '[]'::jsonb NOT NULL;

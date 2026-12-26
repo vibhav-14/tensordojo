@@ -58,10 +58,12 @@ const LESSON_KEYS = [
   "prerequisites",
   "prev",
   "problems",
+  "readings",
   "slug",
   "summary",
   "title",
 ];
+const READING_KEYS = ["authors", "kind", "level", "title", "url", "where", "why", "year"];
 const REF_KEYS = ["courseSlug", "slug", "title"];
 const LAB_KEYS = ["category", "key", "summary", "title"];
 const NOTE_KEYS = ["exampleLatex", "meaning", "reading", "slug", "symbolLatex"];
@@ -460,6 +462,32 @@ describe("course API over the fixture content", () => {
     const one = await get<LessonDto>(app, lessonUrl(courseSlug, lessonSlug));
     return [refSlug(one.prev), refSlug(one.next)];
   };
+
+  // Catches: readings lost between the lesson file and the API, a book's missing URL sent as
+  // something other than null, or a re-seed keeping a lesson's old readings.
+  it("serves a lesson's readings in file order and replaces them on a re-seed", async () => {
+    const third = await get<LessonDto>(app, lessonUrl(FIXTURE, "third-lesson"));
+    expect(third.readings.map((r) => Object.keys(r).sort())).toEqual([READING_KEYS, READING_KEYS]);
+    expect(third.readings).toEqual([
+      {
+        kind: "book",
+        title: "Fixture Book",
+        authors: ["A. Author", "B. Author"],
+        year: 2020,
+        where: "Chapter 2",
+        url: null,
+        level: "intro",
+        why: "Explains the basics slowly.",
+      },
+      expect.objectContaining({ kind: "paper", url: "https://example.org/paper" }),
+    ]);
+    expect((await get<LessonDto>(app, lessonUrl(FIXTURE, "first-lesson"))).readings).toEqual([]);
+
+    await edit(THIRD, (s) => s.replace('where: "Chapter 2"', 'where: "Chapter 3"'));
+    expect((await seed()).lessons).toMatchObject({ updated: 1 });
+    const after = await get<LessonDto>(app, lessonUrl(FIXTURE, "third-lesson"));
+    expect(after.readings.map((r) => r.where)).toEqual(["Chapter 3", "arXiv"]);
+  });
 
   // Catches: prev/next computed within a module only, or across courses.
   it("links prev and next across module boundaries and stops at the course's ends", async () => {

@@ -5,6 +5,23 @@ summary: "Give each parameter its own step size by dividing by a running measure
 estimated_minutes: 25
 prerequisites: [momentum]
 notation: [adam-first-moment, adam-second-moment, adam-bias-correction, adam-decay-rates, adam-epsilon, weight-decay-coefficient, ema-update, bias-corrected-average]
+readings:
+  - kind: paper
+    title: "Adam: A Method for Stochastic Optimization"
+    authors: ["Diederik P. Kingma", "Jimmy Ba"]
+    year: 2015
+    where: "ICLR 2015"
+    url: "https://arxiv.org/abs/1412.6980"
+    level: core
+    why: "The original Adam paper: the update rule and bias correction. Its convergence proof was later shown to be flawed."
+  - kind: paper
+    title: "Decoupled Weight Decay Regularization"
+    authors: ["Ilya Loshchilov", "Frank Hutter"]
+    year: 2019
+    where: "ICLR 2019"
+    url: "https://arxiv.org/abs/1711.05101"
+    level: advanced
+    why: "Shows why L2 regularisation and weight decay differ under Adam, and introduces AdamW."
 ---
 
 Gradient descent and momentum use one learning rate for every parameter. That is a poor fit when parameters live on different scales: the weights that feed a rarely used word embedding get tiny, occasional gradients, while a bias in the last layer gets large, constant ones. A single $\eta$ is either too small for the first or unstable for the second. **Adaptive optimisers** fix this by giving each parameter its own step size, learned from the history of its gradients.

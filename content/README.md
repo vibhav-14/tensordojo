@@ -74,11 +74,13 @@ content/problems/<slug>/
 
 Common tags: `activation-functions`, `linear-algebra`, `loss-functions`, `optimization`, `probability`, `metrics`, `neural-networks`, `data-processing`. Reuse an existing tag before inventing a new one. The site shows a tag's name by splitting the slug on hyphens and capitalising the first word, with known acronyms in capitals (`linear-algebra` is shown as "Linear algebra", `llm-serving` as "LLM serving"). The acronym list is in `apps/api/src/content/tag-name.ts`.
 
-The file is ordinary YAML, but the tools read a deliberately small subset of it so they need no third-party packages: block mappings, block lists (`- name: x`), one-line lists of scalars (`[a, b]`), and scalars. Put any string containing `:`, `#`, brackets or quotes in double quotes. The validator rejects anything outside the subset with a line number.
+The file is ordinary YAML, but the tools read a deliberately small subset of it so they need no third-party packages: block mappings, block lists (`- name: x`), lists of scalars in brackets (`[a, b]`), and scalars. Put any string containing `:`, `#`, brackets or quotes in double quotes. The validator rejects anything outside the subset with a line number.
 
 Rules of the subset (they apply to `problem.yaml` and study plans alike):
 
-- No block scalars (`|`, `>`), anchors (`&`), aliases (`*`), tags (`!`), flow mappings (`{a: 1}`), nested or multi-line flow lists, multi-line quoted strings, or `---` document markers.
+- No block scalars (`|`, `>`), anchors (`&`), aliases (`*`), tags (`!`), flow mappings (`{a: 1}`), nested bracket lists, strings over several lines, or `---` document markers.
+- A bracket list may run over several lines, indented more than its key, with comments and a trailing comma.
+- Keys are unquoted, and a value starts on the same line as its key.
 - Double-quoted strings may use only JSON escapes (`\n`, `\t`, `\"`, `\\`, `\uXXXX`, ...). YAML-only escapes such as `\x41` are rejected.
 - Unquoted values follow the YAML 1.2 core schema, as the app's parser does: `true`/`false`, `null`/`~`, decimal numbers, and also `0x1F` (hex), `0o17` (octal), `.inf` and `.nan`, which are numbers, not strings. Quote any string that could be read as one of these (`title: "0x1F"`).
 - Integers and floats are different types: `1.0` is a float, so it is rejected where an integer is required (a study plan's `position`).
@@ -447,8 +449,46 @@ A function is a rule that sends each member of one set to exactly one member of 
 | `problems` | no | problem slugs (folders in `problems/`) that practise the lesson. Link only problems that genuinely exercise it. |
 | `labs` | no | lab keys from `labs/labs.yaml` that the lesson uses |
 | `notation` | no | notation slugs the lesson introduces or relies on |
+| `readings` | no | up to 8 books, papers, notes or videos for going deeper; see [Readings](#readings) |
 
 Each list defaults to empty and may not name the same item twice. Prerequisites must not form a cycle, a lesson cannot be its own prerequisite, and every reference must exist.
+
+#### Readings
+
+`readings` lists the best places to go deeper. The lesson page shows them under "Go deeper", grouped by level, and the `/library` page collects every reading across courses, with the lessons that cite it.
+
+```yaml
+readings:
+  - kind: book
+    title: "Mathematics for Machine Learning"
+    authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
+    year: 2020
+    where: "Chapter 2, Linear Algebra"
+    url: "https://mml-book.com"
+    level: intro
+    why: "A careful first pass over vectors, matrices and linear maps, aimed at ML."
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `kind` | yes | `book`, `paper`, `notes` (lecture or course notes) or `video` |
+| `title` | yes | the work's title, at most 200 characters |
+| `authors` | yes | 1 to 20 names, each at most 100 characters |
+| `year` | yes | integer from 1700 to 2100: the edition or publication year |
+| `where` | yes | the chapter or section that covers the lesson, or the venue for a paper; at most 200 characters |
+| `url` | for all but books | the work's home page, as an `https://` URL of at most 500 characters; the chapter goes in `where`, not in the link |
+| `level` | yes | `intro`, `core`, `advanced` or `frontier` (current research) |
+| `why` | yes | one short sentence, in our own words, on what the reader gets from it; at most 200 characters |
+
+All text is plain text, shown as written, so HTML tags, Markdown links and `$maths$` are rejected, as are control and invisible characters and any space but a plain one. A bare `<` or a price is fine ("Is P<NP?", "$5 or $6"). A URL must be `https`, with a dotted host and only URL characters (no spaces, quotes, `<`, `>` or `\`).
+
+Two readings are the same work when they share a URL, or, without one, the same title (trimmed, whitespace collapsed, A to Z lower-cased) and year. A lesson may not cite the same work twice. The Library merges readings across lessons the same way, so every lesson must describe a work identically:
+
+- Put the work's home page in `url` and the chapter or section in `where`. A chapter's own link would list the book twice.
+- The same work with a different `kind`, `title`, `authors` or `year` in another lesson is rejected.
+- The same title, authors and year with a different `url`, or with one missing, is rejected too. Even a trailing slash counts.
+
+Link only to legal, official copies: author- or publisher-hosted free editions, arXiv, open-access proceedings, open course notes, or the publisher's page for a paid book. Never a mirror or a scanned copy. Cite only works you have checked exist, with the right authors, year and chapter; leave out a reading you are unsure of.
 
 The body is Markdown with KaTeX maths: `$...$` inline and `$$...$$` for display. Use `##` and `###` headings (the page renders the title), fenced code blocks, lists, tables and links.
 

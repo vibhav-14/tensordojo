@@ -7,6 +7,7 @@
 // Archived modules and lessons keep their old position, so "position unique per parent" is
 // enforced only among live rows (partial unique indexes). That also lets a sync reorder a
 // course by archiving the rows it rewrites and restoring them at their new positions.
+import type { ReadingDto } from "@tensordojo/shared";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -14,6 +15,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -85,6 +87,8 @@ export const lesson = pgTable(
     /** Markdown with lab and check directives, without the front matter. */
     bodyMd: text("body_md").notNull(),
     estimatedMinutes: integer("estimated_minutes").notNull(),
+    /** Further readings in file order; part of the lesson file, so no table of their own. */
+    readings: jsonb("readings").$type<ReadingDto[]>().notNull().default([]),
     position: integer("position").notNull(),
     contentHash: text("content_hash").notNull(),
     isArchived: boolean("is_archived").notNull().default(false),

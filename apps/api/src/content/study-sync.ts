@@ -338,6 +338,7 @@ async function writeLessons(tx: Db, courses: LoadedCourse[]): Promise<RowCounts>
       summary: l.summary,
       bodyMd: l.bodyMd,
       estimatedMinutes: l.estimatedMinutes,
+      readings: l.readings,
       position: l.position,
       contentHash: l.contentHash,
       isArchived: false,
