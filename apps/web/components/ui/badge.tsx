@@ -66,35 +66,52 @@ export function DifficultyBadge({
 export type Verdict = "accepted" | "wrong_answer" | "error" | "pending";
 
 // Each verdict has its own icon shape as well as its colour.
-const verdictStyle: Record<Verdict, { label: string; Icon: typeof CheckIcon; className: string }> =
-  {
-    accepted: {
-      label: "Accepted",
-      Icon: CheckIcon,
-      className: "text-accepted border-accepted/40 bg-accepted/10",
-    },
-    wrong_answer: {
-      label: "Wrong answer",
-      Icon: CrossIcon,
-      className: "text-wrong border-wrong/40 bg-wrong/10",
-    },
-    error: { label: "Error", Icon: AlertIcon, className: "text-error border-error/40 bg-error/10" },
-    pending: {
-      label: "Pending",
-      Icon: ClockIcon,
-      className: "text-pending border-pending/40 bg-pending/10",
-    },
-  };
+const verdictStyle: Record<
+  Verdict,
+  { label: string; Icon: typeof CheckIcon; textClassName: string; className: string }
+> = {
+  accepted: {
+    label: "Accepted",
+    Icon: CheckIcon,
+    textClassName: "text-accepted",
+    className: "border-accepted/40 bg-accepted/10",
+  },
+  wrong_answer: {
+    label: "Wrong answer",
+    Icon: CrossIcon,
+    textClassName: "text-wrong",
+    className: "border-wrong/40 bg-wrong/10",
+  },
+  error: {
+    label: "Error",
+    Icon: AlertIcon,
+    textClassName: "text-error",
+    className: "border-error/40 bg-error/10",
+  },
+  pending: {
+    label: "Pending",
+    Icon: ClockIcon,
+    textClassName: "text-pending",
+    className: "border-pending/40 bg-pending/10",
+  },
+};
 
-export function VerdictBadge({ verdict, className }: { verdict: Verdict; className?: string }) {
-  const { label, Icon, className: toneClass } = verdictStyle[verdict];
+/** `lg` is a heading's size, without the box: for the verdict of the run on screen. */
+export function VerdictBadge({ verdict, size = "sm" }: { verdict: Verdict; size?: "sm" | "lg" }) {
+  const { label, Icon, className, textClassName } = verdictStyle[verdict];
+  const large = size === "lg";
+  const iconSize = large ? 20 : 12;
   return (
     <span
       role="img"
       aria-label={`Verdict: ${label}`}
-      className={cn(badgeBase, toneClass, className)}
+      className={
+        large
+          ? cn("inline-flex items-center gap-2 text-xl leading-none font-bold", textClassName)
+          : cn(badgeBase, textClassName, className)
+      }
     >
-      <Icon width={12} height={12} strokeWidth={2.5} />
+      <Icon width={iconSize} height={iconSize} strokeWidth={2.5} />
       <span aria-hidden="true">{label}</span>
     </span>
   );

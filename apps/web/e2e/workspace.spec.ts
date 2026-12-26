@@ -259,6 +259,11 @@ test("sign up from the prompt, run, add a bad custom case, submit and keep the c
     "Hidden test 1 — passed",
   );
   await expect(page.getByText("Solved", { exact: true })).toBeVisible();
+  // The block has landed: a half-faded one would fail the contrast check.
+  await expect(banner.locator(".iso-drop").first()).toHaveCSS("opacity", "1");
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: /Switch to (light|dark) theme/ }).click();
+  await expectNoAxeViolations(page);
 
   // The code outlives a reload.
   await page.reload();

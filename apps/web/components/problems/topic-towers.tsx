@@ -2,40 +2,14 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { IsoPicture, type IsoBox } from "@/components/art/iso-picture";
-import { topicTowersQuery, type TopicTower } from "@/components/city/towers";
+import { IsoPicture } from "@/components/art/iso-picture";
+import { towerBoxes, towerSide } from "@/components/city/tower-boxes";
+import { topicTowersQuery } from "@/components/city/towers";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { TOWERS_HEIGHT } from "./towers-height";
 import { useCatalogueFilters } from "./use-catalogue-filters";
-
-/** A tower that would pass this many floors gets more blocks per floor instead. */
-const MAX_FLOORS = 9;
-const PLATE_MARGIN = 0.3;
-
-/**
- * A topic's problems as a stack of blocks, solved ones on top. Every tower of a row is drawn
- * with the same `side`, so their heights compare.
- */
-export function towerBoxes(tower: TopicTower, side: number, signedIn: boolean): IsoBox[] {
-  const edge = side + 2 * PLATE_MARGIN;
-  const boxes: IsoBox[] = [
-    {
-      at: [-PLATE_MARGIN, -0.25, -PLATE_MARGIN],
-      color: "var(--city-plate)",
-      size: [edge, 0.19, edge],
-    },
-  ];
-  const dark = signedIn ? tower.total - tower.solved : 0;
-  for (let i = 0; i < tower.total; i++) {
-    const [x, y, z] = [i % side, Math.floor(i / side ** 2), Math.floor(i / side) % side];
-    const covered = i + side ** 2 < tower.total && x < side - 1 && z < side - 1;
-    if (!covered)
-      boxes.push({ at: [x, y, z], color: i < dark ? "var(--city-unlit)" : tower.color });
-  }
-  return boxes;
-}
 
 /**
  * The biggest topics as towers that filter the list below. They are links to the filtered list,
@@ -54,8 +28,7 @@ export function TopicTowers({ serverViewerId }: { serverViewerId: string | null 
   const waiting = isPending && !(viewerId === undefined && session.isError);
   if (waiting) return <div className={TOWERS_HEIGHT} />;
   if (towers.length === 0) return null;
-  const tallest = Math.max(...towers.map((tower) => tower.total));
-  const side = Math.max(2, Math.ceil(Math.sqrt(tallest / MAX_FLOORS)));
+  const side = towerSide(Math.max(...towers.map((tower) => tower.total)));
 
   return (
     <nav aria-label="Biggest topics">

@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
 import type { ExecutionMode, FriendlyError } from "./errors";
+import { LitBlock, type CityPlace } from "./lit-block";
 import { findMismatch, formatValue, outputText, stdinOf } from "./format";
 import type { Outcome } from "./use-execution";
 import { VERDICTS, formatRuntime, needsDetailLabel } from "./verdicts";
@@ -262,11 +263,13 @@ function Banner({
   result,
   onRetry,
   program,
+  place,
 }: {
   mode: "run" | "submit";
   result: RunResultDto | SubmitResultDto;
   onRetry: () => void;
   program: boolean;
+  place?: CityPlace;
 }) {
   const { verdict } = result;
   const failedOn = program && verdict !== "internal_error" ? firstFailure(result.cases) : null;
@@ -280,47 +283,48 @@ function Banner({
       role="group"
       aria-label={mode === "run" ? "Run result" : "Submission result"}
       className={cn(
-        "relative flex flex-col gap-2 rounded-lg border px-4 py-3",
-        accepted ? "border-accepted/40 bg-accepted/5" : "border-border bg-surface",
+        "flex items-center justify-between gap-4 rounded-xl px-5 py-4",
+        accepted ? "bg-accepted/12" : "bg-surface-2",
       )}
     >
-      {accepted && mode === "submit" ? (
-        // One soft pulse around the banner; the global reduced-motion rule cuts it short.
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-lg border-2 border-accepted motion-safe:animate-ping [animation-fill-mode:forwards] [animation-iteration-count:1]"
-        />
-      ) : null}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="text-xs font-medium text-fg-subtle uppercase">
-          {mode === "run" ? "Run" : "Submission"}
-        </span>
-        <VerdictBadge verdict={VERDICTS[verdict].badge} />
-        {needsDetailLabel(verdict) ? (
-          <span className="text-sm font-semibold">{VERDICTS[verdict].label}</span>
-        ) : null}
-        <span className="text-sm text-fg-muted tabular-nums">
-          {result.passed} / {result.total} passed · {formatRuntime(result.runtimeMs)}
-        </span>
-        {failedOn ? <span className="text-sm text-fg-muted">Failed on test {failedOn}</span> : null}
-        {firstSolve ? <Badge tone="accent">First solve!</Badge> : null}
-      </div>
-      {accepted && mode === "submit" ? (
-        <p className="text-sm text-fg-muted">
-          Every test passed, hidden ones included. Nicely done.
-        </p>
-      ) : null}
-      {verdict === "internal_error" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm text-fg-muted">
-            {result.stderr.slice(0, MAX_BLOCK_CHARS) || "The judge hit a problem on its side."}
-          </p>
-          <Button size="sm" variant="secondary" onClick={onRetry}>
-            Retry
-          </Button>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <VerdictBadge verdict={VERDICTS[verdict].badge} size="lg" />
+          <span className="text-sm font-semibold text-fg-muted">
+            {mode === "run" ? "Run" : "Submission"}
+          </span>
+          {needsDetailLabel(verdict) ? (
+            <span className="text-sm font-semibold">{VERDICTS[verdict].label}</span>
+          ) : null}
+          <span className="text-sm text-fg-muted tabular-nums">
+            {result.passed} / {result.total} passed · {formatRuntime(result.runtimeMs)}
+          </span>
+          {failedOn ? (
+            <span className="text-sm text-fg-muted">Failed on test {failedOn}</span>
+          ) : null}
+          {firstSolve ? <Badge tone="accent">First solve!</Badge> : null}
         </div>
-      ) : result.stderr ? (
-        <OutputBlock label="Error output" text={result.stderr} className="text-error" />
+        {accepted && mode === "submit" ? (
+          <p className="text-sm text-fg-muted">
+            Every test passed, hidden ones included.
+            {place && firstSolve ? " This problem is now a lit block in your city." : null}
+          </p>
+        ) : null}
+        {verdict === "internal_error" ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-fg-muted">
+              {result.stderr.slice(0, MAX_BLOCK_CHARS) || "The judge hit a problem on its side."}
+            </p>
+            <Button size="sm" variant="secondary" onClick={onRetry}>
+              Retry
+            </Button>
+          </div>
+        ) : result.stderr ? (
+          <OutputBlock label="Error output" text={result.stderr} className="text-error" />
+        ) : null}
+      </div>
+      {accepted && mode === "submit" && place ? (
+        <LitBlock {...place} firstSolve={firstSolve} />
       ) : null}
     </div>
   );
@@ -372,6 +376,8 @@ interface ResultsPanelProps {
   busyLabel: string | null;
   onRetry: () => void;
   signInHref: string;
+  /** Where the problem stands in the viewer's city; left out in a contest. */
+  place?: CityPlace;
 }
 
 /** The latest run or submit: a verdict banner, then each case. */
@@ -381,6 +387,7 @@ export function ResultsPanel({
   busyLabel,
   onRetry,
   signInHref,
+  place,
 }: ResultsPanelProps) {
   if (outcome.status === "idle") {
     return busyLabel ? (
@@ -411,7 +418,13 @@ export function ResultsPanel({
       ) : (
         // Keyed by run, so case selection starts fresh with each result.
         <div key={outcome.seq} className="flex flex-col gap-4">
-          <Banner mode={outcome.mode} result={outcome.result} onRetry={onRetry} program={program} />
+          <Banner
+            mode={outcome.mode}
+            result={outcome.result}
+            onRetry={onRetry}
+            program={program}
+            place={place}
+          />
           <CaseList cases={outcome.result.cases} program={program} />
         </div>
       )}

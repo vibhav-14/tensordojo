@@ -3,7 +3,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { topicTowersQuery, type TopicTower } from "@/components/city/towers";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
-import { towerBoxes, TopicTowers } from "./topic-towers";
+import { towerBoxes } from "@/components/city/tower-boxes";
+import { TopicTowers } from "./topic-towers";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/problems",

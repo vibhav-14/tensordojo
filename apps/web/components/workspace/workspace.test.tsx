@@ -659,6 +659,7 @@ describe("Workspace", () => {
 
       await user.click(submitButton());
       expect(await screen.findByText("First solve!")).toBeVisible();
+      expect(screen.getByText(/lit block in your city/)).toBeVisible();
       expect(screen.getByText("Solved")).toBeVisible();
       expect(client.getQueryState(["problems", "list", ""])?.isInvalidated).toBe(true);
       // Catches: study plan progress lagging behind a first solve until its cache goes stale.
@@ -679,7 +680,7 @@ describe("Workspace", () => {
     // Catches: a contest submission sent to the problem's own endpoint, where it would not
     // count for the contest.
     it("sends Submit to the target instead of the problem's endpoint", async () => {
-      const submit = vi.fn(async () => accepted);
+      const submit = vi.fn(async () => ({ ...accepted, firstSolve: true }));
       const { user } = renderWorkspace({
         submitTarget: { submit, blockedReason: null },
         banner: <p>Contest bar</p>,
@@ -688,6 +689,9 @@ describe("Workspace", () => {
       await user.click(submitButton());
       expect(await screen.findByRole("img", { name: "Verdict: Accepted" })).toBeVisible();
       expect(submit).toHaveBeenCalledWith(STARTER, undefined);
+      // Catches: a contest reading the whole catalogue, or promising a block it does not light.
+      expect(screen.queryByText(/lit block in your city/)).not.toBeInTheDocument();
+      expect(requests.some(({ path }) => path === "/api/problems")).toBe(false);
       expect(executions()).toEqual([]);
     });
 
