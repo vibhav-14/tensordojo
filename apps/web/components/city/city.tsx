@@ -25,12 +25,15 @@ const topicHref = (tower: Tower) =>
  * a visitor sees the whole catalogue in colour. The list of topics below it does by keyboard
  * and for screen readers what the picture does by pointer.
  */
-export function City({ serverViewerId }: { serverViewerId: string | null }) {
+export function City({ serverViewerId }: { serverViewerId: string | null | undefined }) {
   const viewerId = useViewerId(serverViewerId);
-  const { data: towers } = useQuery(cityQuery(viewerId));
+  const { data: towers } = useQuery({
+    ...cityQuery(viewerId ?? null),
+    enabled: viewerId !== undefined,
+  });
   if (!towers || towers.length === 0) return null;
   // A new viewer is a new city: nothing of the last one's hover or lights carries over.
-  return <CityView key={viewerId} towers={towers} signedIn={viewerId !== null} />;
+  return <CityView key={viewerId} towers={towers} signedIn={Boolean(viewerId)} />;
 }
 
 export function CityView({ towers, signedIn }: { towers: Tower[]; signedIn: boolean }) {
@@ -88,6 +91,7 @@ export function CityView({ towers, signedIn }: { towers: Tower[]; signedIn: bool
         // The still picture is already there, so a failed download or a refused context costs
         // the visitor nothing they need.
         console.warn("the 3-D city did not start", error);
+        stop();
       }
     }
 
@@ -101,6 +105,9 @@ export function CityView({ towers, signedIn }: { towers: Tower[]; signedIn: bool
       unsubscribe();
       current?.dispose();
       scene.current = null;
+      // The next scene may have other blocks, so an index into these means nothing to it.
+      hoverRef.current = null;
+      setHover(null);
     };
   }, [towers, layout, signedIn, router]);
 
@@ -147,7 +154,7 @@ export function CityView({ towers, signedIn }: { towers: Tower[]; signedIn: bool
               <span className="font-semibold text-fg">{hovered.block.title}</span>
               <span className="flex items-center gap-2 text-fg-muted">
                 <DifficultyBadge difficulty={hovered.block.difficulty} />
-                {hovered.block.solved ? "Solved" : towers[hovered.tower]!.name}
+                {signedIn && hovered.block.solved ? "Solved" : towers[hovered.tower]!.name}
               </span>
             </div>
           ) : null}

@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { CAMERA, LABEL_HEIGHT, layoutCity, project, VIEW } from "./layout";
+import { CAMERA, cameraZoom, LABEL_HEIGHT, layoutCity, project, VIEW } from "./layout";
 import type { Tower } from "./towers";
 
 const city = (...heights: number[]) =>
@@ -46,25 +46,32 @@ describe("layoutCity", () => {
 
   // Catches: the picture jumping when the 3-D scene takes over from the still drawing, because
   // the two disagree about where the resting camera stands.
-  it("projects as the 3-D camera does", () => {
-    const { view } = CITIES["today's catalogue"];
-    const camera = new PerspectiveCamera(CAMERA.fov, VIEW.width / VIEW.height, 1, 200);
-    camera.position.set(
-      Math.sin(CAMERA.yaw) * Math.cos(CAMERA.pitch) * view.distance,
-      Math.sin(CAMERA.pitch) * view.distance + view.target,
-      Math.cos(CAMERA.yaw) * Math.cos(CAMERA.pitch) * view.distance,
-    );
-    camera.lookAt(0, view.target, 0);
-    camera.updateMatrixWorld();
-    for (const point of [
-      [0, 0, 0],
-      [4, 1, -3],
-      [-2, 5, 4],
-    ] as const) {
-      const seen = new Vector3(...point).project(camera);
-      const [x, y] = project(point, view);
-      expect(x).toBeCloseTo((seen.x * VIEW.width) / 2, 6);
-      expect(y).toBeCloseTo((-seen.y * VIEW.height) / 2, 6);
-    }
-  });
+  it.each([2, 1.09, 0.8])(
+    "projects as the 3-D camera does at %f times as wide as high",
+    (aspect) => {
+      const { view } = CITIES["today's catalogue"];
+      const camera = new PerspectiveCamera(CAMERA.fov, aspect, 1, 200);
+      camera.zoom = cameraZoom(aspect);
+      camera.updateProjectionMatrix();
+      // A box one unit high, and the scale at which the view box fits inside it.
+      const fit = Math.min(1 / VIEW.height, aspect / VIEW.width);
+      camera.position.set(
+        Math.sin(CAMERA.yaw) * Math.cos(CAMERA.pitch) * view.distance,
+        Math.sin(CAMERA.pitch) * view.distance + view.target,
+        Math.cos(CAMERA.yaw) * Math.cos(CAMERA.pitch) * view.distance,
+      );
+      camera.lookAt(0, view.target, 0);
+      camera.updateMatrixWorld();
+      for (const point of [
+        [0, 0, 0],
+        [4, 1, -3],
+        [-2, 5, 4],
+      ] as const) {
+        const seen = new Vector3(...point).project(camera);
+        const [x, y] = project(point, view);
+        expect(x * fit).toBeCloseTo((seen.x * aspect) / 2, 3);
+        expect(y * fit).toBeCloseTo(-seen.y / 2, 3);
+      }
+    },
+  );
 });

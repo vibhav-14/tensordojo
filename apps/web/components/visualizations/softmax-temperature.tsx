@@ -253,7 +253,7 @@ export default function SoftmaxTemperature() {
               <span className="text-fg-muted">Logit {i + 1}</span>
               <span aria-hidden="true" className="h-4 overflow-hidden rounded-sm bg-surface-2">
                 <span
-                  className="block h-full rounded-sm bg-accent motion-safe:transition-[width] motion-safe:duration-200"
+                  className="block h-full rounded-sm bg-data motion-safe:transition-[width] motion-safe:duration-200"
                   style={{ width: `${Number.isNaN(p) ? 0 : p * 100}%` }}
                 />
               </span>

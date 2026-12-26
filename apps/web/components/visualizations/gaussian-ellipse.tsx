@@ -96,7 +96,7 @@ function SingleGaussian() {
                 const [x, y] = transform(r * Math.cos(angle), r * Math.sin(angle));
                 return position(x) + "," + position(-y);
               }).join(" ")}
-              className="stroke-accent fill-accent"
+              className="stroke-data fill-data"
               strokeWidth="2.5"
               fillOpacity=".11"
             />

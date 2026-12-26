@@ -176,7 +176,7 @@ export default function GradientDescentPath() {
           <polyline
             points={path.map((p) => `${round(sx(p.x))},${round(sy(p.y))}`).join(" ")}
             fill="none"
-            stroke="var(--accent)"
+            stroke="var(--data)"
             strokeWidth={1.75}
             strokeLinejoin="round"
           />
@@ -186,8 +186,8 @@ export default function GradientDescentPath() {
               cx={round(sx(p.x))}
               cy={round(sy(p.y))}
               r={i === path.length - 1 ? 5 : 2.5}
-              fill={i === path.length - 1 ? "var(--accent)" : "var(--bg)"}
-              stroke="var(--accent)"
+              fill={i === path.length - 1 ? "var(--data)" : "var(--bg)"}
+              stroke="var(--data)"
               strokeWidth={1.5}
             />
           ))}

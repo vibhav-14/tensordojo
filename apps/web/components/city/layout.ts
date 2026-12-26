@@ -80,8 +80,11 @@ export function layoutCity(towers: readonly Tower[]): CityLayout {
 
 /** The camera's lens, and its angle at rest: turned `yaw` and raised `pitch`, in radians. */
 export const CAMERA = { fov: 24, yaw: 0.72, pitch: 0.5 } as const;
-/** Below this width to height ratio the camera steps back, so the city always fits. */
+/** The width to height ratio the resting camera is framed for. */
 export const FIT_ASPECT = 1.09;
+
+/** What the still picture does in a box narrower than that: shrink, with the same perspective. */
+export const cameraZoom = (aspect: number) => Math.min(1, aspect / FIT_ASPECT);
 
 /** The still picture's size: what the resting camera sees, 500 units from centre to top. */
 export const VIEW = { width: 1000 * FIT_ASPECT, height: 1000 } as const;

@@ -16,7 +16,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { CAMERA, FIT_ASPECT, LABEL_HEIGHT, PLATE, type CityLayout } from "./layout";
+import { CAMERA, cameraZoom, LABEL_HEIGHT, PLATE, type CityLayout } from "./layout";
 import type { Tower } from "./towers";
 
 /** Seconds of the wave that runs through the city when the scene takes over from the picture. */
@@ -197,14 +197,12 @@ export function createCityScene(options: CitySceneOptions): CityScene {
     last = now;
     const ease = 1 - (1 - EASE) ** ticks;
 
-    if (!drag) {
-      turn += spin * ticks;
-      spin *= 0.93 ** ticks;
-    }
+    // While dragging, the pointer turns the city; the spin only has to fade if it stops.
+    if (!drag) turn += spin * ticks;
+    spin *= 0.93 ** ticks;
     follow += (followTarget - follow) * ease;
     const yaw = CAMERA.yaw + turn + follow;
-    // Matches how the still picture's view box fits its box, so the two line up.
-    const distance = view.distance * Math.max(1, FIT_ASPECT / camera.aspect);
+    const { distance } = view;
     camera.position.set(
       Math.sin(yaw) * Math.cos(CAMERA.pitch) * distance,
       Math.sin(CAMERA.pitch) * distance + view.target,
@@ -243,11 +241,12 @@ export function createCityScene(options: CitySceneOptions): CityScene {
     canvas.addEventListener(type, handler as EventListener, { signal: listeners.signal });
 
   listen("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !event.isPrimary) return;
     drag = { x: event.clientX, moved: 0 };
     canvas.setPointerCapture(event.pointerId);
   });
   listen("pointermove", (event) => {
+    if (!event.isPrimary) return;
     if (drag) {
       const dx = event.clientX - drag.x;
       drag = { x: event.clientX, moved: drag.moved + Math.abs(dx) };
@@ -262,8 +261,10 @@ export function createCityScene(options: CitySceneOptions): CityScene {
     setHover(pick(event));
   });
   listen("pointerup", (event) => {
+    if (!event.isPrimary) return;
     const clicked = drag !== null && drag.moved <= CLICK_SLOP;
     drag = null;
+    if (clicked) spin = 0;
     const hover = clicked ? pick(event) : null;
     if (hover) onPick(hover, event.pointerType === "touch");
     if (event.pointerType === "touch") setHover(hover);
@@ -287,8 +288,11 @@ export function createCityScene(options: CitySceneOptions): CityScene {
     if (width === 0 || height === 0) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    camera.zoom = cameraZoom(camera.aspect);
     camera.updateProjectionMatrix();
-    invalidate();
+    // Setting the size wiped the canvas, so waiting for the next frame would show it empty.
+    cancelAnimationFrame(frame);
+    draw(performance.now());
   });
   resize.observe(stage);
   canvas.style.touchAction = "pan-y";

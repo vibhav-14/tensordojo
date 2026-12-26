@@ -37,9 +37,9 @@ const LABELLED_WEEKDAYS = [1, 3, 5];
 // the theme's tokens in light and dark mode.
 const LEVEL_FILL: Record<Level, string> = {
   0: "var(--surface-2)",
-  1: "color-mix(in oklch, var(--accent) 30%, var(--surface-2))",
-  2: "color-mix(in oklch, var(--accent) 55%, var(--surface-2))",
-  3: "color-mix(in oklch, var(--accent) 78%, var(--surface-2))",
+  1: "color-mix(in oklab, var(--accent) 30%, var(--surface-2))",
+  2: "color-mix(in oklab, var(--accent) 55%, var(--surface-2))",
+  3: "color-mix(in oklab, var(--accent) 78%, var(--surface-2))",
   4: "var(--accent)",
 };
 const LEVELS: Level[] = [0, 1, 2, 3, 4];

@@ -85,7 +85,7 @@ export default function LeastSquaresFit() {
             x2={px(10)}
             y1={py(line.predict(0))}
             y2={py(line.predict(10))}
-            className="stroke-accent"
+            className="stroke-data"
             strokeWidth="3"
           />
           {points.map((p, i) => (
@@ -113,7 +113,7 @@ export default function LeastSquaresFit() {
             }}
           >
             <circle r="19" fill="transparent" />
-            <circle r="11" className={i === index ? "fill-accent" : "fill-fg"} />
+            <circle r="11" className={i === index ? "fill-data" : "fill-fg"} />
             <text
               textAnchor="middle"
               y="5"

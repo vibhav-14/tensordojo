@@ -31,7 +31,7 @@ import {
 import { useAnnouncer } from "./use-announcer";
 
 const VIEW: PlaneView = { width: 360, height: 304, unit: 38 };
-const FIRST_COLOR = "var(--accent)";
+const FIRST_COLOR = "var(--data)";
 const SECOND_COLOR = "var(--verdict-error)";
 const SHAPE_COLOR = "var(--verdict-accepted)";
 const CIRCLE: Vec[] = Array.from({ length: 72 }, (_, i) => {
@@ -238,7 +238,7 @@ function SingularValueBars({ rank }: { rank: number }) {
         {PICTURE_TERMS.map(({ sigma }, index) => (
           <span
             key={index}
-            className={`min-h-0.5 flex-1 rounded-t-sm border ${index < rank ? "border-accent bg-accent" : "border-dashed border-border-strong"}`}
+            className={`min-h-0.5 flex-1 rounded-t-sm border ${index < rank ? "border-data bg-data" : "border-dashed border-border-strong"}`}
             style={{ height: `${(sigma / largest) * 100}%` }}
           />
         ))}

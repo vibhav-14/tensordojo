@@ -15,7 +15,7 @@ export async function CitySection() {
   if (viewerId !== undefined) await queryClient.prefetchQuery(cityQuery(viewerId, cookie));
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <City serverViewerId={viewerId ?? null} />
+      <City serverViewerId={viewerId} />
     </HydrationBoundary>
   );
 }

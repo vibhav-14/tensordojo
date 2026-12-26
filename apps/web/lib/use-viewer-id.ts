@@ -9,8 +9,13 @@ import { useSession } from "@/lib/session";
  * fill it, so reading it then would render a signed-out page over the server's HTML (a
  * hydration mismatch). It is also kept when that query fails, because a failed lookup says
  * nothing about who this is, and the server's answer is the best one we have.
+ *
+ * Pass undefined when the server could not tell either: the result is then undefined until the
+ * browser knows, and nothing may be fetched under a viewer's key before that.
  */
-export function useViewerId(serverViewerId: string | null): string | null {
+export function useViewerId<Server extends string | null | undefined>(
+  serverViewerId: Server,
+): string | null | Server {
   const { user, isLoading, isError } = useSession();
   return isLoading || isError ? serverViewerId : (user?.id ?? null);
 }

@@ -72,13 +72,13 @@ export default function BiasVariancePolyfit() {
           {fits.map((fit, i) => (
             <polyline
               key={i}
-              className="stroke-accent"
+              className="stroke-data"
               opacity=".28"
               strokeWidth="1.6"
               points={coordinates(fit)}
             />
           ))}
-          <polyline className="stroke-accent" points={coordinates(average)} strokeWidth="4" />
+          <polyline className="stroke-data" points={coordinates(average)} strokeWidth="4" />
           <polyline
             stroke="currentColor"
             points={coordinates(target)}
@@ -92,7 +92,7 @@ export default function BiasVariancePolyfit() {
           <div key={label} className="grid grid-cols-[5rem_1fr_4rem] items-center gap-2 text-sm">
             <span>{label}</span>
             <div className="h-3 overflow-hidden rounded-sm bg-surface-2">
-              <div className="h-full bg-accent" style={{ width: (100 * value) / total + "%" }} />
+              <div className="h-full bg-data" style={{ width: (100 * value) / total + "%" }} />
             </div>
             <span className="text-right font-mono tabular-nums">{value.toFixed(4)}</span>
           </div>

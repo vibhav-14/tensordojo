@@ -50,7 +50,7 @@ function CourseCard({
               key={i}
               className={cn(
                 "size-2.5 rounded-[3px]",
-                i < course.completedCount ? "bg-[#1a1650]" : "bg-[#1a1650]/25",
+                signedIn && i < course.completedCount ? "bg-[#1a1650]" : "bg-[#1a1650]/25",
               )}
             />
           ))}
@@ -66,9 +66,12 @@ function CourseCard({
 }
 
 /** Every course that has lessons, one small square per lesson. */
-export function HomeCourses({ serverViewerId }: { serverViewerId: string | null }) {
+export function HomeCourses({ serverViewerId }: { serverViewerId: string | null | undefined }) {
   const viewerId = useViewerId(serverViewerId);
-  const { data } = useQuery(coursesQuery(viewerId));
+  const { data } = useQuery({
+    ...coursesQuery(viewerId ?? null),
+    enabled: viewerId !== undefined,
+  });
   const courses = data?.filter((course) => course.lessonCount > 0) ?? [];
   if (courses.length === 0) return null;
   return (
@@ -90,7 +93,7 @@ export function HomeCourses({ serverViewerId }: { serverViewerId: string | null 
           <CourseCard
             key={course.slug}
             course={course}
-            signedIn={viewerId !== null}
+            signedIn={Boolean(viewerId)}
             className={columns(i, courses.length)}
           />
         ))}

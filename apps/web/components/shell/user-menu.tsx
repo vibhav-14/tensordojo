@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { buttonClasses } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -48,6 +48,7 @@ export function UserMenu() {
 function AccountMenu({ user }: { user: SessionUser }) {
   const afterSignOut = useAfterSignOut();
   const toast = useToast();
+  const router = useRouter();
 
   async function signOut() {
     const failed = await authClient.signOut().then(
@@ -59,6 +60,8 @@ function AccountMenu({ user }: { user: SessionUser }) {
       return;
     }
     await afterSignOut();
+    // Pages also hold parts the server rendered for this user, such as a "Solved" tick.
+    router.refresh();
   }
 
   return (

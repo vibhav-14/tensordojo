@@ -54,12 +54,12 @@ const CELLS: { key: Cell; label: string }[] = [
   { key: "vy", label: "v, y component" },
 ];
 
-const U_COLOR = "var(--accent)";
+const U_COLOR = "var(--data)";
 const V_COLOR = "var(--verdict-error)";
 const RESULT_COLOR = "var(--verdict-accepted)";
 const NORM_STYLE: Record<NormKind, { label: string; color: string; dash?: string }> = {
   l1: { label: "‖u‖₁ (diamond)", color: "var(--fg-muted)", dash: "2 3" },
-  l2: { label: "‖u‖₂ (circle)", color: "var(--accent)" },
+  l2: { label: "‖u‖₂ (circle)", color: "var(--data)" },
   linf: { label: "‖u‖∞ (square)", color: "var(--verdict-accepted)", dash: "6 3" },
 };
 

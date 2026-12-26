@@ -218,7 +218,7 @@ function BeliefChart({
               y={round(sy(after))}
               width={round(barWidth)}
               height={round(base - sy(after))}
-              fill="var(--accent)"
+              fill="var(--data)"
             />
             <rect
               x={x}
@@ -414,7 +414,7 @@ export default function BayesUpdater() {
           prior
         </li>
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-2.5 bg-accent" /> posterior
+          <span aria-hidden className="inline-block size-2.5 bg-data" /> posterior
         </li>
       </ul>
 

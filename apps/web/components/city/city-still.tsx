@@ -42,8 +42,8 @@ function facePath(
 }
 
 /**
- * The city as a flat drawing from the resting camera. The server sends it, so it is there before
- * any JavaScript, and it stays when the 3-D scene cannot run or the visitor prefers less motion.
+ * The city as a flat drawing from the resting camera. It is in the server's HTML, so it shows
+ * before the scene has loaded, and it stays when the 3-D scene cannot run or the visitor prefers less motion.
  */
 export const CityStill = memo(function CityStill({
   towers,

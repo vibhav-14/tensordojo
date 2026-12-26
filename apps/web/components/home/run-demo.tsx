@@ -41,6 +41,7 @@ export function RunDemo() {
     <figure className="min-w-0 overflow-hidden rounded-xl border border-border bg-code">
       <figcaption className="border-b border-border px-5 py-3 text-sm font-semibold">
         Numerically stable softmax
+        <span className="block font-normal text-fg-muted">A replay, with four of its cases</span>
       </figcaption>
       <pre
         tabIndex={0}
@@ -97,17 +98,24 @@ export function RunDemo() {
             <Button asChild>
               <Link href="/problems/stable-softmax">Solve it yourself</Link>
             </Button>
-          ) : (
-            <Button
-              disabled={running}
-              onClick={() => {
-                if (done) setFixed(true);
-                setShown(0);
-              }}
-            >
-              {done || fixed ? "Fix it and run again" : "Run the tests"}
-            </Button>
-          )}
+          ) : null}
+          {/* One button throughout, never disabled, so a keyboard user's focus stays on it. */}
+          <Button
+            variant={done && fixed ? "secondary" : "primary"}
+            aria-disabled={running}
+            className="aria-disabled:opacity-60"
+            onClick={() => {
+              if (running) return;
+              setFixed(done && !fixed);
+              setShown(done && fixed ? null : 0);
+            }}
+          >
+            {!done && !fixed
+              ? "Run the tests"
+              : done && fixed
+                ? "Start over"
+                : "Fix it and run again"}
+          </Button>
           <p role="status" className="text-sm text-pretty text-fg-muted">
             {done
               ? fixed

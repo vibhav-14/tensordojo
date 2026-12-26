@@ -166,7 +166,7 @@ export default function SummationExplorer() {
                 width={round(barWidth)}
                 height={round(height)}
                 rx={2}
-                fill={isAdded ? "var(--accent)" : "none"}
+                fill={isAdded ? "var(--data)" : "none"}
                 stroke={isAdded ? "none" : "var(--border-strong)"}
                 strokeDasharray={isAdded ? undefined : "3 3"}
               />
@@ -211,7 +211,7 @@ export default function SummationExplorer() {
 
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted" aria-label="Chart key">
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block size-2.5 rounded-sm bg-accent" /> term added
+          <span aria-hidden className="inline-block size-2.5 rounded-sm bg-data" /> term added
         </li>
         <li className="flex items-center gap-1.5">
           <span aria-hidden className="inline-block size-2.5 rounded-full bg-fg" /> partial sum

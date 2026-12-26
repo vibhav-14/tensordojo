@@ -70,7 +70,7 @@ export default function ThresholdAndRoc() {
           y="7"
           width={scoreX(100) - scoreX(threshold)}
           height="202"
-          className="fill-accent"
+          className="fill-data"
           opacity=".13"
         />
         {[positives, negatives].map((freq, j) => (
@@ -88,7 +88,7 @@ export default function ThresholdAndRoc() {
                 stroke={scores[i]! >= threshold ? "currentColor" : "none"}
                 strokeWidth="2"
                 fillOpacity={scores[i]! >= threshold ? 1 : 0.45}
-                className={j ? "fill-danger" : "fill-accent"}
+                className={j ? "fill-danger" : "fill-data"}
               />
             ))}
             <path d="M24 100H396" stroke="currentColor" opacity=".6" />
@@ -180,12 +180,12 @@ export default function ThresholdAndRoc() {
         <path d="M48 218L366 25" stroke="currentColor" strokeDasharray="6 6" />
         <polyline
           points={roc.map((p) => cx(p.fpr) + "," + cy(p.recall)).join(" ")}
-          className="stroke-accent"
+          className="stroke-data"
           strokeWidth="3"
           fill="none"
         />
         {roc.map((p, i) => (
-          <circle key={i} cx={cx(p.fpr)} cy={cy(p.recall)} r="3.5" className="fill-accent" />
+          <circle key={i} cx={cx(p.fpr)} cy={cy(p.recall)} r="3.5" className="fill-data" />
         ))}
         <circle
           cx={cx(m.fpr)}

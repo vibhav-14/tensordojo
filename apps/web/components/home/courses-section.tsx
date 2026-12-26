@@ -11,7 +11,7 @@ export async function CoursesSection() {
   if (viewerId !== undefined) await queryClient.prefetchQuery(coursesQuery(viewerId, cookie));
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <HomeCourses serverViewerId={viewerId ?? null} />
+      <HomeCourses serverViewerId={viewerId} />
     </HydrationBoundary>
   );
 }

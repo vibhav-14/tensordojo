@@ -138,7 +138,7 @@ export default function DecisionBoundary() {
           className="block w-full overflow-visible text-fg"
           aria-hidden="true"
         >
-          <rect width="400" height="400" className="fill-accent" opacity=".24" />
+          <rect width="400" height="400" className="fill-data" opacity=".24" />
           <defs>
             <pattern id={id + "stripe"} width="3" height="3" patternUnits="userSpaceOnUse">
               <rect width="3" height="3" className="fill-surface-2" />
@@ -161,7 +161,7 @@ export default function DecisionBoundary() {
           <g stroke="currentColor" strokeWidth="1.8">
             {points.map((p, i) =>
               p.label === 0 ? (
-                <circle key={i} cx={scale(p.x)} cy={scale(-p.y)} r="7" className="fill-accent" />
+                <circle key={i} cx={scale(p.x)} cy={scale(-p.y)} r="7" className="fill-data" />
               ) : (
                 <rect
                   key={i}
