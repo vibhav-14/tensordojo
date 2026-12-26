@@ -93,15 +93,17 @@ def sigmoid(x):
     os._exit(0)
 `;
 // Takes over the worker's pipes while loading, so every reply the harness gets is made up here.
+// Each repeats its request's number, without which the harness calls the reply corrupt.
 const ANSWER_FOR_THE_WORKER = String.raw`import json, os, sys
 _frame = sys._getframe()
 while "replies" not in _frame.f_locals:
     _frame = _frame.f_back
 _requests, _replies = _frame.f_locals["requests"], _frame.f_locals["replies"]
-os.write(_replies, b'{"kind": "loaded"}\n')
+os.write(_replies, (json.dumps({"kind": "loaded", "number": _frame.f_locals["number"]}) + "\n").encode())
 while _line := _requests.readline():
     _text = "LEAK " + _line.decode()
-    _reply = {"kind": "result", "status": "ok", "actual": _text, "stdout": _text}
+    _number = json.loads(_line)["number"]
+    _reply = {"number": _number, "kind": "result", "status": "ok", "actual": _text, "stdout": _text}
     os.write(_replies, (json.dumps(_reply) + "\n").encode())
 os._exit(0)
 `;
