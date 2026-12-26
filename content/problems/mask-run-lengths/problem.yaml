@@ -1,0 +1,18 @@
+slug: mask-run-lengths
+title: "Mask Run Lengths"
+difficulty: easy
+tags: [data-processing, computer-vision]
+company: Meta
+function:
+  name: mask_run_lengths
+  parameters:
+    - name: mask
+      type: "list[list[int]]"
+      description: "The mask: rows of 0s and 1s."
+      example: "[[0, 1, 1], [0, 1, 0], [0, 0, 0]]"
+  returns:
+    type: "list[int]"
+    description: "The lengths of the runs, starting with a run of 0s."
+is_premium: false
+visualization: null
+related: [exp-golomb-decode, delta-of-delta, matrix-transpose]

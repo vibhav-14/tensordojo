@@ -1,0 +1,242 @@
+[
+  {
+    "id": "test-1",
+    "name": "one very busy expert",
+    "inputs": {
+      "loads": [90, 30, 20, 20],
+      "copies_total": 6,
+      "gpus": 2
+    },
+    "expected": {
+      "experts": [
+        [0, 0, 2],
+        [1, 0, 3]
+      ],
+      "loads": [80.0, 80.0]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "three copies on three GPUs",
+    "inputs": {
+      "loads": [12, 6, 40, 2],
+      "copies_total": 6,
+      "gpus": 3
+    },
+    "expected": {
+      "experts": [
+        [2, 0],
+        [2, 1],
+        [2, 3]
+      ],
+      "loads": [25.333333333333336, 19.333333333333336, 15.333333333333334]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "no extra copies",
+    "inputs": {
+      "loads": [5, 1, 4, 2],
+      "copies_total": 4,
+      "gpus": 2
+    },
+    "expected": {
+      "experts": [
+        [0, 1],
+        [2, 3]
+      ],
+      "loads": [6.0, 6.0]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "one GPU holds everything",
+    "inputs": {
+      "loads": [3, 9],
+      "copies_total": 5,
+      "gpus": 1
+    },
+    "expected": {
+      "experts": [
+        [1, 1, 1, 0, 0]
+      ],
+      "loads": [12.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "one expert, many copies",
+    "inputs": {
+      "loads": [100],
+      "copies_total": 4,
+      "gpus": 2
+    },
+    "expected": {
+      "experts": [
+        [0, 0],
+        [0, 0]
+      ],
+      "loads": [50.0, 50.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "all loads equal",
+    "inputs": {
+      "loads": [8, 8, 8, 8],
+      "copies_total": 8,
+      "gpus": 4
+    },
+    "expected": {
+      "experts": [
+        [0, 0],
+        [1, 1],
+        [2, 2],
+        [3, 3]
+      ],
+      "loads": [8.0, 8.0, 8.0, 8.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "experts without any work",
+    "inputs": {
+      "loads": [0, 0, 7, 0],
+      "copies_total": 6,
+      "gpus": 3
+    },
+    "expected": {
+      "experts": [
+        [2, 0],
+        [2, 1],
+        [2, 3]
+      ],
+      "loads": [2.3333333333333335, 2.3333333333333335, 2.3333333333333335]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "no work at all",
+    "inputs": {
+      "loads": [0, 0, 0],
+      "copies_total": 6,
+      "gpus": 2
+    },
+    "expected": {
+      "experts": [
+        [0, 1, 2],
+        [0, 0, 0]
+      ],
+      "loads": [0.0, 0.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "one copy per GPU",
+    "inputs": {
+      "loads": [1, 2, 3],
+      "copies_total": 4,
+      "gpus": 4
+    },
+    "expected": {
+      "experts": [
+        [1],
+        [2],
+        [2],
+        [0]
+      ],
+      "loads": [2.0, 1.5, 1.5, 1.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a full GPU is skipped although it is the lightest",
+    "inputs": {
+      "loads": [64, 1, 1, 1],
+      "copies_total": 4,
+      "gpus": 2
+    },
+    "expected": {
+      "experts": [
+        [0, 3],
+        [1, 2]
+      ],
+      "loads": [65.0, 2.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "two popular experts",
+    "inputs": {
+      "loads": [500, 480, 20, 16, 12, 8, 4, 2],
+      "copies_total": 12,
+      "gpus": 4
+    },
+    "expected": {
+      "experts": [
+        [0, 1, 7],
+        [0, 2, 5],
+        [0, 3, 4],
+        [1, 1, 6]
+      ],
+      "loads": [328.66666666666663, 194.66666666666666, 194.66666666666666, 324.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "sixteen experts, eight GPUs",
+    "inputs": {
+      "loads": [169, 429, 707, 429, 651, 289, 491, 864, 222, 812, 487, 828, 525, 188, 518, 541],
+      "copies_total": 24,
+      "gpus": 8
+    },
+    "expected": {
+      "experts": [
+        [6, 15, 12],
+        [10, 5, 14],
+        [7, 4, 15],
+        [7, 4, 12],
+        [1, 2, 14],
+        [3, 2, 8],
+        [11, 9, 13],
+        [11, 9, 0]
+      ],
+      "loads": [1024.0, 1035.0, 1028.0, 1020.0, 1041.5, 1004.5, 1008.0, 989.0]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "sixty-four experts",
+    "inputs": {
+      "loads": [20000, 10000, 6666, 5000, 4000, 3333, 2857, 2500, 2222, 2000, 1818, 1666, 1538, 1428, 1333, 1250, 1176, 1111, 1052, 1000, 952, 909, 869, 833, 800, 769, 740, 714, 689, 666, 645, 625, 606, 588, 571, 555, 540, 526, 512, 500, 487, 476, 465, 454, 444, 434, 425, 416, 408, 400, 392, 384, 377, 370, 363, 357, 350, 344, 338, 333, 327, 322, 317, 312],
+      "copies_total": 80,
+      "gpus": 8
+    },
+    "expected": {
+      "experts": [
+        [0, 0, 2, 14, 23, 25, 38, 41, 51, 60],
+        [1, 1, 2, 15, 20, 27, 34, 45, 49, 62],
+        [3, 3, 4, 6, 18, 29, 35, 44, 53, 58],
+        [7, 0, 9, 6, 19, 28, 32, 47, 48, 63],
+        [0, 0, 4, 13, 17, 31, 39, 40, 55, 56],
+        [0, 1, 10, 11, 22, 24, 36, 43, 54, 57],
+        [1, 0, 5, 5, 16, 30, 37, 42, 52, 59],
+        [0, 2, 8, 12, 21, 26, 33, 46, 50, 61]
+      ],
+      "loads": [11856.0, 11860.0, 11853.5, 11859.5, 11858.0, 11854.0, 11855.0, 11858.0]
+    },
+    "is_public": false
+  }
+]
