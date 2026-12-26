@@ -51,7 +51,7 @@ Total: 16 courses, 128 modules, 700 lessons, about 309 hours of reading and lab 
 Supporting documents:
 
 - [roadmaps.md](roadmaps.md): eight ordered paths across courses for different goals.
-- [labs.md](labs.md): the 60 interactive labs to build, each mapped to the lessons that embed it, and the 131 live 3-D robotics simulations with the 14 shared scenes they are built from.
+- [labs.md](labs.md): the 60 interactive labs to build, each mapped to the lessons that embed it, and the 133 live 3-D robotics simulations with the 14 shared scenes they are built from.
 - [notation.md](notation.md): notation categories, the symbols each must cover, house conventions and the decoded-formula set.
 - [coverage.md](coverage.md): lesson counts and the coverage review behind this syllabus.
 

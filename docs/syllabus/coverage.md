@@ -16,7 +16,7 @@ This document records how complete the TensorDojo syllabus is and how that was c
 
 Robotics Foundations is counted under Learn until the robotics section exists in the platform; the robotics row counts the five courses added after it.
 
-Alongside the lessons, the syllabus plans 60 new interactive labs (plus 3 existing visualisations), 8 roadmaps, a notation library of 24 categories with 32 decoded formulas, and 390 ideas for new practice problems. Twelve existing practice problems are linked from 93 lessons. The five new robotics courses add 131 live 3-D simulations, one named by every lesson of those courses, built from 14 shared scenes and 5 small standalone ones.
+Alongside the lessons, the syllabus plans 60 new interactive labs (plus 3 existing visualisations), 8 roadmaps, a notation library of 24 categories with 32 decoded formulas, and 390 ideas for new practice problems. Twelve existing practice problems are linked from 93 lessons. The five new robotics courses add 133 live 3-D simulations, one named by every lesson of those courses, built from 14 shared scenes and 5 small standalone ones.
 
 ## Coverage review
 

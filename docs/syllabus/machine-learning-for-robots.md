@@ -41,7 +41,7 @@ States and actions follow `reinforcement-learning`: $\mathbf{s}_t$, $\mathbf{o}_
 6. Vision-language-action models (4)
 7. Evaluating and deploying robot policies (5)
 
-Simulations: every lesson embeds a live 3-D simulation (three.js, seeded and replayable), listed under **Labs** by its `sim-` key. The course adds three of its own (`sim-tabletop-arm`, `sim-policy-trainer` and `sim-reality-gap`) and otherwise reuses simulations from the sibling courses in a named mode. Policies small enough to train in a browser are trained live; larger ones are replayed from precomputed rollouts and labelled as such, since no lab calls a model.
+Simulations: every lesson embeds a live 3-D simulation (three.js, seeded and replayable), listed under **Labs** by its `sim-` key. The course adds five of its own (`sim-grasp-bench`, `sim-imitation-table` and `sim-tabletop-arm`, which share one table scene, and `sim-policy-trainer` and `sim-reality-gap`) and otherwise reuses simulations from the sibling courses in a named mode. No lab calls an external model. Small policies are trained live, in every scene by the policy trainer's own training worker; each live run has a time cap and falls back to precomputed curves and weights when it is reached. Larger policies ship as precomputed weights that run live in the browser wherever the learner can change the scene, or as recorded rollouts where the choices are fixed. Each sim says on screen which of these it uses, and whether a rollout came from a trained model or a script.
 
 ---
 
@@ -60,7 +60,7 @@ Module slug: `robot-learning-problem`. Goal: decide what to learn, what the poli
 - **Concepts:** where learning helps (contact, clutter, deformable objects, appearance) and where a model already exists; learned perception with classical control, learned residuals and end-to-end policies; the scripted baseline; robot data is scarce, slow and correlated; every mistake costs time or hardware; cost per task from success rate, cycle time and recovery; what this course adds to `robotics-foundations` module 6.
 - **Prerequisites:** `robotics-foundations/robot-foundation-models`, `robotics-foundations/robot-safety`
 - **Practice:** new problem idea: `cheapest-controller` (expected cost per completed task for several controllers from success rate, cycle time and recovery cost, returning the cheapest)
-- **Labs:** `sim-tabletop-arm` (baseline mode): an arm sorts household objects into bins with a scripted pick or a precomputed learned one; the learner adds clutter, new shapes and moved bins and sees where each approach starts to fail and what each failure costs.
+- **Labs:** `sim-tabletop-arm` (baseline mode): an arm sorts household objects into bins with a scripted pick or a small learned policy, shipped as weights that run live; the learner adds clutter, new shapes and moved bins and sees where each approach starts to fail and what each failure costs.
 - **Notation:** $c_{\text{task}}$ (expected cost per completed task)
 - **Length:** 20 min
 
@@ -69,7 +69,7 @@ Module slug: `robot-learning-problem`. Goal: decide what to learn, what the poli
 - **Concepts:** the partially observable decision process and beliefs; hidden velocity, contact, mass and occluded objects; frame stacking and stride; recurrent and attention-based memory; feeding a policy an estimator's output and its uncertainty; proprioception alongside images; training-only signals that leak into observations; history as a source of spurious shortcuts.
 - **Prerequisites:** `when-a-robot-should-learn`, `reinforcement-learning/markov-decision-processes`, `deep-learning-foundations/recurrent-networks`, `state-estimation-and-sensor-fusion/bayes-filter`
 - **Practice:** new problem idea: `stack-observation-history` (policy inputs from the last k observations at a given stride, padded at episode starts and never crossing an episode boundary)
-- **Labs:** `sim-policy-trainer` (hidden-state mode): a cart-pole policy is trained with cart and pole velocities removed from the observation; the learner adds stacked frames, a memory or a small estimator and compares live reward curves.
+- **Labs:** `sim-policy-trainer` (hidden-state mode): a cart-pole policy is trained with cart and pole velocities removed from the observation; the learner adds stacked frames, a memory or a small estimator and compares reward curves from time-capped live runs.
 - **Notation:** $\mathbf{o}_t$ versus $\mathbf{s}_t$, $\mathbf{o}_{t-h:t}$ (observation history, $h + 1$ observations), $b(\mathbf{s}_t)$ (belief)
 - **Length:** 25 min
 
@@ -109,7 +109,7 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 - **Concepts:** fixed and wrist-mounted cameras, and occlusion by the arm itself; resolution at the contact point; global pooling versus spatial features; keypoints from spatial softmax; pretrained encoders, frozen or fine-tuned; depth and point-cloud inputs; random crops as augmentation; dependence on camera pose; probing a representation before training a policy on it.
 - **Prerequisites:** `action-representations`, `deep-learning-foundations/transfer-learning`, `sensors-and-calibration/pinhole-and-intrinsics`
 - **Practice:** new problem idea: `spatial-softmax-keypoints` (expected image coordinates of each feature channel at a given temperature)
-- **Labs:** `sim-tabletop-arm` (camera mode): the learner places a fixed and a wrist camera around the arm, sees both rendered views with occluded grasp points marked, and compares how well each view locates the object through a whole pick.
+- **Labs:** `sim-grasp-bench` (camera mode): the learner places a fixed and a wrist camera around the arm, sees both rendered views with occluded grasp points marked, and compares how well each view locates the object through a whole pick.
 - **Notation:** $\mathbf{z}_t = \phi(\mathbf{I}_t)$ (image features), $\mathbf{f}_c = \sum_{u,v}\operatorname{softmax}(\mathbf{A}_c)_{uv}\,(u, v)$
 - **Length:** 25 min
 
@@ -128,7 +128,7 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 - **Concepts:** grasp parameters; contacts, friction cones and antipodal grasps; force closure in outline; suction seals; analytic labels and labels from trials; learned grasp quality on partial point clouds; collision and reachability filtering; choosing one grasp from many; clutter and bin picking; slip and what to do after a failed attempt.
 - **Prerequisites:** `object-pose-estimation`, `robotics-foundations/configuration-space`
 - **Practice:** new problem idea: `antipodal-grasp-check` (whether two contacts with given inward normals form an antipodal grasp at a friction coefficient)
-- **Labs:** `sim-tabletop-arm` (grasp mode): candidate grasps are drawn on a cluttered bin of groceries and coloured by score; the learner changes friction, gripper width and depth noise, filters by collision and reach, and executes the choice.
+- **Labs:** `sim-grasp-bench` (grasp mode): candidate grasps are drawn on a cluttered bin of groceries and coloured by score; the learner changes friction, gripper width and depth noise, filters by collision and reach, and executes the choice, whose success is scored from friction cones and pose error.
 - **Notation:** $\mu$ (friction coefficient), $\alpha = \arctan\mu$ (cone half-angle), $q(\mathbf{g})$ (grasp quality)
 - **Length:** 30 min
 
@@ -137,7 +137,7 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 - **Concepts:** why geometry alone misjudges tall grass and mud; projecting image semantics onto the ground; fusing class probabilities over time; costs from classes, slope and step height; unknown is not free; self-supervised labels from slip, vibration and energy use; a keep-clear margin around people and vehicles that grows with the robot's own speed and delay, with no prediction of where they will go; conservative costs outside the training data.
 - **Prerequisites:** `visual-representations-for-control`, `deep-learning-foundations/dense-prediction-and-video`, `robotics-foundations/localisation-and-slam`, `robotics-foundations/graph-search-planning`
 - **Practice:** new problem idea: `semantic-cost-grid` (traversal cost per cell from class probabilities, class costs and step height, with unknown cells given their own cost)
-- **Labs:** `sim-occupancy-mapping` (traversability mode): the robot and its ray-cast LiDAR move out into an orchard with grass, mud, hoses and a worker; the learner blends geometric and semantic costs and watches the planned route change from impassable to sensible, always leaving the worker a wide margin.
+- **Labs:** `sim-occupancy-mapping` (traversability mode): the robot and its ray-cast LiDAR move out into an orchard with grass, mud, hoses and a worker; class labels come from the scene itself with noise added, not from a camera model. The learner blends geometric and semantic costs and watches the planned route change from a blocked one to a sensible one, always leaving the worker a wide margin.
 - **Scope:** ground is classified by whether the learner's robot can cross it, and people and vehicles appear in the map only as space to stay out of. No following, approaching, identifying or predicting them, and no route planning to stay unseen.
 - **Notation:** $p(c \mid \text{cell})$, $J_{\text{cell}} = \sum_c p(c \mid \text{cell})\,J_c$
 - **Length:** 30 min
@@ -147,7 +147,7 @@ Module slug: `perception-for-action`. Goal: turn camera, depth, LiDAR and touch 
 - **Concepts:** what is hidden at the moment of contact; force-torque sensing and tool-weight compensation; tactile arrays and camera-based tactile sensors; detecting contact, slip and jamming; fusing fast force with slow images; compliance as part of the policy; force limits as a safety boundary; sensor wear and drift.
 - **Prerequisites:** `grasp-detection`, `sensors-and-calibration/measurement-models`, `robotics-foundations/robot-dynamics`
 - **Practice:** new problem idea: `gripper-contact-onset` (first contact time from wrist-force samples after subtracting tool weight, with a threshold and a persistence count)
-- **Labs:** `sim-tabletop-arm` (contact mode): the arm pushes a plug into a socket with the socket hidden by the gripper; the learner enables vision, force and touch in turn, sets stiffness and force limits and sees jams, slips and clean insertions.
+- **Labs:** `sim-grasp-bench` (contact mode): the arm pushes a plug into a socket, in a planar contact model with Coulomb friction, with the socket hidden by the gripper; the learner enables vision, force and touch in turn, sets stiffness and force limits and sees jams, slips and clean insertions.
 - **Notation:** $\mathbf{w} = (\mathbf{f}, \boldsymbol{\tau})$ (wrench), $\mathbf{K}_p, \mathbf{K}_d$ (stiffness and damping)
 - **Length:** 25 min
 
@@ -171,7 +171,7 @@ Module slug: `imitation-learning`. Goal: learn skills from people safely, and ha
 - **Concepts:** teleoperation, hand guiding and handheld grippers; what each interface loses (force, timing, viewpoint); speed, force and workspace limits during collection, with an emergency stop in reach; operator fatigue; a coverage plan for objects, positions and lighting; consistent strategy versus variety; recording corrections as well as clean runs; synchronised, versioned episodes; automatic quality checks; consent and privacy when recording in homes.
 - **Prerequisites:** `policy-rates-and-latency`, `robotics-foundations/imitation-learning-for-robots`, `robotics-foundations/robot-safety`, `sensors-and-calibration/clocks-and-timestamps`
 - **Practice:** new problem idea: `episode-quality-filter` (accept or reject logged episodes by dropped frames, timestamp gaps, limit violations and missing success labels, with the reason)
-- **Labs:** `sim-tabletop-arm` (demonstrate mode): the learner teleoperates the arm to put cups on a rack under speed and force limits; a coverage map shows which start positions have been demonstrated and a checker flags unusable episodes.
+- **Labs:** `sim-imitation-table` (demonstrate mode): the learner teleoperates the arm to put cups on a rack under speed and force limits; a coverage map shows which start positions have been demonstrated and a checker flags unusable episodes.
 - **Notation:** $\mathcal{D} = \{(\mathbf{o}_{0:T}, \mathbf{a}_{0:T-1})_i\}_{i=1}^{N}$
 - **Length:** 30 min
 
@@ -180,7 +180,7 @@ Module slug: `imitation-learning`. Goal: learn skills from people safely, and ha
 - **Concepts:** splitting by episode, never by frame; normalising states and actions, and outliers that squash the range; pauses and idle frames; loss on actions versus success on the task; why the lowest validation loss is often not the best checkpoint; copying the previous action and other causal confusion; masking inputs to find shortcuts; how performance grows with varied episodes and not just more of them.
 - **Prerequisites:** `collecting-demonstrations-safely`, `visual-representations-for-control`, `reinforcement-learning/imitation-and-offline-rl`
 - **Practice:** new problem idea: `quantile-action-normaliser` (per-dimension scaling to [-1, 1] from low and high quantiles of the training episodes only, with its inverse)
-- **Labs:** `sim-tabletop-arm` (policy mode): a small state-based policy is cloned in the browser from the learner's own demonstrations; the learner changes the number and spread of episodes and compares action loss with success on fresh starts.
+- **Labs:** `sim-imitation-table` (policy mode): a small state-based policy is cloned in the browser from the learner's own demonstrations; the learner changes the number and spread of episodes and compares action loss with success on fresh starts.
 - **Notation:** $\mathcal{L}_{\text{BC}} = \mathbb{E}_{(\mathbf{o}, \mathbf{a}) \sim \mathcal{D}}\left[-\log\pi_\theta(\mathbf{a} \mid \mathbf{o})\right]$
 - **Length:** 30 min
 
@@ -189,7 +189,7 @@ Module slug: `imitation-learning`. Goal: learn skills from people safely, and ha
 - **Concepts:** the policy's state distribution versus the demonstrator's; worst-case error growth: if a cloned policy errs with probability at most $\epsilon$ per step on the demonstrator's states, the bound on its extra cost grows as $T^2\epsilon$, while dataset aggregation (DAgger), whose $\epsilon$ is measured on the states the learner itself visits, brings the bound to order $T\epsilon$ when mistakes are recoverable; both are upper limits, not predictions; why relabelling actions after the fact is hard for a person; human-gated takeover; deciding which part of a rollout to keep; weighting corrections; demonstrating recoveries and injecting noise during collection; measuring intervention rate over rounds; other shifts (new objects, lighting, a moved camera) that corrections will not reach.
 - **Prerequisites:** `behaviour-cloning-on-robots`, `safety-critical-autonomy/safety-architectures`
 - **Practice:** new problem idea: `aggregate-interventions` (split logged rollouts into kept policy steps, dropped pre-takeover steps and corrective samples, using takeover flags and a window length)
-- **Labs:** `sim-simplex-switch` (takeover mode): a person takes the safe controller's place; the learner lets a cloned policy drive the mobile robot down a empty warehouse aisle, takes over when it drifts, retrains on the corrections and watches the time between takeovers grow.
+- **Labs:** `sim-simplex-switch` (takeover mode): a person takes the safe controller's place; the learner lets a cloned policy drive the mobile robot down an empty warehouse aisle, takes over when it drifts, retrains on the corrections in the policy trainer's worker and watches the time between takeovers grow.
 - **Notation:** $d^{\pi}(\mathbf{s})$ versus $d^{\pi_E}(\mathbf{s})$ with $\pi_E$ the demonstrator, $\epsilon$ (per-step error probability), $T$ (task horizon in steps)
 - **Length:** 30 min
 
@@ -198,7 +198,7 @@ Module slug: `imitation-learning`. Goal: learn skills from people safely, and ha
 - **Concepts:** fewer policy decisions per task, which can reduce compounding error, although longer chunks are harder to predict; chunks as a remedy for pauses and other non-Markov habits in demonstrations; prediction horizon versus execution horizon; open-loop time and slow reactions; blending overlapping chunks, which needs a new prediction every step, and what averaging destroys; stitching a new chunk onto motion already under way; chunk length in seconds, not steps.
 - **Prerequisites:** `distribution-shift-and-corrections`, `policy-rates-and-latency`
 - **Practice:** new problem idea: `temporal-ensemble` (normalised exponentially weighted average of the predictions from every chunk that still covers the current step, listed oldest first and with the oldest weighted most)
-- **Labs:** `sim-tabletop-arm` (policy mode, chunk settings): the learner sets how many steps the policy predicts and how many it executes, nudges the object mid-reach and sees the trade between smooth motion and late reactions.
+- **Labs:** `sim-imitation-table` (policy mode, chunk settings): policies shipped as weights run live; the learner sets how many steps the policy predicts and how many it executes, nudges the object mid-reach and sees the trade between smooth motion and late reactions.
 - **Notation:** $\mathbf{a}_{t:t+k}$, $k$ (prediction horizon), $k_e \le k$ (execution horizon), $\Delta t_a$ (time per predicted action), $w_i = \exp(-m\,i) / \sum_j \exp(-m\,j)$ with $i = 0$ the oldest prediction and $m \ge 0$ (temporal ensembling queries the policy every step, so $k_e = 1$)
 - **Length:** 25 min
 
@@ -207,7 +207,7 @@ Module slug: `imitation-learning`. Goal: learn skills from people safely, and ha
 - **Concepts:** the average of two good actions as a bad action; mixture outputs; discretised and autoregressive actions; denoising an action chunk conditioned on observations; flow matching with few integration steps; sampling time inside the control budget; committing to one mode across chunks; when a plain regression policy is enough; testing multimodality before paying for it.
 - **Prerequisites:** `action-chunking`, `deep-learning-foundations/guided-and-latent-diffusion`
 - **Practice:** new problem idea: `flow-action-sampler` (integrate a given velocity field from noise to an action with fixed Euler steps and clip to limits)
-- **Labs:** `sim-tabletop-arm` (policy mode, two-strategy preset): demonstrations push a box around an obstacle on either side; the learner compares regression, mixture and flow policies and sees one drive straight into the obstacle.
+- **Labs:** `sim-imitation-table` (policy mode, two-strategy preset): this extends the pushing task suggested in `robotics-foundations/imitation-learning-for-robots`; demonstrations push a box around an obstacle on either side, and the learner runs regression, mixture and flow policies from shipped weights, compares their success and sampling time, and sees one drive straight into the obstacle.
 - **Notation:** $\mathbf{a}^{\tau + \Delta\tau} = \mathbf{a}^{\tau} + \Delta\tau\,\mathbf{v}_\theta(\mathbf{a}^{\tau}, \tau, \mathbf{o})$, $\tau \in [0, 1]$
 - **Length:** 30 min
 
@@ -259,7 +259,7 @@ Module slug: `rl-and-learned-dynamics`. Goal: pose control tasks so that reinfor
 - **Concepts:** wall-clock time versus sample efficiency; many short rollouts and the bias they bring; batch size, epochs and learning-rate control by KL; staggered resets; terrain and command curricula; solver and contact settings that a policy will exploit; joint targets through a simple controller; velocity-tracking rewards; seeds and variance; why on-policy methods are the usual choice here, and what off-policy methods need to compete (an in-practice note, reviewed yearly).
 - **Prerequisites:** `reward-design-and-its-failures`, `reinforcement-learning/proximal-policy-optimisation`, `robotics-foundations/simulation-and-datasets`
 - **Practice:** new problem idea: `terrain-curriculum-levels` (promote or demote each parallel robot's terrain level from the distance walked against the commanded distance)
-- **Labs:** `sim-policy-trainer` (parallel mode): a grid of cart-poles trains together; the learner trades number of copies against rollout length at a fixed compute budget and compares learning curves over several seeds.
+- **Labs:** `sim-policy-trainer` (parallel mode): a grid of cart-poles trains together; the learner trades number of copies against rollout length at a fixed compute budget and time cap and compares learning curves over several seeds, with precomputed curves for the largest grids.
 - **Notation:** $N_{\text{env}}$, $H_{\text{roll}}$ (steps per robot per update), batch $B = N_{\text{env}}H_{\text{roll}}$
 - **Length:** 30 min
 
@@ -268,7 +268,7 @@ Module slug: `rl-and-learned-dynamics`. Goal: pose control tasks so that reinfor
 - **Concepts:** exploration noise on motors and gearboxes; limits enforced below the policy; safety as a constraint with its own budget; multipliers for constraints, and why they allow violations during training; safety filters and how they bias the data; residual policies over a trusted controller; off-policy learning that reuses every logged transition, demonstrations and human corrections included; automatic resets and reset-free training; reward from sensors; hardware wear, supervision and stop rules.
 - **Prerequisites:** `reward-design-and-its-failures`, `distribution-shift-and-corrections`, `safety-critical-autonomy/safety-filters`
 - **Practice:** new problem idea: `constraint-multiplier-update` (projected multiplier updates over episodes from measured cost and a cost limit)
-- **Labs:** `sim-safety-filter` (exploration mode): the crowd is removed and the mobile robot learns to dock among empty racks; the learner sets exploration noise, a cost limit and the filter margin and compares learning speed, collisions and overridden commands.
+- **Labs:** `sim-safety-filter` (exploration mode): the crowd is removed and the mobile robot learns to dock among empty racks, trained by the policy trainer's worker; the learner sets exploration noise, a cost limit and the filter margin and compares learning speed, collisions and overridden commands.
 - **Notation:** $\max_\pi J(\pi)$ subject to $J_C(\pi) \le d$, $\lambda \leftarrow \max\left(0,\ \lambda + \eta\,(J_C - d)\right)$
 - **Length:** 30 min
 
@@ -277,7 +277,7 @@ Module slug: `rl-and-learned-dynamics`. Goal: pose control tasks so that reinfor
 - **Concepts:** black-box, physics-based and residual models; predicting state changes instead of states; delay and actuator state as inputs; whether the logs excited the dynamics at all; data gathered in closed loop; one-step error versus multi-step rollout error; training on rollouts; uncertainty from ensembles; a model is only as wide as its data.
 - **Prerequisites:** `posing-a-control-task`, `robotics-foundations/robot-dynamics`, `sensors-and-calibration/estimating-calibration-parameters`, `reinforcement-learning/model-based-rl`
 - **Practice:** new problem idea: `open-loop-rollout-error` (one-step and h-step prediction error of a given model against a logged trajectory)
-- **Labs:** `sim-quadrotor-dynamics` (learned-residual mode): the quadrotor now carries a camera mount whose mass and drag are missing from the model; the learner fits a residual to logged flights and compares physics, black-box and residual rollouts, inside and outside the logged speeds.
+- **Labs:** `sim-quadrotor-dynamics` (learned-residual mode): the quadrotor now carries a camera mount whose mass and drag are missing from the model; the learner fits a residual to logged flights in the policy trainer's worker and compares physics, black-box and residual rollouts, inside and outside the logged speeds.
 - **Scope:** the model is of the learner's own robot, fitted to its own logs. A payload is a camera or a sensor and enters only as mass and drag; no model is fitted to anyone else's vehicle or to how a person moves.
 - **Notation:** $\hat{\mathbf{s}}_{t+1} = f_{\text{phys}}(\mathbf{s}_t, \mathbf{a}_t) + g_\phi(\mathbf{s}_t, \mathbf{a}_t)$, $e_h$ (h-step error)
 - **Length:** 30 min
@@ -287,7 +287,7 @@ Module slug: `rl-and-learned-dynamics`. Goal: pose control tasks so that reinfor
 - **Concepts:** receding-horizon control with a learned model; random shooting, the cross-entropy method and path-integral weighting; warm starts and the time budget; planners find model errors; penalising ensemble disagreement; short horizons with a value at the end; latent and video world models for robots, with what they predict well and badly (contact, occlusion); learned model versus learned policy.
 - **Prerequisites:** `learning-dynamics-from-logs`, `policy-rates-and-latency`, `robotics-foundations/model-predictive-control`
 - **Practice:** new problem idea: `cem-refit` (new mean and standard deviation of an action sequence from given samples and costs, with a floor on the spread)
-- **Labs:** `sim-policy-trainer` (planning mode): cart-pole is balanced by planning through a model learned from a few episodes, with candidate rollouts fanned out in the scene; the learner changes horizon, ensemble size and disagreement penalty and catches the planner cheating.
+- **Labs:** `sim-policy-trainer` (planning mode): cart-pole is balanced by planning through a model learned from a few episodes in a time-capped run, with candidate rollouts fanned out in the scene; the learner changes horizon, ensemble size and disagreement penalty and catches the planner cheating.
 - **Notation:** $\mathbf{a}^*_{0:H-1} = \arg\min\sum_{h}\left[c(\hat{\mathbf{s}}_h, \mathbf{a}_h) + \kappa\,\sigma(\hat{\mathbf{s}}_h)\right]$
 - **Length:** 30 min
 
@@ -320,7 +320,7 @@ Module slug: `sim-to-real-transfer`. Goal: measure the reality gap, close what c
 - **Concepts:** simulation error as a least-squares problem; exciting motions that are safe to run; parameters that trade off against each other; friction and stiction; command delay and torque limits; learned actuator models from command and response logs; estimating a distribution of parameters instead of one value; validating on motions not used in the fit; knowing when the model structure is wrong.
 - **Prerequisites:** `measuring-the-reality-gap`, `learning-dynamics-from-logs`, `mathematics-for-machine-learning/least-squares`
 - **Practice:** new problem idea: `friction-and-delay-fit` (grid search for the viscous friction and command delay that best replay a logged joint velocity trace)
-- **Labs:** `sim-calibration-fit-bench` (simulator-parameters mode): the hidden parameters are now a robot joint's friction, inertia and delay; the learner designs a motion, fits, and sees the uncertainty ellipsoid stay long along the directions the motion never excited.
+- **Labs:** `sim-reality-gap` (identification mode): the "real" twin's friction, parcel mass and command delay are unknown; the learner designs a motion, fits the simulator to the twin's log, and sees the uncertainty ellipsoid stay long along the directions the motion never excited.
 - **Notation:** $\boldsymbol{\xi}$ (simulator parameters), $\hat{\boldsymbol{\xi}} = \arg\min_{\boldsymbol{\xi}}\sum_t\|\mathbf{s}_t^{\text{real}} - \mathbf{s}_t^{\text{sim}}(\boldsymbol{\xi})\|^2$
 - **Length:** 30 min
 
@@ -329,7 +329,7 @@ Module slug: `sim-to-real-transfer`. Goal: measure the reality gap, close what c
 - **Concepts:** randomising around an identified centre; per-episode parameters versus per-step noise; delays, pushes and sensor offsets as well as mass and friction, since which ones matter depends on the task; correlated parameters and impossible combinations; robust but conservative policies; policies with memory as implicit identification; growing ranges from performance at the edges; ablating each randomisation to find the ones this task needs; checking against a held-out simulator before the robot.
 - **Prerequisites:** `identifying-the-simulator`, `training-in-parallel-simulation`
 - **Practice:** new problem idea: `expand-randomisation-range` (widen or narrow each end of a parameter range from recent success rates at that end, within hard limits)
-- **Labs:** `sim-reality-gap` (randomisation mode): sliders set the training range of friction, mass and delay; for precomputed policies at each setting the learner sees success in simulation and on the hidden twin, and looks for the range that transfers without becoming slow.
+- **Labs:** `sim-reality-gap` (randomisation mode): sliders set the training range of friction, mass and delay; policies trained in advance at each setting run live on both copies, and the learner reads success in simulation and on the hidden twin and looks for the range that transfers without becoming slow.
 - **Notation:** $\boldsymbol{\xi} \sim p_\psi(\boldsymbol{\xi})$, $\max_\pi\mathbb{E}_{\boldsymbol{\xi} \sim p_\psi}[J(\pi, \boldsymbol{\xi})]$
 - **Length:** 30 min
 
@@ -347,7 +347,7 @@ Module slug: `sim-to-real-transfer`. Goal: measure the reality gap, close what c
 - **Concepts:** why textures, light and lens effects break a rendered-only model; randomised appearance and camera pose; realistic rendering versus varied rendering; scanning real scenes into the simulator; intermediate inputs with a smaller gap (depth, masks, keypoints) and the noise real depth sensors add; mixing real and simulated batches; labels for free, and where they are subtly wrong; measuring on real images from the first day.
 - **Prerequisites:** `domain-randomisation-in-practice`, `visual-representations-for-control`, `sensors-and-calibration/lens-distortion`
 - **Practice:** new problem idea: `mix-domain-batches` (number of real and simulated samples in each batch for a target ratio, carrying the rounding remainder so the long-run ratio is exact)
-- **Labs:** `sim-perception-degradation-sweep` (rendered-training mode): the detector on the delivery robot was trained only on rendered images; the learner chooses among precomputed variants with more varied rendering or a few real images and reads which conditions improve and which do not.
+- **Labs:** `sim-perception-degradation-sweep` (rendered-training mode): the detector on the delivery robot was trained only on rendered images; the learner chooses among variants trained with more varied rendering or a few real images, shown through their recorded detections on a fixed image set, and reads which conditions improve and which do not.
 - **Scope:** a detector is improved so the delivery robot stops in time, and its misses are reported as faults to fix. No content on what would make a person, vehicle or object harder to detect.
 - **Notation:** $\mathcal{D}_{\text{sim}}$, $\mathcal{D}_{\text{real}}$, $\rho$ (real fraction of a batch)
 - **Length:** 25 min
@@ -372,7 +372,7 @@ Module slug: `vision-language-action-models`. Goal: understand, adapt and serve 
 - **Concepts:** reusing a vision-language backbone; adding robot state and several cameras; binned action tokens and their resolution limit; compressed action tokens in outline; diffusion and flow action experts; what web pretraining gives (objects, words) and does not give (contact, dynamics); inference time and memory; instructions the model ignores.
 - **Prerequisites:** `expressive-policy-classes`, `robotics-foundations/robot-foundation-models`, `transformers-and-language-models/multimodal-models`
 - **Practice:** new problem idea: `bin-action-tokens` (map continuous actions to per-dimension bin tokens and back to bin centres, with the worst-case error)
-- **Labs:** `sim-tabletop-arm` (instruction mode): the learner picks from a set of instructions for the household scene and replays precomputed policy rollouts with action tokens and chunks drawn along the gripper path, then swaps the instruction and checks whether the motion changes.
+- **Labs:** `sim-tabletop-arm` (instruction mode): the learner picks from a fixed set of instructions for the household scene and replays recorded rollouts with action tokens and chunks drawn along the gripper path. The rollouts are scripted to show how such a model behaves, and labelled so, because no pretrained model has seen this toy scene. The learner then swaps the instruction and checks whether the motion changes.
 - **Scope:** every instruction names an object and a place in the household scene. None refers to finding, going to or following a person.
 - **Notation:** $\pi_\theta(\mathbf{a}_{t:t+k} \mid \mathbf{o}_t, \ell)$, $\ell$ (instruction), $K$ (bins per dimension)
 - **Length:** 30 min
@@ -382,7 +382,7 @@ Module slug: `vision-language-action-models`. Goal: understand, adapt and serve 
 - **Concepts:** different arms, grippers, cameras and rates; aligning frames, units, gripper signs and time steps; padding and masks for missing action dimensions; per-dataset statistics; weighting so that large datasets do not drown small ones; language labels, missing or added later; near-duplicates and leakage into evaluation; licences and consent; positive and negative transfer; dataset cards.
 - **Prerequisites:** `inside-a-vla`, `collecting-demonstrations-safely`, `sensors-and-calibration/extrinsic-calibration-problem`
 - **Practice:** new problem idea: `align-embodiment-actions` (map action vectors from several robots into one shared layout with unit and sign fixes and a validity mask)
-- **Labs:** `sim-extrinsics-frames` (dataset-conventions mode): one demonstration is replayed as logged by three robots with different base frames, camera mounts and gripper signs; the learner fixes the conventions until all three motions overlay.
+- **Labs:** `sim-hand-eye-arm` (dataset-conventions mode): one demonstration is replayed as logged by three arms with different base frames, camera mounts and gripper signs; the learner fixes the conventions until all three motions overlay.
 - **Notation:** $\mathbf{m} \in \{0, 1\}^{D}$ (action mask), $w_j$ (dataset weight)
 - **Length:** 25 min
 
@@ -391,7 +391,7 @@ Module slug: `vision-language-action-models`. Goal: understand, adapt and serve 
 - **Concepts:** full, low-rank and head-only fine-tuning; how many demonstrations and how varied; keeping the pretraining action convention or replacing it; forgetting; quantisation and on-board versus remote inference; asynchronous chunks, where a server that keeps up can still leave the robot out of actions; choosing the overlap from the worst-case delay; behaviour when the network drops; the from-scratch baseline that is too often left out; licence and provenance of weights.
 - **Prerequisites:** `cross-embodiment-datasets`, `policy-rates-and-latency`, `transformers-and-language-models/parameter-efficient-fine-tuning`
 - **Practice:** new problem idea: `async-chunk-gaps` (control ticks in a given span with no usable action, where a chunk whose observation was captured at $s$ and that arrives $T_d$ later covers the ticks $s + T_d \le t < s + k\,\Delta t_a$; all times in integer milliseconds, with a capture time and delay given for each chunk)
-- **Labs:** `sim-hil-latency` (remote-policy mode): the bench now feeds action chunks from a policy server; the learner sets inference time, network jitter and chunk length and finds the settings where the robot stalls, jerks or runs smoothly.
+- **Labs:** `sim-imitation-table` (remote-policy mode): the arm now receives its action chunks from a simulated policy server; the learner sets inference time, network jitter, chunk length and overlap and finds the settings where the robot stalls, jerks or runs smoothly.
 - **Notation:** $T_{\text{inf}}$ (inference time); with a new inference every $k_e$ steps, the server keeps up if $k_e\,\Delta t_a \ge T_{\text{inf}}$, and after the first chunk arrives the robot never runs out of actions if $(k - k_e)\,\Delta t_a \ge T_d$, both taken at the worst-case delay
 - **Length:** 30 min
 
@@ -425,7 +425,7 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 - **Concepts:** action error versus closed-loop success; importance sampling and its collapse over long episodes; why the logging policy's action probabilities must be recorded, and why human demonstrations and deterministic policies break the method; fitted value estimates and their bias; policies whose actions the logs never contain; replay tests that ignore the policy's effect on the world; simulation as a ranking tool with a measured correlation; offline checks as a gate before hardware; regression sets of known hard scenes; choosing checkpoints without touching the final test.
 - **Prerequisites:** `learning-from-mixed-quality-data`, `measuring-the-reality-gap`, `reinforcement-learning/monte-carlo-methods`
 - **Practice:** new problem idea: `off-policy-value-estimate` (ordinary and weighted importance-sampling estimates of a policy's return from logged episodes with recorded action probabilities, with the effective sample size; if every weight is zero, all three results are 0)
-- **Labs:** `sim-policy-trainer` (offline-evaluation mode): several Gaussian reach policies, whose action densities are known, are ranked by action error, by an importance-sampling estimate and by true rollouts; the learner changes horizon and logging policy and sees the offline rankings come apart.
+- **Labs:** `sim-policy-trainer` (offline-evaluation mode): several Gaussian reach policies, whose action densities are known, are ranked by action error, by an importance-sampling estimate and by true rollouts; the learner changes horizon and logging policy and sees the offline rankings come apart. The policies ship as weights, so the true rollouts run live.
 - **Notation:** $\hat{J}_{\text{IS}} = \frac{1}{n}\sum_i\left(\prod_t\frac{\pi(\mathbf{a}_t^{(i)} \mid \mathbf{o}_t^{(i)})}{\pi_\beta(\mathbf{a}_t^{(i)} \mid \mathbf{o}_t^{(i)})}\right)G^{(i)}$, $n_{\text{eff}}$
 - **Length:** 30 min
 
@@ -434,7 +434,7 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 - **Concepts:** success criteria written down before testing; starting conditions fixed, matched and photographed; interleaved and randomised order; blinding the person who resets and scores; drift in batteries, lighting, grippers and calibration; in-distribution, shifted and new conditions reported apart; partial credit and failure categories; every trial counted, including aborted ones; baselines tuned with equal care; safety rules and stop authority during trials.
 - **Prerequisites:** `offline-evaluation-and-its-limits`, `ai-research-methods/experimental-controls`
 - **Practice:** new problem idea: `balanced-trial-order` (interleaved run order in which every policy meets every start condition equally often, built from given block permutations)
-- **Labs:** `sim-tabletop-arm` (trial-bench mode): the learner schedules and scores two precomputed policies while a hidden drift in lighting and gripper friction runs in the background; a poor schedule names the wrong winner.
+- **Labs:** `sim-tabletop-arm` (trial-bench mode): the learner schedules and scores two policies, shipped as weights that run live, while a hidden drift in lighting and gripper friction runs in the background; a poor schedule names the wrong winner.
 - **Notation:** $n$ (trials per policy), $k$ (successes)
 - **Length:** 30 min
 
@@ -462,7 +462,7 @@ Module slug: `evaluation-and-deployment`. Goal: say honestly how good a policy i
 - **Concepts:** integrating the course; a scripted baseline; a data plan with safety rules; the choice of observations, actions and policy class with its reasons; one round of corrections; evaluation plan fixed before testing; intervals and failure analysis; monitor, fallback and operating limits; stating what was not tested.
 - **Prerequisites:** `deploying-behind-a-monitor`, `expressive-policy-classes`, `distribution-shift-and-corrections`
 - **Practice:** none (capstone)
-- **Labs:** `sim-tabletop-arm` (capstone mode): the learner demonstrates, trains, corrects and wraps a small policy, then a hidden set of seeded trials with new object positions, a camera knock and a person reaching in scores success, interventions and unsafe events separately.
+- **Labs:** `sim-tabletop-arm` (capstone mode): the learner demonstrates, trains (in the policy trainer's worker), corrects and wraps a small policy, then a hidden set of seeded trials with new object positions, a camera knock and a person reaching in scores success, interventions and unsafe events separately.
 - **Scope:** the limits of every lesson it draws on apply. The skill places a household item at a fixed hand-over point and stops. It never locates, moves towards or follows the person, who is otherwise kept clear of.
 - **Notation:** none new
 - **Length:** 90 min
