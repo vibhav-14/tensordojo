@@ -2,7 +2,7 @@
 
 Records every invocation in $FAKE_DOCKER_DIR/calls.jsonl. $FAKE_DOCKER_MODE
 picks how `docker run` behaves: ok, hang (until `docker kill`), oom,
-inspect_fail. Container state lives in <name>.state files.
+inspect_fail, hang_inspect_fail (both). Container state lives in <name>.state files.
 """
 
 import hashlib
@@ -32,8 +32,9 @@ def run(args):
     name = args[args.index("--name") + 1]
     payload = sys.stdin.buffer.read()
     record(args, payload)
-    if MODE == "hang":
-        write_state(name, ExitCode=137)
+    if MODE.startswith("hang"):
+        if MODE == "hang":
+            write_state(name, ExitCode=137)
         while not (STATE_DIR / f"{name}.killed").exists():
             time.sleep(0.05)
         return 137

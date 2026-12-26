@@ -1,3 +1,7 @@
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from judge.compare import values_match
@@ -127,6 +131,9 @@ CHECKER_CASES = [
     ("float", "7" * 5000, "7" * 4999 + "8", False),
     ("float", "+0007", "7", True),  # integers compare by value, written any way
     ("float", "-0", "0", True),
+    ("float", "-000", "+0", True),
+    ("float", "-007", "7", False),
+    ("float", "3.", ".3e1", True),  # both are numbers to C and Python
     ("float", "1" * 400 + ".5", "1" * 400 + ".5", True),  # equal text, though both overflow
     ("float", "1" * 400 + ".5", "1" * 400 + ".6", False),
     ("tokens", "3\u00a04", "3 4", False),  # only ASCII whitespace separates tokens (N3)
@@ -139,6 +146,22 @@ CHECKER_CASES = [
 def test_program_checkers(checker, actual, expected, matches):
     # Catches: a correct program rejected over line endings or spacing, or a wrong one accepted.
     assert outputs_match(actual, expected, checker, 1e-6, 1e-6) is matches
+
+
+COPIES = {"judge": "from judge.compare import outputs_match",
+          "content tools": "import sys; sys.path.insert(0, '../../content/tools'); from content_lib import outputs_match"}
+# 320 KB, the most a program may print, shaped so a pattern that can split it two ways is quadratic.
+HOSTILE_TOKENS = {"digits then a letter": "'7' * 320_000 + 'x'", "zeros then a fraction": "'0' * 320_000 + '.5'",
+                  "digits then two dots": "'7' * 320_000 + '..'", "digits with an exponent": "'7' * 320_000 + 'e5x'"}
+
+
+@pytest.mark.parametrize("copy", COPIES)
+def test_no_output_can_stall_the_float_checker(copy):
+    # Catches: a pattern that backtracks over a long run of digits. Matching holds the GIL, so one
+    # submission would block every other run, and /health, for minutes.
+    lines = [f"assert not outputs_match({token}, '1', 'float', 1e-6, 1e-6)" for token in HOSTILE_TOKENS.values()]
+    judge = Path(__file__).resolve().parents[1]
+    subprocess.run([sys.executable, "-c", "\n".join([COPIES[copy], *lines])], cwd=judge, check=True, timeout=20)
 
 
 def test_an_unknown_checker_is_refused():

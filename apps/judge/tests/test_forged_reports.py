@@ -1,7 +1,6 @@
 """Numbers and statuses in a result document are claims by code the user controls.
 
-User code can rewrite harness globals (`_elapsed_ms`, `_case_result`) or forge a whole framed
-document, so every number the response carries must be bounded by something the service
+On local-unsafe user code shares a user with the harness and can forge a whole framed document, so every number the response carries must be bounded by something the service
 measured, and status patterns the harness cannot produce must be refused.
 """
 
@@ -80,7 +79,7 @@ def ok_doc(cases):
 
 
 def test_runtimes_are_bounded_by_the_limit_and_the_measured_wall_time(settings):
-    # Catches: a patched _elapsed_ms planting arbitrary numbers (a channel for hidden inputs,
+    # Catches: a forged document planting arbitrary numbers (a channel for hidden inputs,
     # or an int overflow downstream) in per-case and total runtimes.
     planted = 987_654_321
     doc = ok_doc([case(i, runtime_ms=planted) for i in (1, 2, 3)])

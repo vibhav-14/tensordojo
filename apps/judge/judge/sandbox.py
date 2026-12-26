@@ -208,6 +208,11 @@ class DockerSandbox:
             stderr = bytes(err.data)
             state = _inspect_state(name)
             if state is None:
+                if timed_out:
+                    # Certain without the inspect: the deadline passed. A fork bomb can slow Docker
+                    # until the inspect fails, and an infrastructure error costs its author nothing.
+                    log.warning("could not inspect container %s after it timed out", name)
+                    return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=True)
                 return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=timed_out,
                                      infra_error=f"could not inspect container {name} after the run")
             if state.get("Error") or str(state.get("StartedAt", "")).startswith("0001-"):

@@ -174,6 +174,15 @@ def test_inspect_failure_is_reported_as_such_and_still_removes(fake_docker, capl
     assert len(fake_docker.commands("rm")) == 1
 
 
+def test_an_inspect_failure_after_a_timeout_is_still_a_timeout(fake_docker):
+    # Catches: a run that passed its deadline and then slowed Docker until the inspect failed being
+    # an infrastructure error, which is not stored and carries no contest penalty.
+    fake_docker.mode("hang_inspect_fail")
+    response = execute(request(time_ms=300), DockerSandbox(SETTINGS), SETTINGS)
+    assert response.verdict == "time_limit_exceeded"
+    assert len(fake_docker.commands("rm")) == 1
+
+
 def test_health_probes_are_cached(fake_docker):
     # Catches: every /health call (load balancers poll often) spawning docker processes.
     sandbox = DockerSandbox(SETTINGS)

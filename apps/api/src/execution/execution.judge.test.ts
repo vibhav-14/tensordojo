@@ -210,7 +210,10 @@ async function waitForJudge(): Promise<void> {
   throw new Error(`judge did not answer /health within ${STARTUP_TIMEOUT_MS} ms:\n${judgeLog}`);
 }
 
-describe.skipIf(!existsSync(PYTHON))(
+// CI installs the judge into a venv; a missing one there would silently skip every test below.
+const REQUIRED = process.env.JUDGE_REQUIRE_VENV === "1";
+
+describe.skipIf(!existsSync(PYTHON) && !REQUIRED)(
   "run and submit against the real judge (skipped: apps/judge/.venv is missing)",
   () => {
     let t: TestDb;
