@@ -94,11 +94,6 @@ export function RunDemo() {
           })}
         </ul>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          {done && fixed ? (
-            <Button asChild>
-              <Link href="/problems/stable-softmax">Solve it yourself</Link>
-            </Button>
-          ) : null}
           {/* One button throughout, never disabled, so a keyboard user's focus stays on it. */}
           <Button
             variant={done && fixed ? "secondary" : "primary"}
@@ -116,6 +111,11 @@ export function RunDemo() {
                 ? "Start over"
                 : "Fix it and run again"}
           </Button>
+          {done && fixed ? (
+            <Button asChild>
+              <Link href="/problems/stable-softmax">Solve it yourself</Link>
+            </Button>
+          ) : null}
           <p role="status" className="text-sm text-pretty text-fg-muted">
             {done
               ? fixed

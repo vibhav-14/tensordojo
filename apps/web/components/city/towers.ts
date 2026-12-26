@@ -18,7 +18,7 @@ export interface Tower {
   /** Every problem with the tag, which may be more than the blocks: some stand elsewhere. */
   total: number;
   solved: number;
-  /** Solved first, so a tower lights from the ground up. */
+  /** Ground floor first. Solved ones come last: the top of a tower is never hidden. */
   blocks: CityBlock[];
 }
 
@@ -74,7 +74,7 @@ export function buildTowers(
       blocks: others,
     });
   }
-  for (const tower of towers) tower.blocks.sort((a, b) => Number(b.solved) - Number(a.solved));
+  for (const tower of towers) tower.blocks.sort((a, b) => Number(a.solved) - Number(b.solved));
   return towers;
 }
 

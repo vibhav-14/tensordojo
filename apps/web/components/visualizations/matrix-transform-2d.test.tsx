@@ -102,8 +102,8 @@ describe("MatrixTransform2d", () => {
     const topStroke = () =>
       [...container.querySelectorAll("circle")].at(-1)?.getAttribute("stroke");
     expect(topStroke()).toBe("var(--verdict-error)");
-    fireEvent.pointerDown(container.querySelector('circle[stroke="var(--accent)"]')!);
-    expect(topStroke()).toBe("var(--accent)");
+    fireEvent.pointerDown(container.querySelector('circle[stroke="var(--data)"]')!);
+    expect(topStroke()).toBe("var(--data)");
   });
 
   // Catches: the eigen readout wrong for each kind of matrix the presets cover.

@@ -54,9 +54,10 @@ describe("buildTowers", () => {
     expect(slugs(narrow)).toEqual(["c"]);
   });
 
-  // Catches: lit blocks scattered through a tower instead of filling it from the ground.
-  it("puts solved problems at the bottom", () => {
+  // Catches: the first problems a learner solves lighting blocks that nobody can see, inside or behind
+  // a tower.
+  it("puts solved problems at the top", () => {
     const problems = [problem("a", ["t"]), problem("b", ["t"], true), problem("c", ["t"])];
-    expect(slugs(buildTowers(problems, tagsOf(problems))[0])).toEqual(["b", "a", "c"]);
+    expect(slugs(buildTowers(problems, tagsOf(problems))[0])).toEqual(["a", "c", "b"]);
   });
 });

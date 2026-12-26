@@ -108,6 +108,8 @@ export function CityView({ towers, signedIn }: { towers: Tower[]; signedIn: bool
       // The next scene may have other blocks, so an index into these means nothing to it.
       hoverRef.current = null;
       setHover(null);
+      // Shows the still picture again, in case the next scene cannot start.
+      setLive(false);
     };
   }, [towers, layout, signedIn, router]);
 

@@ -131,7 +131,7 @@ export default function LeastSquaresFit() {
         <label className="text-sm">
           Point{" "}
           <select
-            className="rounded border border-border bg-surface p-2"
+            className="rounded border border-border-strong bg-surface p-2"
             value={index}
             onChange={(e) => setIndex(Number(e.target.value))}
           >

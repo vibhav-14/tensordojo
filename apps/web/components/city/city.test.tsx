@@ -1,8 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CityView } from "./city";
+import { City, CityView } from "./city";
 import type { Tower } from "./towers";
 
+const session = vi.hoisted(() => ({ user: null, isLoading: true, isError: false }));
+vi.mock("@/lib/session", () => ({ useSession: () => session }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // jsdom has no WebGL, as an old phone may not: these tests see the still picture.
 vi.mock("@/components/sims/stage/webgl", () => ({ hasWebGL2: () => false }));
@@ -34,7 +37,36 @@ const towers: Tower[] = [
 
 const unlit = (container: HTMLElement) => container.querySelectorAll("path[data-unlit]").length;
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("City", () => {
+  // Catches: one learner's solved problems fetched with their cookie but stored as a visitor's,
+  // because nobody had yet said who is looking.
+  it("asks for nothing until it knows who is looking", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ data: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const city = (
+      <QueryClientProvider client={client}>
+        <City serverViewerId={undefined} />
+      </QueryClientProvider>
+    );
+    session.isLoading = true;
+    const { rerender } = render(city);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    session.isLoading = false;
+    rerender(
+      <QueryClientProvider client={client}>
+        <City serverViewerId={undefined} />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  });
+});
 
 describe("CityView", () => {
   // Catches: a visitor shown somebody's progress, or a city that is dark because nobody is
