@@ -8,7 +8,7 @@ import logging
 import pytest
 
 from judge.executor import execute
-from judge.harness import begin_marker, end_marker
+from conftest import signed_frame
 from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
 
@@ -28,9 +28,7 @@ class DocSandbox:
         self._body = body
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
-        nonce = json.loads(payload)["nonce"]
-        out = f"\n{begin_marker(nonce)}\n{self._body}\n{end_marker(nonce)}\n".encode()
-        return SandboxResult(stdout=out, exit_code=0)
+        return SandboxResult(stdout=signed_frame(payload, self._body), exit_code=0)
 
     def health(self) -> tuple[bool, bool]:
         return True, True
@@ -113,7 +111,7 @@ def test_bare_begin_marker_then_exit_is_a_runtime_error(local_sandbox, settings)
     code = (
         "import gc, os\n"
         "def f():\n"
-        "    nonce = next(o['nonce'] for o in gc.get_objects() if isinstance(o, dict) and 'nonce' in o)\n"
+        "    nonce = next((o['nonce'] for o in gc.get_objects() if isinstance(o, dict) and 'nonce' in o), 'n')\n"
         "    for fd in range(1, 10):\n"
         "        try:\n"
         "            os.write(fd, ('\\n<<<TENSORDOJO-RESULT ' + nonce + '>>>\\n{').encode())\n"

@@ -93,8 +93,10 @@ def values_match(actual: Any, expected: Any, rtol: float, atol: float) -> bool:
 CHECKERS = ("exact", "tokens", "float")
 # A plain decimal or scientific literal. Anything else ("nan", "inf", "0x1F", "1_000") is a word
 # and compares exactly, so a non-finite answer can never be close to anything.
-_NUMBER_RE = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
-_INTEGER_RE = re.compile(r"([+-]?)0*(\d+)", re.ASCII)
+# Neither pattern may try a long run of digits in more than one way: matching blocks the whole
+# service, and a program can print a token of 320 KB.
+_NUMBER_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", re.ASCII)
+_INTEGER_RE = re.compile(r"([+-]?)(\d+)", re.ASCII)
 # Only ASCII whitespace separates tokens and trails lines, as in the content tools and C++.
 _WHITESPACE_RE = re.compile(r"[ \t\n\r\f\v]+")
 _TRAILING = " \t\r\f\v"
@@ -109,7 +111,8 @@ def _normalise_lines(text: str) -> str:
 def _canonical_integer(match: re.Match[str]) -> str:
     """An integer token without leading zeros, and with no sign on zero."""
     sign, digits = match.groups()
-    return digits if digits == "0" else ("-" if sign == "-" else "") + digits
+    digits = digits.lstrip("0")
+    return ("-" if sign == "-" else "") + digits if digits else "0"
 
 
 def _tokens(text: str) -> list[str]:

@@ -6,6 +6,7 @@ import sys
 import numpy as np
 import pytest
 
+from judge.executor import MalformedOutput, parse_result_document
 from judge.harness import (
     CASE_OUTPUT_LIMIT,
     OUTPUT_LIMIT_ERROR,
@@ -17,9 +18,12 @@ from judge.harness import (
 )
 
 
+KEY = "k" * 64
+
+
 def payload(code, cases, function_name="f", time_limit_ms=10_000):
     return {"nonce": "n", "code": code, "function_name": function_name,
-            "cases": cases, "time_limit_ms": time_limit_ms}
+            "cases": cases, "time_limit_ms": time_limit_ms, "deadline_ms": 30_000}
 
 
 def one(code, inputs=None, **kw):
@@ -153,9 +157,9 @@ def test_streams_are_restored_after_the_run():
     assert (sys.stdout, sys.stderr) == before
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGALRM time budget is POSIX-only")
 def test_time_budget_marks_the_running_case_and_skips_the_rest():
-    # Catches: an infinite loop in one case hanging the harness.
+    # Catches: an infinite loop in one case hanging the harness. The supervisor's own clock
+    # keeps the budget, so this holds on Windows too (it used to rely on SIGALRM).
     cases = [{"id": "a", "inputs": {"n": 0}}, {"id": "b", "inputs": {"n": 1}}, {"id": "c", "inputs": {"n": 0}}]
     code = "def f(n):\n    while n:\n        pass\n    return n\n"
     doc = run_payload(payload(code, cases, time_limit_ms=300))
@@ -163,20 +167,26 @@ def test_time_budget_marks_the_running_case_and_skips_the_rest():
     assert doc["cases"][1]["error_type"] == "TimeLimitExceeded"
 
 
-def test_frame_wraps_the_document_in_nonce_markers():
-    # Catches: a framing change the service parser does not expect.
-    data = frame({"status": "ok"}, "abc").decode()
-    assert data == f"\n{begin_marker('abc')}\n{{\"status\": \"ok\"}}\n{end_marker('abc')}\n"
+OK_DOC = {"status": "ok", "error": None, "error_type": None, "cases": [
+    {"id": "c1", "status": "ok", "actual": 1, "stdout": "", "error": None, "error_type": None, "runtime_ms": 0}]}
+
+
+def test_frame_is_read_back_by_the_service_only_with_its_key():
+    # Catches: a framing change the service parser does not expect, or a report the service
+    # accepts without the run's MAC key (so a stolen nonce would be enough to forge one).
+    data = frame(OK_DOC, "abc", KEY)
+    assert parse_result_document(data, "abc", ["c1"], mac_key=KEY) == OK_DOC
+    with pytest.raises(MalformedOutput):
+        parse_result_document(data, "abc", ["c1"], mac_key="another key")
 
 
 def test_frame_body_never_contains_marker_text():
     # Catches: user stdout that echoes the marker being embedded verbatim in the
     # real document, so the service parser splits it in the wrong place.
-    doc = {"stdout": begin_marker("abc") + end_marker("abc")}
-    data = frame(doc, "abc").decode()
+    doc = {**OK_DOC, "cases": [{**OK_DOC["cases"][0], "stdout": begin_marker("abc") + end_marker("abc")}]}
+    data = frame(doc, "abc", KEY).decode()
     assert data.count(begin_marker("abc")) == 1 and data.count(end_marker("abc")) == 1
-    body = data.split(begin_marker("abc"))[1].split(end_marker("abc"))[0]
-    assert json.loads(body) == doc
+    assert parse_result_document(data.encode(), "abc", ["c1"], mac_key=KEY) == doc
 
 
 def test_output_budget_counts_the_escaped_size():

@@ -43,16 +43,15 @@ NATIVE_WORKDIR = "/work"
 # Owned by the runner user, mode 0700: a tmpfs is root-owned 0755 by default, so the runner
 # could not write its source or binary there.
 NATIVE_WORKDIR_TMPFS = f"{NATIVE_WORKDIR}:rw,exec,nosuid,size=64m,uid=10001,gid=10001,mode=0700"
-# Tells the program harness it is PID 1 of a Docker sandbox (program_harness.SANDBOX_INIT_ENV).
-PROGRAM_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
+# Tells a harness it is PID 1 of a Docker sandbox (program_harness.SANDBOX_INIT_ENV).
+SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
 STDOUT_KEEP_BYTES = 2 * 1024 * 1024
 STDERR_KEEP_BYTES = 10 * 1024
 DOCKER_COMMAND_TIMEOUT_S = 30
 HEALTH_TIMEOUT_S = 5
 HEALTH_CACHE_S = 5.0
-# Extra seconds the in-container `timeout` waits beyond the service deadline;
-# it only matters if the service dies mid-run and cannot kill the container.
-BACKSTOP_EXTRA_S = 5
+# What the Docker CLI says about a name it does not know, in lower case.
+NO_SUCH_CONTAINER = "no such container"
 STOPPED_STATES = ("created", "exited", "dead")
 
 
@@ -164,7 +163,6 @@ class DockerSandbox:
     def build_argv(self, name: str, limits: RunLimits) -> list[str]:
         """The `docker run` command. Only service-controlled values: user input goes to stdin."""
         memory = f"{limits.memory_mb}m"
-        backstop_s = (limits.time_ms + self._settings.startup_grace_ms) / 1000 + BACKSTOP_EXTRA_S
         argv = [
             "docker", "run", "-i",
             "--name", name,
@@ -188,16 +186,12 @@ class DockerSandbox:
             argv += ["--tmpfs", NATIVE_WORKDIR_TMPFS, "--env", f"TMPDIR={NATIVE_WORKDIR}"]
         if self._settings.docker_runtime:
             argv += ["--runtime", self._settings.docker_runtime]
-        if limits.harness == "program":
-            # The program harness runs as PID 1 (no `timeout` wrapper): then nothing dumpable holds
-            # the container's stdout, the kernel shields it from signals sent from inside, and it
-            # kills and reaps every other process between cases. It keeps its own backstop.
-            # --init=false overrides a daemon default ("init": true) that would put tini at PID 1.
-            argv += ["--init=false", "--env", f"{PROGRAM_INIT_ENV}=1",
-                     self._settings.runner_image, *PROGRAM_HARNESS_COMMAND]
-        else:
-            argv += [self._settings.runner_image,
-                     "timeout", "--signal=KILL", f"{backstop_s:.1f}", *HARNESS_COMMAND]
+        # Either harness runs as PID 1 (no `timeout` wrapper): then nothing dumpable holds the
+        # container's stdout, the kernel shields it from signals sent from inside, and it kills
+        # and reaps every other process when it discards user code. It keeps its own backstop.
+        # --init=false overrides a daemon default ("init": true) that would put tini at PID 1.
+        command = PROGRAM_HARNESS_COMMAND if limits.harness == "program" else HARNESS_COMMAND
+        argv += ["--init=false", "--env", f"{SANDBOX_INIT_ENV}=1", self._settings.runner_image, *command]
         return argv
 
     def run(self, payload: bytes, limits: RunLimits) -> SandboxResult:
@@ -214,8 +208,19 @@ class DockerSandbox:
             out, err, timed_out = _collect(proc, payload, deadline_s, lambda: _docker("kill", name))
             wall_ms = int((time.monotonic() - start) * 1000)
             stderr = bytes(err.data)
-            state = _inspect_state(name)
+            try:
+                state = _inspect_state(name)
+            except ContainerMissing:
+                # Docker never got as far as creating it: no user code ran, so whatever the clock
+                # says this is not the user's time limit.
+                return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=timed_out,
+                                     infra_error=f"runner container {name} was never created")
             if state is None:
+                if timed_out:
+                    # The deadline passed. A fork bomb can slow Docker until the inspect fails, and
+                    # an infrastructure error costs its author nothing.
+                    log.warning("could not inspect container %s after it timed out", name)
+                    return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=True)
                 return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=timed_out,
                                      infra_error=f"could not inspect container {name} after the run")
             if state.get("Error") or str(state.get("StartedAt", "")).startswith("0001-"):
@@ -335,8 +340,10 @@ class LocalUnsafeSandbox:
     the environment Python needs to start, so service secrets are not inherited
     (though same-user code can still read the parent's environment, e.g. via
     /proc/<ppid>/environ on Linux). Everything the run starts is killed when it
-    ends: a process group on POSIX (unless user code calls setsid), a Job
-    Object on Windows.
+    ends: a process group on POSIX, a Job Object on Windows. On POSIX two things
+    escape: what calls setsid, and a program case still running when this has to
+    kill the program harness itself (each case has its own session, which that
+    harness normally kills).
     """
 
     _harnesses = {"function": Path(__file__).resolve().parent / "harness.py",
@@ -399,25 +406,40 @@ def make_sandbox(settings: Settings) -> Sandbox:
     return DockerSandbox(settings)
 
 
-def _docker(*args: str, timeout: float = DOCKER_COMMAND_TIMEOUT_S) -> str | None:
-    """Run a docker CLI command; return stdout, or None if it failed."""
+def _run_docker(*args: str, timeout: float) -> subprocess.CompletedProcess[bytes] | None:
+    """Run a docker CLI command; None if it could not run or did not finish."""
     docker = shutil.which("docker")
     if docker is None:
         return None
     try:
-        done = subprocess.run([docker, *args], capture_output=True, timeout=timeout, check=False)
+        return subprocess.run([docker, *args], capture_output=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         log.warning("docker %s failed: %s", args[0], exc)
         return None
-    return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
+
+
+def _docker(*args: str, timeout: float = DOCKER_COMMAND_TIMEOUT_S) -> str | None:
+    """Run a docker CLI command; return stdout, or None if it failed."""
+    done = _run_docker(*args, timeout=timeout)
+    return done.stdout.decode("utf-8", "replace") if done and done.returncode == 0 else None
+
+
+class ContainerMissing(Exception):
+    """Docker answered that there is no such container."""
 
 
 def _inspect_state(name: str) -> dict | None:
-    raw = _docker("inspect", "--type", "container", "--format", "{{json .State}}", name)
-    if raw is None:
+    """The container's state, None if Docker did not say; raises ContainerMissing if there is none."""
+    done = _run_docker("inspect", "--type", "container", "--format", "{{json .State}}", name,
+                       timeout=DOCKER_COMMAND_TIMEOUT_S)
+    if done is None:
+        return None
+    if done.returncode != 0:
+        if NO_SUCH_CONTAINER in done.stderr.decode("utf-8", "replace").lower():
+            raise ContainerMissing(name)
         return None
     try:
-        state = json.loads(raw)
+        state = json.loads(done.stdout)
     except json.JSONDecodeError:
         return None
     return state if isinstance(state, dict) else None
@@ -435,7 +457,7 @@ def _remove(name: str) -> None:
             log.error("removing container %s failed: %s", name, exc)
             continue
         stderr = done.stderr.decode("utf-8", "replace")
-        if done.returncode == 0 or "No such container" in stderr:
+        if done.returncode == 0 or NO_SUCH_CONTAINER in stderr.lower():
             return
         log.error("removing container %s failed: %s", name, stderr.strip())
     log.error("container %s was not removed; remove it with `docker rm -f %s`", name, name)

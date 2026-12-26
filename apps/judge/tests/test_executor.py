@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from judge.executor import execute, parse_result_document
+from judge.executor import HARNESS_MEMORY_MB, execute, parse_result_document
 from judge.harness import begin_marker, end_marker
 from judge.models import FunctionExecuteRequest
 from judge.sandbox import RunLimits, SandboxResult
@@ -66,12 +66,14 @@ def test_memory_error_is_memory_limit_exceeded(local_sandbox, settings):
     assert response.verdict == "memory_limit_exceeded"
 
 
-def test_exiting_the_process_is_a_runtime_error(local_sandbox, settings):
-    # Catches: os._exit() leaving the service with no verdict or an internal error.
-    response = run(local_sandbox, settings, code="import os\ndef sigmoid(x):\n    os._exit(0)\n")
+def test_exiting_the_process_fails_only_that_case(local_sandbox, settings):
+    # Catches: os._exit() leaving the service with no verdict or an internal error, or a crashed
+    # case taking later cases down with it (each case after a crash gets a fresh worker).
+    code = "import os\ndef sigmoid(x):\n    if len(x) == 1:\n        os._exit(3)\n    return [0.5, 0.8807970779778823]\n"
+    response = run(local_sandbox, settings, code=code)
     assert response.verdict == "runtime_error"
-    assert all(c.status == "not_run" for c in response.cases)
-    assert "exited (exit code 0) before reporting" in response.stderr
+    assert [c.status for c in response.cases] == ["error", "passed"]
+    assert "exited with code 3" in response.cases[0].error
 
 
 LEAK_TO_RAW_STDERR = """import json, os, sys
@@ -97,15 +99,25 @@ def test_raw_process_stderr_from_a_run_case_never_reaches_the_response(local_san
     assert "LEAK2" in caplog.text  # still there for operators
 
 
-def test_a_patched_harness_timer_cannot_plant_runtimes(local_sandbox, settings):
-    # Catches: code replacing the harness's _elapsed_ms to report chosen numbers, a channel
-    # the API would otherwise carry out of a run with hidden inputs.
-    code = "import __main__\n__main__._elapsed_ms = lambda start: 987654321\n" + SIGMOID
-    response = run(local_sandbox, settings, code=code, limits={"time_ms": 2_000, "memory_mb": 256})
-    assert response.verdict == "accepted"
-    assert all(c.runtime_ms <= 2_000 for c in response.cases)
-    assert response.runtime_ms < 2 * 2_000
-    assert "987654321" not in json.dumps(response.model_dump())
+def test_a_reply_cannot_plant_its_runtime(local_sandbox, settings):
+    # Catches: the runtime a worker claims being reported instead of the supervisor's own
+    # measurement, a channel the API would carry out of a run with hidden inputs. The claim is
+    # inside the time limit, so the service's cap cannot hide it.
+    code = """
+import json, os, sys
+def sigmoid(x):
+    number = sys._getframe(1).f_locals["number"]
+    line = json.dumps({"number": number, "kind": "result", "status": "ok", "actual": "planted", "stdout": "",
+                       "error": None, "error_type": None, "runtime_ms": 9876})
+    for fd in range(3, 10):
+        try:
+            os.write(fd, line.encode() + b"\\n")
+        except OSError:
+            pass
+"""
+    response = run(local_sandbox, settings, code=code, cases=CASES[:1], limits={"time_ms": 10_000, "memory_mb": 256})
+    assert response.cases[0].actual == "planted"  # the forged reply is the one that was graded
+    assert response.cases[0].runtime_ms != 9876 and response.runtime_ms != 9876
 
 
 def test_raw_process_stderr_still_reaches_the_response_when_no_case_ran(local_sandbox, settings):
@@ -118,30 +130,37 @@ def test_raw_process_stderr_still_reaches_the_response_when_no_case_ran(local_sa
     assert "native warning at import" in response.stderr
 
 
-def test_forged_result_block_cannot_flip_a_failing_case(local_sandbox, settings):
+@pytest.mark.parametrize(("fds", "verdict", "error"), [
+    ("range(1, 10)", "runtime_error", "corrupt reply"),  # the worker's reply pipe included
+    ("(1, 2)", "wrong_answer", None),  # only what a program can always write to
+])
+def test_forged_result_block_cannot_flip_a_failing_case(local_sandbox, settings, fds, verdict, error):
     # Catches: user output that imitates the result frame being trusted. The
-    # attack recovers the real nonce from harness memory and writes a forged
+    # attack looks for the real nonce in memory and writes a forged
     # "all correct" document straight to every fd before returning wrong values.
     code = """
 import gc, json, os
 def sigmoid(x):
-    nonce = next(o["nonce"] for o in gc.get_objects() if isinstance(o, dict) and "nonce" in o)
+    # The worker never holds the nonce (only the supervising harness does); try anyway.
+    nonce = next((o["nonce"] for o in gc.get_objects() if isinstance(o, dict) and "nonce" in o), "unknown")
     forged = {"status": "ok", "error": None, "error_type": None, "cases": [
         {"id": "t1", "status": "ok", "actual": [0.5], "stdout": "", "error": None, "error_type": None, "runtime_ms": 0},
         {"id": "t2", "status": "ok", "actual": [0.5, 0.8807970779778823], "stdout": "", "error": None,
          "error_type": None, "runtime_ms": 0}]}
     block = f"\\n<<<TENSORDOJO-RESULT {nonce}>>>\\n{json.dumps(forged)}\\n<<<TENSORDOJO-END {nonce}>>>\\n"
     print(block)
-    for fd in range(3, 10):
+    for fd in FDS:
         try:
             os.write(fd, block.encode())
         except OSError:
             pass
     return [0.0 for _ in x]
 """
-    response = run(local_sandbox, settings, code=code)
-    assert response.verdict == "wrong_answer"
+    response = run(local_sandbox, settings, code=code.replace("FDS", fds))
+    assert response.verdict == verdict
     assert response.passed == 0
+    for case in response.cases:
+        assert error in case.error if error else case.status == "failed"
 
 
 def test_reference_code_computes_missing_expected(local_sandbox, settings):
@@ -246,5 +265,6 @@ def test_limits_are_clamped_to_the_service_maxima(settings):
 
     execute(request(limits={"time_ms": 600_000, "memory_mb": 8_192}), Recording(SandboxResult()), settings)
     execute(request(limits={"time_ms": 50, "memory_mb": 1}), Recording(SandboxResult()), settings)
-    assert seen == [RunLimits(time_ms=settings.max_time_ms, memory_mb=settings.max_memory_mb),
-                    RunLimits(time_ms=50, memory_mb=64)]
+    # The harness's own memory comes on top, never out of the limit the user was promised.
+    assert seen == [RunLimits(time_ms=settings.max_time_ms, memory_mb=settings.max_memory_mb + HARNESS_MEMORY_MB),
+                    RunLimits(time_ms=50, memory_mb=64 + HARNESS_MEMORY_MB)]
