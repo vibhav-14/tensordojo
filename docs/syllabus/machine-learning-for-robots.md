@@ -236,11 +236,11 @@ Module slug: `rl-and-learned-dynamics`. Goal: pose control tasks so that reinfor
 
 #### 4.1 `posing-a-control-task` — Posing a control task for reinforcement learning
 - **Objective:** Turn a robot task into observations, actions, episodes, resets and termination rules that an existing algorithm can solve, and find the design errors that look like algorithm failures.
-- **Concepts:** targets for a low-level controller as actions; what is safe to observe at deployment; start-state distributions; failure termination versus timeout, and bootstrapping through a timeout; policies that learn to end the episode; control rate and its effect on discounting; curricula over start states and goals; action smoothness; checking the task with a scripted policy before training.
+- **Concepts:** targets for a low-level controller as actions; what is safe to observe at deployment; start-state distributions; true terminal states (a failure, or a success that ends the task) versus timeouts; bootstrapping through a timeout that is not part of the task, from the last observation before the reset; adding the time remaining to the observation when the deadline is part of the task; policies that learn to end the episode; control rate and its effect on discounting; curricula over start states and goals; action smoothness; checking the task with a scripted policy before training.
 - **Prerequisites:** `partial-observability-on-robots`, `action-representations`, `reinforcement-learning/continuous-control`, `robotics-foundations/rl-and-sim-to-real`
-- **Practice:** new problem idea: `timeout-aware-targets` (one-step value targets that bootstrap through timeouts and stop at true failures)
+- **Practice:** new problem idea: `timeout-aware-targets` (one-step value targets that stop at true terminal states and bootstrap through timeouts, given the value of each step's final observation before any reset)
 - **Labs:** `sim-policy-trainer`: a small policy learns cart-pole balance or arm reaching in the browser with live reward curves; the learner edits observations, control rate, termination and resets and finds which edits stop it learning.
-- **Notation:** $y_t = r_t + \gamma\,(1 - d_t)\,V(\mathbf{s}_{t+1})$ with $d_t = 1$ only for true failure
+- **Notation:** $y_t = r_{t+1} + \gamma\,(1 - d_t)\,V(\mathbf{s}_{t+1})$, with $d_t = 1$ only when $\mathbf{s}_{t+1}$ is a true terminal state (failure or success) and never for a timeout
 - **Length:** 30 min
 
 #### 4.2 `reward-design-and-its-failures` — Reward design and its failure modes
@@ -385,11 +385,11 @@ Module slug: `vision-language-action-models`. Goal: understand, adapt and serve 
 
 #### 6.3 `adapting-a-vla-to-a-robot` — Adapting a VLA to a new robot
 - **Objective:** Fine-tune a pretrained policy for one robot and task with limited demonstrations, serve it within the robot's latency budget, and compare it with a small policy trained from scratch.
-- **Concepts:** full, low-rank and head-only fine-tuning; how many demonstrations and how varied; keeping the pretraining action convention or replacing it; forgetting; quantisation and on-board versus remote inference; asynchronous chunks and running out of actions; behaviour when the network drops; the from-scratch baseline that is too often left out; licence and provenance of weights.
+- **Concepts:** full, low-rank and head-only fine-tuning; how many demonstrations and how varied; keeping the pretraining action convention or replacing it; forgetting; quantisation and on-board versus remote inference; asynchronous chunks, where a server that keeps up can still leave the robot out of actions; choosing the overlap from the worst-case delay; behaviour when the network drops; the from-scratch baseline that is too often left out; licence and provenance of weights.
 - **Prerequisites:** `cross-embodiment-datasets`, `policy-rates-and-latency`, `transformers-and-language-models/parameter-efficient-fine-tuning`
-- **Practice:** new problem idea: `async-chunk-gaps` (control ticks on which no predicted action is available, from inference start times, durations, chunk length and tick length)
+- **Practice:** new problem idea: `async-chunk-gaps` (control ticks in a given span with no usable action, where a chunk whose observation was captured at $s$ and that arrives $T_d$ later covers the ticks $s + T_d \le t < s + k\,\Delta t_a$; all times in integer milliseconds, with a capture time and delay given for each chunk)
 - **Labs:** `sim-hil-latency` (remote-policy mode): the bench now feeds action chunks from a policy server; the learner sets inference time, network jitter and chunk length and finds the settings where the robot stalls, jerks or runs smoothly.
-- **Notation:** $T_{\text{inf}}$ (inference time), condition $k_e\,\Delta t_a \ge T_{\text{inf}}$
+- **Notation:** $T_{\text{inf}}$ (inference time); with a new inference every $k_e$ steps, the server keeps up if $k_e\,\Delta t_a \ge T_{\text{inf}}$, and after the first chunk arrives the robot never runs out of actions if $(k - k_e)\,\Delta t_a \ge T_d$, both taken at the worst-case delay
 - **Length:** 30 min
 
 #### 6.4 `language-and-long-tasks` — Language, planning and long tasks
