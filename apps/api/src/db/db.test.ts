@@ -239,6 +239,12 @@ describe("jsonb round trip", () => {
     ],
     ["ragged [weights, bias]", [[0.86, 0.010000000000000009], 1.15]],
     ["large and small floats", [1e300, -1.7976931348623157e308, 5e-324, 1.8666666666666665, 3e-9]],
+    // Catches: a correct answer marked wrong because the stored string was read as a number.
+    ["a string of digits", "0101"],
+    ["a long string of digits", "1".repeat(60)],
+    ["the string true", "true"],
+    ["a string in quotes", '"a"'],
+    ["an empty string", ""],
     ["strings, booleans and objects", { a: "x", b: true, c: { d: [1, "2"] } }],
   ])("keeps %s exactly", async (_label, value) => {
     const p = await insertProblem();
