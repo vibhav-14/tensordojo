@@ -76,7 +76,7 @@ describe("CodeEditor in a contest", () => {
 
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Pasting is off during the contest, except for code you copied from this editor.",
+      "Pasting is off during the contest, except for code you copied from the contest editor.",
     );
     expect(onBlockedInput).toHaveBeenCalledWith("paste", { chars: 9 });
   });

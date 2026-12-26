@@ -10,7 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { ContestSolve } from "./contest-solve";
 import { FLUSH_EVERY_MS } from "./integrity-log";
-import { INTEGRITY_NOTICE_HEADING, IntegrityProvider } from "./integrity";
+import { INTEGRITY_NOTICE_HEADING, IntegrityProvider, LAST_SEND_BEFORE_END_MS } from "./integrity";
 import { contestQuery } from "./queries";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -183,13 +183,14 @@ describe("ContestSolve in a running rated contest", () => {
     const { user } = renderSolve(runningContest());
 
     expect(screen.getByRole("heading", { name: INTEGRITY_NOTICE_HEADING })).toBeVisible();
-    expect(screen.getByText(/monitored and reviewed/)).toBeVisible();
+    expect(screen.getByText(/your attempt may be reviewed/)).toBeVisible();
     expect(screen.queryByRole("textbox", { name: "Solution code" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
 
     expect(document.documentElement.requestFullscreen).toHaveBeenCalled();
-    expect(await screen.findByRole("textbox", { name: "Solution code" })).toBeInTheDocument();
+    // The pressed button is gone; without this, keyboard focus would fall to the page's body.
+    expect(await screen.findByRole("textbox", { name: "Solution code" })).toHaveFocus();
     expect(screen.queryByRole("heading", { name: INTEGRITY_NOTICE_HEADING })).toBeNull();
   });
 
@@ -204,6 +205,7 @@ describe("ContestSolve in a running rated contest", () => {
     expect(screen.getByText(/You left fullscreen/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Return to fullscreen" }));
     expect(screen.queryByText(/You left fullscreen/)).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Solution code" })).toHaveFocus();
     setFullscreen(null);
     setFullscreen(document.documentElement);
     setFullscreen(null);
@@ -323,9 +325,92 @@ describe("ContestSolve in a running rated contest", () => {
 
     await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
     expect(screen.getByText(/Your browser did not allow fullscreen/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Continue without fullscreen" })).toHaveFocus();
     await user.click(screen.getByRole("button", { name: "Continue without fullscreen" }));
 
     expect(await screen.findByRole("textbox", { name: "Solution code" })).toBeInTheDocument();
+    setVisibility("hidden");
+    expect(sent.flatMap((b) => b.events)[0]).toMatchObject({
+      type: "fullscreen_unavailable",
+      meta: { reason: "refused" },
+    });
+    setVisibility("visible");
+  });
+
+  // Catches: "Return to fullscreen" doing nothing at all when the browser refuses.
+  it("says so when the browser refuses to go back to fullscreen", async () => {
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+    setFullscreen(null);
+    document.documentElement.requestFullscreen = vi.fn(async () => {
+      throw new TypeError("Permissions check failed");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Return to fullscreen" }));
+
+    expect(screen.getByText(/did not allow fullscreen just now/)).toBeVisible();
+  });
+
+  // Catches: reviewers being unable to tell a glance at the address bar from ten minutes in
+  // another window, or a focus event without a blur before it adding a stray entry.
+  it("logs how long the window was unfocused", async () => {
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+      window.dispatchEvent(new Event("blur"));
+      window.dispatchEvent(new Event("focus"));
+    });
+    setVisibility("hidden");
+
+    expect(sentEvents()).toEqual([
+      "fullscreen_enter",
+      "window_blur",
+      "window_focus",
+      "visibility_hidden",
+    ]);
+    expect(sent.flatMap((b) => b.events)[2]!.meta).toEqual({ awayMs: expect.any(Number) });
+    setVisibility("visible");
+  });
+
+  // Catches: a reload being logged as a switch to another tab. Browsers fire pagehide, then
+  // hide the page.
+  it("logs a reload as leaving the page, not as a hidden tab", async () => {
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    setVisibility("hidden");
+
+    expect(sentEvents()).toEqual(["fullscreen_enter", "page_left"]);
+    expect(sent.at(-1)!.keepalive).toBe(true);
+    setVisibility("visible");
+  });
+
+  // Catches: what happened in the last seconds being refused by the API after the end, and
+  // monitoring going on once the contest is over.
+  it("sends the last events before the contest ends, then stops", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    const { user } = renderSolve(runningContest());
+    await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
+    await screen.findByRole("textbox", { name: "Solution code" });
+    setFullscreen(null);
+    expect(sent).toEqual([]);
+
+    act(() => {
+      vi.advanceTimersByTime(3_600_000 - LAST_SEND_BEFORE_END_MS);
+    });
+    expect(sentEvents()).toEqual(["fullscreen_enter", "fullscreen_exit"]);
+
+    setVisibility("hidden");
+    setVisibility("visible");
+    expect(sentEvents()).toHaveLength(2);
   });
 
   // Catches: the log only leaving the page when the tab is hidden, so a contestant who never

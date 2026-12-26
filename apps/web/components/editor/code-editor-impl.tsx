@@ -23,13 +23,14 @@ import { python } from "@codemirror/lang-python";
 import type { ProgrammingLanguage } from "@tensordojo/shared";
 import { tags as t } from "@lezer/highlight";
 import { EDITOR_EXIT_HINT, type CodeEditorProps } from "./code-editor";
-import { createClipMemory, lockedEditor, type BlockedInput } from "./locked";
+import { createClipMemory } from "./clip-memory";
+import { lockedEditor, type BlockedInput } from "./locked";
 
 /** How long the note about a refused paste or drop stays on screen. */
 const BLOCKED_NOTICE_MS = 5_000;
 
 const BLOCKED_NOTICES: Record<BlockedInput, string> = {
-  paste: "Pasting is off during the contest, except for code you copied from this editor.",
+  paste: "Pasting is off during the contest, except for code you copied from the contest editor.",
   drop: "Dragging text or files into the editor is off during the contest.",
 };
 
@@ -97,7 +98,11 @@ export default function CodeEditorImpl({
   language = "python",
   locked = false,
   exitHint = EDITOR_EXIT_HINT,
+  clips,
+  isProblemText,
   onBlockedInput,
+  autoFocus = false,
+  focusRef,
 }: CodeEditorProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -106,26 +111,28 @@ export default function CodeEditorImpl({
   const languageCompartment = useRef(new Compartment());
   const lockedCompartment = useRef(new Compartment());
   // Lives as long as the editor, so a copy still pastes after the language changes.
-  const clips = useRef(createClipMemory());
-  // `seq` restarts the timer when the same input is refused twice in a row.
+  const ownClips = useRef(createClipMemory());
+  // `seq` restarts the timer, and has the note announced again, when the same input is refused
+  // twice in a row.
   const [notice, setNotice] = useState<{ kind: BlockedInput; seq: number } | null>(null);
   const hintId = useId();
   // Tab indents inside the editor, so screen-reader users need to hear how to leave it.
   const contentAttributes = (label: string) =>
     EditorView.contentAttributes.of({ "aria-label": label, "aria-describedby": hintId });
   // Latest callbacks, read by the keymap so the editor is never rebuilt when a handler changes.
-  const handlers = useRef({ onChange, onRun, onSubmit, onBlockedInput });
+  const handlers = useRef({ onChange, onRun, onSubmit, isProblemText, onBlockedInput });
   useEffect(() => {
-    handlers.current = { onChange, onRun, onSubmit, onBlockedInput };
+    handlers.current = { onChange, onRun, onSubmit, isProblemText, onBlockedInput };
   });
   const lockedExtension = (on: boolean, lang: typeof language) =>
     on
       ? lockedEditor({
           language: lang,
-          clips: clips.current,
+          clips: clips ?? ownClips.current,
+          isProblemText: (text) => handlers.current.isProblemText?.(text) ?? false,
           onBlocked: (kind, detail) => {
             setNotice((previous) => ({ kind, seq: (previous?.seq ?? 0) + 1 }));
-            handlers.current.onBlockedInput?.(kind, detail);
+            if (detail) handlers.current.onBlockedInput?.(kind, detail);
           },
         })
       : [];
@@ -170,7 +177,10 @@ export default function CodeEditorImpl({
       }),
     });
     viewRef.current = view;
+    if (focusRef) focusRef.current = () => view.focus();
+    if (autoFocus) view.focus();
     return () => {
+      if (focusRef) focusRef.current = null;
       view.destroy();
       viewRef.current = null;
     };
@@ -231,7 +241,10 @@ export default function CodeEditorImpl({
           className="pointer-events-none absolute inset-x-3 bottom-3 flex justify-end"
         >
           {notice ? (
-            <p className="rounded-md border border-border bg-surface px-3 py-2 text-sm shadow-sm">
+            <p
+              key={notice.seq}
+              className="rounded-md border border-border bg-surface px-3 py-2 text-sm shadow-sm"
+            >
               {BLOCKED_NOTICES[notice.kind]}
             </p>
           ) : null}

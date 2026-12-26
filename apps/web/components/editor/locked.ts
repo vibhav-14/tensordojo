@@ -1,6 +1,6 @@
-// The locked contest editor (Tensor Competes, phase D2): paste only what was copied from this
-// editor, no drag-and-drop, and autocomplete limited to the language's keywords and the names
-// already in the buffer. Practice editors never load any of this.
+// The locked contest editor (Tensor Competes, phase D2): paste only what was copied from the
+// contest editor, no drag-and-drop, and autocomplete limited to the language's keywords and the
+// names already in the buffer. Practice editors share this code but never turn it on.
 import {
   autocompletion,
   type Completion,
@@ -10,35 +10,19 @@ import {
 import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { ProgrammingLanguage } from "@tensordojo/shared";
+import { type ClipMemory, normalizeLineEndings } from "./clip-memory";
 
 /** What the locked editor refused. */
 export type BlockedInput = "paste" | "drop";
 
-/** Windows and old Mac line endings become "\n", so a copy compares equal after the clipboard. */
-export function normalizeLineEndings(text: string): string {
-  return text.replace(/\r\n?/g, "\n");
-}
-
-/**
- * The text this editor last put on the clipboard (copy or cut). Only the latest matters: the
- * system clipboard holds one thing, so an older copy can only come back by copying it again.
- */
-export interface ClipMemory {
-  remember(text: string): void;
-  /** Whether `text` is what this editor last copied or cut. */
-  isOwn(text: string): boolean;
-}
-
-export function createClipMemory(): ClipMemory {
-  let last: string | null = null;
-  return {
-    remember(text) {
-      last = normalizeLineEndings(text);
-    },
-    isOwn(text) {
-      return last !== null && normalizeLineEndings(text) === last;
-    },
-  };
+/** What is worth logging about a refusal. */
+export interface BlockedDetail {
+  /** The length of a refused paste. */
+  chars?: number;
+  /** The refused paste is part of the problem's own text. */
+  fromProblem?: true;
+  /** How many files were dropped; 0 for text. */
+  files?: number;
 }
 
 // Reserved words only: builtins such as print or std::vector are not keywords.
@@ -185,32 +169,110 @@ function lockedCompletionSource(language: ProgrammingLanguage) {
   };
 }
 
+/** A held-down Ctrl+V refuses the same text many times a second; that is one refusal. */
+const REPEAT_MS = 1_000;
+
+/**
+ * Edits the browser would make by itself without a paste or drop event, such as Ctrl+Y (yank)
+ * on macOS. CodeMirror handles real pastes and drops before the browser gets this far.
+ */
+const BROWSER_INSERTIONS: Record<string, BlockedInput> = {
+  insertFromPaste: "paste",
+  insertFromYank: "paste",
+  insertFromDrop: "drop",
+};
+
 export interface LockedEditorOptions {
   language: ProgrammingLanguage;
   clips: ClipMemory;
-  onBlocked: (kind: BlockedInput, detail: { chars?: number; files?: number }) => void;
+  /** Whether `text` appears in the problem itself, so a refused paste of it can say so. */
+  isProblemText?: (text: string) => boolean;
+  /**
+   * `detail` is null when the refusal says nothing about outside code: the contestant's own
+   * selection dragged, or a paste without text. The contestant is told, but it is not logged.
+   */
+  onBlocked: (kind: BlockedInput, detail: BlockedDetail | null) => void;
 }
 
 /** The locked editor's extensions; see the file comment. */
-export function lockedEditor({ language, clips, onBlocked }: LockedEditorOptions): Extension {
+export function lockedEditor({
+  language,
+  clips,
+  isProblemText = () => false,
+  onBlocked,
+}: LockedEditorOptions): Extension {
+  let copying = false;
+  let draggingOwn = false;
+  /** The selection when the middle button went down: on Linux that click pastes it. */
+  let middleClicked: string | null = null;
+  let lastRefused: { text: string; at: number } | null = null;
+
+  const refusePaste = (text: string) => {
+    const now = performance.now();
+    const repeated = lastRefused?.text === text && now - lastRefused.at < REPEAT_MS;
+    lastRefused = { text, at: now };
+    if (repeated) return;
+    if (text === "") onBlocked("paste", null);
+    else {
+      onBlocked("paste", {
+        chars: text.length,
+        ...(isProblemText(text) ? { fromProblem: true } : {}),
+      });
+    }
+  };
+
   return [
-    // Sees exactly the text CodeMirror puts on the clipboard for a copy or a cut.
+    // Sees exactly the text CodeMirror puts on the clipboard. It also runs when a drag starts,
+    // which leaves the clipboard alone, hence `copying`.
     EditorView.clipboardOutputFilter.of((text) => {
-      clips.remember(text);
+      if (copying) clips.remember(text);
+      copying = false;
       return text;
     }),
     EditorView.domEventHandlers({
+      copy() {
+        copying = true;
+        return false;
+      },
+      cut() {
+        copying = true;
+        return false;
+      },
+      dragstart() {
+        copying = false;
+        draggingOwn = true;
+        return false;
+      },
+      dragend() {
+        draggingOwn = false;
+        return false;
+      },
+      mousedown(event, view) {
+        const { from, to } = view.state.selection.main;
+        middleClicked = event.button === 1 ? view.state.sliceDoc(from, to) : null;
+        return false;
+      },
       paste(event) {
         // Without clipboard data (a very old browser) the text cannot be checked, so it is refused.
-        const text = event.clipboardData?.getData("text/plain") ?? null;
-        if (text !== null && clips.isOwn(text)) return false;
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        const ownSelection = middleClicked === normalizeLineEndings(text);
+        middleClicked = null;
+        if (text !== "" && (ownSelection || clips.isOwn(text))) return false;
         event.preventDefault();
-        onBlocked("paste", { chars: text?.length ?? 0 });
+        refusePaste(text);
         return true;
       },
       drop(event) {
         event.preventDefault();
-        onBlocked("drop", { files: event.dataTransfer?.files.length ?? 0 });
+        onBlocked("drop", draggingOwn ? null : { files: event.dataTransfer?.files.length ?? 0 });
+        draggingOwn = false;
+        return true;
+      },
+      beforeinput(event) {
+        const kind = BROWSER_INSERTIONS[event.inputType];
+        if (!kind) return false;
+        event.preventDefault();
+        onBlocked(kind, null);
         return true;
       },
     }),

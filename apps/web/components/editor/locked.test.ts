@@ -4,12 +4,12 @@ import { python } from "@codemirror/lang-python";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createClipMemory, normalizeLineEndings } from "./clip-memory";
 import {
-  createClipMemory,
   LANGUAGE_KEYWORDS,
   lockedCompletionOptions,
   lockedEditor,
-  normalizeLineEndings,
+  type LockedEditorOptions,
 } from "./locked";
 
 const views: EditorView[] = [];
@@ -17,7 +17,7 @@ afterEach(() => {
   for (const view of views.splice(0)) view.destroy();
 });
 
-function lockedView(doc: string) {
+function lockedView(doc: string, options: Partial<LockedEditorOptions> = {}) {
   const onBlocked = vi.fn();
   const view = new EditorView({
     parent: document.body,
@@ -26,7 +26,7 @@ function lockedView(doc: string) {
       extensions: [
         python(),
         keymap.of(defaultKeymap),
-        lockedEditor({ language: "python", clips: createClipMemory(), onBlocked }),
+        lockedEditor({ language: "python", clips: createClipMemory(), onBlocked, ...options }),
       ],
     }),
   });
@@ -69,6 +69,15 @@ function press(view: EditorView, key: keyof typeof KEY_CODES) {
       cancelable: true,
     }),
   );
+}
+
+/** One drag event carrying no files, as the browser fires it on the editor. */
+function drag(view: EditorView, type: "dragstart" | "dragend" | "drop") {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "dataTransfer", {
+    value: { files: [], getData: () => "a = 1", setData() {}, clearData() {} },
+  });
+  view.contentDOM.dispatchEvent(event);
 }
 
 function select(view: EditorView, from: number, to: number) {
@@ -122,14 +131,91 @@ describe("the locked editor's paste guard", () => {
     expect(onBlocked).toHaveBeenCalledWith("paste", { chars: 26 });
   });
 
-  // Catches: a paste with no readable clipboard slipping through unchecked.
+  // Catches: a paste with no readable clipboard slipping through unchecked, or an empty one
+  // being logged as if it were outside code.
   it("refuses a paste whose text it cannot read", () => {
     const { view, onBlocked } = lockedView("x = 1");
     const event = new Event("paste", { bubbles: true, cancelable: true });
     view.contentDOM.dispatchEvent(event);
 
     expect(view.state.doc.toString()).toBe("x = 1");
-    expect(onBlocked).toHaveBeenCalledWith("paste", { chars: 0 });
+    expect(onBlocked).toHaveBeenCalledWith("paste", null);
+  });
+
+  // Catches: starting a drag replacing the remembered copy, so the contestant's own paste is
+  // refused and logged. CodeMirror runs the same clipboard filter for both.
+  it("still accepts the last copy after a selection was dragged", () => {
+    const { view, onBlocked } = lockedView("a = 1\nb = 2");
+    select(view, 0, 5);
+    const copied = copy(view);
+    select(view, 6, 11);
+    drag(view, "dragstart");
+    drag(view, "dragend");
+
+    view.dispatch({ selection: EditorSelection.cursor(11) });
+    paste(view, copied);
+
+    expect(view.state.doc.toString()).toBe("a = 1\nb = 2a = 1");
+    expect(onBlocked).not.toHaveBeenCalled();
+  });
+
+  // Catches: a middle click on Linux, which pastes the selection without a copy, being refused.
+  it("accepts a middle-click paste of the editor's own selection only", () => {
+    const { view, onBlocked } = lockedView("a = 1\n");
+    const middleClick = () =>
+      view.contentDOM.dispatchEvent(new MouseEvent("mousedown", { button: 1, bubbles: true }));
+    select(view, 0, 5);
+    middleClick();
+    view.dispatch({ selection: EditorSelection.cursor(6) });
+    paste(view, "a = 1");
+    expect(view.state.doc.toString()).toBe("a = 1\na = 1");
+
+    select(view, 0, 5);
+    middleClick();
+    paste(view, "outside");
+    expect(view.state.doc.toString()).toBe("a = 1\na = 1");
+    expect(onBlocked).toHaveBeenCalledOnce();
+  });
+
+  // Catches: holding Ctrl+V filling the log with one entry per key repeat, or hiding a second,
+  // different paste.
+  it("reports a repeated refusal once", () => {
+    const { view, onBlocked } = lockedView("");
+    for (let i = 0; i < 5; i++) paste(view, "x = 1");
+    paste(view, "y = 22");
+    expect(onBlocked.mock.calls).toEqual([
+      ["paste", { chars: 5 }],
+      ["paste", { chars: 6 }],
+    ]);
+  });
+
+  // Catches: the statement's sample input looking like outside code in the log.
+  it("says when a refused paste is the problem's own text", () => {
+    const { view, onBlocked } = lockedView("", { isProblemText: (text) => text === "3 4" });
+    paste(view, "3 4");
+    expect(view.state.doc.toString()).toBe("");
+    expect(onBlocked).toHaveBeenCalledWith("paste", { chars: 3, fromProblem: true });
+  });
+
+  // Catches: text arriving by a browser edit command with no paste event, such as Ctrl+Y on
+  // macOS bringing back text killed in another field.
+  it.each(["insertFromYank", "insertFromPaste", "insertFromDrop"])("refuses %s", (inputType) => {
+    const { view, onBlocked } = lockedView("x = 1");
+    const event = new InputEvent("beforeinput", { inputType, bubbles: true, cancelable: true });
+    view.contentDOM.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(onBlocked).toHaveBeenCalledWith(expect.any(String), null);
+  });
+
+  // Catches: a reload making the contestant's own copy look foreign, or the copied code itself
+  // being written to storage.
+  it("remembers a copy across a reload without storing its text", () => {
+    createClipMemory("clip-test").remember("secret_name = 1");
+    const reloaded = createClipMemory("clip-test");
+    expect(reloaded.isOwn("secret_name = 1")).toBe(true);
+    expect(reloaded.isOwn("secret_name = 2")).toBe(false);
+    expect(createClipMemory("other-contest").isOwn("secret_name = 1")).toBe(false);
+    expect(sessionStorage.getItem("clip-test")).not.toContain("secret");
   });
 
   // Catches: the guard comparing raw text, so "\r\n" and "\n" copies would not match.
@@ -160,6 +246,26 @@ describe("the locked editor's drop guard", () => {
     expect(view.state.doc.toString()).toBe("x = 1");
     expect(event.defaultPrevented).toBe(true);
     expect(onBlocked).toHaveBeenCalledWith("drop", detail);
+  });
+});
+
+describe("dragging the editor's own selection", () => {
+  // Catches: an honest drag inside the editor being logged like a drop from outside, or a drag
+  // that ended elsewhere excusing the next drop from outside.
+  it("is refused but not reported, and only until the drag ends", () => {
+    const { view, onBlocked } = lockedView("a = 1\n");
+    select(view, 0, 5);
+    drag(view, "dragstart");
+    drag(view, "drop");
+    drag(view, "dragstart");
+    drag(view, "dragend");
+    drag(view, "drop");
+
+    expect(view.state.doc.toString()).toBe("a = 1\n");
+    expect(onBlocked.mock.calls).toEqual([
+      ["drop", null],
+      ["drop", { files: 0 }],
+    ]);
   });
 });
 

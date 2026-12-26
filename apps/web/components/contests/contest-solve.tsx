@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ContestDetailDto, ProgrammingLanguage } from "@tensordojo/shared";
 import { ChevronLeftIcon } from "@/components/icons";
 import { FULLSCREEN_EDITOR_EXIT_HINT } from "@/components/editor/code-editor";
+import type { BlockedDetail, BlockedInput } from "@/components/editor/locked";
 import { contestCodeStorageKey } from "@/components/workspace/use-saved-code";
 import { Workspace } from "@/components/workspace/workspace";
 import { useViewerId } from "@/lib/use-viewer-id";
@@ -65,7 +66,7 @@ function ContestBar({
 const SOLVE_PATH = /^\/compete\/[^/]+\/[^/]+\/?$/;
 
 /**
- * Whether this document was loaded on a contest problem's URL, and so carries the strict
+ * Whether this document was loaded on a contest problem's URL, and so carries the
  * Content-Security-Policy next.config.ts sends for those URLs. A header applies to the
  * document it arrived with, so a client-side navigation from elsewhere would keep the old
  * document's (lack of) policy. Without the navigation entry we cannot tell, and assume yes
@@ -100,6 +101,10 @@ export function ContestSolve({
   const queryClient = useQueryClient();
   const viewerId = useViewerId(serverViewerId);
   const integrity = useContestIntegrity();
+  // Starting from the notice removes the pressed button, so focus goes to the editor. Arriving
+  // on a later problem of a started session leaves focus alone.
+  const [startedBefore] = useState(integrity.started);
+  const focusEditor = useRef<(() => void) | null>(null);
   // The server cannot know, so it renders the page; the client checks once it is in charge.
   const needsCspReload = useSyncExternalStore(
     subscribeToNothing,
@@ -107,7 +112,7 @@ export function ContestSolve({
     () => false,
   );
   useEffect(() => {
-    if (needsCspReload) window.location.replace(window.location.href);
+    if (needsCspReload) window.location.reload();
   }, [needsCspReload]);
   const { data: contest } = useQuery({
     ...contestQuery(slug, viewerId),
@@ -137,7 +142,7 @@ export function ContestSolve({
 
   const { record } = integrity;
   const onBlockedInput = useCallback(
-    (kind: "paste" | "drop", detail: { chars?: number; files?: number }) =>
+    (kind: BlockedInput, detail: BlockedDetail) =>
       record(kind === "paste" ? "paste_blocked" : "drop_blocked", detail),
     [record],
   );
@@ -163,7 +168,10 @@ export function ContestSolve({
     return (
       <div className="flex flex-1 flex-col">
         {bar}
-        <IntegrityNotice contestTitle={contest.title} />
+        <IntegrityNotice
+          contestTitle={contest.title}
+          remainingMs={Date.parse(contest.endsAt) - now}
+        />
       </div>
     );
   }
@@ -174,14 +182,19 @@ export function ContestSolve({
       banner={
         <>
           {bar}
-          {monitored ? <FullscreenBanner /> : null}
+          {monitored ? <FullscreenBanner onReturned={() => focusEditor.current?.()} /> : null}
         </>
       }
       submitTarget={{ submit, blockedReason }}
       draftKey={contestCodeStorageKey(slug, label)}
-      locked={running}
-      editorExitHint={monitored ? FULLSCREEN_EDITOR_EXIT_HINT : undefined}
-      onBlockedInput={onBlockedInput}
+      editor={{
+        locked: running,
+        clips: integrity.clips,
+        onBlockedInput,
+        exitHint: monitored ? FULLSCREEN_EDITOR_EXIT_HINT : undefined,
+        autoFocus: monitored && !startedBefore,
+        focusRef: focusEditor,
+      }}
     />
   );
 }

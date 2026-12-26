@@ -24,6 +24,7 @@ import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
 import { MAX_CUSTOM_CASES, casesForRun, newCaseText, type CustomCase } from "./custom-cases";
 import { ProblemStatement } from "./problem-statement";
+import { isProblemText } from "./problem-text";
 import { problemDetailQuery } from "./queries";
 import { ResultsPanel, VERDICT_BANNER_ID } from "./results-panel";
 import { SubmissionsPanel } from "./submissions-panel";
@@ -90,10 +91,11 @@ interface WorkspaceProps {
    * adds its language.
    */
   draftKey?: string;
-  /** The contest editor's lock (see CodeEditorProps.locked); off on practice pages. */
-  locked?: boolean;
-  onBlockedInput?: CodeEditorProps["onBlockedInput"];
-  editorExitHint?: CodeEditorProps["exitHint"];
+  /** The contest editor's lock and what goes with it; left out on practice pages. */
+  editor?: Pick<
+    CodeEditorProps,
+    "locked" | "clips" | "onBlockedInput" | "exitHint" | "autoFocus" | "focusRef"
+  >;
 }
 
 /** The problem page's client side: statement, editor, console. The server hydrates the problem. */
@@ -114,9 +116,7 @@ function WorkspaceView({
   banner,
   submitTarget,
   draftKey,
-  locked,
-  onBlockedInput,
-  editorExitHint,
+  editor,
 }: Omit<WorkspaceProps, "slug"> & { problem: ProblemDetailDto }) {
   const { slug } = problem;
   const session = useSession();
@@ -300,9 +300,8 @@ function WorkspaceView({
           onSubmit={handleSubmit}
           ariaLabel="Solution code"
           language={program ? language : "python"}
-          locked={locked}
-          onBlockedInput={onBlockedInput}
-          exitHint={editorExitHint}
+          isProblemText={(text) => isProblemText(problem, text)}
+          {...editor}
         />
       </div>
 

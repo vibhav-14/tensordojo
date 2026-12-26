@@ -50,6 +50,46 @@ async function registeredEntrant(page: Page) {
   expect(registered.ok()).toBe(true);
 }
 
+type LoggedEvent = { type: string; meta?: Record<string, unknown> };
+
+/**
+ * Keeps every integrity event the page sends in sessionStorage. Playwright does not report a
+ * request made while the page unloads, and the API has no way to read the log back.
+ */
+async function recordSentEvents(page: Page): Promise<() => Promise<LoggedEvent[]>> {
+  await page.addInitScript(() => {
+    const send = window.fetch;
+    window.fetch = (input, init) => {
+      if (String(input).endsWith("/integrity-events")) {
+        const seen = JSON.parse(sessionStorage.getItem("e2e:events") ?? "[]") as unknown[];
+        const { events } = JSON.parse(String(init?.body)) as { events: unknown[] };
+        sessionStorage.setItem("e2e:events", JSON.stringify([...seen, ...events]));
+      }
+      return send(input, init);
+    };
+  });
+  return () =>
+    page.evaluate(() => JSON.parse(sessionStorage.getItem("e2e:events") ?? "[]") as LoggedEvent[]);
+}
+
+const isFullscreen = (page: Page) => page.evaluate(() => document.fullscreenElement !== null);
+
+/** Starts the rated contest's problem from its notice, in real fullscreen. */
+async function startRated(page: Page) {
+  await page.getByRole("button", { name: "Enter fullscreen and start" }).click();
+  await expect(editor(page)).toBeFocused();
+  expect(await isFullscreen(page)).toBe(true);
+}
+
+/** Replaces the solution by typing and copies it with the real clipboard. */
+async function typeAndCopy(page: Page, text: string) {
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type(text);
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+c");
+}
+
 /** How far the page scrolls sideways, and what sticks out. */
 async function sidewaysOverflow(page: Page) {
   return page.evaluate(() => {
@@ -66,6 +106,13 @@ test("a rated contest shows its notice, blocks an outside paste and stores the e
   page,
 }) => {
   test.setTimeout(120_000);
+  await page.addInitScript(() => {
+    const blocked: string[] = [];
+    Object.assign(window, { cspViolations: blocked });
+    document.addEventListener("securitypolicyviolation", (e) =>
+      blocked.push(`${e.violatedDirective} ${e.blockedURI}`),
+    );
+  });
   await registeredEntrant(page);
 
   const response = await page.goto(`${RATED}/A`);
@@ -91,12 +138,12 @@ test("a rated contest shows its notice, blocks an outside paste and stores the e
   }
   await page.setViewportSize({ width: 1280, height: 800 });
 
-  await page.getByRole("button", { name: "Enter fullscreen and start" }).click();
-  // A browser that refuses fullscreen gets in too, logged as such.
-  const fallback = page.getByRole("button", { name: "Continue without fullscreen" });
-  await expect(editor(page).or(fallback)).toBeVisible();
-  if (await fallback.isVisible()) await fallback.click();
-  await expect(editor(page)).toBeVisible();
+  await startRated(page);
+  // Formulas, fonts and the editor all work under the policy.
+  await expect(page.locator(".katex").first()).toBeVisible();
+  expect(await page.evaluate(() => (window as { cspViolations?: string[] }).cspViolations)).toEqual(
+    [],
+  );
   const before = await editor(page).textContent();
 
   // The log is flushed within ten seconds; wait for the batch that carries the paste.
@@ -111,7 +158,7 @@ test("a rated contest shows its notice, blocks an outside paste and stores the e
 
   await expect(
     page.getByText(
-      "Pasting is off during the contest, except for code you copied from this editor.",
+      "Pasting is off during the contest, except for code you copied from the contest editor.",
     ),
   ).toBeVisible();
   await expect(editor(page)).toHaveText(before ?? "");
@@ -120,7 +167,73 @@ test("a rated contest shows its notice, blocks an outside paste and stores the e
   const body = (await res.json()) as { data: { stored: number } };
   const sent = res.request().postDataJSON() as { events: { type: string }[] };
   expect(body.data.stored).toBe(sent.events.length);
-  expect(sent.events.map((e) => e.type)).toContain("paste_blocked");
+  // Entering fullscreen is one entry, without a stray blur.
+  expect(sent.events.map((e) => e.type)).toEqual(["fullscreen_enter", "paste_blocked"]);
+});
+
+test("a monitored editor can be left by keyboard, and a reload is not a tab switch", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const sentEvents = await recordSentEvents(page);
+  await registeredEntrant(page);
+  await page.goto(`${RATED}/A`);
+  await startRated(page);
+
+  // The documented way out keeps the contestant in fullscreen.
+  await page.keyboard.press(process.platform === "darwin" ? "Shift+Alt+KeyM" : "Control+m");
+  await page.keyboard.press("Tab");
+  await expect(editor(page)).not.toBeFocused();
+  expect(await isFullscreen(page)).toBe(true);
+
+  // Out of fullscreen, the banner fits a phone and its button moves focus on.
+  await page.evaluate(() => document.exitFullscreen());
+  const back = page.getByRole("button", { name: "Return to fullscreen" });
+  await expect(back).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 780 });
+  const { overflow, culprits } = await sidewaysOverflow(page);
+  expect(overflow, `the banner scrolls sideways:\n${culprits.join("\n")}`).toBeLessThanOrEqual(0);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await back.click();
+  await expect(editor(page)).toBeFocused();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: NOTICE })).toBeVisible();
+  const types = (await sentEvents()).map((e) => e.type);
+  expect(types).toContain("page_left");
+  expect(types).not.toContain("visibility_hidden");
+});
+
+test("a contestant's own copy pastes in another problem and after a reload", async ({ page }) => {
+  await page.goto(`${UNRATED}/A`);
+  await typeAndCopy(page, "helper = 1");
+
+  await page.goto(`${UNRATED}/B`);
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(editor(page)).toHaveText("helper = 1");
+
+  await page.reload();
+  await editor(page).click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("ControlOrMeta+v");
+  await expect(editor(page)).toHaveText("helper = 1helper = 1");
+  await expect(page.getByText(/Pasting is off/)).toHaveCount(0);
+});
+
+test("reaching a problem by a link still loads it under the policy", async ({ page }) => {
+  await page.goto(UNRATED);
+  await page.locator(`a[href="${UNRATED}/A"]`).first().click();
+
+  await expect(editor(page)).toBeVisible();
+  // A header applies to the document it came with, so the document must be the problem's own.
+  const documentUrl = await page.evaluate(
+    () => performance.getEntriesByType("navigation")[0]?.name ?? "",
+  );
+  expect(new URL(documentUrl).pathname).toBe(`${UNRATED}/A`);
 });
 
 test("an unrated contest locks the editor without a notice", async ({ page }) => {

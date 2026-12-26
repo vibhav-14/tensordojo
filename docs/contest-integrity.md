@@ -2,33 +2,54 @@
 
 <!-- prettier-ignore-start -->
 
-What the contest view does to make cheating harder, and what it cannot do. It implements layers 1 and 3 of [the plan](plan-tensor-competes.md#4-anti-cheat-layered-honest-about-limits). The public claim is that rated contests are **monitored and reviewed**, never that they are uncheatable.
+What the contest view does to make cheating harder, and what it cannot do. It implements layers 1 and 3 of [the plan](plan-tensor-competes.md#4-anti-cheat-layered-honest-about-limits). The public claim is that rated contests are **monitored and reviewed**, never that they are uncheatable. The moderators' review view comes in phase D3; until then the pages say only that an attempt *may* be reviewed.
 
 ## The locked editor (every running contest)
 
-The solve view (`/compete/:slug/:label`) locks its editor while the contest runs ([`locked.ts`](../apps/web/components/editor/locked.ts)). Practice pages never load it.
+The solve view (`/compete/:slug/:label`) locks its editor while the contest runs ([`locked.ts`](../apps/web/components/editor/locked.ts)). Practice pages share the component but never turn the lock on.
 
-- **Paste** works only for the text this editor last copied or cut during the page session. CodeMirror's `clipboardOutputFilter` hands us exactly what it puts on the clipboard; a paste is compared with it after normalising line endings (`\r\n` and `\r` become `\n`). Anything else is refused with a short note, as is a paste whose text cannot be read. Only the latest copy is kept, because the system clipboard holds one thing anyway.
-- **Drag-and-drop** of text or files into the editor is refused. There is no file import or upload anywhere in the contest view.
-- **Autocomplete** offers the language's reserved words and the identifiers already in the buffer, nothing else: the `override` option replaces the language's own sources, including Python's builtins and snippets.
+- **Paste** works only for the text last copied or cut in this contest's editor. The memory lives in the contest's layout, so it covers all the contest's problems, and a hash of the text in `sessionStorage` lets it survive a reload. Line endings are normalised (`\r\n` and `\r` become `\n`) before comparing. Only the latest copy counts, because the system clipboard holds one thing anyway. A middle click on Linux may paste the editor's own selection. Anything else is refused with a short note.
+- **Drag-and-drop** of text or files into the editor is refused, and so are the browser's own insertions that skip the paste event, such as Ctrl+Y (yank) on macOS. There is no file import or upload anywhere in the contest view.
+- **Autocomplete** offers the language's reserved words and the identifiers already in the buffer, nothing else: the `override` option replaces the language's own sources, including Python's builtins and snippets. It opens on Ctrl+Space only, with nothing selected and no fuzzy matches, so Enter never changes code unless the user picked an entry.
+- **Drafts** are kept per contest and problem (`tensordojo:contest-code:<contest>:<label>`), apart from the practice draft, and never start from it: the practice page accepts pastes.
 - Spellcheck, autocorrect and autocapitalise stay off.
-- Keyboard editing, undo and redo, selection, search and the screen-reader exit hint work as on practice pages.
+- Keyboard editing, undo and redo, selection, search work as on practice pages. So does the way out with the keyboard, except that a monitored editor documents Control+M (Shift+Option+M on macOS), then Tab, because Escape leaves fullscreen.
 
 ## Focus and fullscreen log (rated contests only)
 
-A registered entrant of a running rated contest first sees a notice: fullscreen is required; leaving it, switching tabs or windows and blocked pastes are logged with times; people review the logs and nothing is automatic. "Enter fullscreen and start" requests fullscreen. A browser without it (iPhone and iPad) or one that refuses continues anyway, and that is logged as `fullscreen_unavailable`.
+The guiding rule is that a false entry can harm an honest person. What is ambiguous is recorded neutrally or not at all.
 
-While solving, [`IntegrityProvider`](../apps/web/components/contests/integrity.tsx) logs `fullscreen_enter` and `fullscreen_exit`, `visibility_hidden` and `visibility_visible`, `window_blur` and `window_focus`, `paste_blocked` and `drop_blocked`. It lives in the contest's layout, so moving between problems and the scoreboard keeps one session. Leaving fullscreen shows a banner with a way back; from the third exit it says the attempt will be reviewed. It never blocks the editor.
+A registered entrant of a running rated contest first sees a notice that lists everything recorded. "Enter fullscreen and start" requests fullscreen, and in Chromium also asks for Escape to be passed to the page (Keyboard Lock). A browser without fullscreen (iPhone) or one that refuses continues anyway, and that is logged.
+
+[`IntegrityProvider`](../apps/web/components/contests/integrity.tsx) lives in the contest's layout, so moving between problems and the scoreboard keeps one session. It logs these, and nothing else:
+
+| Type | When | Extra |
+|---|---|---|
+| `fullscreen_enter`, `fullscreen_exit` | Fullscreen changed | |
+| `fullscreen_unavailable` | Started without fullscreen | `reason`: `unsupported` or `refused` |
+| `visibility_hidden`, `visibility_visible` | The tab was hidden, and came back | `awayMs` on return |
+| `window_blur`, `window_focus` | The window lost focus, and got it back. The address bar, find bar, password managers and system messages do this too | `awayMs` on return |
+| `paste_blocked` | An outside paste was refused | `chars`: its length, never the text. `fromProblem`: it is part of the problem's own text |
+| `drop_blocked` | An outside drop was refused | `files`: how many, 0 for text |
+| `page_left` | The page was reloaded, closed or left for another site | |
+| `contest_left` | The contest's pages were left for another page of this site, such as a practice problem | |
+| `capped` | Written by the API: later events were not kept | |
+
+Refused but not logged: dragging one's own selection, a paste without text, and a browser insertion that may be one's own text. The same paste refused again within a second (a held key) is one entry.
+
+Leaving fullscreen shows a banner with a way back. It turns stronger from the third exit only if the tab was hidden too, since exits alone may just be Escape. It never blocks the editor. Monitoring stops 3 s before the contest ends, after a last send, because the API refuses events after the end.
 
 Unrated contests get the locked editor and nothing else: no notice, no fullscreen, no log. The API refuses events for them.
 
 ### Storage
 
-- `POST /api/contests/:slug/integrity-events` takes up to 50 events of known types, each with the client's time and a small flat `meta` (at most 4 keys, short strings, numbers or booleans). It needs a signed-in, registered entrant, a running rated contest and a JSON body; it is rate-limited per user.
-- Rows go to `contest_integrity_event` with the server's receipt time (`server_ts`), which is the time that counts. The client's time (`client_ts`) is kept for context only.
-- The client batches and sends every 10 s, and with `fetch(..., { keepalive: true })` when the tab is hidden or the page goes away. It stays a CORS JSON request (not `sendBeacon`), so another site cannot write to someone's log.
+- `POST /api/contests/:slug/integrity-events` takes up to 50 events. `meta` has a strict schema per type, so no free text can reach the log. It needs a signed-in, registered entrant, a running rated contest and a JSON body; it is rate-limited per user.
+- An event is identified by its page session and sequence number. A unique index stores a batch sent twice (after a lost response) once.
+- `occurred_at` is the time that counts: the server's receipt time minus how long the client held the event (`sentAt - clientTs`). A wrong client clock cancels out, and events queued during an outage keep their own times. It never leaves the span from the contest's start to the receipt. `server_ts` and `client_ts` are kept for context. All of this comes from the client, so it is evidence, not proof.
+- One entrant's log holds 2,000 events per contest, then one `capped` marker.
+- The client batches and sends every 10 s, and with `fetch(..., { keepalive: true })` when the tab is hidden or the page goes away. A batch is sent again after a network failure, 429, 502, 503 or 504. It stays a CORS JSON request (not `sendBeacon`), so another site cannot write to someone's log.
 - There is no read route, not even for one's own events. `listIntegrityEvents` in [`integrity.ts`](../apps/api/src/contests/integrity.ts) is the query for the moderators' review view in D3.
-- Logged: event type, both times, and for a blocked paste its length in characters (never its text). The screen and camera are never recorded.
+- The record is kept with the contest and deleted with it or with the account. The screen and camera are never recorded.
 
 ## Content-Security-Policy
 
@@ -47,9 +68,9 @@ Unrated contests get the locked editor and nothing else: no notice, no fullscree
 
 The API origin comes from `NEXT_PUBLIC_API_URL` when the config loads, so it is fixed at build time like the client's own API URL.
 
-A header applies to the document it arrived with, and a client-side navigation keeps the old document. So the solve view reloads itself once when it was reached by a client-side navigation from a page without the policy (it checks the navigation entry's URL). After that, moving between the contest's problems and its page stays in the same document, policy and fullscreen included.
+A header applies to the document it arrived with, and a client-side navigation keeps the old document. So the solve view reloads itself once when it was reached by a client-side navigation from a page without the policy (it checks the navigation entry's URL). The other way round, the policy stays with the document when someone goes on to a practice page; nothing there needs a source it forbids. After that, moving between the contest's problems and its page stays in the same document, policy and fullscreen included.
 
-Nonces would let `script-src` drop `'unsafe-inline'`; that needs a proxy (middleware) to mint one per request and is left for later.
+With `'unsafe-inline'` scripts this policy limits where code and data come from and go to; it is not a defence against injected inline scripts. Nonces would let `script-src` drop `'unsafe-inline'`; that needs a proxy (middleware) to mint one per request and is left for later.
 
 ## What a determined contestant can still do
 

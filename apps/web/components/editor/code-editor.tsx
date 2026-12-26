@@ -1,9 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { RefObject } from "react";
 import type { ProgrammingLanguage } from "@tensordojo/shared";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { BlockedInput } from "./locked";
+import type { ClipMemory } from "./clip-memory";
+import type { BlockedDetail, BlockedInput } from "./locked";
 
 /** Tab indents inside the editor; this is the documented way out (CodeMirror's tab-focus mode). */
 export const EDITOR_EXIT_HINT = "Press Escape, then Tab, to leave the editor";
@@ -23,14 +25,25 @@ export interface CodeEditorProps {
   /** Syntax mode; defaults to Python. */
   language?: ProgrammingLanguage;
   /**
-   * The contest editor (see locked.ts): paste only from this editor, no drag-and-drop, and
+   * The contest editor (see locked.ts): paste only what was copied from it, no drag-and-drop, and
    * autocomplete from keywords and the buffer only. Off everywhere else.
    */
   locked?: boolean;
   /** How to leave the editor with the keyboard; defaults to EDITOR_EXIT_HINT. */
   exitHint?: string;
-  /** A locked editor refused a paste or a drop; it already showed the user why. */
-  onBlockedInput?: (kind: BlockedInput, detail: { chars?: number; files?: number }) => void;
+  /** What a locked editor accepts as copied from itself; its own copies when left out. */
+  clips?: ClipMemory;
+  /** See LockedEditorOptions.isProblemText. */
+  isProblemText?: (text: string) => boolean;
+  /**
+   * A locked editor refused text or files from outside; it already showed the user why.
+   * Refusals that say nothing about outside code are not reported.
+   */
+  onBlockedInput?: (kind: BlockedInput, detail: BlockedDetail) => void;
+  /** Takes focus when the editor appears. */
+  autoFocus?: boolean;
+  /** Set to a function that focuses the editor while it is mounted. */
+  focusRef?: RefObject<(() => void) | null>;
 }
 
 function EditorSkeleton() {
