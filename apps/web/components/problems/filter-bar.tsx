@@ -1,22 +1,17 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { TagDto } from "@tensordojo/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { DIFFICULTIES, filtersToSearch, MAX_SEARCH_LENGTH, type CatalogueFilters } from "./filters";
+import type { ChangeOptions, FilterPatch } from "./use-catalogue-filters";
 
 const SEARCH_DEBOUNCE_MS = 300;
 // Radix Select needs a non-empty value for "no filter"; not a valid slug, so it cannot collide.
 const ANY = "__any";
-
-export type FilterPatch = Partial<Omit<CatalogueFilters, "page">>;
-
-export interface ChangeOptions {
-  /** Replace the current history entry instead of adding one (a search typed in pauses). */
-  replace?: boolean;
-}
 
 interface FilterBarProps {
   filters: CatalogueFilters;
@@ -44,12 +39,23 @@ export function FilterBar({ filters, onChange, onClear, tags, showStatus }: Filt
     if (text.trim() !== (filters.q ?? "")) setText(filters.q ?? "");
   }
 
+  // Text typed before the page's scripts loaded stays in the field without React reporting it.
+  const searchField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (searchField.current) setText(searchField.current.value);
+  }, []);
+
   useEffect(() => {
     const q = text.trim() || undefined;
     if (q === filters.q) return;
     const timer = setTimeout(() => onChange({ q }, { replace: true }), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [text, filters.q, onChange]);
+
+  // Another filter takes along a search still waiting on the debounce, or typed before the
+  // scripts loaded, instead of dropping it.
+  const change = (patch: FilterPatch) =>
+    onChange({ q: searchField.current?.value.trim() || undefined, ...patch });
 
   // Enter searches straight away instead of waiting for the debounce.
   const submit = (event: FormEvent) => {
@@ -73,6 +79,7 @@ export function FilterBar({ filters, onChange, onClear, tags, showStatus }: Filt
         Search problems
       </label>
       <Input
+        ref={searchField}
         id="problem-search"
         type="search"
         placeholder="Search by title"
@@ -82,20 +89,22 @@ export function FilterBar({ filters, onChange, onClear, tags, showStatus }: Filt
         onChange={(event) => setText(event.target.value)}
         className="col-span-2 sm:w-auto sm:min-w-56 sm:flex-1"
       />
-      <Select
-        aria-label="Difficulty"
-        value={filters.difficulty ?? ANY}
-        onValueChange={(value) => onChange({ difficulty: orAny(value) })}
-        options={[
-          { value: ANY, label: "All difficulties" },
-          ...DIFFICULTIES.map((d) => ({ value: d, label: capitalise(d) })),
-        ]}
-        className="sm:w-40"
-      />
+      <div className="col-span-2">
+        <SegmentedControl
+          legend="Difficulty"
+          hideLegend
+          value={filters.difficulty ?? ANY}
+          onChange={(value) => change({ difficulty: orAny(value) })}
+          options={[
+            { value: ANY, label: "Any" },
+            ...DIFFICULTIES.map((d) => ({ value: d as string, label: capitalise(d) })),
+          ]}
+        />
+      </div>
       <Select
         aria-label="Topic"
         value={filters.tag ?? ANY}
-        onValueChange={(value) => onChange({ tag: orAny(value) })}
+        onValueChange={(value) => change({ tag: orAny(value) })}
         options={[
           { value: ANY, label: "All topics" },
           ...tags.map((tag) => ({ value: tag.slug, label: `${tag.name} (${tag.problemCount})` })),
@@ -106,7 +115,7 @@ export function FilterBar({ filters, onChange, onClear, tags, showStatus }: Filt
         <Select
           aria-label="Status"
           value={filters.status ?? ANY}
-          onValueChange={(value) => onChange({ status: orAny(value) })}
+          onValueChange={(value) => change({ status: orAny(value) })}
           options={[
             { value: ANY, label: "Any status" },
             { value: "solved", label: "Solved" },

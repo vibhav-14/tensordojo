@@ -31,6 +31,10 @@ export function Select({
   "aria-label": ariaLabel,
   ...rootProps
 }: SelectProps) {
+  // Radix finds the chosen label by rendering the items, which it cannot do on the server: the
+  // field would be blank until JavaScript runs. A controlled value is known here already.
+  const { value } = rootProps;
+  const label = options.find((option) => option.value === value)?.label ?? value;
   return (
     <RadixSelect.Root {...rootProps}>
       <RadixSelect.Trigger
@@ -38,7 +42,7 @@ export function Select({
         aria-label={ariaLabel}
         className={cn(fieldClasses, "inline-flex items-center justify-between gap-2", className)}
       >
-        <RadixSelect.Value placeholder={placeholder} />
+        <RadixSelect.Value placeholder={placeholder}>{label}</RadixSelect.Value>
         <RadixSelect.Icon className="text-fg-subtle">
           <ChevronDownIcon />
         </RadixSelect.Icon>
