@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { LabPicture } from "@/components/art/lab-picture";
 import { Markdown } from "@/components/markdown/markdown";
 import { fetchLabs, groupByCategory, humanize } from "./labs-api";
-import { LabPreview } from "./lab-preview";
 
 export const metadata: Metadata = {
   title: "Labs",
@@ -17,10 +17,10 @@ export default async function LabsPage() {
   await connection();
   const groups = groupByCategory(await fetchLabs());
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Labs</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6">
+      <header className="flex flex-col gap-4">
+        <h1 className="text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">Labs</h1>
+        <p className="max-w-[60ch] text-lg text-pretty text-fg-muted">
           Small interactive sketches, each built around one idea. Move a slider or drag a vector and
           watch the maths respond. Lessons embed them where they help, and every one also works on
           its own page.
@@ -30,25 +30,25 @@ export default async function LabsPage() {
         <section
           key={category}
           aria-labelledby={`labs-${category}`}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-5"
         >
-          <h2 id={`labs-${category}`} className="text-xl font-semibold tracking-tight">
+          <h2 id={`labs-${category}`} className="text-2xl font-extrabold tracking-[-0.03em]">
             {humanize(category)}
           </h2>
-          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {labs.map((lab) => (
               <li key={lab.key}>
                 <article
                   aria-labelledby={`lab-${lab.key}`}
-                  className="relative flex h-full gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm transition-colors has-[a:hover]:border-border-strong"
+                  className="group relative flex h-full flex-col gap-4 rounded-xl bg-surface p-3 pb-5 transition-colors hover:bg-surface-2"
                 >
-                  <LabPreview labKey={lab.key} />
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <h3 id={`lab-${lab.key}`} className="text-base font-semibold">
+                  <LabPicture labKey={lab.key} />
+                  <div className="flex min-w-0 flex-col gap-1.5 px-2">
+                    <h3 id={`lab-${lab.key}`} className="text-lg leading-tight font-bold">
                       {/* The link's overlay makes the whole card one click target. */}
                       <Link
                         href={`/labs/${lab.key}`}
-                        className="rounded-sm after:absolute after:inset-0 after:rounded-lg"
+                        className="rounded-sm after:absolute after:inset-0 after:rounded-xl group-hover:underline"
                       >
                         {lab.title}
                       </Link>
