@@ -156,7 +156,7 @@ function ContestView({ contest, signedIn }: { contest: ContestDetailDto; signedI
       </nav>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-3">
-          <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance sm:text-5xl">
+          <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-5xl">
             {contest.title}
           </h1>
           <p className="text-sm text-fg-muted">

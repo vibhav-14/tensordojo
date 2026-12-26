@@ -160,7 +160,7 @@ export function PlanDetail({
       <header className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance sm:text-5xl">
+            <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-5xl">
               {plan.title}
             </h1>
             {plan.isPremium ? <Badge tone="accent">Pro</Badge> : null}

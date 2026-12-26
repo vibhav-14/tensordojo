@@ -98,13 +98,19 @@ const circle: Point[] = range(48).map((i) => [
 ]);
 
 /** Points around the centre that look random and are the same on every render. */
-const cloud: Point[] = range(36).map((i) => {
-  const radius = 1.9 * Math.sqrt(((i * 7) % 36) / 36);
-  const angle = i * 2.4;
-  return [radius * Math.cos(angle), radius * Math.sin(angle)];
-});
+const scatter = (radius: (share: number) => number): Point[] =>
+  range(36).map((i) => {
+    const r = radius((((i * 7) % 36) + 0.5) / 36);
+    return [r * Math.cos(i * 2.4), r * Math.sin(i * 2.4)];
+  });
+/** Spread evenly over a disc. */
+const cloud = scatter((share) => 1.9 * Math.sqrt(share));
+/** Spread as a standard normal distribution. */
+const normal = scatter((share) => Math.sqrt(-2 * Math.log(1 - share)));
 
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
+/** A function on axes that cross in the middle: 18 px a unit across, 28 px a unit up. */
+const activation = (f: (x: number) => number) => (x: number) => 50 - 28 * f((x - 80) / 18);
 const bell = (mean: number) => (x: number) => 84 - 62 * Math.exp(-(((x - mean) / 22) ** 2));
 
 function softmax(scores: readonly number[], temperature: number): number[] {
@@ -123,22 +129,31 @@ function descent(): Point[] {
   return path;
 }
 
-/** Points near a line, each with its height above or below it. */
-const NOISE = [6, -13, 9, -6, 15, -11, 5, -8];
-const slope = (x: number) => 78 - 0.4 * x;
-const noisy: Point[] = NOISE.map((off, i) => [20 + i * 17, slope(20 + i * 17) - off]);
+/**
+ * Points above and below a line. The offsets sum to zero and do not lean with x, which makes the
+ * line their exact least-squares fit.
+ */
+const NOISE = [6, -13, 9, -7, 11, -11, 8, -3];
+const fitted = (x: number) => 78 - 0.4 * x;
+const noisy: Point[] = NOISE.map((off, i) => [20 + i * 17, fitted(20 + i * 17) - off]);
 
-const SHEAR: Matrix = [1.7, 0.7, 0.5, 1.2];
-const SPREAD: Matrix = [1.7, 0.2, 0.8, 0.6];
-const SYMMETRIC: Matrix = [1.5, 0.7, 0.7, 1.5];
+const TRANSFORM: Matrix = [1.7, 0.7, 0.5, 1.2];
+const SPREAD: Matrix = [1.36, 0.16, 0.64, 0.48];
+const SYMMETRIC: Matrix = [1.25, 0.95, 0.95, 1.25];
+
+/** Two arrows from one tail, and their sum. */
+const TAIL: Point = [-2.4, -1.4];
+const U: Point = [0.2, 1.4];
+const V: Point = [1.6, -0.9];
+const SUM: Point = [U[0] + V[0] - TAIL[0], U[1] + V[1] - TAIL[1]];
 
 const PICTURES: Record<string, () => ReactNode> = {
   "activation-explorer": () => (
     <>
-      <Line points={curve(() => 80)} color={FAINT} width={2} />
-      <Line points={curve((x) => 80 - Math.max(0, x - 80) * 0.95)} color={SUN} />
-      <Line points={curve((x) => 48 - 32 * Math.tanh((x - 80) / 18))} color={ROSE} />
-      <Line points={curve((x) => 80 - 32 * sigmoid((x - 80) / 11))} color={MINT} />
+      <Line points={curve(() => 50)} color={FAINT} width={2} />
+      <Line points={curve(activation((x) => Math.max(0, x)))} color={SUN} />
+      <Line points={curve(activation(Math.tanh))} color={ROSE} />
+      <Line points={curve(activation(sigmoid))} color={MINT} />
     </>
   ),
   "softmax-temperature": () => {
@@ -184,22 +199,22 @@ const PICTURES: Record<string, () => ReactNode> = {
   ),
   "matrix-transform-2d": () => (
     <>
-      {range(9).flatMap((i) => {
-        const at = i - 4;
+      {range(13).flatMap((i) => {
+        const at = i - 6;
         const ends: [Point, Point][] = [
           [
-            [at, -4],
-            [at, 4],
+            [at, -6],
+            [at, 6],
           ],
           [
-            [-4, at],
-            [4, at],
+            [-6, at],
+            [6, at],
           ],
         ];
         return ends.map(([a, b], j) => (
           <Line
             key={`${i}-${j}`}
-            points={[place(apply(SHEAR, a)), place(apply(SHEAR, b))]}
+            points={[place(apply(TRANSFORM, a)), place(apply(TRANSFORM, b))]}
             color={FAINT}
             width={1.5}
           />
@@ -213,14 +228,14 @@ const PICTURES: Record<string, () => ReactNode> = {
             [1, 1],
             [0, 1],
           ] as const
-        ).map((corner) => place(apply(SHEAR, corner)))}
+        ).map((corner) => place(apply(TRANSFORM, corner)))}
         color={SUN}
         fill={SUN}
         width={1.5}
         closed
       />
-      <Arrow to={apply(SHEAR, [1, 0])} color={ROSE} />
-      <Arrow to={apply(SHEAR, [0, 1])} color={MINT} />
+      <Arrow to={apply(TRANSFORM, [1, 0])} color={ROSE} />
+      <Arrow to={apply(TRANSFORM, [0, 1])} color={MINT} />
     </>
   ),
   "least-squares-fit": () => (
@@ -229,14 +244,14 @@ const PICTURES: Record<string, () => ReactNode> = {
         <rect
           key={x}
           x={x}
-          y={fixed(Math.min(y, slope(x)))}
-          width={fixed(Math.abs(y - slope(x)))}
-          height={fixed(Math.abs(y - slope(x)))}
+          y={fixed(Math.min(y, fitted(x)))}
+          width={fixed(Math.abs(y - fitted(x)))}
+          height={fixed(Math.abs(y - fitted(x)))}
           fill={ROSE}
           fillOpacity={0.4}
         />
       ))}
-      <Line points={curve(slope)} color={SUN} />
+      <Line points={curve(fitted)} color={SUN} />
       <Dots at={noisy} color="#ffffff" r={3.5} />
     </>
   ),
@@ -275,8 +290,8 @@ const PICTURES: Record<string, () => ReactNode> = {
   },
   "gaussian-ellipse": () => (
     <>
-      <Dots at={cloud.map((p) => place(apply(SPREAD, p)))} color={LILAC} r={2.5} />
-      {[1, 1.9].map((r) => (
+      <Dots at={normal.map((p) => place(apply(SPREAD, p)))} color={LILAC} r={2.5} />
+      {[1, 2].map((r) => (
         <Line
           key={r}
           points={circle.map(([x, y]) => place(apply(SPREAD, [r * x, r * y])))}
@@ -325,21 +340,22 @@ const PICTURES: Record<string, () => ReactNode> = {
   ),
   "vector-playground": () => (
     <>
-      <Line points={[place([1, 1.6]), place([3.4, 0.9]), place([2.4, -0.7])]} color={DIM} dashed />
-      <Arrow from={[-1.6, -1.2]} to={[1, 1.6]} color={SKY} />
-      <Arrow from={[-1.6, -1.2]} to={[2.4, -0.7]} color={ROSE} />
-      <Arrow from={[-1.6, -1.2]} to={[5, 2.1]} color={SUN} />
+      <Line points={[U, SUM, V].map(place)} color={DIM} dashed />
+      <Arrow from={TAIL} to={U} color={SKY} />
+      <Arrow from={TAIL} to={V} color={ROSE} />
+      <Arrow from={TAIL} to={SUM} color={SUN} />
     </>
   ),
   "eigen-direction-finder": () => (
     <>
       <Line points={[place([-3, -3]), place([3, 3])]} color={DIM} width={2} dashed />
+      <Line points={[place([-3, 3]), place([3, -3])]} color={DIM} width={2} dashed />
       <Line points={circle.map(place)} color={DIM} width={2} closed />
       {range(8).map((i) => {
         const v = circle[i * 6]!;
         const to = apply(SYMMETRIC, v);
-        // The two directions the matrix only stretches.
-        const stretched = i % 4 === 1;
+        // On the diagonals the matrix stretches (by 2.2) or shrinks (to 0.3) without turning.
+        const stretched = i % 2 === 1;
         return <Arrow key={i} from={v} to={to} color={stretched ? SUN : LILAC} />;
       })}
     </>

@@ -60,8 +60,8 @@ export default async function TopicPage({ params }: PageProps<"/problem-list/[ta
         </Link>
       </nav>
       <PageHeader title={tag.name}>
-        {tag.problemCount} {tag.problemCount === 1 ? "problem" : "problems"}, easiest first. Take
-        them in any order, or follow a{" "}
+        Every problem tagged {tag.name.toLowerCase()}, easiest first: {tag.problemCount} in all.
+        Take them in any order, or follow a{" "}
         <Link
           href="/study-plans"
           className="rounded-sm text-accent underline underline-offset-3 hover:text-accent-hover"
