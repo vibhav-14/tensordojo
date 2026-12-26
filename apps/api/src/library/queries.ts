@@ -56,7 +56,12 @@ export function groupReadings(rows: CitingLessonRow[]): LibraryCourseDto[] {
       });
     }
   }
-  return [...courses.values()].map(({ works: _, ...dto }) => dto);
+  return [...courses.values()].map(({ slug, title, modules, readings }) => ({
+    slug,
+    title,
+    modules,
+    readings,
+  }));
 }
 
 /** Every work cited by a live lesson, under each course that cites it, in reading order. */
