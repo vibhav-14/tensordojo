@@ -1,0 +1,6 @@
+slug: deep-learning-foundations
+title: "Deep Learning Foundations"
+summary: "Follow a batch of data through a neural network. Learn how to keep its axes straight, check derivatives by hand and resume training from a saved state. The first module uses PyTorch examples that run on a CPU."
+section: learn
+position: 3
+modules: [tensors-and-frameworks]
