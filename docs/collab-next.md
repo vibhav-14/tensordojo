@@ -25,7 +25,7 @@ Rules for every PR:
 - Open it as a draft. Have a **fresh** agent, one that did not write the code, review it. Fix what it finds, put its verdict in the PR, then mark it ready.
 - CI must be green. The maintainer merges; never merge your own PR.
 - Commits carry no `Co-Authored-By` or "generated with" lines.
-- Never name or copy another learning platform in code, content or commits. Openly licensed questions published by a company itself are allowed: see "Questions published by companies" in [`content/README.md`](../content/README.md).
+- Never name or copy another learning platform in code, content or commits. Openly licensed questions published by a company itself are allowed: see "Questions published by companies" in [`content/README.md`](../content/README.md). Such a problem names its company in `problem.yaml` (`company: Google`), so learners can find it with the company filter. The validator then also requires the `## Source` section.
 
 ## Lane A: system design
 
