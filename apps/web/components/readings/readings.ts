@@ -1,6 +1,7 @@
 import {
   READING_KINDS,
   READING_LEVELS,
+  type LibraryCourseDto,
   type LibraryReadingDto,
   type ReadingDto,
   type ReadingKind,
@@ -18,6 +19,7 @@ export const LEVEL_LABELS: Record<ReadingLevel, string> = {
   intro: "Introductory",
   core: "Core",
   advanced: "Advanced",
+  frontier: "Frontier",
 };
 
 /** "A", "A and B", "A, B and C": authors as a reader would write them. */
@@ -48,10 +50,13 @@ const first = (value: string | string[] | undefined) =>
 const oneOf = <T extends string>(values: readonly T[], value: string): T | null =>
   (values as readonly string[]).includes(value) ? (value as T) : null;
 
-export function parseLibraryFilters(params: SearchParams): LibraryFilters {
-  const course = first(params.course).trim();
+/** Reads the filters from the page's query; `courses` are the slugs the course filter offers. */
+export function parseLibraryFilters(
+  params: SearchParams,
+  courses: readonly string[],
+): LibraryFilters {
   return {
-    course: course === "" ? null : course,
+    course: oneOf(courses, first(params.course)),
     level: oneOf(READING_LEVELS, first(params.level)),
     kind: oneOf(READING_KINDS, first(params.kind)),
     q: first(params.q).trim(),
@@ -61,41 +66,59 @@ export function parseLibraryFilters(params: SearchParams): LibraryFilters {
 const normalise = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 
 /**
- * The works that match every filter. Course and level must hold for the same citation (a work
- * cited as advanced in one course is not an introductory reading of another), and the search
- * matches the title, an author, the year, or what a citing lesson says about it.
+ * The library with only the citations that match every filter, and only the works and courses
+ * that still have one. The search matches the work's title, an author or the year, or what a
+ * citing lesson says about it.
  */
 export function filterLibrary(
-  works: LibraryReadingDto[],
+  courses: LibraryCourseDto[],
   filters: LibraryFilters,
-): LibraryReadingDto[] {
+): LibraryCourseDto[] {
   const query = normalise(filters.q);
-  return works.filter((work) => {
-    if (filters.kind && work.kind !== filters.kind) return false;
-    const cited = work.citations.some(
-      (c) =>
-        (!filters.course || c.courseSlug === filters.course) &&
-        (!filters.level || c.level === filters.level),
-    );
-    if (!cited) return false;
-    if (!query) return true;
-    const haystack = [
-      work.title,
-      ...work.authors,
-      String(work.year),
-      ...work.citations.flatMap((c) => [c.where, c.why, c.lessonTitle]),
-    ];
-    return haystack.some((text) => normalise(text).includes(query));
-  });
+  const found = (texts: string[]) => texts.some((text) => normalise(text).includes(query));
+  return courses
+    .filter((c) => !filters.course || c.slug === filters.course)
+    .map((c) => ({
+      ...c,
+      readings: c.readings
+        .filter((work) => !filters.kind || work.kind === filters.kind)
+        .map((work) => {
+          const workFound = found([work.title, ...work.authors, String(work.year)]);
+          const citations = work.citations.filter(
+            (x) =>
+              (!filters.level || x.level === filters.level) &&
+              (workFound || found([x.where, x.why, x.lessonTitle])),
+          );
+          return { ...work, citations };
+        })
+        .filter((work) => work.citations.length > 0),
+    }))
+    .filter((c) => c.readings.length > 0);
 }
 
-/** The courses that cite any reading, in the library's order, for the course filter. */
-export function citingCourses(works: LibraryReadingDto[]): { slug: string; title: string }[] {
-  const courses = new Map<string, string>();
-  for (const work of works) {
-    for (const c of work.citations) {
-      if (!courses.has(c.courseSlug)) courses.set(c.courseSlug, c.courseTitle);
-    }
-  }
-  return [...courses].map(([slug, title]) => ({ slug, title }));
+export interface LibraryTopic {
+  slug: string;
+  title: string;
+  readings: LibraryReadingDto[];
+}
+
+/**
+ * A course's works by topic, in course order. Each work is listed once, under the topic that
+ * cites it first; a topic with none is left out.
+ */
+export function topicsOf(course: LibraryCourseDto): LibraryTopic[] {
+  return course.modules
+    .map((m) => ({
+      ...m,
+      readings: course.readings.filter((work) => work.citations[0]?.moduleSlug === m.slug),
+    }))
+    .filter((topic) => topic.readings.length > 0);
+}
+
+/** A work's identity on the page: the API has already merged works by the same rule. */
+export const workKey = (work: LibraryReadingDto) => work.url ?? `${work.title} ${work.year}`;
+
+/** How many different works the courses cite; one cited in two courses counts once. */
+export function countWorks(courses: LibraryCourseDto[]): number {
+  return new Set(courses.flatMap((c) => c.readings.map(workKey))).size;
 }

@@ -1,13 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { READING_KINDS, READING_LEVELS, type LibraryReadingDto } from "@tensordojo/shared";
+import {
+  READING_KINDS,
+  READING_LEVELS,
+  type LibraryCourseDto,
+  type LibraryReadingDto,
+} from "@tensordojo/shared";
 import { ReadingTitle } from "@/components/readings/reading-title";
 import {
-  citingCourses,
+  countWorks,
   filterLibrary,
   KIND_LABELS,
   LEVEL_LABELS,
   parseLibraryFilters,
+  topicsOf,
+  workKey,
   type LibraryFilters,
 } from "@/components/readings/readings";
 import { Badge } from "@/components/ui/badge";
@@ -22,9 +29,9 @@ export const metadata: Metadata = {
     "The books, papers and course notes TensorDojo lessons recommend, with the lessons that cite each one.",
 };
 
-// Rendered per request; the API's own cache headers let browsers and proxies keep the list.
-function fetchLibrary(): Promise<LibraryReadingDto[]> {
-  return apiFetch<LibraryReadingDto[]>("/api/library", { cache: "no-store" });
+// Rendered per request on the server, so every view asks the API for the current list.
+function fetchLibrary(): Promise<LibraryCourseDto[]> {
+  return apiFetch<LibraryCourseDto[]>("/api/library", { cache: "no-store" });
 }
 
 const LABEL_CLASSES = "text-sm font-medium text-fg";
@@ -125,27 +132,35 @@ function Filters({
   );
 }
 
-function Work({ work, index }: { work: LibraryReadingDto; index: number }) {
-  const titleId = `library-work-${index}`;
+function Work({
+  work,
+  course,
+  id,
+}: {
+  work: LibraryReadingDto;
+  course: LibraryCourseDto;
+  id: string;
+}) {
   return (
     <article
-      aria-labelledby={titleId}
+      aria-labelledby={id}
       className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
     >
-      <ReadingTitle {...work} as="h2" id={titleId} />
+      <ReadingTitle {...work} id={id} />
       <div className="flex flex-col gap-2">
-        <h3 className="font-mono text-xs tracking-wider text-fg-subtle uppercase">Cited in</h3>
-        <ul className="flex flex-col gap-3">
+        <p id={`${id}-cited`} className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
+          Cited in
+        </p>
+        <ul aria-labelledby={`${id}-cited`} className="flex flex-col gap-3">
           {work.citations.map((c) => (
-            <li key={`${c.courseSlug}/${c.lessonSlug}`} className="flex flex-col gap-1 text-sm">
+            <li key={c.lessonSlug} className="flex flex-col gap-1 text-sm">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Link
-                  href={`/learn/${c.courseSlug}/${c.lessonSlug}`}
+                  href={`/learn/${course.slug}/${c.lessonSlug}`}
                   className="rounded-sm font-medium text-accent underline underline-offset-3 hover:text-accent-hover"
                 >
                   {c.lessonTitle}
                 </Link>
-                <span className="text-fg-muted">in {c.courseTitle}</span>
                 <Badge>{LEVEL_LABELS[c.level]}</Badge>
               </p>
               <p className="break-words text-fg-muted">
@@ -159,14 +174,49 @@ function Work({ work, index }: { work: LibraryReadingDto; index: number }) {
   );
 }
 
+/** A course's readings, one block per topic. */
+function CourseReadings({ course }: { course: LibraryCourseDto }) {
+  const id = `library-${course.slug}`;
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-6">
+      <h2 id={id} className="text-xl font-semibold tracking-tight">
+        {course.title}
+      </h2>
+      {topicsOf(course).map((topic) => (
+        <section
+          key={topic.slug}
+          aria-labelledby={`${id}-${topic.slug}`}
+          className="flex flex-col gap-3"
+        >
+          <h3 id={`${id}-${topic.slug}`} className="text-base font-medium text-fg-muted">
+            {topic.title}
+          </h3>
+          <ul className="flex flex-col gap-4">
+            {topic.readings.map((work, index) => (
+              <li key={workKey(work)}>
+                <Work work={work} course={course} id={`${id}-${topic.slug}-work-${index}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </section>
+  );
+}
+
 /**
- * Every reading the lessons recommend, one entry per work, filtered by the URL's query on the
+ * Every reading the lessons recommend, by course and topic, filtered by the URL's query on the
  * server. A failed fetch reaches the app's error boundary.
  */
 export default async function LibraryPage({ searchParams }: PageProps<"/library">) {
-  const filters = parseLibraryFilters(await searchParams);
-  const works = await fetchLibrary();
-  const shown = filterLibrary(works, filters);
+  const library = await fetchLibrary();
+  const filters = parseLibraryFilters(
+    await searchParams,
+    library.map((c) => c.slug),
+  );
+  const courses = filterLibrary(library, filters);
+  const total = countWorks(library);
+  const shown = countWorks(courses);
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
@@ -176,30 +226,28 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
           lessons that cite it and the chapter to read.
         </p>
       </header>
-      <Filters filters={filters} courses={citingCourses(works)} />
+      <Filters filters={filters} courses={library} />
       <p className="text-sm text-fg-muted tabular-nums">
-        {shown.length === works.length
-          ? `${works.length} ${works.length === 1 ? "reading" : "readings"}`
-          : `Showing ${shown.length} of ${works.length} readings`}
+        {shown === total
+          ? `${total} ${total === 1 ? "reading" : "readings"}`
+          : `Showing ${shown} of ${total} readings`}
       </p>
-      {shown.length > 0 ? (
-        <ul className="flex flex-col gap-4">
-          {shown.map((work, index) => (
-            <li key={work.url ?? `${work.title} ${work.year}`}>
-              <Work work={work} index={index} />
-            </li>
+      {shown > 0 ? (
+        <div className="flex flex-col gap-12">
+          {courses.map((course) => (
+            <CourseReadings key={course.slug} course={course} />
           ))}
-        </ul>
+        </div>
       ) : (
         <EmptyState
-          title={works.length === 0 ? "No readings yet" : "No reading matches these filters"}
+          title={total === 0 ? "No readings yet" : "No reading matches these filters"}
           description={
-            works.length === 0
+            total === 0
               ? "Lessons will list books and papers here as they gain them."
               : "Try fewer filters or a shorter search."
           }
           action={
-            works.length === 0 ? null : (
+            total === 0 ? null : (
               <Link href="/library" className={buttonClasses("secondary")}>
                 Clear filters
               </Link>

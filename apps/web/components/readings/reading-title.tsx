@@ -3,8 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { authorList, KIND_LABELS } from "./readings";
 
 /**
- * A reading's kind, title (a link opening in a new tab when there is a URL) and byline. The
- * caller picks the title's heading level so the page outline stays right.
+ * A reading's kind, title (a link opening in a new tab when there is a URL) and byline. Both
+ * pages that show readings group them under level 2 and 3 headings, so the title is level 4.
  */
 export function ReadingTitle({
   kind,
@@ -13,7 +13,6 @@ export function ReadingTitle({
   authors,
   year,
   where,
-  as: Heading,
   id,
 }: {
   kind: ReadingKind;
@@ -22,13 +21,12 @@ export function ReadingTitle({
   authors: string[];
   year: number;
   where?: string;
-  as: "h2" | "h3" | "h4";
   /** For a container's aria-labelledby. */
   id?: string;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <Heading
+      <h4
         id={id}
         className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base font-semibold break-words"
       >
@@ -46,7 +44,7 @@ export function ReadingTitle({
         ) : (
           <span className="min-w-0">{title}</span>
         )}
-      </Heading>
+      </h4>
       <p className="text-sm break-words text-fg-muted">
         {authorList(authors)}, {year}
         {where ? `. ${where}` : null}

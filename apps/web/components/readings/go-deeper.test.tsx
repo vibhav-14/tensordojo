@@ -28,6 +28,7 @@ describe("Go deeper", () => {
     render(
       <GoDeeper
         readings={[
+          reading({ title: "New", level: "frontier", url: "https://example.org/n" }),
           reading({ title: "Hard", level: "advanced", url: "https://example.org/h" }),
           reading({ title: "Easy one", level: "intro", url: "https://example.org/e1" }),
           reading({ title: "Easy two", level: "intro", url: "https://example.org/e2" }),
@@ -39,6 +40,7 @@ describe("Go deeper", () => {
     expect(levels.map((l) => l.getAttribute("aria-labelledby"))).toEqual([
       "go-deeper-intro",
       "go-deeper-advanced",
+      "go-deeper-frontier",
     ]);
     expect(
       within(levels[0]!)
@@ -66,6 +68,7 @@ describe("Go deeper", () => {
         ]}
       />,
     );
+    expect(screen.getByRole("link", { name: "Library" })).toHaveAttribute("href", "/library");
     const link = screen.getByRole("link", { name: "A Book, opens in a new tab" });
     expect(link).toHaveAttribute("href", "https://example.org/book");
     expect(link).toHaveAttribute("target", "_blank");
@@ -78,7 +81,7 @@ describe("Go deeper", () => {
   // Catches: a book without a URL rendered as a link to nowhere.
   it("shows a book without a URL as plain text", () => {
     render(<GoDeeper readings={[reading({ kind: "book", title: "Offline Book", url: null })]} />);
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Offline Book/ })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 4 })).toHaveTextContent("Offline Book");
   });
 });

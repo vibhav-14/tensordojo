@@ -1,5 +1,5 @@
-// The library: every reading live lessons cite, merged into one entry per work.
-import type { LibraryReadingDto, ReadingDto } from "@tensordojo/shared";
+// The library: every reading live lessons cite, by course, with one entry per work.
+import type { LibraryCourseDto, LibraryReadingDto, ReadingDto } from "@tensordojo/shared";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { readingIdentity } from "../content/study-loader.js";
 import type { Db } from "../db/index.js";
@@ -9,48 +9,64 @@ import { course, courseModule, lesson } from "../db/schema/index.js";
 export interface CitingLessonRow {
   courseSlug: string;
   courseTitle: string;
+  moduleSlug: string;
+  moduleTitle: string;
   lessonSlug: string;
   lessonTitle: string;
   readings: ReadingDto[];
 }
 
 /**
- * One entry per work, in the order the works are first cited. Two readings are the same work by
- * the validators' rule (the URL, else the title and the year), and an entry keeps its first
- * citation's kind, title, authors and year. A lesson cites a work at most once (the validators
- * reject a repeat), so every citation is a different lesson.
+ * The citing courses, in row order, each with one entry per work it cites. Two readings are the
+ * same work by the validators' rule (the URL, else the title and the year); the validators also
+ * make every lesson describe a work identically, and reject a lesson that cites it twice.
  */
-export function mergeReadings(rows: CitingLessonRow[]): LibraryReadingDto[] {
-  const works = new Map<string, LibraryReadingDto>();
+export function groupReadings(rows: CitingLessonRow[]): LibraryCourseDto[] {
+  const courses = new Map<string, LibraryCourseDto & { works: Map<string, LibraryReadingDto> }>();
   for (const row of rows) {
-    for (const reading of row.readings) {
-      const identity = readingIdentity(reading);
-      let work = works.get(identity);
+    let entry = courses.get(row.courseSlug);
+    if (!entry) {
+      entry = {
+        slug: row.courseSlug,
+        title: row.courseTitle,
+        modules: [],
+        readings: [],
+        works: new Map(),
+      };
+      courses.set(row.courseSlug, entry);
+    }
+    if (!entry.modules.some((m) => m.slug === row.moduleSlug)) {
+      entry.modules.push({ slug: row.moduleSlug, title: row.moduleTitle });
+    }
+    for (const { kind, title, authors, year, url, where, level, why } of row.readings) {
+      const identity = readingIdentity({ url, title, year });
+      let work = entry.works.get(identity);
       if (!work) {
-        const { kind, title, authors, year, url } = reading;
         work = { kind, title, authors, year, url, citations: [] };
-        works.set(identity, work);
+        entry.works.set(identity, work);
+        entry.readings.push(work);
       }
       work.citations.push({
-        courseSlug: row.courseSlug,
-        courseTitle: row.courseTitle,
+        moduleSlug: row.moduleSlug,
         lessonSlug: row.lessonSlug,
         lessonTitle: row.lessonTitle,
-        where: reading.where,
-        level: reading.level,
-        why: reading.why,
+        where,
+        level,
+        why,
       });
     }
   }
-  return [...works.values()];
+  return [...courses.values()].map(({ works: _, ...dto }) => dto);
 }
 
-/** Every work cited by a live lesson, with its citations in reading order across courses. */
-export async function listLibrary(db: Db): Promise<LibraryReadingDto[]> {
+/** Every work cited by a live lesson, under each course that cites it, in reading order. */
+export async function listLibrary(db: Db): Promise<LibraryCourseDto[]> {
   const rows = await db
     .select({
       courseSlug: course.slug,
       courseTitle: course.title,
+      moduleSlug: courseModule.slug,
+      moduleTitle: courseModule.title,
       lessonSlug: lesson.slug,
       lessonTitle: lesson.title,
       readings: lesson.readings,
@@ -70,5 +86,5 @@ export async function listLibrary(db: Db): Promise<LibraryReadingDto[]> {
       asc(courseModule.position),
       asc(lesson.position),
     );
-  return mergeReadings(rows);
+  return groupReadings(rows);
 }

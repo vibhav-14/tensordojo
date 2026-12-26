@@ -384,8 +384,7 @@ export interface ReadingDto {
 }
 /** One lesson citing a library reading, with what that lesson says about it. */
 export interface LibraryCitationDto {
-  courseSlug: string;
-  courseTitle: string;
+  moduleSlug: string;
   lessonSlug: string;
   lessonTitle: string;
   where: string;
@@ -393,8 +392,8 @@ export interface LibraryCitationDto {
   why: string;
 }
 /**
- * GET /api/library item: one work, merged across lessons by URL (or title and year when it has
- * none), with the details of its first citation in course order and every live lesson citing it.
+ * One work as a course cites it: merged across the course's lessons by URL (or title and year
+ * when it has none), with the citing lessons in course order.
  */
 export interface LibraryReadingDto {
   kind: ReadingKind;
@@ -403,6 +402,18 @@ export interface LibraryReadingDto {
   year: number;
   url: string | null;
   citations: LibraryCitationDto[];
+}
+/**
+ * GET /api/library item: a course with live lessons that cite readings. A work cited in several
+ * courses is listed under each.
+ */
+export interface LibraryCourseDto {
+  slug: string;
+  title: string;
+  /** The modules (topics) that cite a reading, in course order. */
+  modules: { slug: string; title: string }[];
+  /** In the order the course first cites them. */
+  readings: LibraryReadingDto[];
 }
 /** GET /api/courses/:course/lessons/:lesson. */
 export interface LessonDto {

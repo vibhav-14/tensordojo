@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Page } from "@playwright/test";
-import type { LessonDto, LibraryReadingDto } from "@tensordojo/shared";
+import type { LessonDto, LibraryCourseDto, LibraryReadingDto } from "@tensordojo/shared";
 import { E2E_API_URL } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
@@ -28,58 +28,117 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-// Catches: a work listed once per citing lesson, a citing lesson missing or linking nowhere, or
-// an outbound link that hands the page to the site it opens.
-test("library: lists every work once with links to the lessons citing it", async ({
+type Entry = { course: LibraryCourseDto; work: LibraryReadingDto };
+const entries = (library: LibraryCourseDto[]): Entry[] =>
+  library.flatMap((course) => course.readings.map((work) => ({ course, work })));
+
+/** The titles the page lists, sorted; each work's name ends in a note for screen readers. */
+async function expectTitles(page: Page, expected: Entry[]) {
+  expect(expected.length, "the filter keeps something").toBeGreaterThan(0);
+  await expect(works(page)).toHaveCount(expected.length);
+  const shown = await works(page).getByRole("heading", { level: 4 }).allTextContents();
+  for (const { work } of expected) {
+    expect(
+      shown.some((text) => text.includes(work.title)),
+      work.title,
+    ).toBe(true);
+  }
+}
+
+// Catches: courses or topics missing, empty or out of order, a work listed once per citing
+// lesson, a citing lesson missing or linking nowhere, or an outbound link that hands the page to
+// the site it opens.
+test("library: groups works by course and topic, with links to the lessons citing them", async ({
   page,
   request,
 }) => {
-  const library = await apiData<LibraryReadingDto[]>(request, "/api/library");
+  const library = await apiData<LibraryCourseDto[]>(request, "/api/library");
   expect(library.length, "the seeded content cites readings").toBeGreaterThan(0);
   await page.goto("/library");
-  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+  await expect(main(page).getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
   await expect(page).toHaveTitle("Library · TensorDojo");
-  await expect(works(page)).toHaveCount(library.length);
-
-  const shared = library.find((w) => w.citations.length > 1) ?? library[0]!;
-  const card = works(page).filter({ has: page.getByRole("heading", { name: shared.title }) });
-  await expect(card.getByRole("list").getByRole("link")).toHaveText(
-    shared.citations.map((c) => c.lessonTitle),
+  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(
+    library.map((c) => c.title),
   );
-  const external = card.getByRole("heading", { level: 2 }).getByRole("link");
-  if (shared.url) {
-    await expect(external).toHaveAttribute("href", shared.url);
+  await expect(works(page)).toHaveCount(entries(library).length);
+
+  const { course, work } =
+    entries(library).find((e) => e.work.citations.length > 1) ?? entries(library)[0]!;
+  const section = main(page).getByRole("region", { name: course.title, exact: true });
+  const topics = course.modules.filter((m) =>
+    course.readings.some((r) => r.citations[0]!.moduleSlug === m.slug),
+  );
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText(topics.map((t) => t.title));
+  const topic = topics.find((t) => t.slug === work.citations[0]!.moduleSlug)!;
+  const card = section
+    .getByRole("region", { name: topic.title, exact: true })
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: work.title }) });
+  await expect(card.getByRole("list").getByRole("link")).toHaveText(
+    work.citations.map((c) => c.lessonTitle),
+  );
+  if (work.url) {
+    const external = card.getByRole("heading", { level: 4 }).getByRole("link");
+    await expect(external).toHaveAttribute("href", work.url);
     await expect(external).toHaveAttribute("target", "_blank");
     await expect(external).toHaveAttribute("rel", "noopener noreferrer");
   }
-  const first = shared.citations[0]!;
+  const first = work.citations[0]!;
   await card.getByRole("link", { name: first.lessonTitle, exact: true }).click();
-  await expect(page).toHaveURL(`/learn/${first.courseSlug}/${first.lessonSlug}`);
+  await expect(page).toHaveURL(`/learn/${course.slug}/${first.lessonSlug}`);
 });
 
-// Catches: filters that do not reach the server through the URL, a filter ignored, or a view
-// with no way back to every reading.
-test("library: filters by kind and search through the URL query", async ({ page, request }) => {
-  const library = await apiData<LibraryReadingDto[]>(request, "/api/library");
-  const papers = library.filter((w) => w.kind === "paper");
-  expect(papers.length, "the seeded content cites a paper").toBeGreaterThan(0);
+// Catches: a filter that does not reach the server through the URL or is ignored there, or a
+// view with no way back to every reading.
+test("library: filters by kind, author, level and course through the URL query", async ({
+  page,
+  request,
+}) => {
+  const library = await apiData<LibraryCourseDto[]>(request, "/api/library");
+  const all = entries(library);
+  const apply = async (url: RegExp) => {
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page).toHaveURL(url);
+  };
+  const papers = all.filter((e) => e.work.kind === "paper");
+  expect(papers.length, "some works are not papers").toBeLessThan(all.length);
 
   await page.goto("/library");
   await page.getByLabel("Kind").selectOption("paper");
-  await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page).toHaveURL(/[?&]kind=paper(&|$)/);
-  await expect(works(page)).toHaveCount(papers.length);
+  await apply(/[?&]kind=paper(&|$)/);
+  await expectTitles(page, papers);
 
-  const target = papers[0]!;
-  await page.getByLabel("Search").fill(target.authors[0]!);
-  await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page).toHaveURL(/[?&]q=/);
-  await expect(main(page).getByRole("heading", { level: 2, name: target.title })).toBeVisible();
+  const author = papers[0]!.work.authors[0]!;
+  const byAuthor = papers.filter((e) => e.work.authors.includes(author));
+  expect(byAuthor.length, "some papers have other authors").toBeLessThan(papers.length);
+  await page.getByLabel("Search").fill(author);
+  await apply(/[?&]q=[^&]/);
+  await expectTitles(page, byAuthor);
+
+  await page.getByRole("link", { name: "Clear", exact: true }).click();
+  await expect(works(page)).toHaveCount(all.length);
+  const advanced = all.filter((e) => e.work.citations.some((c) => c.level === "advanced"));
+  expect(advanced.length, "some works are not advanced").toBeLessThan(all.length);
+  await page.getByLabel("Level").selectOption("advanced");
+  await apply(/[?&]level=advanced(&|$)/);
+  await expectTitles(page, advanced);
 
   await page.goto("/library?q=no-such-reading-anywhere");
   await expect(page.getByText("No reading matches these filters")).toBeVisible();
   await page.getByRole("link", { name: "Clear filters" }).click();
-  await expect(works(page)).toHaveCount(library.length);
+  await expect(works(page)).toHaveCount(all.length);
+
+  const course = library.at(-1)!;
+  await page.getByLabel("Course").selectOption(course.slug);
+  await apply(new RegExp(`[?&]course=${course.slug}(&|$)`));
+  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText([course.title]);
+  await expectTitles(page, entries([course]));
+  // Holds only if the server read the filter, even while a single course cites readings.
+  await expect(page.getByLabel("Course")).toHaveValue(course.slug);
+
+  // A course the library does not know means every course, as the form then shows.
+  await page.goto("/library?course=no-such-course");
+  await expect(works(page)).toHaveCount(all.length);
 });
 
 // Catches: the lesson page losing its readings, levels in the wrong order, or an empty "Go
@@ -96,16 +155,29 @@ test("lesson: Go deeper lists the readings by level, and is absent without any",
   await page.goto(`/learn/${MATHS_SLUG}/${READING_LESSON}`);
   const section = page.getByRole("region", { name: "Go deeper" });
   await expect(section.getByRole("heading", { level: 4 })).toHaveCount(lesson.readings.length);
-  const order = ["intro", "core", "advanced"];
+  const order = ["intro", "core", "advanced", "frontier"];
   const levels = order.filter((l) => lesson.readings.some((r) => r.level === l));
   await expect(section.getByRole("heading", { level: 3 })).toHaveText(
-    levels.map((l) => ({ intro: "Introductory", core: "Core", advanced: "Advanced" })[l]!),
+    levels.map(
+      (l) =>
+        ({ intro: "Introductory", core: "Core", advanced: "Advanced", frontier: "Frontier" })[l]!,
+    ),
   );
 
   await page.goto(`/learn/${MATHS_SLUG}/${NO_READING_LESSON}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("region", { name: "Go deeper" })).toHaveCount(0);
 });
+
+/** The page's readings are on screen, so a check of the page is not a check of an error page. */
+async function expectReadingsPage(page: Page, path: string) {
+  if (path.startsWith("/library")) {
+    await expect(main(page).getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+    await expect(works(page).first()).toBeVisible();
+  } else {
+    await expect(page.getByRole("region", { name: "Go deeper" })).toBeVisible();
+  }
+}
 
 for (const theme of ["dark", "light"] as const) {
   test(`no WCAG A/AA violations on the library and a lesson's readings in ${theme} theme`, async ({
@@ -119,10 +191,7 @@ for (const theme of ["dark", "light"] as const) {
     ]) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
-      if (path.startsWith("/learn")) {
-        await expect(page.getByRole("region", { name: "Go deeper" })).toBeVisible();
-      }
+      await expectReadingsPage(page, path);
       await expectNoAxeViolations(page);
     }
   });
@@ -132,7 +201,7 @@ test("the library and a lesson's readings never scroll sideways at 360 px", asyn
   await page.setViewportSize({ width: 360, height: 800 });
   for (const path of ["/library", `/learn/${MATHS_SLUG}/${READING_LESSON}`]) {
     await page.goto(path);
-    await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
+    await expectReadingsPage(page, path);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

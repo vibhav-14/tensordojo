@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReadingDto } from "@tensordojo/shared";
 import { ReadingTitle } from "./reading-title";
 import { groupByLevel, LEVEL_LABELS } from "./readings";
@@ -12,7 +13,14 @@ export function GoDeeper({ readings }: { readings: ReadingDto[] }) {
           Go deeper
         </h2>
         <p className="text-sm text-fg-muted">
-          Books, papers and notes that cover this lesson in more depth.
+          Books, papers and notes that cover this lesson in more depth. The{" "}
+          <Link
+            href="/library"
+            className="rounded-sm text-accent underline underline-offset-3 hover:text-accent-hover"
+          >
+            Library
+          </Link>{" "}
+          collects them for every course.
         </p>
       </div>
       {groupByLevel(readings).map(([level, group]) => (
@@ -29,8 +37,8 @@ export function GoDeeper({ readings }: { readings: ReadingDto[] }) {
                 key={reading.url ?? `${reading.title} ${reading.year}`}
                 className="flex flex-col gap-2 p-4"
               >
-                <ReadingTitle {...reading} as="h4" />
-                <p className="text-sm text-pretty">{reading.why}</p>
+                <ReadingTitle {...reading} />
+                <p className="text-sm text-pretty break-words">{reading.why}</p>
               </li>
             ))}
           </ul>
