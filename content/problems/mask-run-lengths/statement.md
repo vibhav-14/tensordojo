@@ -41,4 +41,4 @@ The columns are 1, 0 and 1, 1. The first pixel is 1, so the list starts with 0. 
 
 Meta · [`mask_to_rle_pytorch` in Segment Anything](https://github.com/facebookresearch/segment-anything/blob/dca509fe793f601edb92606367a655c15ac00fdf/segment_anything/utils/amg.py#L107) · [Apache License 2.0](https://github.com/facebookresearch/segment-anything/blob/dca509fe793f601edb92606367a655c15ac00fdf/LICENSE)
 
-Copyright (c) Meta Platforms, Inc. and affiliates. TensorDojo encodes one mask instead of a batch and returns only the run lengths, without the size. The statement, examples and tests are new.
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved. TensorDojo encodes one mask instead of a batch and returns only the run lengths, without the size. The statement, examples and tests are new.

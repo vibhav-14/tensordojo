@@ -29,7 +29,7 @@ For each request, in this order:
 
 1. Update the usual response time $u$. For the first 10 requests it is the mean of all response times so far. After that, $u \leftarrow u + \frac{2}{601}(r - u)$.
 2. Compute $g$ with this $u$.
-3. If $u > 2r$, multiply $u$ by 0.95 for the requests that follow. Traffic has calmed down, and the usual time should fall faster. This does not change $g$, which is 1 in that case. During the first 10 requests it has no lasting effect, because rule 1 computes the mean afresh.
+3. If $u > 2r$, multiply $u$ by 0.95 for the requests that follow. Traffic has calmed down, and the usual time should fall faster. This does not change $g$, which is 1 in that case. After any of the first nine requests it has no lasting effect, because rule 1 computes the mean afresh. After the tenth it does.
 4. If `in_flight` is less than $L / 2$, the limit stays as it is. The service is not busy enough to tell whether the limit is right.
 5. Otherwise update $L$ with the formula, then keep it between `min_limit` and `max_limit`.
 

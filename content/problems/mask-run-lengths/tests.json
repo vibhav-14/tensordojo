@@ -112,7 +112,7 @@
   },
   {
     "id": "test-10",
-    "name": "a chessboard, read by rows it looks the same",
+    "name": "a chessboard, where reading by rows gives a different answer",
     "inputs": {
       "mask": [
         [0, 1, 0, 1, 0],

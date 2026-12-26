@@ -149,7 +149,7 @@
   },
   {
     "id": "test-8",
-    "name": "new values go before old groups with the same mean",
+    "name": "repeated values across batches",
     "inputs": {
       "batches": [
         [1, 5, 5.5, 9],

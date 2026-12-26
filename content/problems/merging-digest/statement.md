@@ -8,7 +8,7 @@ For compression $\delta$, a quantile $q$ has the index
 
 $$k(q) = \delta \left( \frac{\arcsin(2q - 1)}{\pi} + \frac{1}{2} \right)$$
 
-It runs from 0 to $\delta$, fast near both ends and slowly in the middle. One group may cover at most 1 on this scale.
+It runs from 0 to $\delta$, fast near both ends and slowly in the middle. Groups are joined only while the result covers at most 1 on this scale.
 
 ## Input
 
@@ -27,7 +27,7 @@ A dictionary:
 
 **Merge a batch.** Skip empty batches. For any other:
 
-1. Treat each new value as a group of weight 1. Put the new and the old groups in one list, sorted by mean. If a new and an old group have the same mean, the new one comes first.
+1. Treat each new value as a group of weight 1. Put the new and the old groups in one list, sorted by mean. If a new and an old group have the same mean, the new one comes first. Old groups with the same mean keep their order.
 2. Let $N$ be the total weight, including this batch. Go through the list and build a new list of groups. Keep $D$, the weight handled so far, and $s$, the index where the current group started.
 3. For the next group with weight $w$, compute $k((D + w) / N) - s$. If this is **more than 1**, or if the new list is empty, start a new group with this mean and weight and set $s = k(D / N)$. Otherwise join it to the current group: the weights add up, and the mean becomes the weighted mean of the two.
 4. Add $w$ to $D$ and continue.
@@ -60,7 +60,7 @@ After the first batch each value is its own group. The second batch adds 4 and 2
 ## Constraints
 
 - 1 to 50 batches with up to 2,000 values in total, and at least one value.
-- `compression` is from 1 to 1,000.
+- `compression` is from 1 to 1,000. `quantiles` are from 0 to 1, and the list may be empty.
 - Weights are whole numbers. Answers are compared with a relative tolerance of $10^{-6}$.
 - No comparison in the tests is close enough for rounding to matter.
 

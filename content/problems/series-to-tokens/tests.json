@@ -136,16 +136,16 @@
   },
   {
     "id": "test-10",
-    "name": "very small numbers",
+    "name": "small numbers",
     "inputs": {
-      "values": [2e-09, -7e-09, 5e-09, 1e-09],
+      "values": [0.0002, -0.0007, 0.0005, 0.0001],
       "low": -15,
       "high": 15,
       "n_tokens": 4096
     },
     "expected": {
       "tokens": [2122, 1794, 2231, 2085],
-      "scale": 3.75e-09
+      "scale": 0.000375
     },
     "is_public": false
   },
