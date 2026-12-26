@@ -11,12 +11,12 @@ This document records how complete the TensorDojo syllabus is and how that was c
 | --- | --- | --- | --- | --- |
 | Learn | 8 | 64 | 375 | 154 |
 | Build in production | 3 | 30 | 153 | 70 |
-| Robotics and autonomous systems | 4 | 27 | 137 | 67 |
-| **Total** | **15** | **121** | **665** | **291** |
+| Robotics and autonomous systems | 5 | 34 | 173 | 85 |
+| **Total** | **16** | **128** | **701** | **309** |
 
-Robotics Foundations is counted under Learn until the robotics section exists in the platform; the robotics row counts the four courses added after it.
+Robotics Foundations is counted under Learn until the robotics section exists in the platform; the robotics row counts the five courses added after it.
 
-Alongside the lessons, the syllabus plans 60 new interactive labs (plus 3 existing visualisations), 8 roadmaps, a notation library of 24 categories with 32 decoded formulas, and 353 ideas for new practice problems. Twelve existing practice problems are linked from 93 lessons. The four new robotics courses add 128 live 3-D simulations, one named by every lesson of those courses, built from 13 shared scenes and 5 small standalone ones.
+Alongside the lessons, the syllabus plans 60 new interactive labs (plus 3 existing visualisations), 8 roadmaps, a notation library of 24 categories with 32 decoded formulas, and 390 ideas for new practice problems. Twelve existing practice problems are linked from 93 lessons. The five new robotics courses add 133 live 3-D simulations, one named by every lesson of those courses, built from 14 shared scenes and 5 small standalone ones.
 
 ## Coverage review
 
@@ -242,5 +242,17 @@ Result: every checklist topic is covered by at least one lesson, except for the 
 | 5. Security of robotic systems | 6 |
 | 6. Assurance frameworks and testing | 4 |
 | 7. Humans, ethics and law | 6 |
+
+#### Machine Learning for Robots (`machine-learning-for-robots`): 36 lessons
+
+| Module | Lessons |
+| --- | --- |
+| 1. The robot learning problem | 4 |
+| 2. Perception for manipulation and navigation | 5 |
+| 3. Imitation learning | 6 |
+| 4. Reinforcement learning and learned dynamics | 6 |
+| 5. Sim-to-real transfer | 5 |
+| 6. Vision-language-action models | 4 |
+| 7. Evaluating and deploying robot policies | 6 |
 
 <!-- prettier-ignore-end -->
