@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { hashKey, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ProblemListDto, StarredProblemDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -70,7 +70,7 @@ function renderWith(
   render(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <Catalogue />
+        <Catalogue serverViewerId={viewer?.id ?? null} />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -89,6 +89,16 @@ describe("sessionPrefetchQuery", () => {
   // header and the status filter would flash signed out and refetch on every page load.
   it("uses the same query key as useSession", () => {
     expect(sessionPrefetchQuery().queryKey).toEqual(SESSION_QUERY_KEY);
+  });
+});
+
+describe("problemListQuery", () => {
+  // Catches: a list fetched while the session lookup failed, which carries the cookie owner's
+  // solved ticks, being shown to the next visitor on the same tab.
+  it("keeps an unknown viewer's list apart from a visitor's", () => {
+    const hash = (viewerId: string | null | undefined) =>
+      hashKey(problemListQuery(parseFilters(new URLSearchParams()), viewerId).queryKey);
+    expect(hash(undefined)).not.toBe(hash(null));
   });
 });
 

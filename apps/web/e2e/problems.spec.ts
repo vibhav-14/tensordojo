@@ -145,9 +145,42 @@ test("the filters show what they are set to before the scripts load", async ({
   // The towers are plain links, so they work already.
   await towers(page).getByRole("link", { name: "Metrics" }).click();
   await expect(page).toHaveURL(/\/problems\?difficulty=easy&tag=metrics$/);
+  await page.waitForLoadState("load");
   // The browser logs each script it was refused; the fixture must still catch anything else.
   const unexpected = consoleErrors.filter((message) => !message.includes("/_next/static/chunks/"));
   consoleErrors.splice(0, consoleErrors.length, ...unexpected);
+});
+
+test("a difficulty chosen before the scripts load still filters the list", async ({ page }) => {
+  let letScriptsLoad = () => {};
+  const chosen = new Promise<void>((resolve) => (letScriptsLoad = resolve));
+  await page.route("**/_next/static/chunks/**/*.js", async (route) => {
+    await chosen;
+    await route.continue();
+  });
+  await page.goto("/problems", { waitUntil: "commit" });
+  await page.getByRole("radio", { name: "Hard" }).click({ force: true });
+  await expect(page.getByRole("radio", { name: "Hard" })).toBeChecked();
+  await expect(page).toHaveURL(/\/problems$/);
+  letScriptsLoad();
+  await expect(page).toHaveURL(/\/problems\?difficulty=hard$/);
+  await expect(page.getByRole("radio", { name: "Hard" })).toBeChecked();
+});
+
+test("the towers fit the room kept for them, so the list does not jump", async ({ page }) => {
+  for (const width of [360, 800, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await openCatalogue(page);
+    const [room, real] = await towers(page).evaluate((nav) => {
+      const probe = document.createElement("div");
+      probe.className = "h-62 xl:h-57";
+      nav.after(probe);
+      const heights = [probe.offsetHeight, (nav as HTMLElement).offsetHeight];
+      probe.remove();
+      return heights;
+    });
+    expect(Math.abs(real! - room!), `${width} px: ${real} for ${room}`).toBeLessThanOrEqual(4);
+  }
 });
 
 test("a search that matches nothing offers to clear the filters", async ({ page, request }) => {
@@ -201,7 +234,7 @@ test("a signed-in user sees their progress and the status filter", async ({ page
 
   // A brand-new user: nothing solved yet, whoever else the shared database holds.
   await expect(page.getByText(`0 / ${list.total} solved`)).toBeVisible();
-  await expect(towers(page).getByRole("link").first()).toContainText(/^.*0 \/ \d+ solved$/);
+  await expect(towers(page).getByRole("link").first()).toContainText(/\D0 \/ \d+ solved$/);
   await expect(page.getByRole("combobox", { name: "Status" })).toHaveText("Any status");
   await expect(page.getByRole("columnheader", { name: "Status" })).toBeAttached();
   await expect(page.getByRole("table").getByText("Not solved")).toHaveCount(list.items.length);

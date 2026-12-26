@@ -1,12 +1,13 @@
 "use client";
 
-import type { MouseEvent } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { IsoPicture, type IsoBox } from "@/components/art/iso-picture";
 import { topicTowersQuery, type TopicTower } from "@/components/city/towers";
 import { cn } from "@/lib/cn";
+import { useSession } from "@/lib/session";
 import { useViewerId } from "@/lib/use-viewer-id";
+import { TOWERS_HEIGHT } from "./catalogue-skeleton";
 import { useCatalogueFilters } from "./use-catalogue-filters";
 
 /** A tower that would pass this many floors gets more blocks per floor instead. */
@@ -36,10 +37,6 @@ export function towerBoxes(tower: TopicTower, side: number, signedIn: boolean): 
   return boxes;
 }
 
-/** Whether the browser should handle a click itself: a new tab, a new window or a download. */
-const opensElsewhere = (event: MouseEvent) =>
-  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-
 /**
  * The biggest topics as towers that filter the list below. They are links to the filtered list,
  * so they work before the page's scripts have loaded; the filter bar's topic menu has the other topics.
@@ -48,10 +45,14 @@ export function TopicTowers({ serverViewerId }: { serverViewerId: string | null 
   const viewerId = useViewerId(serverViewerId);
   const signedIn = Boolean(viewerId);
   const { filters, hrefFor, changeFilters } = useCatalogueFilters();
-  const { data: towers = [] } = useQuery({
+  const session = useSession();
+  const { data: towers = [], isPending } = useQuery({
     ...topicTowersQuery(viewerId ?? null),
     enabled: viewerId !== undefined,
   });
+  // Keep the room while an answer is still to come, so the list does not jump up and down.
+  const waiting = isPending && !(viewerId === undefined && session.isError);
+  if (waiting) return <div className={TOWERS_HEIGHT} />;
   if (towers.length === 0) return null;
   const tallest = Math.max(...towers.map((tower) => tower.total));
   const side = Math.max(2, Math.ceil(Math.sqrt(tallest / MAX_FLOORS)));
@@ -72,8 +73,8 @@ export function TopicTowers({ serverViewerId }: { serverViewerId: string | null 
                 href={hrefFor({ ...filters, tag, page: 1 })}
                 prefetch={false}
                 aria-current={current || undefined}
-                onClick={(event) => {
-                  if (opensElsewhere(event)) return;
+                // Not called for a click that opens a new tab or window.
+                onNavigate={(event) => {
                   event.preventDefault();
                   changeFilters({ tag });
                 }}
@@ -92,6 +93,9 @@ export function TopicTowers({ serverViewerId }: { serverViewerId: string | null 
                     {signedIn ? `${tower.solved} / ${tower.total}` : tower.total}
                     <span className="sr-only">{signedIn ? " solved" : " problems"}</span>
                   </span>
+                  {current ? (
+                    <span className="sr-only">, choose again to show every topic</span>
+                  ) : null}
                 </span>
               </Link>
             </li>

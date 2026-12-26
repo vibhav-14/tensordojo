@@ -34,19 +34,18 @@ export default async function ProblemsPage({
     queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => undefined),
     queryClient.prefetchQuery(tagsQuery()),
   ]);
-  await queryClient.prefetchQuery(problemListQuery(filters, viewer?.id ?? null, cookie));
+  // undefined: the session lookup failed, so who this is is unknown.
+  const viewerId = viewer === undefined ? undefined : (viewer?.id ?? null);
+  await queryClient.prefetchQuery(problemListQuery(filters, viewerId, cookie));
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6">
       <CatalogueIntro />
       <Suspense fallback={<div className={TOWERS_HEIGHT} />}>
-        <TopicTowersSection
-          viewerId={viewer === undefined ? undefined : (viewer?.id ?? null)}
-          cookie={cookie}
-        />
+        <TopicTowersSection viewerId={viewerId} cookie={cookie} />
       </Suspense>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <Catalogue serverViewerId={viewer?.id ?? null} />
+        <Catalogue serverViewerId={viewerId} />
       </HydrationBoundary>
     </div>
   );

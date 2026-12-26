@@ -42,8 +42,10 @@ export default async function TopicPage({ params }: PageProps<"/problem-list/[ta
   const cookie = (await headers()).get("cookie") ?? undefined;
   const queryClient = new QueryClient();
   queryClient.setQueryData(tagsQuery().queryKey, tags);
-  const viewer = await queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => null);
-  await queryClient.prefetchQuery(problemListQuery(topicFilters(slug), viewer?.id ?? null, cookie));
+  const viewer = await queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => undefined);
+  // undefined: the session lookup failed, so who this is is unknown.
+  const viewerId = viewer === undefined ? undefined : (viewer?.id ?? null);
+  await queryClient.prefetchQuery(problemListQuery(topicFilters(slug), viewerId, cookie));
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
@@ -74,7 +76,7 @@ export default async function TopicPage({ params }: PageProps<"/problem-list/[ta
         </p>
       </header>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <TopicProblems tag={slug} serverViewerId={viewer?.id ?? null} />
+        <TopicProblems tag={slug} serverViewerId={viewerId} />
       </HydrationBoundary>
     </div>
   );

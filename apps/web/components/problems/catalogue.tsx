@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { hashKey, useQuery } from "@tanstack/react-query";
 import type { ProblemListDto } from "@tensordojo/shared";
 import { starListQuery } from "@/components/engagement/queries";
 import { StarIcon } from "@/components/engagement/star-button";
@@ -54,21 +54,25 @@ function CountsSummary({
 }
 
 /** The filterable problem list. Its filters live in the URL (see useCatalogueFilters). */
-export function Catalogue({ serverViewerId = null }: { serverViewerId?: string | null }) {
+export function Catalogue({ serverViewerId }: { serverViewerId: string | null | undefined }) {
   const { filters, navigate, changeFilters } = useCatalogueFilters();
   // The viewer the server rendered for until the browser's session answers, so hydration
   // matches the server's HTML instead of flashing a signed-out list (see useViewerId).
+  // Undefined while neither could say who this is.
   const viewerId = useViewerId(serverViewerId);
-  const signedIn = viewerId !== null;
+  const signedIn = Boolean(viewerId);
+  const listQuery = problemListQuery(filters, viewerId);
   const list = useQuery({
-    ...problemListQuery(filters, viewerId),
+    ...listQuery,
     // Keep the old page on screen while the next loads, but never across users.
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[2] === viewerId ? previous : undefined,
+      hashKey([previousQuery?.queryKey[2]]) === hashKey([listQuery.queryKey[2]])
+        ? previous
+        : undefined,
   });
   const tags = useQuery(tagsQuery());
   // One request for every row's star; the catalogue API itself knows nothing about stars.
-  const stars = useQuery({ ...starListQuery(viewerId ?? ""), enabled: viewerId !== null });
+  const stars = useQuery({ ...starListQuery(viewerId ?? ""), enabled: signedIn });
   const starredSlugs = useMemo(
     () => (stars.data ? new Set(stars.data.map((s) => s.slug)) : undefined),
     [stars.data],

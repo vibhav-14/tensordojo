@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useEffectEvent, useId, useRef } from "react";
 import { cn } from "@/lib/cn";
 
 interface SegmentedControlProps<T extends string> {
@@ -21,8 +21,16 @@ export function SegmentedControl<T extends string>({
   hideLegend = false,
 }: SegmentedControlProps<T>) {
   const name = useId();
+  const group = useRef<HTMLFieldSetElement>(null);
+  // Radios work before the page's scripts have loaded, and React keeps a choice made then
+  // without reporting it: pass it on once.
+  const reportEarlyChoice = useEffectEvent(() => {
+    const checked = group.current?.querySelector<HTMLInputElement>("input:checked")?.value;
+    if (checked !== undefined && checked !== value) onChange(checked as T);
+  });
+  useEffect(() => reportEarlyChoice(), []);
   return (
-    <fieldset className="min-w-0">
+    <fieldset ref={group} className="min-w-0">
       <legend className={hideLegend ? "sr-only" : "mb-1.5 text-sm font-medium text-fg"}>
         {legend}
       </legend>
@@ -44,6 +52,8 @@ export function SegmentedControl<T extends string>({
               value={option.value}
               checked={option.value === value}
               onChange={() => onChange(option.value)}
+              // A browser must not restore an old choice over the current value.
+              autoComplete="off"
               className="sr-only"
             />
             {option.label}
