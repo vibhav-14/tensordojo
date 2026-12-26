@@ -5,6 +5,23 @@ summary: "Derive PCA as the search for the directions along which data vary most
 estimated_minutes: 25
 prerequisites: [low-rank-approximation, data-as-matrices, quadratic-forms]
 notation: [pca-sample-mean-vector, pca-covariance-matrix, pca-scores, design-matrix, truncated-svd]
+readings:
+  - kind: paper
+    title: "A Tutorial on Principal Component Analysis"
+    authors: ["Jonathon Shlens"]
+    year: 2014
+    where: "arXiv:1404.1100"
+    url: "https://arxiv.org/abs/1404.1100"
+    level: intro
+    why: "A gentle derivation of PCA from the covariance matrix and the SVD, with its assumptions spelled out."
+  - kind: book
+    title: "Mathematics for Machine Learning"
+    authors: ["Marc Peter Deisenroth", "A. Aldo Faisal", "Cheng Soon Ong"]
+    year: 2020
+    where: "Chapter 10, Dimensionality Reduction with Principal Component Analysis"
+    url: "https://mml-book.com"
+    level: core
+    why: "Derives PCA both as maximum variance and as minimum reconstruction error, then links it to the SVD."
 ---
 
 A dataset with $d = 1000$ features rarely varies freely in all $1000$ directions. Pixels next to each other move together, related measurements track each other, and word counts of similar words rise and fall in step. **Principal component analysis** (PCA) finds a new set of perpendicular axes ordered by how much the data spread along them, so that a handful of axes can stand in for the original thousand. It is the SVD applied to centred data, with a statistical story attached.
