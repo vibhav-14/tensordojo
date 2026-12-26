@@ -1,0 +1,22 @@
+slug: tensor-product
+title: "Tensor Product"
+difficulty: easy
+tags: [linear-algebra, microsoft-quantum-katas]
+function:
+  name: tensor_product
+  parameters:
+    - name: a
+      type: "list[list[float]]"
+      description: "First matrix, with n rows and m columns."
+      example: "[[2, -1]]"
+    - name: b
+      type: "list[list[float]]"
+      description: "Second matrix, with k rows and l columns."
+      example: "[[3], [4]]"
+  returns:
+    type: "list[list[float]]"
+    description: "The matrix of n by m blocks, each a scaled copy of b."
+is_premium: false
+visualization: null
+related: [matrix-transpose, cosine-similarity-matrix]
+notation: [kronecker-product, matrix-entry]
