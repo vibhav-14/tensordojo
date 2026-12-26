@@ -43,7 +43,9 @@ This reaches its maximum $\frac14$ at $x = 0$ and falls towards $0$ in both tail
 The **hyperbolic tangent** $\tanh x = \frac{e^x - e^{-x}}{e^x + e^{-x}}$ is a rescaled sigmoid: $\tanh x = 2\sigma(2x) - 1$. It maps to $(-1, 1)$, is odd, and has derivative $1 - \tanh^2 x$, with maximum slope $1$ at the origin. For instance $\tanh 0.7 \approx 0.6044$, and $2\sigma(1.4) - 1 \approx 0.6044$ as well.
 
 The **softplus** $\operatorname{softplus}(x) = \ln(1 + e^x)$ is a smooth, always-positive version of ReLU: it is close to $0$ for very negative $x$ and close to $x$ for large $x$, with no kink. Its derivative is
+
 $$\frac{d}{dx}\ln(1 + e^x) = \frac{e^x}{1 + e^x} = \sigma(x)$$
+
 so the softplus is an antiderivative of the sigmoid, and the sigmoid is a smoothed version of ReLU's step-shaped slope. Move the input in the lab and watch each curve's slope.
 
 ```lab

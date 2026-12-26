@@ -62,6 +62,8 @@ const PRESETS: { name: string; matrix: Matrix }[] = [
 ];
 
 const fmtAngle = (degrees: number) => `${formatNumber(degrees, 1)}°`;
+/** The angle between x and A x when they do differ, so it never reads as none. */
+const fmtTurn = (degrees: number) => (Math.abs(degrees) < 0.05 ? "<0.1°" : fmtAngle(degrees));
 
 function describeProbe({ x, image, stretch, turn, rayleigh, alignment }: Probe): string {
   const start = `x = ${fmtVec(x)} goes to A x = ${fmtVec(image)}`;
@@ -72,9 +74,9 @@ function describeProbe({ x, image, stretch, turn, rayleigh, alignment }: Probe):
     case "eigen":
       return `${start}, on the same line${rayleigh < 0 ? " but flipped to the opposite side" : ""}: x is an eigenvector with eigenvalue ${fmt2(rayleigh)}.`;
     case "near":
-      return `${start}, ${length} and turned by ${fmtAngle(turn!)}: an eigen-direction is close by.`;
+      return `${start}, ${length} and turned by ${fmtTurn(turn!)}: an eigen-direction is close by.`;
     case "turned":
-      return `${start}, ${length} and turned by ${fmtAngle(turn!)}, so x is not an eigenvector.`;
+      return `${start}, ${length} and turned by ${fmtTurn(turn!)}, so x is not an eigenvector.`;
   }
 }
 

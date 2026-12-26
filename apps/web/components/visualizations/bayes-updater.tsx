@@ -98,19 +98,21 @@ function buildScenario(key: ScenarioKey, s: Settings): Scenario {
   }
 }
 
-// Belief that is not exactly 0 or 1 never reads as if it were: no evidence here can settle it.
+// Belief that is not certain never reads as if it were. Floating point rounds belief close to 1 up
+// to 1, so certainty shows in the other hypotheses: they are all exactly 0.
+const isCertain = (belief: readonly number[]) => belief.filter((p) => p > 0).length === 1;
 /** A probability as a percentage, keeping small ones readable: 0.5%, 10.2%, 61%. */
-function fmtPercent(p: number): string {
+function fmtPercent(p: number, certain = p === 1): string {
   const percent = Number((p * 100).toFixed(1));
   if (percent === 0 && p > 0) return "<0.1%";
-  if (percent === 100 && p < 1) return ">99.9%";
+  if (percent === 100 && !certain) return ">99.9%";
   return `${percent}%`;
 }
 /** Four decimals without trailing zeros, or powers of ten for smaller ones. */
-function fmtProbability(p: number): string {
+function fmtProbability(p: number, certain = p === 1): string {
   if (p > 0 && p < 0.0001) return p.toExponential(1).replace("-", "−");
   const rounded = Number(p.toFixed(4));
-  return rounded === 1 && p < 1 ? ">0.9999" : String(rounded);
+  return rounded === 1 && !certain ? ">0.9999" : String(rounded);
 }
 const fmtCount = (n: number) => Math.round(n).toLocaleString("en-GB");
 
@@ -118,17 +120,16 @@ const fmtCount = (n: number) => Math.round(n).toLocaleString("en-GB");
 const TIE = 1e-9;
 
 function describeBelief({ hypotheses, values }: Scenario, belief: readonly number[]): string {
+  const certain = isCertain(belief);
   if (!values || hypotheses.length <= 3) {
-    return hypotheses.map((name, i) => `${name} ${fmtPercent(belief[i]!)}`).join(", ");
+    return hypotheses.map((name, i) => `${name} ${fmtPercent(belief[i]!, certain)}`).join(", ");
   }
   const highest = Math.max(...belief);
-  const peaks = hypotheses.filter((_, i) => highest - belief[i]! < TIE);
   const average = `with mean ${formatNumber(mean(values, belief), 3)}`;
-  if (peaks.length === hypotheses.length) {
+  if (highest - Math.min(...belief) < TIE) {
     return `spread evenly over all ${hypotheses.length} values (${fmtPercent(highest)} each), ${average}`;
   }
-  const each = peaks.length > 1 ? " each" : "";
-  return `most on ${peaks.join(" and ")} (${fmtPercent(highest)}${each}), ${average}`;
+  return `most on ${hypotheses[belief.indexOf(highest)]} (${fmtPercent(highest, certain)}), ${average}`;
 }
 
 /** "3 × Click, 17 × No click", in the order the outcomes are listed. */
@@ -237,7 +238,7 @@ function BeliefChart({
                 fontSize={12}
                 fill="var(--fg)"
               >
-                {fmtPercent(after)}
+                {fmtPercent(after, isCertain(belief))}
               </text>
             ) : null}
             <text
@@ -273,7 +274,7 @@ function LikelihoodTable({ scenario, lastOutcome }: { scenario: Scenario; lastOu
           {scenario.outcomes.map((name, e) => (
             <th key={name} scope="col" className={headClasses}>
               {name}
-              {e === lastOutcome ? <span className="block text-fg">last seen</span> : null}
+              {e === lastOutcome ? <span className="block text-fg">last used</span> : null}
             </th>
           ))}
         </tr>
@@ -331,7 +332,9 @@ function UpdateTable({ scenario, last }: { scenario: Scenario; last: EvidenceUpd
             <td className={cellClasses}>{fmtProbability(last.before[i]!)}</td>
             <td className={cellClasses}>{fmtProbability(last.likelihood[i]!)}</td>
             <td className={cellClasses}>{fmtProbability(last.joint[i]!)}</td>
-            <td className={cellClasses}>{last.after ? fmtProbability(last.after[i]!) : "none"}</td>
+            <td className={cellClasses}>
+              {last.after ? fmtProbability(last.after[i]!, isCertain(last.after)) : "none"}
+            </td>
           </tr>
         ))}
         <tr>

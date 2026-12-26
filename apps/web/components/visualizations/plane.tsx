@@ -43,7 +43,7 @@ export function fmtTyped(value: number): string {
   const text = String(value);
   return /\.\d{3,}|e/.test(text) ? text.replaceAll("-", "−") : formatNumber(value, 2);
 }
-export const fmtVec = (v: Vec) => `(${fmt2(v.x)}, ${fmt2(v.y)})`;
+export const fmtVec = (v: Vec, format = fmt2) => `(${format(v.x)}, ${format(v.y)})`;
 export const fmtMatrix = (m: Matrix, format = fmt2) =>
   `[[${format(m.a)}, ${format(m.b)}], [${format(m.c)}, ${format(m.d)}]]`;
 

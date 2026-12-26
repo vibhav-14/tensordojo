@@ -23,6 +23,15 @@ describe("VectorPlayground", () => {
     described("the angle between them is 49.4°, so u · v = ‖u‖ ‖v‖ cos θ = 2.24 × 2.06 × 0.65");
   });
 
+  // Catches: typed components rounded in the text, so that its dot product looks wrong.
+  it("shows typed components in full", () => {
+    render(<VectorPlayground />);
+    fireEvent.change(entry("u, x component"), { target: { value: "1" } });
+    fireEvent.change(entry("v, x component"), { target: { value: "1" } });
+    fireEvent.change(entry("v, y component"), { target: { value: "-1.001" } });
+    described("u = (1.00, 1.00) and v = (1.00, −1.001). Their dot product is −0.0010");
+  });
+
   // Catches: an overlay that shows the wrong combination for the chosen mode.
   it.each([
     ["u + v", "u + v = (2.50, 3.00)"],

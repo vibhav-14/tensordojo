@@ -15,7 +15,8 @@ import {
   type Orientation,
   type Vec,
 } from "./matrix-math";
-import { formatNumber, linearScale, round } from "./plot";
+import { fmt2, fmtMatrix, fmtTyped, fmtVec } from "./plane";
+import { linearScale, round } from "./plot";
 import { useAnnouncer } from "./use-announcer";
 
 const WIDTH = 360;
@@ -55,8 +56,6 @@ const PRESETS: { name: string; matrix: Matrix }[] = [
 
 const DEFAULT_MATRIX: Matrix = { a: 1.5, b: 0.5, c: 0.5, d: 1 };
 
-const fmt = (value: number) => formatNumber(value, 2);
-const fmtVec = (v: Vec) => `(${fmt(v.x)}, ${fmt(v.y)})`;
 const draftsOf = (m: Matrix) =>
   Object.fromEntries(CELLS.map(({ cell }) => [cell, String(m[cell])])) as Record<Cell, string>;
 
@@ -74,7 +73,7 @@ const AREA_COLOR: Record<Orientation, string> = {
 };
 
 function describeArea(det: number): string {
-  const area = `the unit square becomes a parallelogram of area ${fmt(Math.abs(det))}`;
+  const area = `the unit square becomes a parallelogram of area ${fmt2(Math.abs(det))}`;
   switch (orientation(det)) {
     case "flat":
       return "the unit square collapses onto a line or a point, area 0";
@@ -88,14 +87,14 @@ function describeArea(det: number): string {
 function describeEigen(e: Eigen): string {
   switch (e.kind) {
     case "complex":
-      return `The eigenvalues are complex, ${fmt(e.re)} ± ${fmt(e.im)}i, so no real direction is kept.`;
+      return `The eigenvalues are complex, ${fmt2(e.re)} ± ${fmt2(e.im)}i, so no real direction is kept.`;
     case "scalar":
-      return `Every direction is an eigenvector, with eigenvalue ${fmt(e.value)}.`;
+      return `Every direction is an eigenvector, with eigenvalue ${fmt2(e.value)}.`;
     case "real":
       return e.pairs.length === 1
-        ? `One eigen-direction: ${fmtVec(e.pairs[0]!.vector)} is scaled by ${fmt(e.pairs[0]!.value)}.`
+        ? `One eigen-direction: ${fmtVec(e.pairs[0]!.vector)} is scaled by ${fmt2(e.pairs[0]!.value)}.`
         : `Eigenvectors: ${e.pairs
-            .map((p) => `${fmtVec(p.vector)} is scaled by ${fmt(p.value)}`)
+            .map((p) => `${fmtVec(p.vector)} is scaled by ${fmt2(p.value)}`)
             .join(", and ")}.`;
   }
 }
@@ -103,8 +102,8 @@ function describeEigen(e: Eigen): string {
 function describe(m: Matrix): string {
   const det = determinant(m);
   return (
-    `The matrix [[${fmt(m.a)}, ${fmt(m.b)}], [${fmt(m.c)}, ${fmt(m.d)}]] sends î to ${fmtVec({ x: m.a, y: m.c })} ` +
-    `and ĵ to ${fmtVec({ x: m.b, y: m.d })}. Its determinant is ${fmt(det)}: ${describeArea(det)}. ` +
+    `The matrix ${fmtMatrix(m, fmtTyped)} sends î to ${fmtVec({ x: m.a, y: m.c }, fmtTyped)} ` +
+    `and ĵ to ${fmtVec({ x: m.b, y: m.d }, fmtTyped)}. Its determinant is ${fmt2(det)}: ${describeArea(det)}. ` +
     describeEigen(eigen(m))
   );
 }
@@ -127,7 +126,7 @@ function Arrow({ to, color, markerId }: { to: Vec; color: string; markerId: stri
 export default function MatrixTransform2d() {
   const [matrix, setMatrix] = useState<Matrix>(DEFAULT_MATRIX);
   const [drafts, setDrafts] = useState(() => draftsOf(DEFAULT_MATRIX));
-  const [dragging, setDragging] = useState<"i" | "j" | null>(null);
+  const [dragging, setDragging] = useState<{ which: "i" | "j"; pointerId: number } | null>(null);
   // The handle last grabbed is drawn on top, so it stays reachable when the two overlap.
   const [topHandle, setTopHandle] = useState<"i" | "j">("j");
   const svgRef = useRef<SVGSVGElement>(null);
@@ -172,20 +171,22 @@ export default function MatrixTransform2d() {
   };
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
-    if (!dragging) return;
+    if (dragging?.pointerId !== event.pointerId) return;
     const p = pointerToPlane(event);
     if (!p) return;
-    setAll(dragging === "i" ? { ...matrix, a: p.x, c: p.y } : { ...matrix, b: p.x, d: p.y });
+    setAll(dragging.which === "i" ? { ...matrix, a: p.x, c: p.y } : { ...matrix, b: p.x, d: p.y });
   };
 
   const startDrag = (which: "i" | "j") => (event: PointerEvent<SVGCircleElement>) => {
+    // One pointer at a time, and only its main button, as in Plane.
+    if (dragging !== null || event.button !== 0) return;
     svgRef.current?.setPointerCapture(event.pointerId);
-    setDragging(which);
+    setDragging({ which, pointerId: event.pointerId });
     setTopHandle(which);
   };
 
-  const endDrag = () => {
-    if (!dragging) return;
+  const endDrag = (event: PointerEvent<SVGSVGElement>) => {
+    if (dragging?.pointerId !== event.pointerId) return;
     setDragging(null);
     announce();
   };
@@ -295,7 +296,7 @@ export default function MatrixTransform2d() {
                     fontSize={11}
                     fill="var(--fg)"
                   >
-                    λ = {fmt(value)}
+                    λ = {fmt2(value)}
                   </text>
                 </g>
               ))
@@ -325,7 +326,7 @@ export default function MatrixTransform2d() {
             cy={round(sy(at.y))}
             r={HANDLE_RADIUS}
             fill={color}
-            fillOpacity={dragging === which ? 0.45 : 0.18}
+            fillOpacity={dragging?.which === which ? 0.45 : 0.18}
             stroke={color}
             className="cursor-grab touch-none"
             onPointerDown={startDrag(which)}
@@ -381,11 +382,11 @@ export default function MatrixTransform2d() {
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           <dt className="text-fg-muted">det</dt>
-          <dd className="font-mono tabular-nums">{fmt(det)}</dd>
+          <dd className="font-mono tabular-nums">{fmt2(det)}</dd>
           <dt className="text-fg-muted">î lands at</dt>
-          <dd className="font-mono tabular-nums">{fmtVec(iHat)}</dd>
+          <dd className="font-mono tabular-nums">{fmtVec(iHat, fmtTyped)}</dd>
           <dt className="text-fg-muted">ĵ lands at</dt>
-          <dd className="font-mono tabular-nums">{fmtVec(jHat)}</dd>
+          <dd className="font-mono tabular-nums">{fmtVec(jHat, fmtTyped)}</dd>
         </dl>
       </div>
 

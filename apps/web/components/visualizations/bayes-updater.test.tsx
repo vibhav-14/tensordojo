@@ -113,12 +113,16 @@ describe("BayesUpdater", () => {
     for (let i = 0; i < 6; i++) press("Device mismatch");
     described("Posterior belief: Fraud >99.9%, Legitimate <0.1%.");
     expect(cells(/last update/i, "Fraud").at(-1)).toBe(">0.9999");
+    // Enough of it for floating point to round the belief to exactly 1.
+    for (let i = 0; i < 20; i++) press("Device mismatch");
+    described("Posterior belief: Fraud >99.9%, Legitimate <0.1%.");
+    expect(cells(/last update/i, "Fraud").at(-1)).toBe(">0.9999");
     slide("Base rate of fraud", 1);
     described("Posterior belief: Fraud 100%, Legitimate 0%.");
   });
 
   // Catches: a flat prior, which the lesson sets, described as favouring the first value.
-  it("describes flat and tied beliefs as such", () => {
+  it("describes a flat prior as flat, and a peak by its value", () => {
     render(<BayesUpdater />);
     choose("Unknown coin");
     slide("Prior a (heads)", 1);
@@ -139,7 +143,7 @@ describe("BayesUpdater", () => {
     press("No click");
     expect(screen.getByRole("table", { name: /last update.*: No click/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("columnheader", { name: /^No click\s*last seen$/ }),
+      screen.getByRole("columnheader", { name: /^No click\s*last used$/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Click" })).toBeInTheDocument();
   });

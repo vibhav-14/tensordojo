@@ -58,7 +58,7 @@ The determinant is also constrained. From $\mathbf{Q}^\top\mathbf{Q} = \mathbf{I
 
 In the plane every orthogonal matrix is one of two kinds.
 
-- **Rotations,** $\det = +1$: the matrix $\begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}$. The example above is a rotation with $\cos\theta = 0.6$, $\sin\theta = 0.8$, about $53°$ counter-clockwise.
+- **Rotations,** $\det = +1$: the matrix $\begin{pmatrix} \cos\theta & -\sin\theta \\ \sin\theta & \cos\theta \end{pmatrix}$. The example above is a rotation with $\cos\theta = 0.6$, $\sin\theta = 0.8$, about $53°$ anticlockwise.
 - **Reflections,** $\det = -1$: for example $\begin{pmatrix} 0.6 & 0.8 \\ 0.8 & -0.6 \end{pmatrix}$. Its columns are orthonormal, and its determinant is $-0.36 - 0.64 = -1$. It flips the plane over a line through the origin and fixes the vectors on that line: $(2, 1)$ is sent to $(1.2 + 0.8,\ 1.6 - 0.6) = (2, 1)$.
 
 Permutation matrices, which reorder coordinates, are orthogonal too; swapping two coordinates is a reflection.

@@ -12,6 +12,7 @@ import {
   Segment,
   Shape,
   fmt2,
+  fmtTyped,
   fmtVec,
   type PlaneView,
 } from "./plane";
@@ -100,7 +101,7 @@ function describe(mode: Mode, u: Vec, v: Vec, c: number): string {
       : `the angle between them is ${fmtAngle(angle)}, so u · v = ‖u‖ ‖v‖ cos θ = ` +
         `${fmt2(norm(u, "l2"))} × ${fmt2(norm(v, "l2"))} × ${fmt2(Math.cos((angle * Math.PI) / 180))}`;
   return (
-    `u = ${fmtVec(u)} and v = ${fmtVec(v)}. Their dot product is ${fmt2(dot(u, v))} and ${angleText}. ` +
+    `u = ${fmtVec(u, fmtTyped)} and v = ${fmtVec(v, fmtTyped)}. Their dot product is ${fmt2(dot(u, v))} and ${angleText}. ` +
     describeMode(mode, u, v, c)
   );
 }

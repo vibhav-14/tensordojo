@@ -44,6 +44,18 @@ describe("EigenDirectionFinder", () => {
     described("x is an eigenvector with eigenvalue 4.00");
   });
 
+  // Catches: a vector called turned by 0.0°, or typed entries rounded until the matrix looks scalar.
+  it("never reads a small turn as none", () => {
+    render(<EigenDirectionFinder />);
+    const cells = screen.getAllByRole("spinbutton");
+    ["3", "0", "0", "2.999"].forEach((value, i) =>
+      fireEvent.change(cells[i]!, { target: { value } }),
+    );
+    fireEvent.change(slider(), { target: { value: "45" } });
+    described("A = [[3.00, 0.00], [0.00, 2.999]]");
+    described("turned by <0.1°, so x is not an eigenvector");
+  });
+
   // Catches: each kind of matrix described as if it had two ordinary eigenvalues.
   it.each([
     ["Rotation", "The eigenvalues 0.00 ± 1.00i are complex: A turns every real direction"],
