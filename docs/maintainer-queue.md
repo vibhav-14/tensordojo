@@ -6,62 +6,37 @@
 
 | Lane | What | Start with |
 |---|---|---|
-| **P: platform** | app code: unfinished branches, the simulation engine, the redesign, contests | P1, the judge fix |
-| **M: courses** | nine courses, 307 lessons, with their problems, labs and simulations | M1, Inference Engineering module 2 |
+| **P: platform** | app code: the redesign, contests, simulation formats, judge follow-ups | P5, the new design |
+| **M: courses** | nine courses, 298 lessons, with their problems, labs and simulations | M1, Inference Engineering module 4 |
 
 Every PR gets a fresh review and green CI before it merges, the same as the collaborator's.
 
 ## Lane P: platform
 
-P1 to P4 already have branches with most of the work done, so continue on those. The full review is a comment on each PR.
+**Merged on 2026-12-26:** judge time limits and isolation (PR #39), the 3-D simulation engine (#40), four maths labs (#38), the Library and lesson readings (#28), and the locked contest editor (#27).
 
-### P1. Judge time limits and isolation: [PR #39](https://github.com/vibhav-14/tensordojo/pull/39)
+### P1. Judge follow-ups
 
-Branch `slice/judge-function-isolation`. This stops a submission from beating the time limit or interfering with the judge. **No rated contest may run until it is merged.** The security review found no way to get an unearned "accepted".
+Branch `fix/judge-followups`. The isolation work is merged, with every point of its review (S1 to S6). These are the known leftovers.
 
-- [ ] **Fix the one failing CI test** (447 passed, 1 failed): `tests/test_docker_integration.py::test_a_detached_grandchild_does_not_survive_a_crashed_case`. The first case crashes and leaves a detached process behind. The second case should pass on a fresh worker, but it is reported as `not_run`. The cause is not known yet. Find it; don't loosen the test. It runs only on Linux with Docker, so use CI if you have no Docker.
-- [ ] Fix **S1**, **S2** and **S5** from the review, each with its test.
-- [ ] Fix the review's nits, or say in the PR why not.
-- [ ] Get another fresh security review of the final diff before you mark it ready.
-- [ ] Then, in a separate PR (`fix/judge-followups`): **S3**, **S4** and **S6**. S4 must land before any problem uses `checker: float`.
+- [ ] Removing a slow container can take longer than the API waits for the judge (60 s). Bound it, or answer before cleaning up.
+- [ ] A submission that passes its output pipe to another process can keep the harness waiting without a limit.
+- [ ] The 5 s wall limit can fail an honest solution on an overloaded host. Measure it on the production machine.
+- [ ] Test the sandbox under gVisor before launch.
 
-### P2. Four maths labs: [PR #38](https://github.com/vibhav-14/tensordojo/pull/38)
+### P4. The 3-D simulation engine: the rest
 
-Branch `slice/maths-labs-1`. The labs are finished and the maths is correct, but some on-screen messages are wrong for inputs learners will try. None of the review's findings has been fixed yet.
+The engine, its runner and three simulations are on `main`: a two-link arm, a 1-D Kalman filter and a quadrotor's attitude. Build the rest of `workflow.md`, Phase C additions, part 3, as separate PRs:
 
-- [ ] **Fix the one failing CI test:** `apps/web/e2e/visualizations.spec.ts:177`. It clicks a button named "Step", and with the new labs the style guide page has two. Make the test pick the one it means.
-- [ ] Fix all 8 should-fix items, each with a test that fails first, and the weak tests the review lists.
-- [ ] Finding 8: put `touch-none` on the drag handles only, in `matrix-transform-2d.tsx` too.
-- [ ] Fix the nits, except nit 10 (a later clean-up) and nit 11 (P5 gives every lab a picture). For nit 12, use "anticlockwise".
-- [ ] Extend `registry-content.test.ts` to cover `labs.yaml` and the lab keys in lessons.
-- [ ] Add a browser test that opens an edited lesson at 360 px and checks that nothing in the lab card is cut off.
-
-### P3. Library page, then the contest editor
-
-**First, [PR #28](https://github.com/vibhav-14/tensordojo/pull/28), the Library page.** Branch `slice/readings-library`. It must merge **before** #27 and keeps migration `0006`.
-- [ ] The last commit is unfinished work that nobody has reviewed. It groups the Library by course and topic. Go through the review comment item by item and check what is done.
-- [ ] Two deliberate breaks were not caught by the API tests: removing the ordering by slug, and removing the ordering by lesson position. Add tests for them if they matter.
-- [ ] Check the citation corrections in the review against the sources themselves.
-
-**Then [PR #27](https://github.com/vibhav-14/tensordojo/pull/27), the locked contest editor.** Branch `slice/d2-locked-editor`.
-- [ ] After #28 merges, merge `main` and regenerate this branch's migration as `0007`.
-- [ ] Blockers B1 to B3 and the API items (S2, S3, S8, S9, N1) are committed; the 60 API tests run for them passed. The web items (S1, S4 to S7, S10 and the nits) are written in the last commit, but the full tests have not been confirmed. Check them all, and S11, against the review.
-- [ ] Work through "Needs a real browser" at the end of the review, in Chrome, Firefox and Safari where you can.
-- [ ] Get a fresh review of the whole PR.
-
-### P4. The 3-D simulation engine
-
-Branch `slice/sim-engine`, pushed, **no PR yet and never reviewed**. It has the engine, a runner with faults and plots, and three simulations: a two-link arm, a 1-D Kalman filter and a quadrotor's attitude.
-
-- [ ] Merge `main`, run its unit tests and `apps/web/e2e/sims.spec.ts`. The last work was on a page overflow at 360 px that came from the site header; confirm it is gone.
-- [ ] Open a draft PR with desktop and 360 px screenshots, and get a fresh review.
-- [ ] Then build the rest of `workflow.md`, Phase C additions, part 3, as separate PRs: the `sim.yaml` format in both validators, the `sim` lesson directive, and learner controllers in Python in the browser.
+- [ ] the `sim.yaml` format, in both validators;
+- [ ] the `sim` lesson directive;
+- [ ] learner controllers in Python, in the browser.
 
 ### P5. The new design: "Tensor"
 
 The clickable mockup and its source are on branch `design/tensor-mockup`, in `docs/design/tensor/`. Open `tensor.html` in a browser; the bar at the top switches between Home, Problems, Lesson and Solve, and between night and day.
 
-Start after P2 to P4 merge, because they change the same pages. One PR each:
+One PR each:
 
 1. [ ] `design/1-foundation`: colours and fonts in `apps/web/app/globals.css`, the header, the logo and the home page with the 3-D block city.
 2. [ ] `design/2-problems`: the Problems page, with topic towers that filter the list. Also fix the filter labels, which are blank until JavaScript loads (`components/ui/select.tsx`).
@@ -77,7 +52,7 @@ What must hold:
 
 ### P6. Contests: similarity check, review queue, ratings
 
-The plan is [`plan-tensor-competes.md`](plan-tensor-competes.md). Start after P1 and P3.
+The plan is [`plan-tensor-competes.md`](plan-tensor-competes.md). The locked editor and its event log are merged. Start after P1. An entry in that log is evidence for a person to read, never a penalty by itself; `contest-integrity.md` lists what each entry can innocently mean.
 
 - [ ] `fix/similarity-engine`: fix the 5 blockers in the review on [PR #25](https://github.com/vibhav-14/tensordojo/pull/25). **Do not connect the engine to contests until a fresh review passes:** today it would flag honest people.
 - [ ] Phase D3: editor replay storage and the review queue for moderators.
@@ -95,7 +70,7 @@ One module per PR, in the order of each syllabus.
 
 | Order | Course | Lessons left | Start at | Branch prefix |
 |---|---|---|---|---|
-| **M1** | Inference Engineering | 45 | module 2 (module 1 is merged) | `content/ie-` |
+| **M1** | Inference Engineering | 36 | module 4 (modules 1 to 3 are merged) | `content/ie-` |
 | **M2** | Production AI Systems | 46 | module 2, `serving-and-scaling` (module 1 is merged; keep the older lesson `what-changes-in-production`) | `content/pais-` |
 | **M3** | ML Engineering and MLOps | 18 | module 1 | `content/mle-` |
 | **M4** | Robotics Foundations | 25 | module 2 (module 1 is merged) | `content/rf-` |
@@ -109,6 +84,6 @@ One module per PR, in the order of each syllabus.
 - **Open question:** the robustness lesson in Safety-Critical Autonomy requires `deep-learning-foundations/adversarial-examples`.
 - **Small fix:** the reading times in the syllabi for the first modules of Inference Engineering and Production AI Systems no longer match the finished lessons.
 - **Roadmaps:** Inference engineer, Production AI engineer, Machine learning engineer, Robotics engineer.
-- **Readings,** once #28 is merged, for these courses.
+- **Readings** for these courses. Inference Engineering module 3 has them; modules 1 and 2 mostly do not yet.
 
 <!-- prettier-ignore-end -->

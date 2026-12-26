@@ -55,7 +55,7 @@ The specs are in [`collab-system-design.md`](collab-system-design.md).
 - **Small fix, any time:** the reading times in the syllabus for the first module of System Design Fundamentals no longer match the finished lessons. Update the syllabus.
 - **Roadmaps:** when their courses are far enough along, add From NumPy to transformers, Language model engineer and Research engineer, from [`syllabus/roadmaps.md`](syllabus/roadmaps.md).
 
-**B6. Readings, once #28 is merged.** Give every lesson in your five courses, and in the two finished ones (Mathematics for ML and Machine Learning Fundamentals), a "Go deeper" list, one course per PR on `content/readings-<course>`. Follow `workflow.md`, Phase C additions, part 1. Open every source and check that it exists, that the chapter covers the topic, and that the link is a legal, official copy. Never cite from memory.
+**B6. Readings.** The format is in `content/README.md`, under "Readings". Give every lesson in your five courses, and in the two finished ones (Mathematics for ML and Machine Learning Fundamentals), a "Go deeper" list, one course per PR on `content/readings-<course>`. Follow `workflow.md`, Phase C additions, part 1. Open every source and check that it exists, that the chapter covers the topic, and that the link is a legal, official copy. Never cite from memory.
 
 ## Lane C: problem bank
 
@@ -161,7 +161,7 @@ The maths course is complete, but its practice problems were never built. They a
 
 What each lab needs:
 - A pure `<key>-math.ts` model with unit tests, and a component. Follow `set-operations.tsx` and `matrix-transform-2d.tsx` in `apps/web/components/visualizations/`.
-- One entry in `registry.ts` and one at the end of `content/labs/labs.yaml`. PR #38 uses positions 13 to 16, so the next free one is 17.
+- One entry in `registry.ts` and one at the end of `content/labs/labs.yaml`. The next free position is 17.
 - Keyboard use, `useAnnouncer` for spoken updates, passing accessibility checks in light and dark, no sideways scroll at 360 px, and no animation when reduced motion is preferred.
 - A place in the accessibility and 360 px lists in `apps/web/e2e/labs.spec.ts`.
 

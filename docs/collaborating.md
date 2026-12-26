@@ -21,7 +21,7 @@ The full plan lives in [`workflow.md`](../workflow.md). The lesson-by-lesson syl
 | Problems, editor, judge, sign-in, profiles, study plans | done, on `main` |
 | Courses, lessons, labs, roadmaps, topic map | done, on `main` |
 | Mathematics for ML and Machine Learning Fundamentals | done, on `main` |
-| Contests, registration and the ICPC scoreboard | done, on `main`. No rated contests until PR #39 merges |
+| Contests, registration and the ICPC scoreboard | done, on `main`, with the locked editor. No rated contests until the moderators' review queue exists |
 | The app: open PRs, simulation engine, redesign, contests | **the maintainer**, in [`maintainer-queue.md`](maintainer-queue.md) |
 | Inference, production AI, MLOps and robotics courses | **the maintainer**, in the same file |
 | Everything else | **you**, in the order given in [`collab-next.md`](collab-next.md) |

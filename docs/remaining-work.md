@@ -8,23 +8,22 @@
 
 | | Done | Left | Maintainer | Collaborator |
 |---|---|---|---|---|
-| Lessons | 177 | **524** | 307 | 217 |
+| Lessons | 186 | **515** | 298 | 217 |
 | Practice problems | 82 | **419** | 196 | 223 |
-| Labs | 12 (4 more in PR #38) | **50** | 14 | 36 |
+| Labs | 16 | **50** | 14 | 36 |
 | System design simulators | 0 | **7** | 0 | 7 |
-| Shared 3-D robotics scenes | 0 (3 trial simulations on a branch) | **14**, plus 5 small ones | all | 0 |
+| Shared 3-D robotics scenes | 0 (engine and 3 trial simulations done) | **14**, plus 5 small ones | all | 0 |
 | Roadmaps | 1 | **7** | 4 | 3 |
-| App work | see below | **7 jobs**, plus launch | all | 0 |
+| App work | see below | **4 jobs**, plus launch | all | 0 |
 
 ## App work (maintainer)
 
-1. **Judge security:** time limits and isolation (PR #39), then its follow-ups. No rated contest runs before this.
-2. **Four maths labs** (PR #38): vectors, eigenvectors, SVD and Bayes. Built; review fixes left.
-3. **Library page** with book and paper readings (PR #28). Built; review fixes left.
-4. **Locked contest editor** (PR #27). Built; review fixes and browser tests left.
-5. **3-D simulation engine:** needs a PR and a review, then the simulation file format, the lesson embed and learner code in Python.
-6. **The Tensor redesign,** in 5 parts: colours, header and home page; Problems page; course, lesson and roadmap pages; the solving page; labs, contests, profile and sign-in.
-7. **Contests:** similarity-check fixes, editor replay and the review queue, flags and appeals, ratings, virtual contests, editorials, the practice archive. Proctoring is undecided.
+1. **The Tensor redesign,** in 5 parts: colours, header and home page; Problems page; course, lesson and roadmap pages; the solving page; labs, contests, profile and sign-in.
+2. **Contests:** similarity-check fixes, editor replay and the review queue, flags and appeals, ratings, virtual contests, editorials, the practice archive. Proctoring is undecided.
+3. **Simulations in lessons:** a file format, the lesson embed, and learner code in Python. The 3-D engine and three simulations are done.
+4. **Judge follow-ups:** small leftovers from the finished security work.
+
+**Finished on 2026-12-26:** judge security, four maths labs, the Library page, the locked contest editor and the 3-D simulation engine.
 
 **Launch, only when the owner says to start:** password reset, email verification, sandbox hardening, production database, deployment, domain, licence, contributor and security documents, a secret scan of the history.
 
@@ -34,10 +33,8 @@
 
 ### Maintainer
 
-#### Inference Engineering: 45 left
+#### Inference Engineering: 36 left
 
-- **2. Running a first model** (4): Choosing, downloading and loading an open model; Generating and streaming tokens; GPU telemetry during inference; A first HTTP model server
-- **3. Inside generation** (5): Tracing the forward pass; A generation loop with no shortcuts; Prefill and decode phases; The key-value cache; KV-cache memory arithmetic
 - **4. Measuring and profiling** (6): Latency and throughput metrics; SLOs, goodput and percentiles; Benchmarking an inference server; Roofline analysis: which limit binds; Profiling GPU workloads; Capacity planning for inference
 - **5. Making one request cheaper** (5): Number formats for inference; Weight quantisation methods; Activation and KV-cache quantisation; Graph compilation and kernel fusion; Capturing and replaying GPU graphs
 - **6. Kernels** (4): The GPU programming model; Writing kernels in a block-level language; Streaming softmax and attention in tiles; Fused, IO-aware attention kernels
@@ -270,6 +267,6 @@ Plus 5 small ones: calibration fit bench, clock sync, propeller thrust stand, mo
 
 ## Readings
 
-Every lesson, finished or not, also gets a "Go deeper" list of books and papers once PR #28 merges. Whoever writes a course does its readings; the collaborator also does the two finished courses.
+Every lesson, finished or not, also gets a "Go deeper" list of books and papers, which the Library page collects. Whoever writes a course does its readings; the collaborator also does the two finished courses.
 
 <!-- prettier-ignore-end -->
