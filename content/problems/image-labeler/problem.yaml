@@ -2,7 +2,7 @@ slug: image-labeler
 title: "Image Labeler"
 difficulty: easy
 kind: program
-tags: [competitive-programming, google-kick-start, statistics]
+tags: [competitive-programming, statistics]
 company: Google
 languages: [python, cpp]
 limits:

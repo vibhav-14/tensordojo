@@ -2,7 +2,7 @@ slug: increasing-substring
 title: "Increasing Substring"
 difficulty: easy
 kind: program
-tags: [competitive-programming, google-kick-start]
+tags: [competitive-programming]
 company: Google
 languages: [python, cpp]
 limits:

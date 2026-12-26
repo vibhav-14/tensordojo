@@ -2,7 +2,7 @@ slug: h-index
 title: "H-index"
 difficulty: medium
 kind: program
-tags: [competitive-programming, google-kick-start]
+tags: [competitive-programming]
 company: Google
 languages: [python, cpp]
 limits:

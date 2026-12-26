@@ -2,7 +2,7 @@ slug: merge-cards
 title: "Merge Cards"
 difficulty: medium
 kind: program
-tags: [competitive-programming, google-kick-start, probability]
+tags: [competitive-programming, probability]
 company: Google
 languages: [python, cpp]
 limits:

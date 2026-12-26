@@ -2,7 +2,7 @@ slug: robot-path-decoding
 title: "Robot Path Decoding"
 difficulty: medium
 kind: program
-tags: [competitive-programming, google-kick-start]
+tags: [competitive-programming]
 company: Google
 languages: [python, cpp]
 limits:
