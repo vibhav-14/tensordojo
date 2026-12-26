@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TensorDojo: Tensor design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--g:#211d63;--deep:#171349;--s:#2d297c;--line:#4742a6;--ink:#f5f4ff;--mute:#cbc8fa;--sun:#ffd34d;--on:#1a1650;--code:#120f3b;--k:#c79bff;--str:#7fe3b0;--num:#ffb27a;color-scheme:dark}
+[data-theme=light]{--g:#dedaff;--deep:#fff;--s:#efedff;--line:#c3bdf5;--ink:#1a1650;--mute:#48438a;--code:#f5f4ff;--k:#6a2bc4;--str:#0b6b45;--num:#9a4a00;color-scheme:light}
+*{box-sizing:border-box;min-width:0}html{background:var(--deep)}
+body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul{margin:0;padding:0}h1,h2,h3{text-wrap:balance;letter-spacing:-.03em;font-weight:800;line-height:1.05}ul{list-style:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.mock{display:flex;gap:6px;align-items:center;padding:8px 14px;background:#0b0a1f;color:#fff;overflow-x:auto}
+.mock button{flex:none;min-height:40px;padding:0 14px;border:1px solid #4b4a66;border-radius:8px;background:none}.mock [aria-pressed=true]{background:#fff;color:#111}.mock #theme{margin-left:auto}
+.in{max-width:1280px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+header{position:relative;z-index:3;background:var(--g)}header .in{display:flex;align-items:center;gap:clamp(12px,2.2vw,30px);min-height:68px}
+.logo{display:flex;gap:10px;align-items:center;font-size:21px;font-weight:800;letter-spacing:-.03em;margin-right:auto;border:0;background:none;padding:0}
+header a{text-decoration:none;font-weight:500;padding:10px 0}header a{border-bottom:3px solid transparent}header a[aria-current]{border-color:var(--sun)}@media(max-width:720px){header a:not(.join){display:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border:0;border-radius:12px;background:var(--sun);color:#1a1650;font-weight:600;text-decoration:none;transition:transform .15s}.btn:hover{transform:translateY(-2px)}.btn:active{transform:none}
+.btn.q{background:var(--s);color:var(--ink)}[data-theme=light] .hero .btn.q{background:#fff}
+.page{display:none}.page.on{display:block}
+
+.hero{position:relative;background:var(--g);overflow:hidden;min-height:min(790px,calc(100vh - 60px));display:flex;flex-direction:column}
+#city{position:absolute;inset:0 0 0 34%;touch-action:pan-y;cursor:grab}#city canvas{display:block}
+.copy{position:relative;z-index:2;pointer-events:none;padding-top:clamp(36px,8.5vh,96px);width:100%}.copy>*{max-width:610px}.copy a,.copy button{pointer-events:auto}
+.hero h1{font-size:clamp(42px,6vw,84px);line-height:.98;letter-spacing:-.04em}.lede{margin-top:22px;font-size:20px;color:var(--mute);max-width:36ch!important}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.lab{position:absolute;left:0;top:0;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;padding:2px 9px;border-radius:7px;background:var(--deep);color:var(--ink)}
+.dock{position:relative;z-index:2;margin-top:auto;padding-block:26px 28px}.dock .in{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+.dock b{display:block;font-size:21px;line-height:1.2;letter-spacing:-.01em}.dock small{font-size:15px;color:var(--mute)}.dock .now{min-height:52px}.dock .cnt{text-align:right}
+@media(max-width:860px){#city{position:relative;inset:auto;height:430px;margin-top:6px}.lab{font-size:12px;padding:1px 6px}.dock{padding-top:8px}.dock .cnt{text-align:left}}
+
+.band{padding-block:clamp(56px,8vw,104px)}.band h2{font-size:clamp(30px,4.2vw,56px)}
+.demo{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,72px);align-items:center}@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}}
+.demo p{margin-top:18px;color:var(--mute);font-size:19px;max-width:44ch}
+.ed{border-radius:18px;background:var(--code);overflow:hidden;box-shadow:0 0 0 1px var(--line)}.ed pre{margin:0;padding:24px;overflow-x:auto;font-size:15px;line-height:1.75}
+.ed .k{color:var(--k)}.ed .s{color:var(--str)}.ed .n{color:var(--num)}
+.run{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--line)}.cases{display:flex;gap:8px;flex-wrap:wrap}
+.case{display:inline-flex;gap:8px;align-items:center;font-size:15px;color:var(--mute)}.case i{width:20px;height:20px;border-radius:5px;border:2px solid var(--line);display:grid;place-items:center;font:800 13px/1 "Hanken Grotesk"}.case.ok{color:var(--ink)}.case.ok i{background:var(--sun);border-color:var(--sun);color:#1a1650}.case.ok i::after{content:"✓"}
+
+.courses{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:40px}
+.c{grid-column:span 2;display:flex;flex-direction:column;border:0;text-align:left;border-radius:20px;background:var(--c);color:#1a1650;padding:24px;overflow:hidden;transition:transform .2s}.c:hover{transform:translateY(-4px)}
+.c.w{grid-column:span 4}.c.h{grid-column:span 3}.c svg{display:block;width:100%;height:200px;margin-bottom:18px}.c h3{font-size:25px}.c.w h3{font-size:34px}.c p{margin-top:8px;font-size:16px;line-height:1.45;max-width:52ch}
+.cells{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px}.cells i{width:12px;height:12px;border-radius:3px;background:#1a165033}.cells i.f{background:#1a1650}.c small{display:block;margin-top:auto;padding-top:14px;font-size:15px;font-weight:600}
+@media(max-width:1000px){.c,.c.w,.c.h{grid-column:span 3}}@media(max-width:640px){.c,.c.w,.c.h{grid-column:1/-1}}
+.note{margin-top:18px;font-size:15px;color:var(--mute)}
+footer{background:var(--g);padding-block:44px}footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between;align-items:center}footer p{font-size:19px;font-weight:600}
+
+.head{background:var(--g);padding-block:40px 0}.head h1{font-size:clamp(38px,5vw,64px)}
+.towers{display:flex;gap:clamp(6px,1.4vw,18px);align-items:flex-end;margin-top:26px;overflow-x:auto;padding:6px 3px 0}
+.tw{flex:1 0 92px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;border:0;background:none;padding:0 0 14px;text-align:left;border-bottom:5px solid transparent;font-size:15px;line-height:1.2;font-weight:600}.tw[aria-pressed=true]{border-color:var(--sun)}
+.tw span{display:grid;grid-template-columns:repeat(3,16px);gap:3px;transform:scaleY(-1)}.tw i{height:16px;border-radius:4px;background:color-mix(in oklab,var(--c) 26%,var(--g));box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--c) 60%,var(--g))}.tw i.f{background:var(--c)}[data-theme=light] .tw i{box-shadow:inset 0 0 0 1.5px #1a165055}
+.tw em{font-style:normal;min-height:3.6em;font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:12px;padding-block:22px}.tools input{flex:1 1 260px;min-height:50px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--s);font-size:17px}.tools input::placeholder{color:var(--mute);opacity:1}
+.seg{display:flex;border-radius:12px;background:var(--s);padding:4px}.seg button{min-height:42px;padding:0 16px;border:0;background:none;border-radius:9px;font-weight:500}.seg [aria-pressed=true]{background:var(--sun);color:#1a1650}
+.p{display:grid;grid-template-columns:38px minmax(0,1fr) 180px 116px;gap:16px;align-items:center;width:100%;min-height:62px;border:0;border-top:1px solid var(--line);background:none;text-align:left;padding:8px 0;transition:background .15s}.p:hover{background:var(--s)}.p b{font-size:18px;font-weight:600;line-height:1.25}.p svg{width:34px;height:34px}.p span{font-size:15px;color:var(--mute)}
+.lv{display:inline-flex;gap:3px;align-items:flex-end}.lv i{width:9px;border-radius:2px;background:var(--line);height:8px}.lv i:nth-child(2){height:14px}.lv i:nth-child(3){height:20px}.lv i.f{background:var(--ink)}.lv+span{margin-left:9px}
+@media(max-width:700px){.p{grid-template-columns:34px minmax(0,1fr) auto;gap:10px}.p .tp{display:none}}.p>span:last-child{white-space:nowrap}.lv{vertical-align:-2px}
+
+.les{display:grid;grid-template-columns:250px minmax(0,1fr);gap:clamp(28px,5vw,80px);padding-block:44px 90px}@media(max-width:900px){.les{grid-template-columns:minmax(0,1fr)}.les aside{display:none}}
+aside li{display:flex;gap:12px;align-items:center;min-height:44px;font-size:16px;color:var(--mute)}aside i{flex:none;width:18px;height:18px;border-radius:5px;border:2px solid var(--line)}aside .f i{background:var(--sun);border-color:var(--sun)}aside .now{color:var(--ink);font-weight:600}aside .now i{border-color:var(--sun)}
+.prose{max-width:760px}.prose h1{font-size:clamp(36px,4.6vw,60px)}.prose p{margin-top:20px;font-size:19px;line-height:1.65;max-width:66ch}.prose math{font-size:1.25em}.eq{margin-top:20px;padding-block:8px;font-size:21px;overflow-x:auto;overflow-y:hidden}
+.live{margin-top:34px;border-radius:20px;background:var(--g);overflow:hidden}.live svg{display:block;width:100%;height:auto;touch-action:none}.live .bar{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:16px 22px;font-size:17px;border-top:1px solid var(--line)}.live output{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.next{display:flex;gap:18px;align-items:center;margin-top:36px;padding:20px 22px;border-radius:18px;background:var(--c);color:#1a1650;border:0;width:100%;text-align:left}.next svg{flex:none;width:64px;height:64px}.next b{display:block;font-size:21px;line-height:1.2}
+
+.solve{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);min-height:calc(100vh - 126px)}@media(max-width:900px){.solve{grid-template-columns:minmax(0,1fr)}}
+.st{padding:30px clamp(18px,3vw,40px)}.st h1{font-size:36px}.st p,.st li{margin-top:14px;max-width:62ch}.st code{background:var(--s);padding:2px 7px;border-radius:6px;font-size:.88em}
+.wk{background:var(--code);display:flex;flex-direction:column;border-left:1px solid var(--line)}.wk pre{margin:0;padding:26px;font-size:16px;line-height:1.8;overflow-x:auto;flex:1}.wk .k{color:var(--k)}.wk .s{color:var(--str)}.wk .n{color:var(--num)}
+.res{border-top:1px solid var(--line);padding:18px 24px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;min-height:170px}.res svg{width:120px;height:120px}.res .done svg{animation:drop .7s cubic-bezier(.16,1,.3,1)}@keyframes drop{from{transform:translateY(-90px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="mock"><button data-p="home">Home</button><button data-p="problems">Problems</button><button data-p="lesson">Lesson</button><button data-p="solve">Solve</button><button id="theme">Switch to day</button></div>
+<header><div class="in"><button class="logo" data-p="home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" id="mark"></svg>tensordojo</button><a href="#" data-p="problems">Problems</a><a href="#" data-p="lesson">Learn</a><a href="#">Labs</a><a href="#">Compete</a><a href="#" class="join">Sign in</a></div></header>
+
+<main class="page" id="home">
+<section class="hero"><div class="copy in"><h1>Learn machine learning one block at a time.</h1><p class="lede">Every block is a problem you solve in real code. Pass the tests and it lights up.</p><div class="row"><button class="btn" data-p="solve">Solve your first block</button><button class="btn q" data-p="lesson">Read a lesson</button></div></div>
+<div id="city" role="img" aria-label="A 3-D model with nine towers, one for each topic, built from 82 blocks, one for each problem"></div>
+<div class="dock"><div class="in"><div class="now" id="now" aria-live="polite"></div><div class="cnt"><b id="cnt"></b><small>Sample progress. Click a block to light it.</small></div></div></div></section>
+<section class="band"><div class="in demo"><div><h2>Write the function. The tests do the talking.</h2><p>No setup and no copying from a video. You write the piece yourself in the browser, run it, and see exactly which case broke.</p></div>
+<div class="ed"><pre id="code1"></pre><div class="run"><button class="btn" id="run1">Run the tests</button><div class="cases" id="cases1"></div></div></div></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>Six courses, built the same way</h2><div class="courses" id="courses"></div><p class="note">One small square is one lesson. Dark squares are a sample learner’s finished lessons.</p></div></section>
+<footer><div class="in"><p>Free and open source. No paid plan.</p><button class="btn" data-p="problems">Browse all 82 problems</button></div></footer></main>
+
+<main class="page" id="problems"><div class="head"><div class="in"><h1>Pick a tower</h1><div class="towers" id="towers"></div></div></div>
+<div class="in"><div class="tools"><input id="q" type="search" placeholder="Search 82 problems" aria-label="Search problems"><div class="seg" id="seg"></div></div><p id="found" style="color:var(--mute);padding-bottom:12px" aria-live="polite"></p><div id="list" style="padding-bottom:80px"></div></div></main>
+
+<main class="page" id="lesson"><div class="in les"><aside><h3 style="font-size:20px;margin-bottom:12px">Vectors, matrices and tensors</h3><ul id="side"></ul></aside><article class="prose"><h1>The dot product and cosine similarity</h1>
+<p>The dot product is the most used operation in machine learning. It turns two vectors into a single number that measures how much they point the same way.</p>
+<div class="eq"><math display="block"><mi mathvariant="bold">u</mi><mo>·</mo><mi mathvariant="bold">v</mi><mo>=</mo><msub><mi>u</mi><mn>1</mn></msub><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><msub><mi>u</mi><mn>2</mn></msub><msub><mi>v</mi><mn>2</mn></msub><mo>=</mo><mo>‖</mo><mi mathvariant="bold">u</mi><mo>‖</mo><mo>‖</mo><mi mathvariant="bold">v</mi><mo>‖</mo><mi>cos</mi><mi>θ</mi></math></div>
+<div class="live"><svg id="vec" viewBox="0 0 760 400" role="group" aria-label="Two vectors you can drag"></svg><div class="bar"><span>Dot product <output id="dot"></output></span><span>Cosine <output id="cos"></output></span><span id="say"></span></div></div>
+<p>Drag either arrow. The number is positive while they lean the same way, zero at a right angle, and negative once they point apart.</p>
+<button class="next" data-p="solve" style="--c:#7fe37a"><span id="nextcube" style="display:contents"></span><span><b>Pairwise Cosine Similarity Matrix</b>Now write it in code. Medium, linear algebra.</span></button></article></div></main>
+
+<main class="page" id="solve"><div class="solve"><div class="st"><h1>Numerically Stable Softmax</h1><p style="color:var(--mute)">Medium. Activation functions.</p><p>Softmax turns a vector of scores into probabilities: every output is positive and they sum to 1.</p><p>The textbook formula overflows as soon as a score passes about 709. Write <code>stable_softmax(logits)</code> so it returns correct probabilities for any finite input.</p><div class="eq"><math display="block"><mi>softmax</mi><msub><mrow><mo>(</mo><mi mathvariant="bold">z</mi><mo>)</mo></mrow><mi>i</mi></msub><mo>=</mo><mfrac><msup><mi>e</mi><mrow><msub><mi>z</mi><mi>i</mi></msub><mo>−</mo><mi>c</mi></mrow></msup><mrow><munder><mo>∑</mo><mi>k</mi></munder><msup><mi>e</mi><mrow><msub><mi>z</mi><mi>k</mi></msub><mo>−</mo><mi>c</mi></mrow></msup></mrow></mfrac></math></div><p>Subtracting the same constant from every score changes nothing, so choose one that keeps each exponent at or below zero.</p></div>
+<div class="wk"><pre id="code2"></pre><div class="res"><div><div class="cases" id="cases2"></div><div class="row" style="margin-top:18px"><button class="btn" id="run2">Submit</button></div><p id="msg" style="margin-top:14px" aria-live="polite"></p></div><div id="won"></div></div></div></div></main>
+<script>/*BUNDLE*/</script></body></html>
