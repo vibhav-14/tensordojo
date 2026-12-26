@@ -188,6 +188,34 @@ def test_a_crash_is_seen_while_a_child_of_the_worker_holds_the_reply_pipe():
     assert (b["status"], b["actual"]) == ("ok", 1)
 
 
+def test_the_last_reply_of_a_dead_worker_is_read(monkeypatch):
+    # Catches: a worker's end reported before its last reply was read from the pipe, which turns the
+    # user's own error into "exited with code 0". The reader here only looks once the end is known.
+    read = harness._Worker._read
+
+    class LateReader(harness._Worker):
+        def _read(self):
+            line = self._proc.stdout.readline()  # "ready"
+            with self._arrived:
+                self._reply, self._awaiting = line, False
+                self._arrived.notify()
+            self._proc.wait()
+            time.sleep(0.2)
+            read(self)
+
+    monkeypatch.setattr(harness, "_Worker", LateReader)
+    doc = run_payload(payload("def f(:\n", [{"id": "a", "inputs": {}}]))
+    assert doc["status"] == "compile_error", doc
+    assert "SyntaxError" in doc["error"]
+
+
+def test_a_malformed_reply_while_loading_is_called_corrupt(monkeypatch):
+    # Catches: a message that names the reply's outcome instead of what was wrong with it.
+    monkeypatch.setattr(harness, "_claimed_error", lambda reply: None)
+    doc = run_payload(payload("def f(:\n", [{"id": "a", "inputs": {}}]))
+    assert doc["error"].endswith("sent a corrupt reply (corrupt)")
+
+
 # Source that compiles slowly: CPython compiles a `finally` body twice, so nesting doubles the work.
 SLOW_TO_COMPILE = "def f():\n" + "".join(
     " " * n + f"try:\n{' ' * n} pass\n{' ' * n}finally:\n" for n in range(1, 19)) + " " * 19 + "pass\n"

@@ -50,6 +50,8 @@ STDERR_KEEP_BYTES = 10 * 1024
 DOCKER_COMMAND_TIMEOUT_S = 30
 HEALTH_TIMEOUT_S = 5
 HEALTH_CACHE_S = 5.0
+# What the Docker CLI says about a name it does not know, in lower case.
+NO_SUCH_CONTAINER = "no such container"
 STOPPED_STATES = ("created", "exited", "dead")
 
 
@@ -206,11 +208,17 @@ class DockerSandbox:
             out, err, timed_out = _collect(proc, payload, deadline_s, lambda: _docker("kill", name))
             wall_ms = int((time.monotonic() - start) * 1000)
             stderr = bytes(err.data)
-            state = _inspect_state(name)
+            try:
+                state = _inspect_state(name)
+            except ContainerMissing:
+                # Docker never got as far as creating it: no user code ran, so whatever the clock
+                # says this is not the user's time limit.
+                return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=timed_out,
+                                     infra_error=f"runner container {name} was never created")
             if state is None:
                 if timed_out:
-                    # Certain without the inspect: the deadline passed. A fork bomb can slow Docker
-                    # until the inspect fails, and an infrastructure error costs its author nothing.
+                    # The deadline passed. A fork bomb can slow Docker until the inspect fails, and
+                    # an infrastructure error costs its author nothing.
                     log.warning("could not inspect container %s after it timed out", name)
                     return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=True)
                 return SandboxResult(stderr=stderr, wall_ms=wall_ms, timed_out=timed_out,
@@ -398,25 +406,40 @@ def make_sandbox(settings: Settings) -> Sandbox:
     return DockerSandbox(settings)
 
 
-def _docker(*args: str, timeout: float = DOCKER_COMMAND_TIMEOUT_S) -> str | None:
-    """Run a docker CLI command; return stdout, or None if it failed."""
+def _run_docker(*args: str, timeout: float) -> subprocess.CompletedProcess[bytes] | None:
+    """Run a docker CLI command; None if it could not run or did not finish."""
     docker = shutil.which("docker")
     if docker is None:
         return None
     try:
-        done = subprocess.run([docker, *args], capture_output=True, timeout=timeout, check=False)
+        return subprocess.run([docker, *args], capture_output=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         log.warning("docker %s failed: %s", args[0], exc)
         return None
-    return done.stdout.decode("utf-8", "replace") if done.returncode == 0 else None
+
+
+def _docker(*args: str, timeout: float = DOCKER_COMMAND_TIMEOUT_S) -> str | None:
+    """Run a docker CLI command; return stdout, or None if it failed."""
+    done = _run_docker(*args, timeout=timeout)
+    return done.stdout.decode("utf-8", "replace") if done and done.returncode == 0 else None
+
+
+class ContainerMissing(Exception):
+    """Docker answered that there is no such container."""
 
 
 def _inspect_state(name: str) -> dict | None:
-    raw = _docker("inspect", "--type", "container", "--format", "{{json .State}}", name)
-    if raw is None:
+    """The container's state, None if Docker did not say; raises ContainerMissing if there is none."""
+    done = _run_docker("inspect", "--type", "container", "--format", "{{json .State}}", name,
+                       timeout=DOCKER_COMMAND_TIMEOUT_S)
+    if done is None:
+        return None
+    if done.returncode != 0:
+        if NO_SUCH_CONTAINER in done.stderr.decode("utf-8", "replace").lower():
+            raise ContainerMissing(name)
         return None
     try:
-        state = json.loads(raw)
+        state = json.loads(done.stdout)
     except json.JSONDecodeError:
         return None
     return state if isinstance(state, dict) else None
@@ -434,7 +457,7 @@ def _remove(name: str) -> None:
             log.error("removing container %s failed: %s", name, exc)
             continue
         stderr = done.stderr.decode("utf-8", "replace")
-        if done.returncode == 0 or "No such container" in stderr:
+        if done.returncode == 0 or NO_SUCH_CONTAINER in stderr.lower():
             return
         log.error("removing container %s failed: %s", name, stderr.strip())
     log.error("container %s was not removed; remove it with `docker rm -f %s`", name, name)

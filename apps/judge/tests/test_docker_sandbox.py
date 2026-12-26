@@ -170,7 +170,7 @@ def test_inspect_failure_is_reported_as_such_and_still_removes(fake_docker, capl
         response = execute(request(), DockerSandbox(SETTINGS), SETTINGS)
     assert response.verdict == "internal_error"
     assert "inspect" in caplog.text and "did not start" not in caplog.text
-    assert "No such container" not in response.stderr
+    assert "Error response from daemon" not in response.stderr
     assert len(fake_docker.commands("rm")) == 1
 
 
@@ -181,6 +181,16 @@ def test_an_inspect_failure_after_a_timeout_is_still_a_timeout(fake_docker):
     response = execute(request(time_ms=300), DockerSandbox(SETTINGS), SETTINGS)
     assert response.verdict == "time_limit_exceeded"
     assert len(fake_docker.commands("rm")) == 1
+
+
+def test_a_container_that_was_never_created_is_not_the_users_timeout(fake_docker, caplog):
+    # Catches: an overloaded daemon that blocks `docker run` past the deadline being charged to the
+    # user as a time limit (a contest penalty) for code that never ran.
+    fake_docker.mode("hang_uncreated")
+    with caplog.at_level(logging.ERROR):
+        response = execute(request(time_ms=300), DockerSandbox(SETTINGS), SETTINGS)
+    assert response.verdict == "internal_error"
+    assert "never created" in caplog.text
 
 
 def test_health_probes_are_cached(fake_docker):

@@ -2,7 +2,8 @@
 
 Records every invocation in $FAKE_DOCKER_DIR/calls.jsonl. $FAKE_DOCKER_MODE
 picks how `docker run` behaves: ok, hang (until `docker kill`), oom,
-inspect_fail, hang_inspect_fail (both). Container state lives in <name>.state files.
+inspect_fail (the daemon answers with an error), hang_inspect_fail (both), hang_uncreated (hangs
+before the container exists). Container state lives in <name>.state files.
 """
 
 import hashlib
@@ -33,7 +34,7 @@ def run(args):
     payload = sys.stdin.buffer.read()
     record(args, payload)
     if MODE.startswith("hang"):
-        if MODE == "hang":
+        if MODE != "hang_uncreated":
             write_state(name, ExitCode=137)
         while not (STATE_DIR / f"{name}.killed").exists():
             time.sleep(0.05)
@@ -50,8 +51,7 @@ def run(args):
     mac = hmac.new(request["key"].encode(), doc.encode(), hashlib.sha256).hexdigest()
     # Bytes, so Windows does not turn the newlines around the MAC into CRLF.
     sys.stdout.buffer.write(f"\n<<<TENSORDOJO-RESULT {nonce}>>>\n{doc}\n{mac}\n<<<TENSORDOJO-END {nonce}>>>\n".encode())
-    if MODE != "inspect_fail":
-        write_state(name)
+    write_state(name)
     return 0
 
 
@@ -64,6 +64,9 @@ def main():
         (STATE_DIR / f"{args[-1]}.killed").touch()
         return 0
     if args[0] == "inspect":
+        if MODE.endswith("inspect_fail"):
+            sys.stderr.write("Error response from daemon: context deadline exceeded\n")
+            return 1
         state = STATE_DIR / f"{args[-1]}.state"
         if not state.exists():
             sys.stderr.write(f"Error: No such container: {args[-1]}\n")

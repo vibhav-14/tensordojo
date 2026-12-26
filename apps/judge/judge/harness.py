@@ -67,8 +67,8 @@ WORKER_FLAG = "--worker"
 MAX_JSON_DEPTH = 64
 # Largest reply line read from a worker: one case result past TOTAL_OUTPUT_LIMIT ends the run anyway.
 REPLY_LIMIT = 2 * TOTAL_OUTPUT_LIMIT
-# How long to wait for a dead worker's last reply when something else holds its pipe open. Only
-# outside the sandbox: there the sweep has killed whatever held it.
+# How long to wait for a dead worker's pipe to end when something else may hold it open. Only
+# outside the sandbox: inside, the sweep has killed whatever held it.
 DRAIN_TIMEOUT_S = 0.5
 # Why the reply reader stopped: the reply pipe closed, a reply was too long, or one came unasked.
 _CLOSED, _OVERFLOW, _UNASKED = "exited", "overflow", "corrupt"
@@ -440,7 +440,7 @@ class _Worker:
                 self._proc.stdin.write(data)
                 self._proc.stdin.flush()
             except (OSError, ValueError):
-                return  # the worker is gone; its reply pipe says so
+                return  # the worker is gone; _watch reports it
 
     def _watch(self) -> None:
         """Report the worker's end. Its reply pipe may not: a process it forked can hold that open."""
@@ -487,9 +487,10 @@ class _Worker:
             # The worker is gone, but its last reply may still be in the pipe, and a process it
             # started may hold the pipe open. Nothing else may run now: end that, then read on.
             self._shared.sweep()
+            left = max(deadline - time.perf_counter(), 0)
             with self._arrived:
                 self._arrived.wait_for(lambda: self._reply is not None or self._end is not None,
-                                       timeout=min(max(deadline - time.perf_counter(), 0), DRAIN_TIMEOUT_S))
+                                       timeout=left if self._shared.in_sandbox_init() else min(left, DRAIN_TIMEOUT_S))
         with self._arrived:
             line, self._reply = self._reply, None
             end, exited = self._end, self._exited
@@ -518,10 +519,11 @@ class _Worker:
         """
         self._requests.put(None)
         self._proc.kill()
+        self._shared.kill_others()  # before the wait, which a process tracing the worker could block
         self._proc.wait()
         self._shared.sweep()
         for thread in self._threads:
-            thread.join(None if self._shared.in_sandbox_init() else self._shared.JOIN_TIMEOUT_S)
+            thread.join(None if self._shared.in_sandbox_init() else DRAIN_TIMEOUT_S)
         for i, pipe in enumerate((self._proc.stdout, self._proc.stdin)):  # in the order of _threads
             if i >= len(self._threads) or not self._threads[i].is_alive():  # else closing would block
                 with contextlib.suppress(OSError):  # an unsent request
@@ -590,7 +592,7 @@ class _Run:
         elif outcome == "exited":
             failure = {"status": "load_error", **self.worker.death()}
         else:
-            failure = {"status": "load_error", **_corrupt_reply(outcome)}
+            failure = {"status": "load_error", **_corrupt_reply("corrupt" if outcome == "reply" else outcome)}
         self.discard_worker()
         return failure
 

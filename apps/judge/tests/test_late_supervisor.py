@@ -93,6 +93,11 @@ def run_program(tmp_path):
          "total_time_ms": 40_000, "cases": [{"id": "a", "stdin": ""}, {"id": "b", "stdin": ""}]}, str(tmp_path))
 
 
+def is_the_program(proc):
+    """Not the syntax check that runs before it."""
+    return program_harness.SYNTAX_FLAG not in proc.args
+
+
 def assert_stopped_by_time(doc):
     assert [c["status"] for c in doc["cases"]] == ["error", "not_run"]
     assert doc["cases"][0]["error_type"] == program_harness.TIME_LIMIT_ERROR
@@ -106,8 +111,9 @@ def test_a_program_that_exited_before_a_late_harness_starts_waiting_is_a_timeout
 
     def popen_then_late(*args, **kwargs):
         proc = popen(*args, **kwargs)
-        wait_for_exit(proc)
-        clock.late()
+        if is_the_program(proc):
+            wait_for_exit(proc)
+            clock.late()
         return proc
 
     monkeypatch.setattr(program_harness.subprocess, "Popen", popen_then_late)
@@ -119,9 +125,10 @@ def test_a_program_whose_exit_is_noticed_late_is_a_timeout(clock, monkeypatch, t
     # an answer in time.
     wait = program_harness._wait
 
-    def wait_then_late(*args):
-        status = wait(*args)
-        clock.late()
+    def wait_then_late(proc, *args):
+        status = wait(proc, *args)
+        if is_the_program(proc):
+            clock.late()
         return status
 
     monkeypatch.setattr(program_harness, "_wait", wait_then_late)

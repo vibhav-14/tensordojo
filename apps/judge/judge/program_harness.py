@@ -1,7 +1,7 @@
 """Sandbox harness for program problems: runs inside the runner container, never in the service.
 
 Reads one JSON payload from stdin, writes the user's source to a fresh work directory,
-compiles it once (C++), then runs the program once per case as a child process: the case's
+compiles it once (Python: checks its syntax) in a child process, then runs the program once per case as a child process: the case's
 stdin in, stdout captured up to a cap, under the case's wall-time and memory limits. Writes
 a single result document to the real stdout between nonce-framed markers, in the same shape
 the function harness uses.
@@ -68,13 +68,17 @@ TOTAL_OUTPUT_LIMIT = 1 * MB
 STDERR_LIMIT = 10 * 1024
 COMPILE_OUTPUT_LIMIT = 10 * 1024
 COMPILE_TIMEOUT_S = 10
+# Parsing a Python program, interpreter start included. Normal code takes well under a second.
+SYNTAX_TIMEOUT_S = 5
+SYNTAX_FLAG = "--check-syntax"
 MAX_BINARY_BYTES = 16 * MB
 # Largest file a child may write (the scratch filesystem is small anyway).
 FILE_SIZE_LIMIT = 16 * MB
 # Share of the memory limit a failed run must have reached to count as out of memory.
 MEMORY_LIMIT_SHARE = 0.9
 JOIN_TIMEOUT_S = 5
-# Address space for g++, so a template explosion is a compile error, not a container OOM kill.
+# Address space for g++ and for the Python syntax check, so a template explosion is a compile
+# error, not a container OOM kill.
 COMPILE_ADDRESS_SPACE_MB = 448
 # Set only by DockerSandbox, where either harness is the container's PID 1.
 SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
@@ -155,14 +159,25 @@ def take_init_measures() -> str | None:
     return None if install_syscall_filter() else "the harness could not install its system-call filter"
 
 
-def sweep() -> None:
-    """In the sandbox, kill and reap every process but this one; a no-op anywhere else."""
+def kill_others() -> None:
+    """In the sandbox, kill every process but this one; a no-op anywhere else.
+
+    Do this before waiting for a killed child: a process tracing it (ptrace, which a child can
+    allow) hides its end from this process for as long as that tracer lives.
+    """
     if not in_sandbox_init():
         return
     try:
         os.kill(-1, signal.SIGKILL)
     except ProcessLookupError:
         pass  # nothing else is running
+
+
+def sweep() -> None:
+    """In the sandbox, kill and reap every process but this one; a no-op anywhere else."""
+    if not in_sandbox_init():
+        return
+    kill_others()
     while True:
         try:
             os.waitpid(-1, 0)
@@ -326,6 +341,7 @@ def _wait(proc: subprocess.Popen[bytes], deadline: float, run: _Run) -> int:
     if not ended.wait(max(deadline - time.perf_counter(), 0)):
         run.timed_out = True
         kill_group(proc)
+        kill_others()
         ended.wait()
     status, usage = outcome
     run.peak_kb = usage.ru_maxrss
@@ -374,6 +390,28 @@ def compile_cpp(workdir: str) -> str | None:
     if os.path.getsize(os.path.join(workdir, "main")) > MAX_BINARY_BYTES:
         return f"the compiled program is larger than {MAX_BINARY_BYTES // MB} MB"
     return None
+
+
+def check_python(workdir: str) -> str | None:
+    """Parse main.py in a child; None when it is sound, else the message for a compile error.
+
+    Not in this process: source can be written to take minutes to compile, and compile() holds
+    the interpreter lock, so neither a limit nor the backstop timer could stop it here.
+    """
+    argv = [sys.executable, "-I", "-B", "-X", "utf8", os.path.abspath(__file__), SYNTAX_FLAG]
+    run = run_child(argv, workdir, b"", SYNTAX_TIMEOUT_S, COMPILE_OUTPUT_LIMIT, memory_mb=COMPILE_ADDRESS_SPACE_MB)
+    if run.timed_out:
+        return f"compilation took longer than {SYNTAX_TIMEOUT_S} s"
+    if run.exit_code != 0:
+        return "the program could not be compiled"
+    return _text(run.stdout) or None
+
+
+def syntax_main() -> None:
+    """The child of check_python: prints the problem with main.py, or nothing."""
+    with open("main.py", encoding="utf-8", newline="") as fh:
+        problem = check_python_syntax(fh.read())
+    write_all(1, (problem or "").encode("utf-8", "replace"))
 
 
 def check_python_syntax(code: str) -> str | None:
@@ -432,7 +470,7 @@ def run_payload(payload: dict[str, Any], workdir: str) -> dict[str, Any]:
     source = "main.cpp" if language == "cpp" else "main.py"
     with open(os.path.join(workdir, source), "w", encoding="utf-8", newline="") as fh:
         fh.write(payload["code"])
-    problem = compile_cpp(workdir) if language == "cpp" else check_python_syntax(payload["code"])
+    problem = compile_cpp(workdir) if language == "cpp" else check_python(workdir)
     if problem is not None:
         return {"status": "compile_error", "error": problem, "error_type": COMPILE_ERROR, "cases": not_run}
 
@@ -567,4 +605,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if SYNTAX_FLAG in sys.argv[1:]:
+        syntax_main()
+    else:
+        main()

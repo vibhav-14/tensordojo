@@ -39,8 +39,9 @@ HARNESS_STATUSES = {"ok", "compile_error", "load_error", "harness_error"}
 PROGRAM_HARNESS_STATUSES = {"ok", "compile_error", "harness_error"}
 # Process start-up allowed per case on top of its time limit, in the run's overall deadline.
 PROGRAM_CASE_OVERHEAD_MS = 250
-# The compile step's share of a C++ run's deadline: the harness's compile timeout plus slack.
+# The compile step's share of a run's deadline: the harness's timeout for it plus slack.
 COMPILE_BUDGET_MS = program_harness.COMPILE_TIMEOUT_S * 1000 + 2_000
+SYNTAX_BUDGET_MS = program_harness.SYNTAX_TIMEOUT_S * 1000 + 500
 # Seconds a harness's in-sandbox backstop waits beyond the service's own deadline.
 BACKSTOP_EXTRA_S = 5
 # Longest the cases of one program request may run in total, whatever JUDGE_MAX_TIME_MS allows:
@@ -462,7 +463,7 @@ def plan_program(request: ProgramExecuteRequest, settings: Settings) -> ProgramP
     case_time_ms = min(request.limits.time_ms, settings.max_time_ms)
     case_memory_mb = max(MIN_MEMORY_MB, min(request.limits.memory_mb, settings.max_memory_mb))
     total_time_ms = min(case_time_ms * len(request.cases), settings.max_time_ms, PROGRAM_MAX_TOTAL_MS)
-    run_ms = total_time_ms + PROGRAM_CASE_OVERHEAD_MS * len(request.cases) + (COMPILE_BUDGET_MS if native else 0)
+    run_ms = total_time_ms + PROGRAM_CASE_OVERHEAD_MS * len(request.cases) + (COMPILE_BUDGET_MS if native else SYNTAX_BUDGET_MS)
     memory_mb = max(case_memory_mb + HARNESS_MEMORY_MB, COMPILE_MEMORY_MB if native else 0)
     return ProgramPlan(case_time_ms, case_memory_mb, total_time_ms,
                        RunLimits(time_ms=run_ms, memory_mb=memory_mb, harness="program", native=native))

@@ -184,6 +184,46 @@ def test_a_detached_grandchild_does_not_survive_a_crashed_case(client):
     assert [c["status"] for c in body["cases"]] == ["error", "passed"], body["cases"]
 
 
+# A detached child traces the process that runs the case. Linux then shows that process's end only to
+# its tracer, which never looks, so the harness cannot reap it while the tracer lives.
+TRACE_PARENT = """
+import ctypes, os, time
+def trace_me():
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl(0x59616D61, ctypes.c_ulong(2**64 - 1), 0, 0, 0)  # PR_SET_PTRACER, any process
+    me = os.getpid()
+    ready, attached = os.pipe()
+    if os.fork() == 0:
+        os.setsid()
+        done = libc.ptrace(0x4206, me, None, None)  # PTRACE_SEIZE: attach without stopping it
+        os.write(attached, b"y" if done == 0 else b"n")
+        time.sleep(60)
+        os._exit(0)
+    return os.read(ready, 1) == b"y"
+"""
+
+
+def test_a_function_traced_by_its_own_child_cannot_hang_the_harness(client):
+    # Catches: the harness waiting for a killed worker before it kills the worker's tracer, which
+    # lasts until the service kills the container and loses the results so far.
+    code = TRACE_PARENT + ("def f(trace):\n    if trace:\n        if not trace_me():\n            return 'not traced'\n"
+                           "        os._exit(1)\n    return 'ok'\n")
+    cases = [{"id": "c1", "inputs": {"trace": False}, "expected": "ok"},
+             {"id": "c2", "inputs": {"trace": True}, "expected": "ok"}]
+    body, _ = execute(client, code, cases, time_ms=2_000)
+    assert [c["status"] for c in body["cases"]] == ["passed", "error"], body
+
+
+def test_a_program_traced_by_its_own_child_cannot_hang_the_harness(client):
+    # Catches: the same in the program harness.
+    code = TRACE_PARENT + "if input() == 'trace':\n    print(trace_me(), flush=True)\n    os._exit(1)\nprint('ok')\n"
+    cases = [{"id": "t1", "stdin": "live\n", "expected_stdout": "ok\n"},
+             {"id": "t2", "stdin": "trace\n", "expected_stdout": "ok\n"}]
+    body, _ = execute_program(client, code, "python", cases=cases)
+    assert [c["status"] for c in body["cases"]] == ["passed", "error"], body
+    assert body["verdict"] == "time_limit_exceeded"
+
+
 def test_the_function_harness_is_the_containers_pid_1(client):
     # Catches: something else (tini from a daemon's "init": true) running as PID 1, which would
     # switch off the sweep; the worker is a direct child of the harness, so its parent is 1.
