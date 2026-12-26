@@ -76,7 +76,7 @@ MEMORY_LIMIT_SHARE = 0.9
 JOIN_TIMEOUT_S = 5
 # Address space for g++, so a template explosion is a compile error, not a container OOM kill.
 COMPILE_ADDRESS_SPACE_MB = 448
-# Set only by DockerSandbox for program runs, where this harness is the container's PID 1.
+# Set only by DockerSandbox, where either harness is the container's PID 1.
 SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
 # A program's stack: a quarter of its memory limit, at most this much.
 STACK_SHARE = 4
@@ -390,6 +390,14 @@ def check_python_syntax(code: str) -> str | None:
     return None
 
 
+def signal_name(number: int) -> str:
+    """A signal's name; Python has none for most real-time signals, which user code can send."""
+    try:
+        return signal.Signals(number).name
+    except ValueError:
+        return f"number {number}"
+
+
 def _program_argv(language: str, workdir: str) -> list[str]:
     if language == "cpp":
         return [os.path.join(workdir, "main")]
@@ -411,7 +419,7 @@ def _case_outcome(case_id: str, run: _Run, memory_mb: int) -> dict[str, Any]:
     if near_limit or any(marker in run.stderr for marker in OUT_OF_MEMORY_MARKERS):
         return _case_result(case_id, "error", **fields, **_error(MEMORY_ERROR, "memory limit exceeded"))
     code = run.exit_code
-    how = f"killed by signal {signal.Signals(-code).name}" if code is not None and code < 0 and POSIX \
+    how = f"killed by signal {signal_name(-code)}" if code is not None and code < 0 and POSIX \
         else f"exited with code {code}"
     return _case_result(case_id, "error", **fields, **_error(RUNTIME_ERROR, how))
 

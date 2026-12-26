@@ -9,7 +9,9 @@ test_docker_integration.py.
 
 from __future__ import annotations
 
+import errno
 import json
+import struct
 import subprocess
 import sys
 import time
@@ -35,6 +37,21 @@ def request(code, cases, time_ms=5_000):
     return FunctionExecuteRequest.model_validate({"language": "python", "code": code, "function_name": "f",
                                                   "cases": cases, "limits": {"time_ms": time_ms, "memory_mb": 256}})
 
+
+# User code that sends one well-formed reply line itself, numbered `offset` from the request being
+# answered (None: no number), then keeps the worker from sending its own.
+FORGED_REPLY = """
+import json, os, sys, time
+def forge(offset=0, **fields):
+    frame = sys._getframe()
+    while "number" not in frame.f_locals or "requests" not in frame.f_locals:
+        frame = frame.f_back
+    line = {"kind": "result", "status": "ok", "stdout": "", "error": None, "error_type": None, **fields}
+    if offset is not None:
+        line["number"] = frame.f_locals["number"] + offset
+    os.write(frame.f_locals["replies"], (json.dumps(line) + "\\n").encode())
+    time.sleep(60)
+"""
 
 SEARCH_MEMORY = """
 import gc
@@ -137,6 +154,99 @@ def test_a_worker_killed_by_sigkill_is_a_memory_error():
     code = "import os, signal\ndef f():\n    os.kill(os.getpid(), signal.SIGKILL)\n"
     doc = run_payload(payload(code, [{"id": "a", "inputs": {}}]))
     assert doc["cases"][0]["error_type"] == MEMORY_ERROR
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="real-time signals are POSIX-only")
+def test_a_death_by_a_signal_without_a_name_costs_only_its_case(tmp_path):
+    # Catches: signal.Signals() raising for a real-time signal, which ended the whole run as a
+    # harness error with every case not_run. Both harnesses.
+    code = "import os\ndef f(die):\n    if die:\n        os.kill(os.getpid(), 35)\n    return 1\n"
+    doc = run_payload(payload(code, [{"id": "a", "inputs": {"die": True}}, {"id": "b", "inputs": {"die": False}}]))
+    assert [c["status"] for c in doc["cases"]] == ["error", "ok"]
+    assert "killed by signal number 35" in doc["cases"][0]["error"]
+    program = "import os\nif input() == 'die':\n    os.kill(os.getpid(), 35)\n"
+    doc = program_harness.run_payload(
+        {"code": program, "language": "python", "case_time_ms": 10_000, "case_memory_mb": 256, "total_time_ms": 20_000,
+         "cases": [{"id": "a", "stdin": "die\n"}, {"id": "b", "stdin": "live\n"}]}, str(tmp_path))
+    assert [c["status"] for c in doc["cases"]] == ["error", "ok"]
+    assert "killed by signal number 35" in doc["cases"][0]["error"]
+
+
+def test_a_crash_is_seen_while_a_child_of_the_worker_holds_the_reply_pipe():
+    # Catches: a worker's end noticed only through its reply pipe, which any process it left
+    # behind keeps open: the crash then waited out the budget and read as a time limit.
+    code = ("import os, subprocess, sys\ndef f(crash):\n    if crash:\n        for fd in range(3, 10):\n"
+            "            try:\n                os.set_inheritable(fd, True)\n            except OSError:\n"
+            "                pass\n"
+            "        subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(4)'], close_fds=False)\n"
+            "        os._exit(7)\n    return 1\n")
+    doc = run_payload(payload(code, [{"id": "a", "inputs": {"crash": True}}, {"id": "b", "inputs": {"crash": False}}],
+                              time_limit_ms=2_500))
+    a, b = doc["cases"]
+    assert "exited with code 7" in a["error"], a
+    assert a["runtime_ms"] < 2_000
+    assert (b["status"], b["actual"]) == ("ok", 1)
+
+
+# Source that compiles slowly: CPython compiles a `finally` body twice, so nesting doubles the work.
+SLOW_TO_COMPILE = "def f():\n" + "".join(
+    " " * n + f"try:\n{' ' * n} pass\n{' ' * n}finally:\n" for n in range(1, 19)) + " " * 19 + "pass\n"
+
+
+def test_compiling_is_charged_to_the_budget(monkeypatch):
+    # Catches: source that is slow to compile being compiled in the supervising process, before
+    # any of its limits exist, so the service had to kill the run.
+    def compile_here(*args, **kwargs):
+        raise AssertionError("the supervisor compiled user code")
+
+    monkeypatch.setattr(harness, "compile", compile_here, raising=False)
+    start = time.monotonic()
+    doc = run_payload(payload(SLOW_TO_COMPILE, [{"id": "a", "inputs": {}}], time_limit_ms=300))
+    assert (doc["status"], doc["error_type"]) == ("load_error", TIME_LIMIT_ERROR)
+    assert doc["cases"][0]["status"] == "not_run"
+    assert time.monotonic() - start < 0.3 + 3
+
+
+def test_code_that_loads_cannot_claim_it_did_not_compile():
+    # Catches: a compile error taken from a worker that has already started running user code.
+    code = FORGED_REPLY + "def f():\n    return 1\nforge(kind='compile_error', error='x', error_type='SyntaxError')\n"
+    doc = run_payload(payload(code, [{"id": "a", "inputs": {}}]))
+    assert doc["status"] == "load_error"
+    assert "corrupt reply" in doc["error"]
+
+
+@pytest.mark.parametrize("offset", [-1, 1, None])
+def test_a_reply_with_the_wrong_number_is_corrupt(offset):
+    # Catches: the request's number not being compared, so a reply meant for another request
+    # counts. The forged line is the worker's only one: nothing here depends on a race.
+    code = FORGED_REPLY + f"def f(x):\n    if x == 1:\n        forge({offset}, actual=1)\n    return x\n"
+    doc = run_payload(payload(code, [{"id": "a", "inputs": {"x": 1}}, {"id": "b", "inputs": {"x": 2}}]))
+    a, b = doc["cases"]
+    assert (a["status"], a["error_type"]) == ("error", RUNTIME_ERROR)
+    assert "corrupt reply" in a["error"]
+    assert (b["status"], b["actual"]) == ("ok", 2)
+
+
+def test_a_host_that_cannot_start_threads_is_not_the_users_fault(monkeypatch):
+    # Catches: thread.start() failing for the first worker escaping as a harness error, which is
+    # reported as the user's, or leaving the worker running.
+    started = []
+    popen, start = subprocess.Popen, harness.threading.Thread.start
+
+    def record(*args, **kwargs):
+        started.append(popen(*args, **kwargs))
+        return started[-1]
+
+    def refuse_the_second(thread):
+        if thread._target.__name__ == "_send":
+            raise RuntimeError("can't start new thread")
+        start(thread)
+
+    monkeypatch.setattr(harness.subprocess, "Popen", record)
+    monkeypatch.setattr(harness.threading.Thread, "start", refuse_the_second)
+    with pytest.raises(harness.WorkerFailure, match="threads"):
+        run_payload(payload("def f():\n    return 1\n", [{"id": "a", "inputs": {}}]))
+    assert [proc.poll() is not None for proc in started] == [True]
 
 
 def test_the_function_harness_fails_closed_when_it_is_not_pid_1(settings, monkeypatch):
@@ -339,6 +449,47 @@ def test_the_sandbox_refuses_to_run_when_its_measures_do_not_hold(monkeypatch, f
     monkeypatch.setattr(program_harness, "make_undumpable", lambda: undumpable)
     monkeypatch.setattr(program_harness, "install_syscall_filter", lambda: filtered)
     assert (program_harness.take_init_measures() is not None) == refuses
+
+
+def verdict_of(program, arch, number, *arguments):
+    """What a classic BPF filter returns for one system call: the instructions syscall_filter uses."""
+    data = struct.pack("=II8x6Q", number, arch, *arguments, *[0] * (6 - len(arguments)))
+    instructions = list(struct.iter_unpack("=HBBI", program))
+    at = accumulator = 0
+    while True:
+        code, if_true, if_false, k = instructions[at]
+        at += 1
+        if code == 0x20:
+            accumulator = struct.unpack_from("=I", data, k)[0]
+        elif code in (0x15, 0x35):
+            at += if_true if (accumulator == k if code == 0x15 else accumulator >= k) else if_false
+        else:
+            assert code == 0x06
+            return {0x7FFF0000: "allow", 0x00050000 | errno.EPERM: "refuse",
+                    0x00050000 | errno.ENOSYS: "unimplemented"}[k]
+
+
+@pytest.mark.parametrize(("machine", "arch", "calls"), [
+    ("x86_64", 0xC000003E, {"prlimit": 302, "setpriority": 141, "sched_setparam": 142, "sched_setscheduler": 144,
+                            "sched_setaffinity": 203, "sched_setattr": 314}),
+    ("aarch64", 0xC00000B7, {"prlimit": 261, "setpriority": 140, "sched_setparam": 118, "sched_setscheduler": 119,
+                             "sched_setaffinity": 122, "sched_setattr": 274})])
+def test_every_guarded_call_is_refused_unless_it_names_the_caller(machine, arch, calls):
+    # Catches: a wrong jump offset, number or architecture in the filter, on either machine
+    # (the kernel test below runs only on the machine it is on, and only some of the calls).
+    program = program_harness.syscall_filter(machine)
+    for name, number in calls.items():
+        if name == "setpriority":  # (which, who): 0, 0 is the calling process; 1 and 2 are groups and users
+            assert verdict_of(program, arch, number, 0, 0, 5) == "allow"
+            for target in ((0, 1), (1, 0), (2, 0), (1, 1)):
+                assert verdict_of(program, arch, number, *target, 5) == "refuse", target
+        else:
+            assert verdict_of(program, arch, number, 0, 7) == "allow", name
+            assert verdict_of(program, arch, number, 1, 0) == "refuse", name
+    assert verdict_of(program, arch, 39, 1) == "allow"  # any other call
+    assert verdict_of(program, 0x40000003, 39) == "unimplemented"  # i386's own call table
+    if machine == "x86_64":
+        assert verdict_of(program, arch, 0x40000000 | 302, 1) == "unimplemented"  # the x32 table
 
 
 FILTERED = """

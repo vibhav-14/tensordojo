@@ -1,8 +1,8 @@
 """Sandbox harness for function problems: runs inside the runner container, never in the service.
 
-Reads one JSON payload from stdin, checks that the user's code compiles, then runs it in a
-worker: a child process that loads the code once and calls the named function once per case
-with keyword arguments, one case at a time. Writes a single result document to the real stdout
+Reads one JSON payload from stdin and runs the user's code in a worker: a child process that
+compiles and loads the code once, then calls the named function once per case with keyword
+arguments, one case at a time. Writes a single result document to the real stdout
 between nonce-framed markers, followed by the body's HMAC (program_harness.frame_mac).
 
 User code never runs in this process. The worker gets the code, then one case's inputs at a
@@ -67,6 +67,9 @@ WORKER_FLAG = "--worker"
 MAX_JSON_DEPTH = 64
 # Largest reply line read from a worker: one case result past TOTAL_OUTPUT_LIMIT ends the run anyway.
 REPLY_LIMIT = 2 * TOTAL_OUTPUT_LIMIT
+# How long to wait for a dead worker's last reply when something else holds its pipe open. Only
+# outside the sandbox: there the sweep has killed whatever held it.
+DRAIN_TIMEOUT_S = 0.5
 # Why the reply reader stopped: the reply pipe closed, a reply was too long, or one came unasked.
 _CLOSED, _OVERFLOW, _UNASKED = "exited", "overflow", "corrupt"
 
@@ -230,6 +233,22 @@ def frame(doc: dict[str, Any], nonce: str, key: str) -> bytes:
 # --- The worker: the only process that runs user code ----------------------------------------
 
 
+def _compile(code: str) -> tuple[Any, dict[str, Any] | None]:
+    """The compiled user module, or the reply that says why it does not compile.
+
+    Compiling only parses and builds bytecode: it runs none of the user's code.
+    """
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)  # not something the user's code printed
+            return compile(code, SOLUTION_FILENAME, "exec"), None
+    except (SyntaxError, ValueError) as exc:
+        return None, {"kind": "compile_error", **_error_fields(exc)}
+    except (RecursionError, MemoryError) as exc:
+        return None, {"kind": "compile_error", "error": "the program is too deeply nested to compile",
+                      "error_type": type(exc).__name__}
+
+
 def _load(compiled: Any, code: str) -> dict[str, Any]:
     """Execute the compiled user module and return its namespace."""
     linecache.cache[SOLUTION_FILENAME] = (len(code), None, code.splitlines(True), SOLUTION_FILENAME)
@@ -246,11 +265,12 @@ def _write_all(fd: int, data: bytes) -> None:
 
 
 def worker_main() -> None:
-    """Load the user's code, then answer each request (one JSON line on stdin) with one line that
-    repeats the request's number.
+    """Compile and load the user's code, then answer each request (one JSON line on stdin) with one
+    line that repeats the request's number.
 
-    Everything here is reachable by user code, which may patch or replace any of it; the
-    supervising harness treats every reply as untrusted.
+    Compiling and loading are separate requests, so the answer to the first is this file's own
+    word. From loading on, everything here is reachable by user code, which may patch or replace
+    any of it; the supervising harness treats every reply as untrusted.
     """
     # Both pipes move to private descriptors: user code that reads fd 0 finds it empty, and writes
     # that bypass sys.stdout (os.write, C extensions) go to stderr, not into the replies.
@@ -266,20 +286,24 @@ def worker_main() -> None:
         _write_all(replies, (encode({**message, "number": number}) + "\n").encode())
 
     reply(0, {"kind": "ready"})
-    init = _json_loads(requests.readline())
-    number = init["number"]
+    source = _json_loads(requests.readline())
+    number, code = source["number"], source["code"]
+    compiled, problem = _compile(code)
+    if problem is not None:
+        reply(number, problem)
+        os._exit(0)
+    reply(number, {"kind": "compiled"})
+    target = _json_loads(requests.readline())
+    number = target["number"]
     output = CappedWriter()  # what loading prints is shown with the first case this worker runs
     sys.stdin = io.StringIO("")
     sys.stdout = sys.stderr = output
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", SyntaxWarning)  # not something the user's code printed
-            compiled = compile(init["code"], SOLUTION_FILENAME, "exec")
-        namespace = _load(compiled, init["code"])
+        namespace = _load(compiled, code)
     except BaseException as exc:  # noqa: BLE001 - user code may raise anything
         reply(number, {"kind": "load_error", **_error_fields(exc)})
         os._exit(0)
-    function = namespace.get(init["function_name"])
+    function = namespace.get(target["function_name"])
     if function is None or not callable(function):
         reply(number, {"kind": "missing", "defined": function is not None})
         os._exit(0)
@@ -346,7 +370,8 @@ def parse_reply(line: bytes) -> dict[str, Any] | None:
 
 
 class _Worker:
-    """One worker process, the threads on its two pipes, and how to end it.
+    """One worker process, the threads that serve its two pipes and wait for its end, and how to
+    end it.
 
     At most one unread reply is kept, and only one that was asked for: the reader stops at the
     first line beyond that, so a worker cannot fill this process's memory. Replies repeat their
@@ -368,18 +393,24 @@ class _Worker:
                                           **kwargs)
         except (OSError, subprocess.SubprocessError) as exc:
             raise WorkerFailure(f"could not start a worker: {exc}") from exc
-        self._arrived = threading.Condition()  # guards the four fields below
+        self._arrived = threading.Condition()  # guards the five fields below
         self._reply: bytes | None = None
         self._end: str | None = None
+        self._exited = False
         self._awaiting = True  # the first reply, "ready", needs no request
         self._number = 0
         # Requests go through one long-lived thread: a worker that stops reading cannot block this
         # process, and no thread is started per case (that costs about 20 ms on Windows).
         self._requests: queue.Queue[bytes | None] = queue.Queue()
-        self._threads = [threading.Thread(target=self._read, daemon=True),
-                         threading.Thread(target=self._send, daemon=True)]
-        for thread in self._threads:
-            thread.start()
+        self._threads: list[threading.Thread] = []
+        try:
+            for target in (self._read, self._send, self._watch):
+                thread = threading.Thread(target=target, daemon=True)
+                thread.start()
+                self._threads.append(thread)
+        except RuntimeError as exc:
+            self.close()
+            raise WorkerFailure(f"could not start a worker's threads: {exc}") from exc
         outcome, reply, _ = self.ask(None, start_timeout_s)
         if outcome != "reply" or reply.get("kind") != "ready":
             self.close()
@@ -411,6 +442,13 @@ class _Worker:
             except (OSError, ValueError):
                 return  # the worker is gone; its reply pipe says so
 
+    def _watch(self) -> None:
+        """Report the worker's end. Its reply pipe may not: a process it forked can hold that open."""
+        self._proc.wait()
+        with self._arrived:
+            self._exited = True
+            self._arrived.notify()
+
     def ask(self, message: dict[str, Any] | None, timeout_s: float) -> tuple[str, dict[str, Any], float]:
         """Send one request (or none) and wait up to `timeout_s` for one reply.
 
@@ -441,19 +479,25 @@ class _Worker:
     def _next_event(self, deadline: float) -> tuple[str, bytes]:
         """Wait for a reply line, the worker's end or the deadline; the caller checks the clock."""
         with self._arrived:
-            self._arrived.wait_for(lambda: self._reply is not None or self._end is not None,
-                                   timeout=max(deadline - time.perf_counter(), 0))
+            # A closed pipe alone decides nothing: the worker can close its own end and run on.
+            self._arrived.wait_for(lambda: self._reply is not None or self._exited
+                                   or self._end not in (None, _CLOSED), timeout=max(deadline - time.perf_counter(), 0))
+            undrained = self._exited and self._reply is None and self._end is None
+        if undrained:
+            # The worker is gone, but its last reply may still be in the pipe, and a process it
+            # started may hold the pipe open. Nothing else may run now: end that, then read on.
+            self._shared.sweep()
+            with self._arrived:
+                self._arrived.wait_for(lambda: self._reply is not None or self._end is not None,
+                                       timeout=min(max(deadline - time.perf_counter(), 0), DRAIN_TIMEOUT_S))
+        with self._arrived:
             line, self._reply = self._reply, None
-            end = self._end
+            end, exited = self._end, self._exited
         if line is not None:
             return "reply", line
-        if end == _CLOSED:
-            # The pipe closed; the worker may still be running (it can close its own end).
-            try:
-                self._proc.wait(timeout=max(deadline - time.perf_counter(), 0))
-            except subprocess.TimeoutExpired:
-                return "timeout", b""
-        return end or "timeout", b""
+        if end not in (None, _CLOSED):
+            return end, b""
+        return "exited" if exited else "timeout", b""
 
     def death(self) -> dict[str, str]:
         """The error fields for a worker that ended on its own (call after "exited")."""
@@ -463,7 +507,7 @@ class _Worker:
             return _error(MEMORY_ERROR, "memory limit exceeded")
         if self._shared.POSIX and code < 0:
             return _error(RUNTIME_ERROR, f"the process running the solution was killed by signal "
-                                         f"{signal.Signals(-code).name}")
+                                         f"{self._shared.signal_name(-code)}")
         return _error(RUNTIME_ERROR, f"the process running the solution exited with code {code}")
 
     def close(self) -> None:
@@ -476,9 +520,10 @@ class _Worker:
         self._proc.kill()
         self._proc.wait()
         self._shared.sweep()
-        for thread, pipe in zip(self._threads, (self._proc.stdout, self._proc.stdin)):
+        for thread in self._threads:
             thread.join(None if self._shared.in_sandbox_init() else self._shared.JOIN_TIMEOUT_S)
-            if not thread.is_alive():  # closing a pipe a thread still uses would block
+        for i, pipe in enumerate((self._proc.stdout, self._proc.stdin)):  # in the order of _threads
+            if i >= len(self._threads) or not self._threads[i].is_alive():  # else closing would block
                 with contextlib.suppress(OSError):  # an unsent request
                     pipe.close()  # type: ignore[union-attr]
 
@@ -486,9 +531,9 @@ class _Worker:
 class _Run:
     """One payload's cases, the time left, and the worker that runs them.
 
-    Two clocks: `budget_s` is the user's time limit, charged with loading and running their code;
-    `_deadline` ends the whole run, worker restarts included, before the service would kill it
-    and lose the results of the cases that did run.
+    Two clocks: `budget_s` is the user's time limit, charged with compiling, loading and running
+    their code; `_deadline` ends the whole run, worker restarts included, before the service would
+    kill it and lose the results of the cases that did run.
     """
 
     def __init__(self, payload: dict[str, Any]) -> None:
@@ -515,22 +560,27 @@ class _Run:
             self.worker = None
 
     def start_worker(self) -> dict[str, Any] | None:
-        """Start a worker and load the code in it, charging the load to the budget.
+        """Start a worker, then compile and load the code in it, charging both to the budget.
 
         Returns None once the function is ready, else how loading failed: the "status" a
         document would carry ("load_error" or "compile_error") and its error fields. Raises
         WorkerFailure if the worker itself did not start.
         """
         self.worker = _Worker(self.cpu_s, self.run_left_s())
-        outcome, reply, seconds = self.worker.ask({"code": self.code, "function_name": self.function_name},
-                                                  self.case_left_s())
+        outcome, reply, seconds = self.worker.ask({"code": self.code}, self.case_left_s())
         self.charge(seconds)
+        compiled = outcome == "reply" and reply.get("kind") == "compiled"
+        if compiled:
+            outcome, reply, seconds = self.worker.ask({"function_name": self.function_name}, self.case_left_s())
+            self.charge(seconds)
         kind = reply.get("kind")
-        if outcome == "reply" and kind == "loaded":
+        if compiled and outcome == "reply" and kind == "loaded":
             return None
         failure: dict[str, Any]
         if outcome == "timeout":
             failure = {"status": "load_error", **_error(TIME_LIMIT_ERROR, "time limit exceeded")}
+        elif outcome == "reply" and kind == "compile_error" and not compiled and (claimed := _claimed_error(reply)):
+            failure = {"status": "compile_error", **claimed}
         elif outcome == "reply" and kind == "load_error" and (claimed := _claimed_error(reply)):
             failure = {"status": "load_error", **claimed}
         elif outcome == "reply" and kind == "missing" and isinstance(reply.get("defined"), bool):
@@ -624,15 +674,6 @@ def run_payload(payload: dict[str, Any]) -> dict[str, Any]:
     """Run every case of one payload in workers and return the result document."""
     cases = payload["cases"]
     not_run = [_case_result(c["id"], "not_run") for c in cases]
-    try:
-        compile(payload["code"], SOLUTION_FILENAME, "exec")  # parses only: no user code runs here
-    except (SyntaxError, ValueError) as exc:
-        return {"status": "compile_error", "error": format_error(exc),
-                "error_type": type(exc).__name__, "cases": not_run}
-    except (RecursionError, MemoryError) as exc:
-        return {"status": "compile_error", "error": "the program is too deeply nested to compile",
-                "error_type": type(exc).__name__, "cases": not_run}
-
     run = _Run(payload)
     try:
         failure = run.start_worker()  # raises if this first worker does not start
