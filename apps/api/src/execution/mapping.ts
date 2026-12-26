@@ -40,13 +40,16 @@ export type ProblemForJudge =
 // The judge's own budget for one program call (apps/judge/judge/executor.py: plan_program).
 const PROGRAM_MAX_TOTAL_MS = 20_000;
 const PROGRAM_CASE_OVERHEAD_MS = 250;
-const PROGRAM_COMPILE_BUDGET_MS = 12_000;
+const PROGRAM_COMPILE_BUDGET_MS: Record<ProgrammingLanguage, number> = {
+  cpp: 12_000,
+  python: 5_500, // the syntax check
+};
 /** Container start, the judge's start-up grace and the HTTP round trip, on top of a run. */
 const PROGRAM_CALL_SLACK_MS = 8_000;
 
 /**
  * The longest one judge call of a program problem can take: its cases' shared budget (capped
- * as the judge caps it), process start-up per case, the C++ compile step, and slack.
+ * as the judge caps it), process start-up per case, the compile step or syntax check, and slack.
  */
 export function programCallBudgetMs(
   program: ProgramSpec,
@@ -56,7 +59,7 @@ export function programCallBudgetMs(
   return (
     Math.min(program.timeMs * caseCount, PROGRAM_MAX_TOTAL_MS) +
     PROGRAM_CASE_OVERHEAD_MS * caseCount +
-    (language === "cpp" ? PROGRAM_COMPILE_BUDGET_MS : 0) +
+    PROGRAM_COMPILE_BUDGET_MS[language] +
     PROGRAM_CALL_SLACK_MS
   );
 }
@@ -255,18 +258,29 @@ export function toRunResult(planned: PlannedCase[], res: JudgeExecuteResponse): 
 }
 
 // Hidden cases run in a judge call of their own, and nothing user code could choose leaves that
-// call: code can read every input in its sandbox (even at import time, through the harness's
-// frames), patch the harness and forge its report. From the hidden run the API keeps only each
-// case's status, the passed count derived from them, and a verdict derived from them.
+// call. From the hidden run the API keeps only each case's status, the passed count derived from
+// them, and a verdict derived from them.
+//
+// What user code can do there. It runs in a worker process that gets one case's inputs at a
+// time. It can keep them (in module state, or in a scratch file that outlives a crashed worker)
+// and put them in what a case returns, prints or raises, in the import error of a restarted
+// worker, or in a runtime by sleeping. It can write its own replies to the harness, raise
+// MemoryError, crash or stall on a case it recognises, and fail to load when it likes (a judge
+// compile_error if it leaves the function undefined). In Docker that is all: it cannot reach the
+// harness, its report, or the inputs of cases it has not been given. Under local-unsafe it can
+// also read the harness's memory (every input, the nonce and the key), so forge the whole
+// report, and leave inputs on disk for a later run whose output is shown. Nothing here stops
+// that last one, so local-unsafe is for development only.
 //
 // Accepted residual channel per submission, bounded by the submit rate limit:
 //  - one status per hidden case: passed (only when the value is correct), otherwise failed or
 //    error, with not_run only as a suffix after an error;
-//  - the all-not_run vector (the hidden run ended before any case: an exit, an import error,
-//    a kill or a corrupt report);
+//  - the all-not_run vector: the code did not load, so before it was given any input, or the
+//    run was killed or its report corrupt;
 //  - the time-limit bit, which the judge reports only when the time was really spent;
 //  - internal_error from the hidden run, shown generically and not stored;
-//  - the response latency, up to the time limit.
+//  - the response latency: the time limit, plus a new worker's start after each crash, up to the
+//    judge's deadline for a run.
 //
 // Order of precedence the judge uses to pick a run's verdict; two runs combine to the first.
 const VERDICT_PRECEDENCE: SubmissionVerdict[] = [
@@ -296,12 +310,13 @@ function hiddenCaseResult(p: PlannedCase, status: CaseResultDto["status"]): Case
 }
 
 /**
- * The hidden run's verdict, derived from its case statuses so a forged or chosen judge verdict
- * (compile_error, memory_limit_exceeded from a raised MemoryError) adds nothing to them. Kept as
- * reported: internal_error (not stored, not the user's doing) and time_limit_exceeded (the judge
- * reports it only for a service kill or a harness report backed by measured wall time), and
- * for a program problem compile_error when no case ran. A real out-of-memory kill of the hidden run therefore shows
- * as runtime_error.
+ * The hidden run's verdict, derived from its case statuses so a verdict user code can choose
+ * (memory_limit_exceeded from a raised MemoryError, compile_error from a function run's worker)
+ * adds nothing to them. Kept as reported: internal_error (not stored, not the user's doing) and
+ * time_limit_exceeded, which the judge reports only from time it measured itself (its harness's
+ * clock or its own kill of the run), never from an exception the code raises under that name;
+ * and for a program problem compile_error when no case ran. A real out-of-memory kill of the
+ * hidden run therefore shows as runtime_error.
  */
 export function hiddenRunVerdict(
   run: JudgeExecuteResponse,
@@ -309,9 +324,9 @@ export function hiddenRunVerdict(
 ): SubmissionVerdict {
   if (run.verdict === "internal_error" || run.verdict === "time_limit_exceeded") return run.verdict;
   const statuses = run.cases.map((c) => c.status);
-  // A program's compile error is the judge's own finding (user code cannot write the program
-  // harness's authenticated report), so it is kept when no case ran; a function run's can be
-  // forged by user code, and a chosen compile_error could dodge a contest's penalty.
+  // A program's compile error is the judge's own finding (no user code has run by then), so it
+  // is kept when no case ran. A function's code has: its worker says whether the function
+  // exists, so user code can choose that answer, which could dodge a contest's penalty.
   if (
     kind === "program" &&
     run.verdict === "compile_error" &&

@@ -136,7 +136,7 @@ export interface JudgeCaseResult {
   stdout: string;
   /** Exception type, message and user-code traceback lines, or null. */
   error: string | null;
-  /** Reported by the harness, so forgeable by user code; capped at the run's time limit. */
+  /** Measured by the harness (user code can forge it only on local-unsafe); capped at the run's time limit. */
   runtime_ms: number;
 }
 
