@@ -126,6 +126,8 @@ test("library: filters by kind, author, level and course through the URL query",
 
   await page.getByRole("link", { name: "Clear", exact: true }).click();
   await expect(works(page)).toHaveCount(all.length);
+  await expect(page.getByLabel("Kind")).toHaveValue("");
+  await expect(page.getByLabel("Search")).toHaveValue("");
   const advanced = all.filter((e) => e.work.citations.some((c) => c.level === "advanced"));
   expect(advanced.length, "some works are not advanced").toBeLessThan(all.length);
   await page.getByLabel("Level").selectOption("advanced");
@@ -133,7 +135,7 @@ test("library: filters by kind, author, level and course through the URL query",
   await expectTitles(page, advanced);
 
   await page.goto("/library?q=no-such-reading-anywhere");
-  await expect(page.getByText("No reading matches these filters")).toBeVisible();
+  await expect(main(page).getByText("No reading matches these filters")).toBeVisible();
   await page.getByRole("link", { name: "Clear filters" }).click();
   await expect(works(page)).toHaveCount(all.length);
 

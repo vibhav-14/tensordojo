@@ -228,7 +228,9 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
           lessons that cite it and the chapter to read.
         </p>
       </header>
-      <Filters filters={filters} courses={library} />
+      {/* The fields keep their own values, so a new set of filters needs new fields: without the
+          key, Clear would empty the list's filters and leave the form's selections. */}
+      <Filters key={JSON.stringify(filters)} filters={filters} courses={library} />
       <p className="text-sm text-fg-muted tabular-nums">
         {shown === total
           ? `${total} ${total === 1 ? "reading" : "readings"}`
