@@ -209,9 +209,11 @@ function CourseReadings({ course }: { course: LibraryCourseDto }) {
  * server. A failed fetch reaches the app's error boundary.
  */
 export default async function LibraryPage({ searchParams }: PageProps<"/library">) {
+  // Read first: this is what tells Next.js to render per request, not call the API at build time.
+  const query = await searchParams;
   const library = await fetchLibrary();
   const filters = parseLibraryFilters(
-    await searchParams,
+    query,
     library.map((c) => c.slug),
   );
   const courses = filterLibrary(library, filters);
