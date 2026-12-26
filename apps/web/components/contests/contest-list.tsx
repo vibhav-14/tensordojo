@@ -31,11 +31,11 @@ function ContestCard({
     <li>
       <article
         aria-labelledby={titleId}
-        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 shadow-sm transition-colors hover:border-border-strong sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-4 rounded-xl bg-surface p-6 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 id={titleId} className="text-lg font-semibold tracking-tight text-balance">
+            <h3 id={titleId} className="text-xl font-bold text-balance">
               <Link
                 href={`/compete/${contest.slug}`}
                 className="group inline-flex items-center gap-1 rounded-sm hover:text-accent"
@@ -92,7 +92,7 @@ function Section({
   const headingId = `contests-${title.toLowerCase()}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-xl font-semibold tracking-tight">
+      <h2 id={headingId} className="text-2xl font-extrabold tracking-[-0.03em]">
         {title}
       </h2>
       {contests.length === 0 ? (

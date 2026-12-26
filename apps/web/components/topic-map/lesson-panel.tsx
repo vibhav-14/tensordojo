@@ -63,7 +63,7 @@ export function LessonPanel({
   return (
     <aside
       aria-labelledby="topic-panel-title"
-      className="flex w-full shrink-0 flex-col gap-5 rounded-lg border border-border bg-surface p-5 shadow-sm lg:w-80"
+      className="flex w-full shrink-0 flex-col gap-5 rounded-xl bg-surface p-5 lg:w-80"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">

@@ -1,3 +1,4 @@
+import type { SimKey } from "@/components/sims/sims";
 import type { IsoBox } from "./iso-picture";
 
 const WHITE = "#ffffff";
@@ -203,6 +204,42 @@ const ART: Record<string, CourseArt> = {
   "state-estimation-and-sensor-fusion": { color: "#ffd34d", boxes: estimation },
   "aerial-robotics-drones": { color: "#8ab4ff", boxes: drones },
   "safety-critical-autonomy": { color: "#ff9fd6", boxes: safety },
+};
+
+/** A two-link arm reaching out from its base. */
+const arm: IsoBox[] = [
+  { at: [0, 0, 0], color: INDIGO, size: [2, 0.6, 2] },
+  { at: [0.6, 0.6, 0.6], color: LAVENDER, size: [0.8, 3, 0.8] },
+  { at: [0.6, 3.6, 0.6], color: INDIGO, size: [4, 0.8, 0.8] },
+  { at: [4.6, 3.6, 0.6], color: WHITE, size: [0.8, 0.8, 0.8] },
+];
+
+/** A cart on a rail, between the marks its sensor reads against. */
+const cart: IsoBox[] = [
+  { at: [0, 0, 0.8], color: INDIGO, size: [8, 0.25, 0.5] },
+  ...range(5).map((i): IsoBox => ({
+    at: [i * 1.8, 0, 2.2],
+    color: LAVENDER,
+    size: [0.3, 0.8, 0.3],
+  })),
+  { at: [3.1, 0.25, 0.3], color: WHITE, size: [1.8, 1.1, 1.5] },
+];
+
+/** The simulations' pictures, by key. */
+export const simArt: Record<SimKey, CourseArt> = {
+  "two-link-arm": { color: "#ffd34d", boxes: arm },
+  "kalman-1d": { color: "#5fe0c0", boxes: cart },
+  "quadrotor-attitude": { color: "#8ab4ff", boxes: drones },
+};
+
+/** First, second and third place. */
+export const contestArt: CourseArt = {
+  color: "#ff9fd6",
+  boxes: [
+    { at: [0, 0, 0], color: INDIGO, size: [1.9, 2, 1.9] },
+    { at: [2, 0, 0], color: WHITE, size: [1.9, 3.2, 1.9] },
+    { at: [4, 0, 0], color: LAVENDER, size: [1.9, 1.2, 1.9] },
+  ],
 };
 
 export const courseArt = (slug: string): CourseArt => ART[slug] ?? stairs;

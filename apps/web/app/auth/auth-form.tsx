@@ -170,10 +170,10 @@ export function AuthForm({ mode, redirectTo }: { mode: AuthMode; redirectTo: str
   const hasSummary = formError !== null || fieldsInError.length > 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-sm flex-col gap-6 px-4 py-12 sm:py-20">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
-        <p className="text-sm text-fg-muted">{copy.lead}</p>
+    <div className="mx-auto flex w-full max-w-sm flex-col justify-center gap-6 px-4 py-12">
+      <div className="flex flex-col gap-3">
+        <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em]">{copy.title}</h1>
+        <p className="text-pretty text-fg-muted">{copy.lead}</p>
       </div>
 
       <Card>

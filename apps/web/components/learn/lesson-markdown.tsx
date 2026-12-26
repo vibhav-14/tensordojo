@@ -51,7 +51,7 @@ function LabEmbed({ lab }: { lab: LabSummaryDto }) {
     <figure className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface">
       <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-3">
         <span className="flex flex-col">
-          <span className="font-mono text-xs tracking-wider text-fg-subtle uppercase">Lab</span>
+          <span className="text-sm font-semibold text-fg-muted">Lab</span>
           <span className="font-semibold">{lab.title}</span>
         </span>
         <Link

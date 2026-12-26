@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/layout/page-header";
 import { ChevronLeftIcon } from "@/components/icons";
 import { SimView } from "@/components/sims/sim-view";
 import { SIMS } from "@/components/sims/sims";
@@ -25,10 +26,7 @@ export default async function SimPage({ params }: PageProps<"/sims/[key]">) {
         <ChevronLeftIcon width={16} height={16} />
         All simulations
       </Link>
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">{summary}</p>
-      </header>
+      <PageHeader title={title}>{summary}</PageHeader>
       <SimView simKey={key} />
       <section aria-labelledby="try-this" className="flex flex-col gap-2">
         <h2 id="try-this" className="text-lg font-semibold">

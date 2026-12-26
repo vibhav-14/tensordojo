@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { QueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/page-header";
 import { ChevronRightIcon } from "@/components/icons";
 import { tagsQuery } from "@/components/problems/queries";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,22 +21,19 @@ export default async function TopicsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Topics</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
-          Every problem is tagged with the ideas it practises. Pick a topic to see all of its
-          problems in one list.
-        </p>
-      </header>
+      <PageHeader title="Topics">
+        Every problem is tagged with the ideas it practises. Pick a topic to see all of its problems
+        in one list.
+      </PageHeader>
       {tags.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {tags.map((tag) => (
             <li key={tag.slug}>
               <Link
                 href={`/problem-list/${tag.slug}`}
-                className="group flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3.5 shadow-sm transition-colors hover:border-border-strong"
+                className="group flex items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3.5 transition-colors hover:bg-surface-2"
               >
-                <span className="font-medium text-fg group-hover:text-accent">{tag.name}</span>
+                <span className="font-semibold text-fg group-hover:text-accent">{tag.name}</span>
                 <span className="flex items-center gap-1 text-sm text-fg-muted tabular-nums">
                   {tag.problemCount} {tag.problemCount === 1 ? "problem" : "problems"}
                   <ChevronRightIcon className="text-fg-subtle" />
