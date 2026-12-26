@@ -11,7 +11,7 @@ The solve view (`/compete/:slug/:label`) locks its editor while the contest runs
 - **Paste** works only for text recently copied or cut in this contest's editor. The last 25 copies count, because a clipboard history (Win+V) brings back older ones. Their hashes, never the text, are kept in `localStorage` per contest and account, so a copy also works in another problem, in another tab and after a reload. Line endings are normalised (`\r\n` and `\r` become `\n`) before comparing. A middle click on Linux may paste the editor's own selection. Anything else is refused with a short note.
 - **Drag-and-drop** of text or files into the editor is refused, and so are the browser's own insertions that skip the paste event, such as Ctrl+Y (yank) on macOS. There is no file import or upload anywhere in the contest view.
 - **Autocomplete** offers the language's reserved words and the identifiers already in the buffer, nothing else: the `override` option replaces the language's own sources, including Python's builtins and snippets. It opens on Ctrl+Space only, with nothing selected and no fuzzy matches, so Enter never changes code unless the user picked an entry.
-- **Drafts** are kept per contest, problem and account (`tensordojo:contest-code:<contest>:<label>:<account>`), apart from the practice draft, and never start from it: the practice page accepts pastes. Two entrants sharing a computer never see each other's code.
+- **Drafts** are kept per contest, problem and account (`tensordojo:contest-code:<contest>:<label>:<account>`), apart from the practice draft, and never start from it: the practice page accepts pastes. Two entrants sharing a computer never see each other's code. A session that expires leaves the code on screen.
 - Spellcheck, autocorrect and autocapitalise stay off.
 - Keyboard editing, undo and redo, selection and search work as on practice pages. So does the way out with the keyboard, except that a monitored editor documents Control+M (Shift+Option+M on macOS), then Tab, because Escape leaves fullscreen.
 
@@ -29,7 +29,7 @@ A registered entrant of a running rated contest first sees a notice that lists e
 | `fullscreen_unavailable` | Started without fullscreen | `reason`: `unsupported` or `refused` |
 | `visibility_hidden`, `visibility_visible` | The tab was hidden, and came back. Coming back to the page with the Back button after `page_left` is also `visibility_visible` | `awayMs` on return |
 | `window_blur`, `window_focus` | The window lost focus, and got it back. The address bar, find bar, password managers and system messages do this too | `awayMs` on return |
-| `paste_blocked` | An outside paste was refused | `chars`: its length, never the text. `fromProblem`: it is part of the text of a contest problem opened in this visit |
+| `paste_blocked` | An outside paste was refused | `chars`: its length, never the text. `fromProblem`: it is part of the text of one of the contest's problems |
 | `drop_blocked` | An outside drop was refused | `files`: how many, 0 for text. `fromProblem`, as above |
 | `page_left` | The page was reloaded, closed or left for another site | |
 | `contest_left` | The contest's pages were left for another page of this site, such as a practice problem | |

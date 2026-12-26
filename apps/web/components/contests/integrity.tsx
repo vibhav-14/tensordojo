@@ -95,12 +95,18 @@ interface KeyboardLock {
 }
 const keyboardLock = () => (navigator as Navigator & { keyboard?: KeyboardLock }).keyboard;
 
+/** False when the browser refused. */
 async function requestFullscreen(): Promise<boolean> {
   try {
     await document.documentElement.requestFullscreen();
+    return true;
   } catch {
     return false;
   }
+}
+
+/** Asked once, at the start: it holds for every later return to fullscreen until `unlock`. */
+async function lockEscape(): Promise<void> {
   // Where it works, a press of Escape reaches the page (the editor, a dialog) and only holding
   // it leaves fullscreen. Elsewhere Escape leaves fullscreen, as the notice says.
   const answered = keyboardLock()
@@ -110,7 +116,6 @@ async function requestFullscreen(): Promise<boolean> {
     const waited = new Promise((resolve) => setTimeout(resolve, KEYBOARD_ANSWER_WAIT_MS));
     await Promise.race([answered, waited]);
   }
-  return true;
 }
 
 /**
@@ -166,6 +171,7 @@ export function IntegrityProvider({ slug, children }: { slug: string; children: 
     async (viewerId: string, remainingMs: number) => {
       const asked = performance.now();
       if (!(await requestFullscreen())) return false;
+      await lockEscape();
       begin(viewerId, remainingMs - (performance.now() - asked), true);
       record("fullscreen_enter");
       return true;

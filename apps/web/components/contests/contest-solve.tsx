@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ContestDetailDto, ProgrammingLanguage } from "@tensordojo/shared";
 import { ChevronLeftIcon } from "@/components/icons";
 import { createClipMemory } from "@/components/editor/clip-memory";
@@ -108,9 +108,13 @@ export function ContestSolve({
   // on a later problem of a started session leaves focus alone.
   const started = viewerId !== null && integrity.startedBy === viewerId;
   const [startedBefore] = useState(started);
+  // Whose draft and copies these are. A session that expires mid-contest must not swap the code
+  // on screen for the starter code, so only another account changes it.
+  const [owner, setOwner] = useState(viewerId);
+  if (viewerId !== null && viewerId !== owner) setOwner(viewerId);
   const clips = useMemo(
-    () => createClipMemory(`tensordojo:contest-clip:${slug}:${viewerId ?? "visitor"}`),
-    [slug, viewerId],
+    () => createClipMemory(`tensordojo:contest-clip:${slug}:${owner ?? "visitor"}`),
+    [slug, owner],
   );
   const focusEditor = useRef<(() => void) | null>(null);
   // The server cannot know, so it renders the page; the client checks once it is in charge.
@@ -155,7 +159,14 @@ export function ContestSolve({
     [record],
   );
 
-  // Every problem of the contest seen in this visit, since people look back at the others.
+  // The log says whether a refused text came from any of the contest's problems, so they are all
+  // kept at hand: a statement may have been copied in another tab, or a while ago.
+  const logged = contest?.rated === true && contest.registration !== null && phase === "running";
+  useQueries({
+    queries: (logged ? contest.problems : []).flatMap(({ slug: problem }) =>
+      problem ? [{ ...problemDetailQuery(problem), staleTime: Infinity }] : [],
+    ),
+  });
   const isContestText = useCallback(
     (text: string) =>
       (contest?.problems ?? []).some(({ slug: problem }) => {
@@ -198,7 +209,7 @@ export function ContestSolve({
   }
   return (
     <Workspace
-      key={problemSlug}
+      key={`${problemSlug}:${owner ?? "visitor"}`}
       slug={problemSlug}
       banner={
         <>
@@ -207,7 +218,7 @@ export function ContestSolve({
         </>
       }
       submitTarget={{ submit, blockedReason }}
-      draftKey={contestCodeStorageKey(slug, label, viewerId)}
+      draftKey={contestCodeStorageKey(slug, label, owner)}
       editor={{
         locked: running,
         clips,

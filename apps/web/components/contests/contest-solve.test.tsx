@@ -1,6 +1,7 @@
+import { isolateHistory, undo } from "@codemirror/commands";
 import { EditorView } from "@codemirror/view";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContestDetailDto, IntegrityEventInput, ProblemDetailDto } from "@tensordojo/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -91,6 +92,7 @@ interface SentBatch {
 }
 
 let sent: SentBatch[] = [];
+let apiFetch: typeof fetch;
 let fullscreenElement: Element | null = null;
 
 function setFullscreen(element: Element | null) {
@@ -124,24 +126,22 @@ beforeEach(() => {
   document.documentElement.requestFullscreen = vi.fn(async () => {
     setFullscreen(document.documentElement);
   });
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = new URL(String(input)).pathname;
-      if (path.endsWith("/integrity-events")) {
-        const { events, userId } = JSON.parse(String(init?.body)) as Pick<
-          SentBatch,
-          "events" | "userId"
-        >;
-        sent.push({ path, keepalive: init?.keepalive === true, events, userId });
-        return Response.json({ status: "success", data: { stored: events.length } });
-      }
-      return Response.json(
-        { status: "error", code: "NOT_FOUND", message: "No route" },
-        { status: 404 },
-      );
-    }),
-  );
+  apiFetch = async (input, init) => {
+    const path = new URL(String(input)).pathname;
+    if (path.endsWith("/integrity-events")) {
+      const { events, userId } = JSON.parse(String(init?.body)) as Pick<
+        SentBatch,
+        "events" | "userId"
+      >;
+      sent.push({ path, keepalive: init?.keepalive === true, events, userId });
+      return Response.json({ status: "success", data: { stored: events.length } });
+    }
+    return Response.json(
+      { status: "error", code: "NOT_FOUND", message: "No route" },
+      { status: 404 },
+    );
+  };
+  vi.stubGlobal("fetch", vi.fn(apiFetch));
 });
 
 afterEach(() => {
@@ -168,6 +168,14 @@ function renderSolve(detail: ContestDetailDto) {
     </QueryClientProvider>,
   );
   return { user: userEvent.setup(), client, ...view };
+}
+
+/** What the session query answers from now on; it reaches the page a tick later. */
+async function signInAs(client: QueryClient, user: SessionUser | null) {
+  await act(async () => {
+    client.setQueryData(SESSION_QUERY_KEY, user);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 }
 
 /** Replaces the solution with `text`, as typing it would. */
@@ -267,8 +275,17 @@ describe("ContestSolve in a running rated contest", () => {
     const contest = runningContest();
     const other = { ...PROBLEM, slug: "relu", statementMd: "Keep only the positive part." };
     contest.problems.push({ ...contest.problems[0]!, label: "B", slug: "relu" });
+    // Never opened in this tab: it is loaded for this.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+        String(input).endsWith("/problems/relu")
+          ? Response.json({ status: "success", data: other })
+          : apiFetch(input, init),
+      ),
+    );
     const { user, client } = renderSolve(contest);
-    client.setQueryData(problemDetailKey("relu"), other);
+    await waitFor(() => expect(client.getQueryData(problemDetailKey("relu"))).toEqual(other));
     await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
     await screen.findByRole("textbox", { name: "Solution code" });
 
@@ -360,7 +377,12 @@ describe("ContestSolve in a running rated contest", () => {
     vi.stubGlobal("navigator", Object.assign(navigator, { keyboard: { lock, unlock: vi.fn() } }));
     const { user } = renderSolve(runningContest());
     await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
-    expect(lock).toHaveBeenCalledWith(["Escape"]);
+    await screen.findByRole("textbox", { name: "Solution code" });
+    setFullscreen(null);
+    await user.click(screen.getByRole("button", { name: "Return to fullscreen" }));
+    // Asked once: a second question from the browser would interrupt someone who is solving.
+    expect(lock.mock.calls).toEqual([[["Escape"]]]);
+    Object.assign(navigator, { keyboard: undefined });
   });
 
   // Catches: the contestant being stuck on the notice by a browser question they never answer,
@@ -562,6 +584,35 @@ describe("the contest draft on a shared computer", () => {
     renderSolve(runningContest({ rated: false }));
     const editor = await screen.findByRole("textbox", { name: "Solution code" });
     expect(editor).not.toHaveTextContent("bobs_code");
+  });
+
+  // Catches: a session that expires mid-contest replacing the code on screen with the starter
+  // code, or the next account finding the last one's code by undoing.
+  it("stays on screen when the session expires, and goes when another account signs in", async () => {
+    const contest = runningContest({ rated: false });
+    const { client } = renderSolve(contest);
+    client.setQueryData(contestQuery(contest.slug, null).queryKey, contest);
+    client.setQueryData(contestQuery(contest.slug, BOB.id).queryKey, contest);
+    await screen.findByRole("textbox", { name: "Solution code" });
+    typeInto("adas_code = 1");
+    // Edits close together undo as one; the account changes much later than this one.
+    act(() => {
+      EditorView.findFromDOM(screen.getByRole("textbox", { name: "Solution code" }))!.dispatch({
+        annotations: isolateHistory.of("full"),
+      });
+    });
+
+    await signInAs(client, null);
+    expect(screen.getByRole("textbox", { name: "Solution code" })).toHaveTextContent("adas_code");
+
+    await signInAs(client, BOB);
+    const editor = await screen.findByRole("textbox", { name: "Solution code" });
+    expect(editor).not.toHaveTextContent("adas_code");
+    act(() => {
+      undo(EditorView.findFromDOM(editor)!);
+    });
+    expect(editor).not.toHaveTextContent("adas_code");
+    expect(localStorage.getItem("tensordojo:contest-code:round-1:A:ada")).toContain("adas_code");
   });
 });
 

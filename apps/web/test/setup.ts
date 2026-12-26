@@ -8,7 +8,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-// jsdom lacks a few browser APIs that Radix primitives call.
+// jsdom lacks a few browser APIs that Radix primitives and CodeMirror call.
 if (typeof window !== "undefined") {
   window.ResizeObserver ??= class {
     observe() {}
@@ -19,6 +19,8 @@ if (typeof window !== "undefined") {
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.setPointerCapture ??= () => {};
   Element.prototype.releasePointerCapture ??= () => {};
+  // CodeMirror measures the cursor in a timer; without this it throws after a test has passed.
+  Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList;
   window.matchMedia ??= (query: string) =>
     ({
       matches: false,
