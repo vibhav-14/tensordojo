@@ -4,6 +4,7 @@ title: "Low-rank approximation"
 summary: "Truncate the SVD to get the best rank-k approximation of a matrix, measure the error from the discarded singular values, and see how low rank compresses data and weight updates."
 estimated_minutes: 20
 prerequisites: [computing-the-svd, special-matrices-and-trace]
+labs: [svd-stretch]
 notation: [truncated-svd, eckart-young-error, svd-outer-product-sum, frobenius-norm, outer-product, rank]
 ---
 
@@ -67,6 +68,12 @@ explanation: 'The discarded singular values are $\sigma_3 = 2$ and $\sigma_4 = 1
 An $m \times n$ matrix stores $mn$ numbers. The rank-$k$ factors $\mathbf{U}_k$ ($m \times k$), $\boldsymbol{\Sigma}_k$ ($k$ numbers) and $\mathbf{V}_k$ ($n \times k$) store $k(m + n + 1)$. Often $\boldsymbol{\Sigma}_k$ is folded into one of the other factors, giving about $k(m + n)$.
 
 A grayscale image of $200 \times 300$ pixels is a matrix with $60{,}000$ entries. At $k = 20$ the factors hold $20 \cdot 501 = 10{,}020$ numbers, about $17\%$ of the original. Compression pays off only while $k(m + n + 1) < mn$, which here means $k \le 119$. Natural images tend to have singular values that fall quickly, so a modest $k$ often gives a recognisable picture, although sharp edges and fine texture need larger $k$.
+
+Pick **Compress a picture** in the lab and raise $k$. One term already holds about $84\%$ of the energy of this $16 \times 16$ picture, yet the face only becomes readable once the smaller terms arrive: energy is not the same as what you can see. The factors hold $33k$ numbers against $256$ pixels, so they save space only up to $k = 7$. Under **Turn, stretch, turn**, choose **Only σ₁ (rank 1)** to see half of the worked example above: the closest rank-one matrix flattens the ellipse onto its longer axis, at a distance of $\sigma_2$.
+
+```lab
+key: svd-stretch
+```
 
 The same count explains why low rank makes models cheaper. A dense layer from $\mathbb{R}^{512}$ to $\mathbb{R}^{512}$ has $262{,}144$ weights. Factoring it through a width of $32$ uses $2 \cdot 512 \cdot 32 = 32{,}768$, one eighth as many, at the price of restricting the layer to rank at most $32$.
 

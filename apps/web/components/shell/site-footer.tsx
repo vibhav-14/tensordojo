@@ -11,6 +11,7 @@ const FOOTER_LINKS = [
   { href: "/topics/map", label: "Topic map" },
   { href: "/labs", label: "Labs" },
   { href: "/library", label: "Library" },
+  { href: "/sims", label: "Simulations" },
   { href: "/problem-list", label: "Topics" },
   { href: "/leaderboard", label: "Leaderboard" },
 ] as const;

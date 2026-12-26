@@ -4,6 +4,7 @@ title: "Bayesian inference and MAP estimation"
 summary: "Combine a prior with a likelihood to get a posterior, use conjugate priors such as beta-binomial and normal-normal, compute MAP estimates and credible intervals, and read L2 and L1 regularisation as Gaussian and Laplace priors."
 estimated_minutes: 26
 prerequisites: [maximum-likelihood, bayes-rule]
+labs: [bayes-updater]
 notation: [posterior-density, map-estimate, posterior-predictive, mle-estimate, likelihood-function, log-likelihood]
 ---
 
@@ -37,6 +38,12 @@ For $7$ heads in $10$ flips and a $\text{Beta}(2, 2)$ prior, the posterior is $\
 - **95% credible interval** (the central region holding $95\%$ of the posterior): $(0.386, 0.861)$, computed from the $2.5\%$ and $97.5\%$ quantiles of $\text{Beta}(9, 5)$. The posterior standard deviation is $0.124$.
 
 The prior pulls the estimate from $0.7$ toward $0.5$. As data accumulate, the pull fades. With $70$ heads in $100$ flips the posterior is $\text{Beta}(72, 32)$, with mean $0.692$, MAP $0.696$ and a $95\%$ credible interval of $(0.601, 0.777)$; the choice of prior has nearly stopped mattering. With a flat $\text{Beta}(1, 1)$ prior and the first dataset, the posterior is $\text{Beta}(8, 4)$ and its interval $(0.390, 0.891)$ is wider, as it should be.
+
+In the lab, pick **Unknown coin**. It keeps eleven candidate values of $\theta$, so the posterior is a row of bars and each update is a sum instead of an integral. Load the $7$ heads in $10$ flips to get the $\text{Beta}(9, 5)$ posterior, then raise $a$ and $b$ together and watch a stubborn prior hold the bars near $\tfrac12$. With $a = b = 1$, a single head rules out $\theta = 0$ for good.
+
+```lab
+key: bayes-updater
+```
 
 ```check
 question: 'A coin has a $\text{Beta}(1, 1)$ (uniform) prior on $P(\text{heads})$. After $4$ heads and $6$ tails, what is the posterior?'

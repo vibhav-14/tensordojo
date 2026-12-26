@@ -4,6 +4,7 @@ title: "Measuring length and distance"
 summary: "Compute the L1, L2, L-infinity and general Lp norms, turn them into distances, normalise a vector to unit length, and see why the choice of norm changes geometry, sparsity and robustness."
 estimated_minutes: 20
 prerequisites: [vectors]
+labs: [vector-playground]
 notation: [norm-l1, norm-l2, norm-linf, norm-lp, distance, unit-vector]
 ---
 
@@ -61,6 +62,12 @@ The **unit ball** of a norm is the set of vectors of length at most $1$. Its bou
 - for $L_\infty$ it is a square with corners at $(\pm 1, \pm 1)$.
 
 The point $(1, 1)$ shows the difference: its $L_\infty$ length is $1$ (on the square), its $L_2$ length is $\sqrt{2} \approx 1.41$ and its $L_1$ length is $2$. The same arrow is short or long depending on the ruler you hold against it.
+
+Try it in the lab: pick **Norms of u** and set $\mathbf{u} = (1, 1)$. The diamond, circle and square drawn through $\mathbf{u}$ have sizes $2$, $1.41$ and $1$, its three lengths. Drag $\mathbf{u}$ onto an axis and the three agree.
+
+```lab
+key: vector-playground
+```
 
 ```check
 question: 'In the plane, the set of points with $\|\mathbf{x}\|_1 = 1$ is shaped like...'

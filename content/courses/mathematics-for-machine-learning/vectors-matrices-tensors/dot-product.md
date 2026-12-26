@@ -5,6 +5,7 @@ summary: "Compute dot products from components, read them geometrically through 
 estimated_minutes: 20
 prerequisites: [norms-and-distances]
 problems: [cosine-similarity-matrix]
+labs: [vector-playground]
 notation: [dot-product, inner-product, orthogonal, cosine-angle]
 ---
 
@@ -46,6 +47,12 @@ In two and three dimensions the two formulas agree, which follows from the law o
 - negative when the angle is above $90^\circ$ (they lean opposite ways).
 
 Take $\mathbf{u} = (1, 0)$ and $\mathbf{v} = (1, 1)$. Then $\mathbf{u} \cdot \mathbf{v} = 1$, $\|\mathbf{u}\| = 1$ and $\|\mathbf{v}\| = \sqrt{2}$, so $\cos\theta = 1/\sqrt{2}$ and $\theta = 45^\circ$. That is right: $\mathbf{v}$ lies halfway between the two axes.
+
+Try it in the lab: drag $\mathbf{v}$ around $\mathbf{u}$ and watch the sign of $\mathbf{u} \cdot \mathbf{v}$ follow the angle, passing through $0$ exactly at $90^\circ$. The readout multiplies out $\|\mathbf{u}\|\,\|\mathbf{v}\|\cos\theta$ so you can check it against the components.
+
+```lab
+key: vector-playground
+```
 
 ### Orthogonality
 

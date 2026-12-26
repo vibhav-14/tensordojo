@@ -53,12 +53,17 @@ function eigenvector(m: Matrix, lambda: number): Vec {
 
 export function eigen(m: Matrix): Eigen {
   const trace = m.a + m.d;
-  const disc = trace * trace - 4 * determinant(m);
-  if (disc < -EPSILON) return { kind: "complex", re: trace / 2, im: Math.sqrt(-disc) / 2 };
+  // trace^2 - 4 det, written so that rounding is relative to the entries it comes from. When
+  // b = c both terms are at least 0, so a symmetric matrix is never complex or defective.
+  const gap = (m.a - m.d) ** 2;
+  const mixed = 4 * m.b * m.c;
+  const disc = gap + mixed;
+  const noise = EPSILON * (gap + Math.abs(mixed));
+  if (disc < -noise) return { kind: "complex", re: trace / 2, im: Math.sqrt(-disc) / 2 };
   if (Math.abs(m.b) < EPSILON && Math.abs(m.c) < EPSILON && Math.abs(m.a - m.d) < EPSILON) {
     return { kind: "scalar", value: m.a };
   }
-  if (Math.abs(disc) <= EPSILON) {
+  if (Math.abs(disc) <= noise) {
     // A repeated eigenvalue of a non-scalar matrix (a shear) keeps a single direction.
     const value = trace / 2;
     return { kind: "real", pairs: [{ value, vector: eigenvector(m, value) }] };

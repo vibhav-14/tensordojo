@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { VISUALIZATION_KEYS } from "./registry";
 
-const PROBLEMS_DIR = join(import.meta.dirname, "../../../../content/problems");
+const CONTENT_DIR = join(import.meta.dirname, "../../../../content");
+const PROBLEMS_DIR = join(CONTENT_DIR, "problems");
 
 /** The `visualization:` value of a problem.yaml, or null when it is null or absent. */
 function visualizationKey(yaml: string): string | null {
@@ -24,7 +25,37 @@ function contentKeys(): { slug: string; key: string }[] {
     });
 }
 
+/** The keys of content/labs/labs.yaml, in order. */
+const labKeys = () =>
+  Array.from(
+    readFileSync(join(CONTENT_DIR, "labs/labs.yaml"), "utf8").matchAll(/^- key: (\S+)\s*$/gm),
+    ([, key]) => key!,
+  );
+
+/** The lab keys each lesson embeds in a ```lab block, by path. */
+function lessonKeys(): { lesson: string; key: string }[] {
+  const courses = join(CONTENT_DIR, "courses");
+  return readdirSync(courses, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".md"))
+    .flatMap((lesson) =>
+      Array.from(
+        readFileSync(join(courses, lesson), "utf8").matchAll(/^```lab\s+key: (\S+)\s/gm),
+        ([, key]) => ({ lesson, key: key! }),
+      ),
+    );
+}
+
 describe("visualisation keys in content", () => {
+  // Catches: a lab listed on /labs, or embedded in a lesson, that the web app does not ship.
+  it("registers every lab, and lists every lab a lesson embeds", () => {
+    const labs = labKeys();
+    const lessons = lessonKeys();
+    expect(labs.length, "no lab found, so this test checks nothing").toBeGreaterThan(0);
+    expect(lessons.length, "no lesson embeds a lab, so this checks nothing").toBeGreaterThan(0);
+    for (const key of labs) expect(VISUALIZATION_KEYS, `labs.yaml names ${key}`).toContain(key);
+    for (const { lesson, key } of lessons) expect(labs, `${lesson} embeds ${key}`).toContain(key);
+  });
+
   // Catches: content naming a visualisation the web app does not ship, which would silently
   // show nothing. Registered keys no problem uses yet (gradient-descent-path) are allowed.
   it("registers every key that content names", () => {

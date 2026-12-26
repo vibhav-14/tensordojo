@@ -4,7 +4,7 @@ title: "Computing eigenvalues"
 summary: "Compute eigenvalues from the characteristic polynomial and eigenvectors from null spaces, check them with the trace and determinant, and read complex eigenvalues as rotation."
 estimated_minutes: 25
 prerequisites: [eigenvectors-intuition, determinants]
-labs: [matrix-transform-2d]
+labs: [eigen-direction-finder]
 notation: [characteristic-polynomial, eigenvalue-sum-trace, eigenvalue-product-determinant]
 ---
 
@@ -129,10 +129,10 @@ accept: ["5/2", "2.50"]
 explanation: 'The modulus is $|1.5 + 2i| = \sqrt{1.5^2 + 2^2} = \sqrt{6.25} = 2.5$. The matrix is a rotation by $\arctan(2/1.5) \approx 53^\circ$ combined with a stretch by $2.5$.'
 ```
 
-Use the lab to compare. The lab accepts entries between $-3$ and $3$, so enter $\begin{pmatrix} 2.5 & 1 \\ 0.5 & 2 \end{pmatrix}$ (eigenvalues $3$ and $1.5$, with eigenvector lines along $(2, 1)$ and $(1, -1)$) and then $\mathbf{B}$, and note where the real eigenvector lines appear for one and not the other.
+Use the lab to compare, with **Characteristic polynomial** as the picture. The lab accepts entries between $-3$ and $3$, so enter $\begin{pmatrix} 2.5 & 1 \\ 0.5 & 2 \end{pmatrix}$ and find the curve's two roots, $3$ and $1.5$. Enter $\mathbf{B}$ and the curve lifts off the axis: no real roots. Pick **Shear** and it touches the axis at the repeated root $1$.
 
 ```lab
-key: matrix-transform-2d
+key: eigen-direction-finder
 ```
 
 ## Why software does not use the polynomial

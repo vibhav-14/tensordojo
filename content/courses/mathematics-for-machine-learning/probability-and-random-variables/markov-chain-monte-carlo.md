@@ -33,7 +33,9 @@ Given the current state $x$:
 
 1. **Propose** a new state $x' \sim q(x' \mid x)$ from an easy distribution.
 2. Compute the **acceptance probability**
-$$\alpha = \min\!\left(1,\; \frac{\tilde{p}(x')\,q(x \mid x')}{\tilde{p}(x)\,q(x' \mid x)}\right)$$
+
+   $$\alpha = \min\!\left(1,\; \frac{\tilde{p}(x')\,q(x \mid x')}{\tilde{p}(x)\,q(x' \mid x)}\right)$$
+
 3. Draw $u \sim \mathcal{U}(0, 1)$. If $u \le \alpha$, move to $x'$. Otherwise **stay at $x$** (and count $x$ again as a sample).
 
 The constant $Z$ cancels in the ratio, so $\tilde{p}$ suffices. This rule satisfies detailed balance with $p$: the flow $p(x)q(x'\mid x)\alpha(x \to x')$ equals $\min\big(p(x)q(x'\mid x),\,p(x')q(x\mid x')\big)$, which is symmetric in $x$ and $x'$. When the proposal is symmetric, $q(x' \mid x) = q(x \mid x')$ (for example a Gaussian step centred on $x$), the rule reduces to the **Metropolis** rule $\alpha = \min(1, \tilde{p}(x')/\tilde{p}(x))$: always accept uphill moves, and accept downhill moves with probability equal to the density ratio.
