@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import type { CourseDto } from "@tensordojo/shared";
+import { courseArt } from "@/components/art/course-art";
+import { Cover } from "@/components/art/cover";
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { SECTIONS } from "./course-index";
-import { CourseProgress, LessonMark } from "./course-progress";
+import { LessonCells, lessonsText } from "./lesson-cells";
+import { LessonMark } from "./lesson-mark";
 import { MarkdownText } from "./markdown-text";
 import { courseQuery, formatMinutes, lessonHref, plural, sameViewerPlaceholder } from "./queries";
 
@@ -21,7 +24,7 @@ function NextStep({ course }: { course: CourseDto }) {
   if (course.lessonCount === 0) return null;
   if (!next) {
     return (
-      <p className="flex items-center gap-2 font-medium text-accepted">
+      <p className="flex items-center gap-2 font-semibold">
         <CheckIcon width={18} height={18} strokeWidth={2.5} />
         Course complete
       </p>
@@ -29,15 +32,13 @@ function NextStep({ course }: { course: CourseDto }) {
   }
   return (
     <div className="flex flex-col gap-2">
-      <Button asChild size="lg" className="w-full">
+      <Button asChild variant="ink" size="lg" className="self-start">
         <Link href={lessonHref(next)}>
           {course.completedCount === 0 ? "Start the course" : "Continue"}
           <ChevronRightIcon />
         </Link>
       </Button>
-      <p className="text-sm text-fg-muted">
-        Up next: <span className="text-fg">{next.title}</span>
-      </p>
+      <p className="text-sm">Up next: {next.title}</p>
     </div>
   );
 }
@@ -47,14 +48,7 @@ function CourseDetailSkeleton() {
     <div aria-busy="true" className={PAGE_CLASSES}>
       <span className="sr-only">Loading course</span>
       <Skeleton className="h-4 w-32" />
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-3/4" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-        </div>
-        <Skeleton className="h-40" />
-      </div>
+      <Skeleton className="h-96 rounded-xl" />
       <Skeleton className="h-48" />
     </div>
   );
@@ -99,6 +93,7 @@ export function CourseDetail({
   const firstSteps = course.modules.map((_, index) =>
     course.modules.slice(0, index).reduce((n, m) => n + m.lessons.length, 1),
   );
+  const art = courseArt(slug);
   const sectionTitle = SECTIONS.find((s) => s.section === course.section)?.title ?? "Learn";
   const signInHref = `/auth?redirect=${encodeURIComponent(`/learn/${slug}`)}`;
 
@@ -114,47 +109,35 @@ export function CourseDetail({
         </Link>
       </nav>
 
-      <header className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
-        <div className="flex flex-col gap-4">
-          <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
-            {sectionTitle}
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            {course.title}
-          </h1>
-          <div className="prose-dojo max-w-2xl text-fg-muted">
-            <MarkdownText>{course.summary}</MarkdownText>
-          </div>
-          <p className="text-sm text-fg-muted tabular-nums">
-            {plural(course.moduleCount, "module", "modules")} ·{" "}
-            {plural(course.lessonCount, "lesson", "lessons")} ·{" "}
-            {formatMinutes(course.estimatedMinutes)}
-          </p>
+      <Cover art={art}>
+        <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance sm:text-5xl">
+          {course.title}
+        </h1>
+        <div className="flex max-w-[60ch] flex-col gap-3 text-lg leading-snug text-pretty">
+          <MarkdownText>{course.summary}</MarkdownText>
         </div>
-        <aside
-          aria-label="Your progress"
-          className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 shadow-sm"
-        >
-          {signedIn ? (
-            <CourseProgress
-              completed={course.completedCount}
-              total={course.lessonCount}
-              label={`${course.title} progress`}
-            />
-          ) : (
-            <p className="text-sm text-fg-muted">
-              <Link
-                href={signInHref}
-                className="rounded-sm font-medium text-accent underline underline-offset-3 hover:text-accent-hover"
-              >
-                Sign in
-              </Link>{" "}
-              to keep track of the lessons you finish.
-            </p>
-          )}
-          <NextStep course={course} />
-        </aside>
-      </header>
+        <LessonCells
+          total={course.lessonCount}
+          completed={course.completedCount}
+          label={signedIn ? `${course.title} progress` : undefined}
+        />
+        <p className="text-sm font-semibold tabular-nums">
+          {sectionTitle} · {plural(course.moduleCount, "module", "modules")} ·{" "}
+          {lessonsText(signedIn, course)} · {formatMinutes(course.estimatedMinutes)}
+        </p>
+        <NextStep course={course} />
+        {signedIn ? null : (
+          <p className="text-sm">
+            <Link
+              href={signInHref}
+              className="rounded-sm font-semibold underline underline-offset-3"
+            >
+              Sign in
+            </Link>{" "}
+            to keep track of the lessons you finish.
+          </p>
+        )}
+      </Cover>
 
       <ol className="flex flex-col gap-10">
         {course.modules.map((courseModule, index) => {
@@ -168,11 +151,11 @@ export function CourseDetail({
                 className="flex scroll-mt-20 flex-col gap-3"
               >
                 <div className="flex flex-col gap-1">
-                  <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
+                  <p className="text-sm font-semibold text-fg-muted tabular-nums">
                     Module {index + 1}
                     {signedIn ? ` · ${done}/${courseModule.lessons.length} done` : null}
                   </p>
-                  <h2 id={headingId} className="text-xl font-semibold tracking-tight">
+                  <h2 id={headingId} className="text-2xl font-extrabold tracking-[-0.03em]">
                     {courseModule.title}
                   </h2>
                   <div className="prose-dojo max-w-2xl text-sm text-fg-muted">
@@ -185,6 +168,7 @@ export function CourseDetail({
                       <LessonMark
                         step={firstSteps[index]! + position}
                         completed={signedIn ? lesson.completed : null}
+                        color={art.color}
                       />
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <Link

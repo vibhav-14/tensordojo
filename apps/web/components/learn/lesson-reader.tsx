@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import type { LessonDto, LessonRefDto } from "@tensordojo/shared";
+import { courseArt } from "@/components/art/course-art";
+import { onColor } from "@/components/art/cover";
+import { IsoPicture } from "@/components/art/iso-picture";
 import {
   AlertIcon,
   CheckIcon,
@@ -12,7 +15,6 @@ import {
 } from "@/components/icons";
 import { SymbolsUsedHere } from "@/components/notation/symbols-used-here";
 import { GoDeeper } from "@/components/readings/go-deeper";
-import { DifficultyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -78,35 +80,39 @@ function Prerequisites({ lessons }: { lessons: LessonRefDto[] }) {
 
 function PracticePanel({ lesson, signedIn }: { lesson: LessonDto; signedIn: boolean }) {
   if (lesson.problems.length === 0) return null;
+  const art = courseArt(lesson.courseSlug);
   return (
     <section
       aria-labelledby="lesson-practice"
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
+      style={onColor(art.color)}
+      className="flex items-center gap-6 rounded-xl p-6 text-ink"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="lesson-practice" className="text-lg font-semibold tracking-tight">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <h2 id="lesson-practice" className="text-2xl font-extrabold tracking-[-0.03em]">
           Practice this
         </h2>
-        <p className="text-sm text-fg-muted">Put the lesson into code with these problems.</p>
+        <p>Put the lesson into code with these problems.</p>
+        <ul className="divide-y divide-ink/20">
+          {lesson.problems.map((problem) => (
+            <li key={problem.slug} className="flex items-center gap-3 py-2.5">
+              <Link
+                href={`/problems/${problem.slug}`}
+                className="min-w-0 flex-1 rounded-sm font-semibold underline-offset-3 hover:underline"
+              >
+                {problem.title}
+              </Link>
+              {signedIn && problem.solved ? (
+                <>
+                  <CheckIcon className="shrink-0" />
+                  <span className="sr-only">Solved</span>
+                </>
+              ) : null}
+              <span className="text-sm capitalize">{problem.difficulty}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <ul className="divide-y divide-border">
-        {lesson.problems.map((problem) => (
-          <li key={problem.slug} className="flex items-center gap-3 py-2.5">
-            {signedIn && problem.solved ? (
-              <CheckIcon className="shrink-0 text-accepted" aria-label="Solved" role="img" />
-            ) : (
-              <span aria-hidden="true" className="size-4 shrink-0" />
-            )}
-            <Link
-              href={`/problems/${problem.slug}`}
-              className="min-w-0 flex-1 rounded-sm font-medium transition-colors hover:text-accent"
-            >
-              {problem.title}
-            </Link>
-            <DifficultyBadge difficulty={problem.difficulty} />
-          </li>
-        ))}
-      </ul>
+      <IsoPicture boxes={art.boxes} className="hidden h-36 w-40 shrink-0 sm:block" />
     </section>
   );
 }
@@ -119,7 +125,7 @@ function LessonNav({ prev, next }: { prev: LessonRefDto | null; next: LessonRefD
     <nav aria-label="Lessons" className="grid gap-3 sm:grid-cols-2">
       {prev ? (
         <Link href={lessonHref(prev)} rel="prev" className={cardClasses}>
-          <span className="inline-flex items-center gap-1 text-xs text-fg-subtle uppercase">
+          <span className="inline-flex items-center gap-1 text-sm text-fg-muted">
             <ChevronLeftIcon width={14} height={14} />
             Previous
           </span>
@@ -130,7 +136,7 @@ function LessonNav({ prev, next }: { prev: LessonRefDto | null; next: LessonRefD
       )}
       {next ? (
         <Link href={lessonHref(next)} rel="next" className={cn(cardClasses, "sm:text-right")}>
-          <span className="inline-flex items-center gap-1 text-xs text-fg-subtle uppercase sm:justify-end">
+          <span className="inline-flex items-center gap-1 text-sm text-fg-muted sm:justify-end">
             Next
             <ChevronRightIcon width={14} height={14} />
           </span>
@@ -148,7 +154,7 @@ function TableOfContents({ markdown }: { markdown: string }) {
   return (
     <aside className="hidden xl:block">
       <nav aria-label="On this page" className="sticky top-20 flex flex-col gap-3">
-        <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">On this page</p>
+        <p className="text-sm font-semibold">On this page</p>
         <ul className="flex flex-col gap-1.5 border-l border-border text-sm">
           {entries.map((entry) => (
             <li key={entry.id} className={entry.level === 3 ? "pl-6" : "pl-3"}>
@@ -224,7 +230,7 @@ export function LessonReader({
           <Breadcrumb lesson={lesson} />
           <h1
             id="lesson-title"
-            className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl"
+            className="text-4xl leading-[1.05] font-extrabold tracking-[-0.03em] text-balance sm:text-5xl"
           >
             {lesson.title}
           </h1>

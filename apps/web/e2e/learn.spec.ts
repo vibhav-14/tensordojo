@@ -139,6 +139,23 @@ test("a visitor sees both sections and opens a course and a lesson", async ({ pa
   );
 });
 
+// Catches: the title's link, which covers the card, swallowing clicks on Start, or not covering
+// the picture.
+test("a course card opens the course, and its Start button the first lesson", async ({
+  page,
+  request,
+}) => {
+  const { course, lessons } = await loadMaths(request);
+  await page.goto("/learn");
+  await courseCard(page, course.title)
+    .getByRole("link", { name: `Start ${course.title}` })
+    .click();
+  await expect(page).toHaveURL(lessonPath(lessons[0]!));
+  await page.goto("/learn");
+  await courseCard(page, course.title).click({ position: { x: 60, y: 60 } });
+  await expect(page).toHaveURL(`/learn/${course.slug}`);
+});
+
 test("a multiple-choice check says wrong, then right, with the explanation", async ({ page }) => {
   await page.goto(lessonPath({ slug: QUIZ_LESSON }));
   const check = main(page).getByRole("region").filter({ hasText: "Check yourself" }).first();
@@ -318,6 +335,17 @@ test("the study pages never scroll sideways at 360 px", async ({ page }) => {
   }
 });
 
+// Catches: a long word in a course's title running over the picture beside it.
+test("a course title fits its column at every width", async ({ page }) => {
+  await page.goto("/learn/machine-learning-fundamentals");
+  const title = page.getByRole("heading", { level: 1 });
+  for (const width of [320, 640, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const extra = await title.evaluate((h1) => h1.scrollWidth - h1.clientWidth);
+    expect(extra, `${width} px`).toBeLessThanOrEqual(0);
+  }
+});
+
 // The lesson listing the entry with the widest worked example (a product of three matrices).
 const WIDE_SYMBOL_LESSON = "change-of-basis";
 const WIDE_SYMBOL = "similarity-transform";
@@ -359,6 +387,20 @@ test("screenshot learn-dark-1280", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: `${outDir}learn-dark-1280.png`, fullPage: true });
 });
+
+for (const [name, theme, width] of [
+  ["course-light-1280", "light", 1280],
+  ["course-dark-360", "dark", 360],
+] as const) {
+  test(`screenshot ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.addInitScript((t) => localStorage.setItem("tensordojo-theme", t), theme);
+    await page.goto("/learn/robotics-foundations");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: `${outDir}${name}.png`, fullPage: true });
+  });
+}
 
 test("screenshot lesson-check-light-1280", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("tensordojo-theme", "light"));

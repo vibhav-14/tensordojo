@@ -142,6 +142,8 @@
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
   --color-action-fg: var(--action-fg);
+  /* Text on a course's own colour, the same in both themes. */
+  --color-ink: #1a1650;
   --color-data: var(--data);
   --color-ring: var(--ring);
   --color-danger: var(--danger);

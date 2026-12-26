@@ -134,7 +134,7 @@ test("a visitor sees the roadmaps and opens one's milestone path", async ({ page
 
 test("a signed-in learner sees their progress, starting at zero", async ({ page, request }) => {
   const roadmap = await firstRoadmap(request);
-  const progress = `0 of ${roadmap.lessonCount} lessons completed`;
+  const progress = `0 of ${roadmap.lessonCount} lessons done`;
   await signUp(page, "/roadmaps");
   await expect(
     main(page).getByRole("progressbar", { name: `${roadmap.title} progress` }),

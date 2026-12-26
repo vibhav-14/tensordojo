@@ -93,7 +93,7 @@ describe("RoadmapDetail", () => {
     );
     expect(screen.getByRole("progressbar", { name: "Maths for ML progress" })).toHaveAttribute(
       "aria-valuetext",
-      "2 of 3 lessons completed",
+      "2 of 3 lessons done",
     );
   });
 
@@ -127,7 +127,7 @@ describe("RoadmapDetail", () => {
     renderDetail("pending", roadmapWith(["reading-sets"]), alice);
     expect(screen.getByRole("progressbar", { name: "Maths for ML progress" })).toHaveAttribute(
       "aria-valuetext",
-      "1 of 3 lessons completed",
+      "1 of 3 lessons done",
     );
   });
 
@@ -162,6 +162,7 @@ describe("RoadmapDetail", () => {
   // Catches: a 0-of-n progress bar shown to visitors instead of a way to sign in.
   it("offers visitors a start button and sign-in instead of progress", () => {
     renderDetail(null, roadmapWith([]));
+    expect(screen.queryByText("Not completed")).not.toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start the roadmap" })).toHaveAttribute(
       "href",
@@ -193,7 +194,7 @@ describe("RoadmapList", () => {
     );
   }
 
-  // Catches: the summary shown as raw Markdown, a missing section badge, or no progress.
+  // Catches: the summary shown as raw Markdown, a missing section, or no progress.
   it("shows each roadmap with its section, lesson count and the viewer's progress", () => {
     renderList(alice);
     const card = screen.getByRole("article", { name: "Maths for ML" });
@@ -203,10 +204,10 @@ describe("RoadmapList", () => {
     );
     expect(within(card).getByText("models").tagName).toBe("STRONG");
     expect(within(card).getByText("Learn")).toBeInTheDocument();
-    expect(within(card).getByText("3 lessons")).toBeInTheDocument();
+    expect(within(card).getByText("1 of 3 lessons done")).toBeInTheDocument();
     expect(within(card).getByRole("progressbar")).toHaveAttribute(
       "aria-valuetext",
-      "1 of 3 lessons completed",
+      "1 of 3 lessons done",
     );
   });
 
