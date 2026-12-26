@@ -1,0 +1,25 @@
+slug: knorm-press
+title: "Compress a KV Cache by Key Norm"
+difficulty: easy
+tags: [llm-serving, ai-infra]
+function:
+  name: knorm_press
+  parameters:
+    - name: keys
+      type: "list[list[list[float]]]"
+      description: "Cached keys, indexed by head, token and dimension."
+      example: "[[[3, 4], [1, 0], [0, 2], [6, 8]]]"
+    - name: values
+      type: "list[list[list[float]]]"
+      description: "Cached values, indexed by head, token and dimension."
+      example: "[[[1], [2], [3], [4]]]"
+    - name: compression_ratio
+      type: "float"
+      description: "The share of tokens to remove, at least 0 and below 1."
+      example: "0.5"
+  returns:
+    type: "dict[str, list]"
+    description: "A dictionary with kept (the kept token positions per head, increasing), keys and values (the entries at those positions)."
+is_premium: false
+visualization: null
+related: [kv-cache-memory, kv-cache-append]

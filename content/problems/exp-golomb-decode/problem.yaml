@@ -1,0 +1,21 @@
+slug: exp-golomb-decode
+title: "Exp-Golomb Decoder"
+difficulty: medium
+tags: [data-processing]
+function:
+  name: exp_golomb_decode
+  parameters:
+    - name: bits
+      type: "str"
+      description: "The bit stream as a string of 0 and 1."
+      example: "\"1010011\""
+    - name: kinds
+      type: "list[str]"
+      description: "The kind of each number to read: u for unsigned, s for signed."
+      example: "[\"u\", \"u\", \"s\"]"
+  returns:
+    type: "dict[str, list[int] | int]"
+    description: "A dictionary with values (the decoded numbers) and bits_read (the bits used by them)."
+is_premium: false
+visualization: null
+related: []

@@ -1,0 +1,33 @@
+slug: vegas-limit
+title: "Adaptive Concurrency Limit"
+difficulty: medium
+tags: [system-design, infrastructure]
+function:
+  name: vegas_limit
+  parameters:
+    - name: rtts_ms
+      type: "list[int]"
+      description: "Response time of each finished request, in milliseconds."
+      example: "[100, 100, 125]"
+    - name: in_flight
+      type: "list[int]"
+      description: "Requests in progress when each one was measured."
+      example: "[20, 20, 26]"
+    - name: dropped
+      type: "list[bool]"
+      description: "Whether each request was dropped, for example by a timeout."
+      example: "[false, false, false]"
+    - name: initial_limit
+      type: "int"
+      description: "The concurrency limit before the first request."
+      example: "20"
+    - name: max_limit
+      type: "int"
+      description: "The highest limit allowed."
+      example: "1000"
+  returns:
+    type: "list[int]"
+    description: "The limit after each request, in input order."
+is_premium: false
+visualization: null
+related: [cautious-limiter, circuit-breaker, mm1-queue]

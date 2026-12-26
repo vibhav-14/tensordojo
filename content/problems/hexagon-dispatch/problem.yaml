@@ -1,0 +1,21 @@
+slug: hexagon-dispatch
+title: "Hexagon Cells for Dispatch"
+difficulty: hard
+tags: [ride-hailing, system-design]
+function:
+  name: hexagon_dispatch
+  parameters:
+    - name: riders
+      type: "list[list[float]]"
+      description: "The [x, y] position of each rider."
+      example: "[[1.1, 0.1], [-0.4, 0.9]]"
+    - name: driver
+      type: "list[float]"
+      description: "The [x, y] position of the driver."
+      example: "[0.0, 0.0]"
+  returns:
+    type: "dict[str, list[list[int]] | list[int]]"
+    description: "A dictionary with cells (the normalised [i, j, k] of each rider's cell) and steps (cells to cross from the driver to each rider)."
+is_premium: false
+visualization: null
+related: [driver-dispatch, geohash-encode, nearest-drivers]
