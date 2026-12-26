@@ -1,0 +1,152 @@
+[
+  {
+    "id": "test-1",
+    "name": "two words that share a start",
+    "inputs": {
+      "text": "low lower",
+      "merges": ["lo", "low", " low", "er"]
+    },
+    "expected": [257, 258, 259],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "the earlier merge wins",
+    "inputs": {
+      "text": "abc",
+      "merges": ["bc", "ab"]
+    },
+    "expected": [97, 256],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "no merge applies",
+    "inputs": {
+      "text": "xyz",
+      "merges": ["ab", "abc"]
+    },
+    "expected": [120, 121, 122],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "empty text",
+    "inputs": {
+      "text": "",
+      "merges": ["ab"]
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "no merges",
+    "inputs": {
+      "text": "hi!",
+      "merges": []
+    },
+    "expected": [104, 105, 33],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "a run of the same letter",
+    "inputs": {
+      "text": "aaaaa",
+      "merges": ["aa", "aaa"]
+    },
+    "expected": [256, 257],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "a run joined in pairs of pairs",
+    "inputs": {
+      "text": "aaaaaaa",
+      "merges": ["aa", "aaaa"]
+    },
+    "expected": [257, 256, 97],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "not the longest match from the left",
+    "inputs": {
+      "text": "abcd",
+      "merges": ["cd", "bcd", "ab", "abc"]
+    },
+    "expected": [97, 257],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "letters outside ASCII are several bytes",
+    "inputs": {
+      "text": "\u00e9 \u00e0 \u00e9",
+      "merges": ["\u00e9", " \u00e9"]
+    },
+    "expected": [256, 32, 195, 160, 257],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "emoji without a merge",
+    "inputs": {
+      "text": "ok \ud83d\udc4d",
+      "merges": ["ok", "ok "]
+    },
+    "expected": [257, 240, 159, 145, 141],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "learned from a sentence",
+    "inputs": {
+      "text": "the shape of the table tells the reader where the numbers are",
+      "merges": [" t", "he", " the", " a", " s", "re", " te", " ta", " tab", " tabl", " table", "er", " h", " ten", " tens", " tenso", " tensor", " i", " is", " o", " of", " n", " nu", " num", " numb", " number", " numbers", " an", " and", " sh", " sha", " shap", " shape", " re", " rea", " read", " ho", " how", "the", " ha", " has", " so", " tel", " tell", " tells", " reader", " are", " st", " sto", " store", " stored"]
+    },
+    "expected": [294, 288, 276, 258, 266, 300, 258, 301, 32, 119, 257, 261, 258, 282, 302],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "the training text itself",
+    "inputs": {
+      "text": "the tensor is a table of numbers and the table has a shape so the shape of the tensor tells the reader how the numbers are stored and how the table is read",
+      "merges": [" t", "he", " the", " a", " s", "re", " te", " ta", " tab", " tabl", " table", "er", " h", " ten", " tens", " tenso", " tensor", " i", " is", " o", " of", " n", " nu", " num", " numb", " number", " numbers", " an", " and", " sh", " sha", " shap", " shape", " re", " rea", " read", " ho", " how", "the", " ha", " has", " so", " tel", " tell", " tells", " reader", " are", " st", " sto", " store", " stored"]
+    },
+    "expected": [294, 272, 274, 259, 266, 276, 282, 284, 258, 266, 296, 259, 288, 297, 258, 288, 276, 258, 272, 300, 258, 301, 293, 258, 282, 302, 306, 284, 293, 258, 266, 274, 291],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "code with newlines",
+    "inputs": {
+      "text": "for cell in rows:\n    print(cell * total)\n",
+      "merges": [" r", " ro", " row", "in", " c", " ce", " cel", " cell", "fo", "for", " in", "to", "tot", "tota", "total", " rows", " rows:", " for", " row:", " total", " +", " +=", " *", " cell\n", " cell\np", " cell\npr", " cell\nprin", " cell\nprint", " cell\nprint(", " cell\nprint(total", " cell\nprint(total)", " cell\nprint(total)\n", " cell\nprint(total)\nfor"]
+    },
+    "expected": [265, 263, 266, 272, 10, 32, 32, 32, 32, 112, 114, 259, 116, 40, 99, 101, 108, 108, 278, 275, 41, 10],
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "French text",
+    "inputs": {
+      "text": "le th\u00e9 du march\u00e9 est servi pr\u00e8s de la fen\u00eatre",
+      "merges": ["\u00e9", "le", " c", " ca", " caf", " caf\u00e9", " d", " du", "h\u00e9", " a", " \u00e9", " \u00e9t", " \u00e9t\u00e9", " f", " fe", " p", " pr", "\u00e8", " pr\u00e8", " pr\u00e8s", " m", " ma", " mar", " marc", " march\u00e9", " fer", " ferm", " ferm\u00e9", " e", " et", " le", " t", " th\u00e9", " s", " se", " ser", " serv", " servi", "\u00e0", " \u00e0", " l", " la", " fen", "\u00ea", " fen\u00ea", " fen\u00eat", " fen\u00eatr", " fen\u00eatre"]
+    },
+    "expected": [257, 288, 263, 280, 284, 115, 116, 293, 275, 262, 101, 297, 303],
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "a long text",
+    "inputs": {
+      "text": "the tensor is a table of numbers and the table has a shape so the shape of the tensor tells the reader how the numbers are stored and how the table is read. le caf\u00e9 pr\u00e8s du march\u00e9 a \u00e9t\u00e9 ferm\u00e9 et le th\u00e9 a \u00e9t\u00e9 servi \u00e0 la fen\u00eatre du caf\u00e9. the tensor is a table of numbers and the table has a shape so the shape of the tensor tells the reader how the numbers are stored and how the table is read. le caf\u00e9 pr\u00e8s du march\u00e9 a \u00e9t\u00e9 ferm\u00e9 et le th\u00e9 a \u00e9t\u00e9 servi \u00e0 la fen\u00eatre du caf\u00e9. the tensor is a table of numbers and the table has a shape so the shape of the tensor tells the reader how the numbers are stored and how the table is read. le caf\u00e9 pr\u00e8s du march\u00e9 a \u00e9t\u00e9 ferm\u00e9 et le th\u00e9 a \u00e9t\u00e9 servi \u00e0 la fen\u00eatre du caf\u00e9. the tensor is a table of numbers and the table has a shape so the shape of the tensor tells the reader how the numbers are stored and how the table is read. le caf\u00e9 pr\u00e8s du march\u00e9 a \u00e9t\u00e9 ferm\u00e9 et le th\u00e9 a \u00e9t\u00e9 servi \u00e0 la fen\u00eatre du caf\u00e9. ",
+      "merges": [" t", "\u00e9", "he", " a", " the", "le", "er", " s", "re", " te", " ta", " tab", " table", " h", " ten", " tens", " tenso", " tensor", " i", " is", " o", " of", " n", " nu", " num", " numb", " number", " numbers", " an", " and", " sh", " sha", " shap", " shape", " re", " rea", " read", " ho", " how", " le", " c", " ca", " caf", " caf\u00e9", " d", " du", "h\u00e9", " \u00e9", " \u00e9t", " \u00e9t\u00e9", " f", "the", " ha", " has", " so", " tel", " tell", " tells", " reader", " are", " st", " sto", " store", " stored", " p", " pr", "\u00e8", " pr\u00e8", " pr\u00e8s", " m", " ma", " mar", " marc", " march\u00e9", " fer", " ferm", " ferm\u00e9", " e", " et", " th\u00e9", " ser", " serv", " servi", "\u00e0", " \u00e0", " l", " la", " fe", " fen", "\u00ea", " fen\u00ea", " fen\u00eat", " fen\u00eatre"]
+    },
+    "expected": [307, 273, 275, 259, 268, 277, 283, 285, 260, 268, 309, 259, 289, 310, 260, 289, 277, 260, 273, 313, 260, 314, 294, 260, 283, 315, 319, 285, 294, 260, 268, 275, 292, 46, 295, 299, 324, 301, 329, 259, 305, 332, 334, 295, 335, 259, 305, 338, 340, 342, 348, 301, 299, 46, 260, 273, 275, 259, 268, 277, 283, 285, 260, 268, 309, 259, 289, 310, 260, 289, 277, 260, 273, 313, 260, 314, 294, 260, 283, 315, 319, 285, 294, 260, 268, 275, 292, 46, 295, 299, 324, 301, 329, 259, 305, 332, 334, 295, 335, 259, 305, 338, 340, 342, 348, 301, 299, 46, 260, 273, 275, 259, 268, 277, 283, 285, 260, 268, 309, 259, 289, 310, 260, 289, 277, 260, 273, 313, 260, 314, 294, 260, 283, 315, 319, 285, 294, 260, 268, 275, 292, 46, 295, 299, 324, 301, 329, 259, 305, 332, 334, 295, 335, 259, 305, 338, 340, 342, 348, 301, 299, 46, 260, 273, 275, 259, 268, 277, 283, 285, 260, 268, 309, 259, 289, 310, 260, 289, 277, 260, 273, 313, 260, 314, 294, 260, 283, 315, 319, 285, 294, 260, 268, 275, 292, 46, 295, 299, 324, 301, 329, 259, 305, 332, 334, 295, 335, 259, 305, 338, 340, 342, 348, 301, 299, 46, 32],
+    "is_public": false
+  }
+]
