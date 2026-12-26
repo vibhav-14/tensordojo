@@ -5,6 +5,39 @@ summary: "Work out the cache size per token and per request from a model's confi
 estimated_minutes: 20
 prerequisites: [kv-cache]
 problems: [kv-cache-memory]
+readings:
+  - kind: paper
+    title: "Fast Transformer Decoding: One Write-Head is All You Need"
+    authors: ["Noam Shazeer"]
+    year: 2019
+    where: "arXiv:1911.02150"
+    url: "https://arxiv.org/abs/1911.02150"
+    level: core
+    why: "The original argument for sharing keys and values between heads: moving memory limits decoding."
+  - kind: paper
+    title: "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints"
+    authors: ["Joshua Ainslie", "James Lee-Thorp", "Michiel de Jong", "Yury Zemlyanskiy", "Federico Lebrón", "Sumit Sanghai"]
+    year: 2023
+    where: "arXiv:2305.13245"
+    url: "https://arxiv.org/abs/2305.13245"
+    level: core
+    why: "The compromise between one shared head and one per query, with quality and speed compared."
+  - kind: paper
+    title: "Efficient Memory Management for Large Language Model Serving with PagedAttention"
+    authors: ["Woosuk Kwon", "Zhuohan Li", "Siyuan Zhuang", "Ying Sheng", "Lianmin Zheng", "Cody Hao Yu", "Joseph E. Gonzalez", "Hao Zhang", "Ion Stoica"]
+    year: 2023
+    where: "arXiv:2309.06180"
+    url: "https://arxiv.org/abs/2309.06180"
+    level: advanced
+    why: "How to hand out cache in blocks, and what to do when they run out."
+  - kind: paper
+    title: "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model"
+    authors: ["DeepSeek-AI"]
+    year: 2024
+    where: "arXiv:2405.04434"
+    url: "https://arxiv.org/abs/2405.04434"
+    level: frontier
+    why: "Introduces latent attention, which stores a compressed vector in place of keys and values."
 ---
 
 A server runs well in every test and then fails with an out-of-memory error on its first busy day. The weights did not grow. The caches did: there is one for every request, and each grows with every token. This lesson gives you the formula that predicts it.

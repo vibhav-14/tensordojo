@@ -5,6 +5,23 @@ summary: "Add a KV cache to the tiny transformer, prove that it changes nothing 
 estimated_minutes: 30
 prerequisites: [prefill-and-decode]
 problems: [kv-cache-append]
+readings:
+  - kind: paper
+    title: "Efficiently Scaling Transformer Inference"
+    authors: ["Reiner Pope", "Sholto Douglas", "Aakanksha Chowdhery", "Jacob Devlin", "James Bradbury", "Anselm Levskaya", "Jonathan Heek", "Kefan Xiao", "Shivani Agrawal", "Jeff Dean"]
+    year: 2022
+    where: "arXiv:2211.05102"
+    url: "https://arxiv.org/abs/2211.05102"
+    level: advanced
+    why: "How the cache shapes the cost of attention when a model runs across many chips."
+  - kind: paper
+    title: "Efficient Memory Management for Large Language Model Serving with PagedAttention"
+    authors: ["Woosuk Kwon", "Zhuohan Li", "Siyuan Zhuang", "Ying Sheng", "Lianmin Zheng", "Cody Hao Yu", "Joseph E. Gonzalez", "Hao Zhang", "Ion Stoica"]
+    year: 2023
+    where: "arXiv:2309.06180"
+    url: "https://arxiv.org/abs/2309.06180"
+    level: advanced
+    why: "Why reserving cache for the longest answer wastes memory, and how a block-based cache avoids it."
 ---
 
 Two lessons ago you wrote a generation loop that processed 14,950 tokens to produce 100. The mask test showed why nearly all of that was waste: what the model computes for a token never changes when more text follows. Now you will keep those results instead of recomputing them.

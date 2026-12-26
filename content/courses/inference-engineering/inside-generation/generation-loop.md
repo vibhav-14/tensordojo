@@ -5,6 +5,15 @@ summary: "Build a tiny transformer in NumPy, generate with it by recomputing eve
 estimated_minutes: 30
 prerequisites: [tracing-the-forward-pass]
 problems: [stable-softmax]
+readings:
+  - kind: paper
+    title: "Formal Algorithms for Transformers"
+    authors: ["Mary Phuong", "Marcus Hutter"]
+    year: 2022
+    where: "arXiv:2207.09238"
+    url: "https://arxiv.org/abs/2207.09238"
+    level: core
+    why: "Precise pseudocode for masked attention and for generating text, to compare with your own version."
 ---
 
 The best way to understand an optimisation is to build the slow version first. In this lesson you write a complete, very small transformer and generate tokens with it. It has random weights, so its output is nonsense, but every step is the real thing. In the lesson on the KV cache you will make the same model many times faster without changing a single output.

@@ -5,6 +5,31 @@ summary: "Reading a prompt and writing an answer use the hardware in opposite wa
 estimated_minutes: 20
 prerequisites: [generation-loop]
 problems: [decode-time-lower-bound, arithmetic-intensity]
+readings:
+  - kind: paper
+    title: "Roofline: An Insightful Visual Performance Model for Multicore Architectures"
+    authors: ["Samuel Williams", "Andrew Waterman", "David Patterson"]
+    year: 2009
+    where: "Communications of the ACM, volume 52, issue 4"
+    url: "https://doi.org/10.1145/1498765.1498785"
+    level: core
+    why: "Where the picture of memory-bound and compute-bound work comes from, explained by its authors."
+  - kind: paper
+    title: "Efficiently Scaling Transformer Inference"
+    authors: ["Reiner Pope", "Sholto Douglas", "Aakanksha Chowdhery", "Jacob Devlin", "James Bradbury", "Anselm Levskaya", "Jonathan Heek", "Kefan Xiao", "Shivani Agrawal", "Jeff Dean"]
+    year: 2022
+    where: "arXiv:2211.05102"
+    url: "https://arxiv.org/abs/2211.05102"
+    level: advanced
+    why: "Analytical cost models for generating with very large models, including how prefill and decode differ."
+  - kind: paper
+    title: "Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve"
+    authors: ["Amey Agrawal", "Nitin Kedia", "Ashish Panwar", "Jayashree Mohan", "Nipun Kwatra", "Bhargav S. Gulavani", "Alexey Tumanov", "Ramachandran Ramjee"]
+    year: 2024
+    where: "arXiv:2403.02310"
+    url: "https://arxiv.org/abs/2403.02310"
+    level: frontier
+    why: "How splitting long prefills into chunks keeps other users' streams from stalling."
 ---
 
 Send a long document to a language model and you wait a moment, then words arrive at a steady pace. The wait and the pace come from two different phases. **Prefill** reads the prompt. **Decode** writes the answer. They run the same layers with the same weights, yet one is limited by arithmetic and the other by memory.

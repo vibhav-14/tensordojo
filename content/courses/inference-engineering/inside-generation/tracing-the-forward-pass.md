@@ -5,6 +5,23 @@ summary: "Follow the shapes through one pass of a language model, work out what 
 estimated_minutes: 25
 prerequisites: [serving-over-http]
 notation: [ie-flops]
+readings:
+  - kind: paper
+    title: "Formal Algorithms for Transformers"
+    authors: ["Mary Phuong", "Marcus Hutter"]
+    year: 2022
+    where: "arXiv:2207.09238"
+    url: "https://arxiv.org/abs/2207.09238"
+    level: core
+    why: "Every part of a transformer as precise pseudocode with shapes, so nothing is left to guess."
+  - kind: paper
+    title: "Attention Is All You Need"
+    authors: ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit", "Llion Jones", "Aidan N. Gomez", "Lukasz Kaiser", "Illia Polosukhin"]
+    year: 2017
+    where: "arXiv:1706.03762"
+    url: "https://arxiv.org/abs/1706.03762"
+    level: core
+    why: "The paper that introduced the transformer, with the original reasoning behind heads and scaling."
 ---
 
 So far the model has been a box: tokens go in, scores come out. To make it faster you need to know what is inside, and above all which parts cost the most. This lesson follows one **forward pass**, a single trip of some tokens through the model, first on paper and then with a stopwatch.
