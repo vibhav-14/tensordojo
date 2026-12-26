@@ -1,7 +1,7 @@
 """Sandbox harness for program problems: runs inside the runner container, never in the service.
 
 Reads one JSON payload from stdin, writes the user's source to a fresh work directory,
-compiles it once (C++), then runs the program once per case as a child process: the case's
+compiles it once (Python: checks its syntax) in a child process, then runs the program once per case as a child process: the case's
 stdin in, stdout captured up to a cap, under the case's wall-time and memory limits. Writes
 a single result document to the real stdout between nonce-framed markers, in the same shape
 the function harness uses.
@@ -14,7 +14,11 @@ harness is the container's PID 1 (TENSORDOJO_SANDBOX_INIT=1, set only by DockerS
   running as the same user cannot open /proc/1/fd or /proc/1/mem;
 - the kernel drops every signal sent to PID 1 from inside its namespace unless PID 1 handles
   it, and this harness handles none (SIGINT is ignored, its backstop is a timer thread), so a
-  child cannot stop or kill it to buy time or to write after it;
+  child cannot stop or kill it with a signal;
+- a system-call filter it installs on itself, which every child inherits, refuses the calls that
+  would let a child of the same user slow it down (scheduling class, priority, affinity) or
+  break it (prlimit). The time limits do not rest on that: a harness that runs late still
+  decides by its own clock. A child can always compete with it for the container's one CPU;
 - after every case, and again before it writes its report, it kills every other process in
   the container (kill(-1, SIGKILL)) and reaps them, so nothing a case started (a setsid
   grandchild included) outlives it or runs while the report is written.
@@ -33,12 +37,15 @@ Standard library only: it must run in the runner image and on a development mach
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import hmac
 import os
+import platform
 import re
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import tempfile
@@ -61,15 +68,20 @@ TOTAL_OUTPUT_LIMIT = 1 * MB
 STDERR_LIMIT = 10 * 1024
 COMPILE_OUTPUT_LIMIT = 10 * 1024
 COMPILE_TIMEOUT_S = 10
+# Parsing a Python program, interpreter start included. Normal code takes well under a second.
+SYNTAX_TIMEOUT_S = 5
+SYNTAX_FLAG = "--check-syntax"
 MAX_BINARY_BYTES = 16 * MB
 # Largest file a child may write (the scratch filesystem is small anyway).
 FILE_SIZE_LIMIT = 16 * MB
 # Share of the memory limit a failed run must have reached to count as out of memory.
 MEMORY_LIMIT_SHARE = 0.9
 JOIN_TIMEOUT_S = 5
-# Address space for g++, so a template explosion is a compile error, not a container OOM kill.
+# Address space for g++, so a template explosion is a compile error and not a container OOM kill,
+# and for the Python syntax check. A Python container can be smaller than this: then the kernel
+# kills the check, its largest process, which is a compile error too.
 COMPILE_ADDRESS_SPACE_MB = 448
-# Set only by DockerSandbox for program runs, where this harness is the container's PID 1.
+# Set only by DockerSandbox, where either harness is the container's PID 1.
 SANDBOX_INIT_ENV = "TENSORDOJO_SANDBOX_INIT"
 # A program's stack: a quarter of its memory limit, at most this much.
 STACK_SHARE = 4
@@ -85,6 +97,18 @@ SANDBOX_INIT_ERROR = "SandboxInitError"
 # What an allocation failure prints: Python's MemoryError, libstdc++'s std::bad_alloc.
 OUT_OF_MEMORY_MARKERS = (b"MemoryError", b"std::bad_alloc")
 PR_SET_DUMPABLE = 4
+PR_SET_SECCOMP = 22
+SECCOMP_MODE_FILTER = 2
+PR_SET_NO_NEW_PRIVS = 38
+# System calls that change another process the same user owns, as {number: the arguments that
+# must be 0, meaning "the caller"}, after the machine's AUDIT_ARCH value. setpriority's first is
+# which kind of target: 0 is one process, and the others could name this harness.
+GUARDED_SYSCALLS = {
+    "x86_64": (0xC000003E, {302: (0,),  # prlimit64
+                            141: (0, 1),  # setpriority
+                            142: (0,), 144: (0,), 203: (0,), 314: (0,)}),  # sched_set{param,scheduler,affinity,attr}
+    "aarch64": (0xC00000B7, {261: (0,), 140: (0, 1), 118: (0,), 119: (0,), 122: (0,), 274: (0,)}),  # the same six
+}
 CXX_FLAGS = ["-O2", "-std=c++17", "-pipe", "-fdiagnostics-color=never"]
 _UNPRINTABLE = re.compile(r"[^\t\n\x20-\x7e\u00a0-\uffff]")
 
@@ -119,21 +143,42 @@ def in_sandbox_init() -> bool:
     return POSIX and os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() == 1
 
 
-def misplaced_sandbox_init() -> bool:
-    """True when DockerSandbox set the flag but something else is PID 1: fail closed, run nothing.
+def take_init_measures() -> str | None:
+    """Protect this process from the code it will run; call before starting a thread or a child.
+
+    Returns why that failed although DockerSandbox set the flag: the harness must then fail
+    closed and run nothing. Outside the sandbox it is best effort and never a problem.
 
     Not limited to POSIX: the flag is never set outside Docker, and a test sets it locally."""
-    return os.environ.get(SANDBOX_INIT_ENV) == "1" and os.getpid() != 1
+    undumpable = make_undumpable()
+    if os.environ.get(SANDBOX_INIT_ENV) != "1":
+        return None
+    if os.getpid() != 1:
+        return f"the harness is pid {os.getpid()}, not the container's PID 1"
+    if not undumpable:
+        return "the harness could not make itself non-dumpable"
+    return None if install_syscall_filter() else "the harness could not install its system-call filter"
 
 
-def sweep() -> None:
-    """In the sandbox, kill and reap every process but this one; a no-op anywhere else."""
+def kill_others() -> None:
+    """In the sandbox, kill every process but this one; a no-op anywhere else.
+
+    Do this before waiting for a killed child: a process tracing it (ptrace, which a child can
+    allow) hides its end from this process for as long as that tracer lives.
+    """
     if not in_sandbox_init():
         return
     try:
         os.kill(-1, signal.SIGKILL)
     except ProcessLookupError:
         pass  # nothing else is running
+
+
+def sweep() -> None:
+    """In the sandbox, kill and reap every process but this one; a no-op anywhere else."""
+    if not in_sandbox_init():
+        return
+    kill_others()
     while True:
         try:
             os.waitpid(-1, 0)
@@ -187,20 +232,28 @@ def stack_limit_bytes(memory_mb: int) -> int:
     return min(memory_mb * MB // STACK_SHARE, MAX_STACK_MB * MB)
 
 
-def _limits(memory_mb: int | None, cpu_s: int | None) -> Any:
+def cpu_limit_s(wall_s: int) -> int:
+    """The CPU time a child can use in `wall_s` seconds. The sandbox has one CPU; elsewhere several
+    threads (numpy's BLAS) use several seconds of it per second."""
+    return wall_s if in_sandbox_init() else wall_s * (os.cpu_count() or 1)
+
+
+def child_limits(memory_mb: int | None, cpu_s: int | None) -> Any:
     """A preexec function applying resource limits in the child (POSIX only).
 
     The stack may grow to a quarter of the memory limit, at most 256 MB, so a deep recursive
     DFS is a correct answer. Not the whole limit: a thread's default stack is sized from this
     limit and comes out of the same address space, so std::thread and Python threads would fail.
     """
+    cpu_limit = None if cpu_s is None else cpu_limit_s(cpu_s)
+
     def apply() -> None:
         if memory_mb is not None:
             resource.setrlimit(resource.RLIMIT_AS, (memory_mb * MB, memory_mb * MB))
             stack = stack_limit_bytes(memory_mb)
             resource.setrlimit(resource.RLIMIT_STACK, (stack, stack))
-        if cpu_s is not None:
-            resource.setrlimit(resource.RLIMIT_CPU, (cpu_s, cpu_s + 1))
+        if cpu_limit is not None:
+            resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit + 1))
         resource.setrlimit(resource.RLIMIT_FSIZE, (FILE_SIZE_LIMIT, FILE_SIZE_LIMIT))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     return apply
@@ -223,6 +276,10 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
               memory_mb: int | None = None, cpu_s: int | None = None) -> _Run:
     """Run one child to completion or kill: wall-clock deadline, capped pipes, resource limits.
 
+    The clock starts before the child does and decides alone: past the deadline the run timed
+    out, even if the child had already exited when this process (which user code, running as the
+    same user, can try to slow down) got to look.
+
     Everything the child starts is killed when it ends: in the sandbox, every other process
     (see sweep); elsewhere its own session, which setsid escapes (development only; on Windows
     the sandbox's job object kills everything at the end).
@@ -232,14 +289,14 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
     """
     kwargs: dict[str, Any] = {}
     if POSIX:
-        kwargs = {"start_new_session": True, "preexec_fn": _limits(memory_mb, cpu_s)}
+        kwargs = {"start_new_session": True, "preexec_fn": child_limits(memory_mb, cpu_s)}
     run = _Run()
     start = time.perf_counter()
     proc = subprocess.Popen(argv, cwd=workdir, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, close_fds=True, **kwargs)
 
     def kill() -> None:
-        _kill_group(proc)
+        kill_group(proc)
 
     assert proc.stdin and proc.stdout and proc.stderr
     out = _Reader(proc.stdout, stdout_limit, on_overflow=kill)
@@ -247,8 +304,10 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
     feeder = threading.Thread(target=_feed, args=(proc.stdin, stdin), daemon=True)
     for thread in (out, err, feeder):
         thread.start()
-    status = _wait(proc, timeout_s, run)
-    run.wall_ms = int((time.perf_counter() - start) * 1000)
+    status = _wait(proc, start + timeout_s, run)
+    seconds = time.perf_counter() - start
+    run.timed_out |= seconds > timeout_s
+    run.wall_ms = int(seconds * 1000)
     kill()  # leftover children would hold the pipes open
     sweep()
     for thread in (out, err, feeder):
@@ -259,11 +318,13 @@ def run_child(argv: list[str], workdir: str, stdin: bytes, timeout_s: float, std
     return run
 
 
-def _wait(proc: subprocess.Popen[bytes], timeout_s: float, run: _Run) -> int:
-    """Wait for the child, killing it at the deadline; returns its exit code (negative: signal)."""
+def _wait(proc: subprocess.Popen[bytes], deadline: float, run: _Run) -> int:
+    """Wait for the child, killing it at the deadline; returns its exit code (negative: signal).
+
+    An exit found after the deadline is returned like any other: the caller checks the clock."""
     if not POSIX:
         try:
-            return proc.wait(timeout=max(timeout_s, 0))
+            return proc.wait(timeout=max(deadline - time.perf_counter(), 0))
         except subprocess.TimeoutExpired:
             run.timed_out = True
             proc.kill()
@@ -278,9 +339,10 @@ def _wait(proc: subprocess.Popen[bytes], timeout_s: float, run: _Run) -> int:
         ended.set()
 
     threading.Thread(target=reap, daemon=True).start()
-    if not ended.wait(max(timeout_s, 0)):
+    if not ended.wait(max(deadline - time.perf_counter(), 0)):
         run.timed_out = True
-        _kill_group(proc)
+        kill_group(proc)
+        kill_others()
         ended.wait()
     status, usage = outcome
     run.peak_kb = usage.ru_maxrss
@@ -288,7 +350,7 @@ def _wait(proc: subprocess.Popen[bytes], timeout_s: float, run: _Run) -> int:
     return proc.returncode
 
 
-def _kill_group(proc: subprocess.Popen[bytes]) -> None:
+def kill_group(proc: subprocess.Popen[bytes]) -> None:
     if POSIX:
         try:
             os.killpg(proc.pid, signal.SIGKILL)
@@ -331,7 +393,29 @@ def compile_cpp(workdir: str) -> str | None:
     return None
 
 
-def check_python_syntax(code: str) -> str | None:
+def check_python(workdir: str) -> str | None:
+    """Parse main.py in a child; None when it is sound, else the message for a compile error.
+
+    Not in this process: source can be written to take minutes to compile, and compile() holds
+    the interpreter lock, so neither a limit nor the backstop timer could stop it here.
+    """
+    argv = [sys.executable, "-I", "-B", "-X", "utf8", os.path.abspath(__file__), SYNTAX_FLAG]
+    run = run_child(argv, workdir, b"", SYNTAX_TIMEOUT_S, COMPILE_OUTPUT_LIMIT, memory_mb=COMPILE_ADDRESS_SPACE_MB)
+    if run.timed_out:
+        return f"compilation took longer than {SYNTAX_TIMEOUT_S} s"
+    if run.exit_code != 0:
+        return "the program could not be compiled"
+    return _text(run.stdout) or None
+
+
+def syntax_main() -> None:
+    """The child of check_python: prints the problem with main.py, or nothing."""
+    with open("main.py", "rb") as fh:  # bytes, so that a BOM or a coding line counts as it will in the run
+        problem = check_python_syntax(fh.read())
+    write_all(1, (problem or "").encode("utf-8", "replace"))
+
+
+def check_python_syntax(code: bytes) -> str | None:
     """None when the source parses, else the message for a compile error.
 
     compile() only parses and builds bytecode; it runs none of the user's code.
@@ -343,6 +427,14 @@ def check_python_syntax(code: str) -> str | None:
     except (RecursionError, MemoryError):
         return "the program is too deeply nested to compile"
     return None
+
+
+def signal_name(number: int) -> str:
+    """A signal's name; Python has none for most real-time signals, which user code can send."""
+    try:
+        return signal.Signals(number).name
+    except ValueError:
+        return f"number {number}"
 
 
 def _program_argv(language: str, workdir: str) -> list[str]:
@@ -366,7 +458,7 @@ def _case_outcome(case_id: str, run: _Run, memory_mb: int) -> dict[str, Any]:
     if near_limit or any(marker in run.stderr for marker in OUT_OF_MEMORY_MARKERS):
         return _case_result(case_id, "error", **fields, **_error(MEMORY_ERROR, "memory limit exceeded"))
     code = run.exit_code
-    how = f"killed by signal {signal.Signals(-code).name}" if code is not None and code < 0 and POSIX \
+    how = f"killed by signal {signal_name(-code)}" if code is not None and code < 0 and POSIX \
         else f"exited with code {code}"
     return _case_result(case_id, "error", **fields, **_error(RUNTIME_ERROR, how))
 
@@ -379,7 +471,7 @@ def run_payload(payload: dict[str, Any], workdir: str) -> dict[str, Any]:
     source = "main.cpp" if language == "cpp" else "main.py"
     with open(os.path.join(workdir, source), "w", encoding="utf-8", newline="") as fh:
         fh.write(payload["code"])
-    problem = compile_cpp(workdir) if language == "cpp" else check_python_syntax(payload["code"])
+    problem = compile_cpp(workdir) if language == "cpp" else check_python(workdir)
     if problem is not None:
         return {"status": "compile_error", "error": problem, "error_type": COMPILE_ERROR, "cases": not_run}
 
@@ -414,26 +506,66 @@ def run_payload(payload: dict[str, Any], workdir: str) -> dict[str, Any]:
     return {"status": "ok", "error": None, "error_type": None, "cases": results}
 
 
-def _make_undumpable() -> None:
-    """Stop same-user children reading this process through /proc (Linux; best effort)."""
+def make_undumpable() -> bool:
+    """Stop same-user children reading this process through /proc (Linux); whether it worked."""
     if not sys.platform.startswith("linux"):
-        return
+        return False
     try:
         import ctypes
 
-        ctypes.CDLL(None, use_errno=True).prctl(PR_SET_DUMPABLE, 0, 0, 0, 0)
-    except (OSError, AttributeError):
-        pass
+        return ctypes.CDLL(None, use_errno=True).prctl(PR_SET_DUMPABLE, 0, 0, 0, 0) == 0
+    except (ImportError, OSError, AttributeError):
+        return False
 
 
-def _write_all(fd: int, data: bytes) -> None:
+def syscall_filter(machine: str) -> bytes:
+    """A classic BPF program that refuses GUARDED_SYSCALLS aimed at another process.
+
+    Other system-call tables (32-bit and x32 calls on x86_64) would get around the numbers here,
+    so they look unimplemented. Docker's own seccomp profile still applies on top.
+    """
+    load, equal, at_least, give = 0x20, 0x15, 0x35, 0x06
+    allow, refuse, unimplemented = 0x7FFF0000, 0x00050000 | errno.EPERM, 0x00050000 | errno.ENOSYS
+    # Offsets into struct seccomp_data: the number at 0, the architecture at 4, arguments from 16.
+    arch, guarded = GUARDED_SYSCALLS[machine]
+    program = [(load, 0, 0, 4), (equal, 1, 0, arch), (give, 0, 0, unimplemented),
+               (load, 0, 0, 0), (at_least, 0, 1, 0x40000000), (give, 0, 0, unimplemented)]
+    for number, arguments in guarded.items():
+        count = len(arguments)
+        program.append((equal, 0, 2 * count + 2, number))  # else on to the next call's block
+        for i, argument in enumerate(arguments):
+            # The low half is all of it: these arguments are ints.
+            program += [(load, 0, 0, 16 + 8 * argument), (equal, 0, 2 * (count - i) - 1, 0)]
+        program += [(give, 0, 0, allow), (give, 0, 0, refuse)]
+    program.append((give, 0, 0, allow))
+    return b"".join(struct.pack("=HBBI", *instruction) for instruction in program)
+
+
+def install_syscall_filter() -> bool:
+    """Apply syscall_filter to this process and everything it starts (Linux); whether it worked."""
+    if not sys.platform.startswith("linux") or platform.machine() not in GUARDED_SYSCALLS:
+        return False
+    import ctypes
+
+    class Program(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ushort), ("instructions", ctypes.c_char_p)]
+
+    code = syscall_filter(platform.machine())
+    program = Program(len(code) // 8, code)
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    zero = ctypes.c_ulong(0)
+    return (prctl(PR_SET_NO_NEW_PRIVS, ctypes.c_ulong(1), zero, zero, zero) == 0
+            and prctl(PR_SET_SECCOMP, ctypes.c_ulong(SECCOMP_MODE_FILTER), ctypes.byref(program), zero, zero) == 0)
+
+
+def write_all(fd: int, data: bytes) -> None:
     view = memoryview(data)
     while view:
         written = os.write(fd, view)
         view = view[written:]
 
 
-def _arm_backstop(seconds: float) -> None:
+def arm_backstop(seconds: float) -> None:
     """As PID 1, exit after `seconds` even if the service that should kill the run is gone.
 
     A timer thread, not SIGALRM, and SIGINT ignored (Python handles it by default): PID 1 then
@@ -448,16 +580,15 @@ def _arm_backstop(seconds: float) -> None:
 
 
 def main() -> None:
-    _make_undumpable()
     payload = _json_loads(sys.stdin.buffer.read())
     nonce, key = payload["nonce"], payload["key"]
-    if misplaced_sandbox_init():
+    if problem := take_init_measures():
         # No child has started yet, so nothing but this process can see the report.
         doc = {"status": "harness_error", "error_type": SANDBOX_INIT_ERROR, "cases": [],
-               "error": f"{SANDBOX_INIT_ERROR}: the program harness is pid {os.getpid()}, not the container's PID 1"}
-        _write_all(1, frame(doc, nonce, key))
+               "error": f"{SANDBOX_INIT_ERROR}: {problem}"}
+        write_all(1, frame(doc, nonce, key))
         os._exit(0)
-    _arm_backstop(payload["backstop_s"])
+    arm_backstop(payload["backstop_s"])
     # Keep the real stdout private; nothing but the framed document is written to it.
     result_fd = os.dup(1)
     os.dup2(2, 1)
@@ -470,9 +601,12 @@ def main() -> None:
     finally:
         sweep()  # nothing but this process runs while the report is written
         shutil.rmtree(workdir, ignore_errors=True)
-    _write_all(result_fd, frame(doc, nonce, key))
+    write_all(result_fd, frame(doc, nonce, key))
     os._exit(0)
 
 
 if __name__ == "__main__":
-    main()
+    if SYNTAX_FLAG in sys.argv[1:]:
+        syntax_main()
+    else:
+        main()

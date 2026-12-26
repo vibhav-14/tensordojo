@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -103,6 +104,33 @@ def test_a_python_syntax_error_is_a_compile_error(local_sandbox, settings):
     assert response.verdict == "compile_error"
     assert statuses(response) == ["not_run"] * 3
     assert "SyntaxError" in response.stderr
+
+
+@pytest.mark.parametrize("prefix", ["\ufeff", "# -*- coding: utf-8 -*-\n", "\ufeff# coding: utf-8\n"])
+def test_the_syntax_check_reads_the_file_as_the_run_does(local_sandbox, settings, prefix):
+    # Catches: a program Python runs, such as one saved with a BOM, refused as a compile error.
+    response = execute(program(prefix + SUM), local_sandbox, settings)
+    assert response.verdict == "accepted", response.stderr
+
+
+def test_a_program_that_is_slow_to_compile_is_stopped(monkeypatch, tmp_path):
+    # Catches: source compiled in the harness itself, where no limit nor the backstop can stop it.
+    def compile_here(*args, **kwargs):
+        raise AssertionError("the harness compiled user code")
+
+    monkeypatch.setattr(program_harness, "compile", compile_here, raising=False)
+    monkeypatch.setattr(program_harness, "SYNTAX_TIMEOUT_S", 1)
+    monkeypatch.setattr(program_harness, "COMPILE_ADDRESS_SPACE_MB", 8_192)  # so that time runs out first
+    # CPython compiles a `finally` body twice, so each level of nesting doubles the work.
+    code = "def f():\n" + "".join(f"{' ' * n}try:\n{' ' * n} pass\n{' ' * n}finally:\n" for n in range(1, 20)) \
+        + " " * 20 + "pass\n"
+    start = time.monotonic()
+    doc = program_harness.run_payload({"code": code * 8, "language": "python", "case_time_ms": 1_000,
+                                       "case_memory_mb": 256, "total_time_ms": 1_000,
+                                       "cases": [{"id": "a", "stdin": ""}]}, str(tmp_path))
+    assert (doc["status"], doc["error"]) == ("compile_error", "compilation took longer than 1 s")
+    assert doc["cases"][0]["status"] == "not_run"
+    assert time.monotonic() - start < 6
 
 
 @pytest.mark.parametrize(("checker", "output", "verdict"), [
@@ -209,6 +237,12 @@ def test_cpp_runs_get_compile_time_memory_and_an_executable_scratch_dir(settings
     assert cpp.run.native
     assert cpp.run.memory_mb >= 512 > python.run.memory_mb
     assert cpp.run.time_ms > python.run.time_ms
+
+
+def test_the_run_has_time_for_the_syntax_check(settings):
+    # Catches: a slow check ending as a time limit, because the run's deadline did not count it.
+    plan = plan_program(program(SUM), settings)
+    assert plan.run.time_ms >= plan.total_time_ms + program_harness.SYNTAX_TIMEOUT_S * 1000
 
 
 # --- Forged documents: the program harness's report is still untrusted ------------------------
