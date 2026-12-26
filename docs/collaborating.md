@@ -22,9 +22,11 @@ The full plan lives in [`workflow.md`](../workflow.md). The lesson-by-lesson syl
 | Courses, lessons, labs, roadmaps, topic map | done, on `main` |
 | Mathematics for ML and Machine Learning Fundamentals | done, on `main` |
 | Contests, registration and the ICPC scoreboard | done, on `main`. No rated contests until PR #39 merges |
+| The app: open PRs, simulation engine, redesign, contests | **the maintainer**, in [`maintainer-queue.md`](maintainer-queue.md) |
+| Inference, production AI, MLOps and robotics courses | **the maintainer**, in the same file |
 | Everything else | **you**, in the order given in [`collab-next.md`](collab-next.md) |
 
-**Since 2026-12-26 you do all the building,** content and app code alike. The maintainer reviews your PRs, merges them and answers questions.
+[`remaining-work.md`](remaining-work.md) lists everything left by name. The maintainer also reviews your PRs, merges them and answers questions.
 
 ## 2. The stack in one minute
 
@@ -42,15 +44,15 @@ Content is code. Lessons are Markdown files with YAML front matter, and problems
 
 ## 3. What you own
 
-You own everything in the repository: every unfinished course, the practice problems, the labs and simulations, and the app. The maintainer is not editing any of it, so you will not hit merge conflicts. [`collab-next.md`](collab-next.md) gives the order. The rules below for your first five courses apply to every course.
+You own five courses, the system design, database and maths problems, and the labs those courses use. The maintainer owns all the app code and the other courses, so stay out of `apps/` except for the lab files listed in section 5. [`collab-next.md`](collab-next.md) gives the order.
 
-### Stream A: courses (the first five; the rest are in `collab-next.md`)
+### Stream A: courses
 
 | # | Course | Syllabus | Folder | Branch prefix |
 |---|---|---|---|---|
-| 1 | Machine Learning Fundamentals | [`machine-learning-fundamentals.md`](syllabus/machine-learning-fundamentals.md) | `content/courses/machine-learning-fundamentals/` | `content/mlf-` |
-| 2 | Deep Learning Foundations | [`deep-learning-foundations.md`](syllabus/deep-learning-foundations.md) | `content/courses/deep-learning-foundations/` | `content/dlf-` |
-| 3 | Transformers and Language Models | [`transformers-and-language-models.md`](syllabus/transformers-and-language-models.md) | `content/courses/transformers-and-language-models/` | `content/tlm-` |
+| 1 | Deep Learning Foundations | [`deep-learning-foundations.md`](syllabus/deep-learning-foundations.md) | `content/courses/deep-learning-foundations/` | `content/dlf-` |
+| 2 | Transformers and Language Models | [`transformers-and-language-models.md`](syllabus/transformers-and-language-models.md) | `content/courses/transformers-and-language-models/` | `content/tlm-` |
+| 3 | System Design Fundamentals | [`system-design-fundamentals.md`](syllabus/system-design-fundamentals.md) | `content/courses/system-design-fundamentals/` | `content/sdf-` |
 | 4 | Reinforcement Learning | [`reinforcement-learning.md`](syllabus/reinforcement-learning.md) | `content/courses/reinforcement-learning/` | `content/rl-` |
 | 5 | AI Research Methods | [`ai-research-methods.md`](syllabus/ai-research-methods.md) | `content/courses/ai-research-methods/` | `content/arm-` |
 
@@ -143,15 +145,14 @@ The repository is private, so the maintainer has to add you as a collaborator fi
 
 ### Shared files: take care here
 
-You own all of these now, but several of your own branches can touch the same file at once.
+Both of you add to some of these files, so keep changes to them small.
 
 | Resource | Rule |
 |---|---|
-| `apps/web/components/visualizations/registry.ts`, `content/labs/labs.yaml` | add entries at the end only, and use the next free position |
-| `apps/api/drizzle/**` (migrations) | one open PR with a migration at a time. If `main` gains one first, merge `main` and regenerate yours with the next number |
-| Validators (`content/tools/validate.py` and the TypeScript loader) | always change both in the same PR, with matching tests |
+| `apps/web/components/visualizations/registry.ts`, `content/labs/labs.yaml` | add entries at the end only, and use the next free position. If the other person merged first, merge `main` and renumber yours |
+| `apps/web/components/visualizations/**`, `apps/web/e2e/labs.spec.ts` | yours only for the labs you build |
+| Everything else in `apps/` and `packages/`, migrations, CI, and both validators | the maintainer's. Open an issue if your content needs a change there |
 | Notation files | reuse an existing symbol before adding one. General maths symbols go in the general files, course symbols in `ml-*.yaml` |
-| `apps/judge/**`, sign-in, contests | security-sensitive. Get a fresh security review of the final diff and put its verdict in the PR |
 | Existing lessons and problems | fix mistakes freely, in a small PR of their own |
 
 Ask the maintainer first, in an issue or a PR, about anything that costs money, publishes something, changes the scope of the project, or adds a new service or licence.
