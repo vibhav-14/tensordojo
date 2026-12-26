@@ -1,0 +1,22 @@
+slug: relative-positions
+title: "Relative Position Index"
+difficulty: easy
+tags: [computer-vision, neural-networks]
+company: Microsoft
+function:
+  name: relative_positions
+  parameters:
+    - name: height
+      type: "int"
+      description: "The number of rows in the window."
+      example: "2"
+    - name: width
+      type: "int"
+      description: "The number of columns in the window."
+      example: "2"
+  returns:
+    type: "list[list[int]]"
+    description: "For every pair of cells, the position of its number in the shared table."
+is_premium: false
+visualization: null
+related: [kv-cache-append, matrix-transpose, cosine-similarity-matrix]
