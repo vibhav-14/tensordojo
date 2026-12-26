@@ -14,6 +14,7 @@ content/
   courses/<course>/         one folder per course, holding its modules and lessons
   roadmaps/<slug>.yaml      one file per roadmap
   contests/<slug>.yaml      one file per contest (format below)
+  licenses/<source>.txt     licences of the company material below
   tools/
     gen_expected.py         fills in expected values by running solution.py
     validate.py             checks all content against the formats below
@@ -267,7 +268,18 @@ Starters read the input and print nothing, so they cannot pass. `validate.py` ru
    python content/tools/validate.py
    ```
 
-All content must be original. Standard concepts (sigmoid, softmax, cross-entropy) are fine; do not copy problem statements, examples or tests from other sites.
+All content must be original. Standard concepts (sigmoid, softmax, cross-entropy) are fine; do not copy problem statements, examples or tests from other sites. The one exception is below.
+
+### Questions published by companies
+
+A problem or self-check may come from a company's own published work when all of these hold:
+
+1. **The company published it itself**, in a repository, paper, course or contest archive of its own.
+2. **Its licence allows changing and sharing it**, such as MIT, Apache 2.0 or CC BY. A page with no licence is not enough: link to it, or write an original problem from the idea.
+3. **It is credited where the learner sees it.** A problem ends with a `## Source` section: the publisher, the original's name, a link pinned to a commit or version, the licence, and what was changed. A self-check has a one-line credit directly above it.
+4. **The licence text is in `licenses/`**, named after the source, with its copyright line. If the source has a `NOTICE` file, include that too.
+
+Never use leaked, confidential or remembered interview questions, and never say or suggest that a company asks a question in its interviews.
 
 Files use UTF-8, LF line endings, 2-space indentation in YAML and JSON, no trailing whitespace and exactly one trailing newline. The validator checks this.
 
@@ -330,7 +342,7 @@ courses/<course>/<module>/<lesson>.md        one lesson: front matter, then Mark
 roadmaps/<slug>.yaml                         an ordered path through lessons
 ```
 
-**Write everything yourself.** Standard topics (sets, gradients, attention) are free to teach, but every explanation, example, exercise and piece of copy must be original. Do not copy or paraphrase another course, book or website, and do not name other learning sites anywhere in the repository.
+**Write everything yourself.** Standard topics (sets, gradients, attention) are free to teach, but every explanation, example, exercise and piece of copy must be original, apart from [questions published by companies](#questions-published-by-companies). Do not copy or paraphrase another course, book or website, and do not name other learning sites anywhere in the repository.
 
 All of these files use the [YAML subset](#problemyaml) and the text format rules (UTF-8, LF line endings, no trailing whitespace, exactly one trailing newline). Every mapping is strict: an unknown key is an error. Every slug is kebab-case and equals its folder or file name. Each directory may hold only the files described here; hidden files such as `.DS_Store` are ignored. A missing directory means there is none of that kind.
 
