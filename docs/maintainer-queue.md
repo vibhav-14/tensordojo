@@ -38,7 +38,7 @@ The clickable mockup and its source are on branch `design/tensor-mockup`, in `do
 
 One PR each:
 
-1. [ ] `design/1-foundation`: colours and fonts in `apps/web/app/globals.css`, the header, the logo and the home page with the 3-D block city.
+1. [x] `design/1-foundation`: colours and fonts in `apps/web/app/globals.css`, the header, the logo and the home page with the 3-D block city. Merged in #43. Use `--action` for the main button, `--accent` for interface highlights and `--data` for charts, labs and simulations.
 2. [ ] `design/2-problems`: the Problems page, with topic towers that filter the list. Also fix the filter labels, which are blank until JavaScript loads (`components/ui/select.tsx`).
 3. [ ] `design/3-learn`: course, lesson and roadmap pages, with a picture for every course.
 4. [ ] `design/4-solve`: the problem workspace, with the block that lights up when a solution is accepted.
