@@ -147,7 +147,7 @@ export function ProblemStatement({
               <li key={item.slug}>
                 <Link
                   href={`/problems/${item.slug}`}
-                  className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface-2 hover:text-accent"
+                  className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold -outline-offset-2 transition-colors hover:bg-surface-2 hover:text-accent"
                 >
                   {item.title}
                   <DifficultyBadge difficulty={item.difficulty} />
