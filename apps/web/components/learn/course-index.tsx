@@ -1,16 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import type { CourseSummaryDto, StudySection } from "@tensordojo/shared";
-import { AlertIcon, ChevronRightIcon, ClockIcon } from "@/components/icons";
+import type { StudySection } from "@tensordojo/shared";
+import { AlertIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
-import { CourseProgress } from "./course-progress";
-import { MarkdownText } from "./markdown-text";
-import { coursesQuery, formatMinutes, lessonHref, plural, sameViewerPlaceholder } from "./queries";
+import { CourseCards } from "./course-card";
+import { coursesQuery, sameViewerPlaceholder } from "./queries";
 
 export const SECTIONS: { section: StudySection; title: string; blurb: string }[] = [
   {
@@ -27,71 +25,12 @@ export const SECTIONS: { section: StudySection; title: string; blurb: string }[]
   },
 ];
 
-/** Where a course card sends the reader: the first unfinished lesson, or the course itself. */
-function nextStep(summary: CourseSummaryDto) {
-  const next = summary.nextLesson;
-  if (summary.lessonCount > 0 && summary.completedCount === summary.lessonCount) {
-    return { label: "Review", href: `/learn/${summary.slug}` };
-  }
-  const label = summary.completedCount === 0 ? "Start" : "Continue";
-  return { label, href: next ? lessonHref(next) : `/learn/${summary.slug}` };
-}
-
-function CourseCard({ course, signedIn }: { course: CourseSummaryDto; signedIn: boolean }) {
-  const titleId = `course-${course.slug}`;
-  const step = nextStep(course);
-  return (
-    <li>
-      <article
-        aria-labelledby={titleId}
-        className="flex h-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-sm transition-colors hover:border-border-strong"
-      >
-        <h3 id={titleId} className="text-xl font-semibold tracking-tight text-balance">
-          <Link
-            href={`/learn/${course.slug}`}
-            className="group inline-flex items-center gap-1 rounded-sm hover:text-accent"
-          >
-            {course.title}
-            <ChevronRightIcon className="text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
-          </Link>
-        </h3>
-        <div className="prose-dojo text-sm text-fg-muted [&_p]:text-fg-muted">
-          <MarkdownText>{course.summary.split(/\n\s*\n/)[0] ?? ""}</MarkdownText>
-        </div>
-        <div className="mt-auto flex flex-col gap-4 border-t border-border pt-4">
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted tabular-nums">
-            <span>{plural(course.lessonCount, "lesson", "lessons")}</span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1">
-              <ClockIcon width={14} height={14} aria-hidden="true" />
-              {formatMinutes(course.estimatedMinutes)}
-            </span>
-          </p>
-          {signedIn ? (
-            <CourseProgress
-              completed={course.completedCount}
-              total={course.lessonCount}
-              label={`${course.title} progress`}
-            />
-          ) : null}
-          <Button asChild variant={course.completedCount > 0 ? "primary" : "secondary"}>
-            <Link href={step.href} aria-label={`${step.label} ${course.title}`}>
-              {step.label}
-              <ChevronRightIcon />
-            </Link>
-          </Button>
-        </div>
-      </article>
-    </li>
-  );
-}
-
 function IndexSkeleton() {
   return (
     <div aria-busy="true" className="grid gap-4 md:grid-cols-2">
       <span className="sr-only">Loading courses</span>
-      <Skeleton className="h-64" />
-      <Skeleton className="h-64" />
+      <Skeleton className="h-112 rounded-xl" />
+      <Skeleton className="h-112 rounded-xl" />
     </div>
   );
 }
@@ -130,7 +69,7 @@ export function CourseIndex({ serverViewerId }: { serverViewerId: string | null 
         return (
           <section key={section} aria-labelledby={headingId} className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
-              <h2 id={headingId} className="text-2xl font-semibold tracking-tight">
+              <h2 id={headingId} className="text-3xl font-extrabold tracking-[-0.03em]">
                 {title}
               </h2>
               <p className="max-w-2xl text-pretty text-fg-muted">{blurb}</p>
@@ -138,11 +77,7 @@ export function CourseIndex({ serverViewerId }: { serverViewerId: string | null 
             {inSection.length === 0 ? (
               <p className="text-sm text-fg-muted">The first courses here are on their way.</p>
             ) : (
-              <ul className="grid gap-4 md:grid-cols-2">
-                {inSection.map((c) => (
-                  <CourseCard key={c.slug} course={c} signedIn={signedIn} />
-                ))}
-              </ul>
+              <CourseCards courses={inSection} signedIn={signedIn} withNextStep />
             )}
           </section>
         );

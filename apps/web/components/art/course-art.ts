@@ -68,13 +68,121 @@ const robotics: IsoBox[] = [
   { at: [4.5, 0, 0.5], color: WHITE },
 ];
 
-/** Stairs, for a course with no picture of its own yet. */
-const fallback: CourseArt = {
+/** Layers of units, narrowing to one answer. */
+const deepLearning: IsoBox[] = [4, 3, 2, 1].flatMap((n, layer) =>
+  range(n).flatMap((y) =>
+    range(n).map((z) => ({
+      at: [layer * 1.9, y + (4 - n) / 2, z + (4 - n) / 2] as const,
+      color: n === 1 ? WHITE : INDIGO,
+      size: [0.86, 0.86, 0.86] as const,
+    })),
+  ),
+);
+
+/** Which earlier tokens each token looks at; the last row is the one being written. */
+const transformers: IsoBox[] = range(6).flatMap((row) =>
+  range(row + 1).map((x) => ({
+    at: [x, 0, row] as const,
+    color: row === 5 ? WHITE : INDIGO,
+    size: [0.92, 0.4 + ((x * 5 + row * 3) % 4) * 0.45, 0.92] as const,
+  })),
+);
+
+/** A grid world: walls, the path that was learned and its goal. */
+const reinforcement: IsoBox[] = ["..#..", "..#.G", "....o", "#.#oo", "ooooo"].flatMap((row, z) =>
+  [...row].map((cell, x) => ({
+    at: [x, 0, z] as const,
+    color: cell === "G" ? WHITE : cell === "o" ? LAVENDER : INDIGO,
+    size: [0.92, { G: 1.8, "#": 1.1 }[cell] ?? 0.3, 0.92] as const,
+  })),
+);
+
+/** A loop that keeps going round, with one stage running. */
+const mlops: IsoBox[] = range(5).flatMap((x) =>
+  range(5)
+    .filter((z) => x % 4 === 0 || z % 4 === 0)
+    .map((z) => ({
+      at: [x, 0, z] as const,
+      color: x === 4 && z === 2 ? WHITE : INDIGO,
+      size: [0.92, x % 2 === 0 && z % 2 === 0 ? 1.4 : 0.5, 0.92] as const,
+    })),
+);
+
+/** Paired results, old against new, with the one that held up picked out. */
+const research: IsoBox[] = [
+  [2.2, 2.5],
+  [1.8, 1.5],
+  [2.4, 4.2],
+  [2, 2.3],
+].flatMap(([before, after], pair) => [
+  { at: [pair * 2.4, 0, 0], color: LAVENDER, size: [0.92, before!, 0.92] },
+  { at: [pair * 2.4 + 1, 0, 0], color: pair === 2 ? WHITE : INDIGO, size: [0.92, after!, 0.92] },
+]);
+
+/** A small robot on its track. */
+const robotLearning: IsoBox[] = [
+  { at: [0, 0, 0], color: INDIGO, size: [2.6, 0.8, 1.6] },
+  { at: [-0.1, 0.9, 0.2], color: LAVENDER, size: [2.8, 1.8, 1.4] },
+  { at: [0.4, 2.8, 0.3], color: WHITE, size: [1.8, 1.3, 1.1] },
+  { at: [0.8, 3.3, 1.4], color: INDIGO, size: [0.3, 0.35, 0.05] },
+  { at: [1.5, 3.3, 1.4], color: INDIGO, size: [0.3, 0.35, 0.05] },
+  { at: [2.75, 1.5, 0.5], color: INDIGO, size: [0.5, 0.5, 1.6] },
+];
+
+/** The checkerboard that cameras are calibrated with. */
+const calibration: IsoBox[] = range(6).flatMap((x) =>
+  range(5).map((y) => ({
+    at: [x, y, 0] as const,
+    color: (x + y) % 2 === 0 ? WHITE : INDIGO,
+    size: [1, 1, 0.5] as const,
+  })),
+);
+
+/** An estimate whose uncertainty shrinks with every measurement. */
+const estimation: IsoBox[] = [3.2, 2.5, 1.8, 1.2].flatMap((spread, i): IsoBox[] => [
+  { at: [i * 2.9 - spread / 2, 0, -spread / 2], color: INDIGO, size: [spread, 0.4, spread] },
+  { at: [i * 2.9 - 0.4, 0.42, -0.4], color: i === 3 ? WHITE : LAVENDER, size: [0.8, 0.8, 0.8] },
+]);
+
+/** A quadrotor above its landing pad. */
+const drones: IsoBox[] = [
+  { at: [1, -2.4, 1], color: LAVENDER, size: [3, 0.15, 3] },
+  { at: [0.4, 0, 2.3], color: INDIGO, size: [4.2, 0.3, 0.4] },
+  { at: [2.3, 0, 0.4], color: INDIGO, size: [0.4, 0.3, 4.2] },
+  { at: [2, 0.3, 2], color: WHITE, size: [1, 0.8, 1] },
+  ...(
+    [
+      [2, -0.3],
+      [-0.3, 2],
+      [4.3, 2],
+      [2, 4.3],
+    ] as const
+  ).map(([x, z]): IsoBox => ({ at: [x, 0.4, z], color: INDIGO, size: [1, 0.3, 1] })),
+];
+
+/** A system inside the limits it has to stay within. */
+const safety: IsoBox[] = range(7).flatMap((x) =>
+  range(7).flatMap((z): IsoBox[] => {
+    const ring = Math.max(Math.abs(x - 3), Math.abs(z - 3));
+    if (ring === 0) return [{ at: [x, 0, z], color: WHITE, size: [0.92, 2.4, 0.92] }];
+    if (ring === 2) return [];
+    return [
+      {
+        at: [x, 0, z],
+        color: ring === 1 ? LAVENDER : INDIGO,
+        size: [0.92, ring === 1 ? 0.4 : 0.9, 0.92],
+      },
+    ];
+  }),
+);
+
+/** Stairs: a roadmap, or a course with no picture of its own yet. */
+const stairs: CourseArt = {
   color: "#7fe37a",
   boxes: range(5).map((x) => ({
     at: [x, 0, 0],
-    color: x === 4 ? WHITE : INDIGO,
-    size: [0.94, x + 1, 2.4],
+    color: x === 0 ? WHITE : INDIGO,
+    size: [0.94, 5 - x, 2.4],
   })),
 };
 
@@ -85,6 +193,17 @@ const ART: Record<string, CourseArt> = {
   "system-design-fundamentals": { color: "#ff9d5c", boxes: systemDesign },
   "production-ai-systems": { color: "#8ab4ff", boxes: production },
   "robotics-foundations": { color: "#c79bff", boxes: robotics },
+  "deep-learning-foundations": { color: "#8ab4ff", boxes: deepLearning },
+  "transformers-and-language-models": { color: "#ff9fd6", boxes: transformers },
+  "reinforcement-learning": { color: "#ffd34d", boxes: reinforcement },
+  "ml-engineering-and-mlops": { color: "#5fe0c0", boxes: mlops },
+  "ai-research-methods": { color: "#ff8c9f", boxes: research },
+  "machine-learning-for-robots": { color: "#ff9d5c", boxes: robotLearning },
+  "sensors-and-calibration": { color: "#5fe0c0", boxes: calibration },
+  "state-estimation-and-sensor-fusion": { color: "#ffd34d", boxes: estimation },
+  "aerial-robotics-drones": { color: "#8ab4ff", boxes: drones },
+  "safety-critical-autonomy": { color: "#ff9fd6", boxes: safety },
 };
 
-export const courseArt = (slug: string): CourseArt => ART[slug] ?? fallback;
+export const courseArt = (slug: string): CourseArt => ART[slug] ?? stairs;
+export const roadmapArt = stairs;

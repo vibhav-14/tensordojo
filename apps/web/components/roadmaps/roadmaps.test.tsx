@@ -93,7 +93,7 @@ describe("RoadmapDetail", () => {
     );
     expect(screen.getByRole("progressbar", { name: "Maths for ML progress" })).toHaveAttribute(
       "aria-valuetext",
-      "2 of 3 lessons completed",
+      "2 of 3 lessons done",
     );
   });
 
@@ -127,7 +127,7 @@ describe("RoadmapDetail", () => {
     renderDetail("pending", roadmapWith(["reading-sets"]), alice);
     expect(screen.getByRole("progressbar", { name: "Maths for ML progress" })).toHaveAttribute(
       "aria-valuetext",
-      "1 of 3 lessons completed",
+      "1 of 3 lessons done",
     );
   });
 
@@ -203,10 +203,10 @@ describe("RoadmapList", () => {
     );
     expect(within(card).getByText("models").tagName).toBe("STRONG");
     expect(within(card).getByText("Learn")).toBeInTheDocument();
-    expect(within(card).getByText("3 lessons")).toBeInTheDocument();
+    expect(within(card).getByText("1 of 3 lessons done")).toBeInTheDocument();
     expect(within(card).getByRole("progressbar")).toHaveAttribute(
       "aria-valuetext",
-      "1 of 3 lessons completed",
+      "1 of 3 lessons done",
     );
   });
 

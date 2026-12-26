@@ -1,9 +1,14 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import type { RoadmapDto, RoadmapStepDto } from "@tensordojo/shared";
+import { roadmapArt } from "@/components/art/course-art";
+import { Cover } from "@/components/art/cover";
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
+import { LessonCells, lessonsDone } from "@/components/learn/lesson-cells";
+import { MarkdownText } from "@/components/learn/markdown-text";
 import { Markdown } from "@/components/markdown/markdown";
 import { demoteHeadings } from "@/components/study-plans/markdown-headings";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +20,6 @@ import { cn } from "@/lib/cn";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { LESSON_PREFETCH, lessonHref, nextLesson, roadmapQuery, sectionLabel } from "./queries";
 import { RoadmapNotFound } from "./roadmap-not-found";
-import { RoadmapProgress } from "./roadmap-progress";
 
 type StepLesson = RoadmapStepDto["lessons"][number];
 
@@ -23,13 +27,15 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const sameLesson = (a: StepLesson | null, b: StepLesson) =>
   a !== null && a.courseSlug === b.courseSlug && a.slug === b.slug;
 
-/** A milestone on the path: its number, or a tick once every lesson in it is completed. */
+const DONE_CLASSES = "border-ink/30 bg-[var(--done)] text-ink";
+
+/** A block on the path: its number, or lit with a tick once every lesson in it is completed. */
 function Milestone({ number, done }: { number: number; done: boolean }) {
   return (
     <span
       className={cn(
-        "relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full border-2 bg-bg font-mono text-sm font-semibold tabular-nums",
-        done ? "border-accepted text-accepted" : "border-border-strong text-fg",
+        "relative z-10 flex size-10 shrink-0 items-center justify-center rounded-md border-2 text-sm font-semibold tabular-nums",
+        done ? DONE_CLASSES : "border-border-strong bg-bg text-fg",
       )}
     >
       {done ? (
@@ -47,10 +53,8 @@ function LessonRow({ lesson, isNext }: { lesson: StepLesson; isNext: boolean }) 
     <li className={cn("flex items-center gap-3 px-4 py-3", isNext && "bg-accent-soft")}>
       <span
         className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-full border",
-          lesson.completed
-            ? "border-accepted/50 bg-accepted/15 text-accepted"
-            : "border-border-strong",
+          "flex size-5 shrink-0 items-center justify-center rounded-[5px] border",
+          lesson.completed ? DONE_CLASSES : "border-border-strong",
         )}
       >
         {lesson.completed ? <CheckIcon width={12} height={12} strokeWidth={3} /> : null}
@@ -73,7 +77,7 @@ function NextUp({ roadmap, next }: { roadmap: RoadmapDto; next: StepLesson | nul
   if (roadmap.lessonCount === 0) return null;
   if (!next) {
     return (
-      <p className="flex items-center gap-2 font-medium text-accepted">
+      <p className="flex items-center gap-2 font-semibold">
         <CheckIcon width={18} height={18} strokeWidth={2.5} />
         Roadmap completed
       </p>
@@ -81,15 +85,13 @@ function NextUp({ roadmap, next }: { roadmap: RoadmapDto; next: StepLesson | nul
   }
   return (
     <div className="flex flex-col gap-2">
-      <Button asChild size="lg" className="w-full">
+      <Button asChild variant="ink" size="lg" className="self-start">
         <Link href={lessonHref(next)} prefetch={LESSON_PREFETCH}>
           {roadmap.completedCount === 0 ? "Start the roadmap" : "Continue"}
           <ChevronRightIcon />
         </Link>
       </Button>
-      <p className="text-sm text-fg-muted">
-        Next up: <span className="text-fg">{next.title}</span>
-      </p>
+      <p className="text-sm">Next up: {next.title}</p>
     </div>
   );
 }
@@ -101,14 +103,7 @@ function RoadmapDetailSkeleton() {
     <div aria-busy="true" className={PAGE_CLASSES}>
       <span className="sr-only">Loading roadmap</span>
       <Skeleton className="h-4 w-32" />
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-3/4" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-        </div>
-        <Skeleton className="h-40" />
-      </div>
+      <Skeleton className="h-96 rounded-xl" />
       <Skeleton className="h-48" />
     </div>
   );
@@ -154,7 +149,7 @@ export function RoadmapDetail({
   const signInHref = `/auth?redirect=${encodeURIComponent(`/roadmaps/${slug}`)}`;
 
   return (
-    <div className={PAGE_CLASSES}>
+    <div className={PAGE_CLASSES} style={{ "--done": roadmapArt.color } as CSSProperties}>
       <nav aria-label="Breadcrumb">
         <Link
           href="/roadmaps"
@@ -165,50 +160,41 @@ export function RoadmapDetail({
         </Link>
       </nav>
 
-      <header className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              {roadmap.title}
-            </h1>
-            <Badge>{sectionLabel(roadmap.section)}</Badge>
-          </div>
-          <Markdown className="max-w-2xl text-fg-muted">{demoteHeadings(roadmap.summary)}</Markdown>
-          <p className="text-sm text-fg-muted tabular-nums">
-            {plural(roadmap.lessonCount, "lesson", "lessons")} ·{" "}
-            {plural(roadmap.steps.length, "step", "steps")} ·{" "}
-            <Link
-              href="/topics/map"
-              className="rounded-sm text-accent underline underline-offset-3 hover:text-accent-hover"
-            >
-              See how lessons connect
-            </Link>
-          </p>
+      <Cover art={roadmapArt}>
+        <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance sm:text-5xl">
+          {roadmap.title}
+        </h1>
+        <div className="flex max-w-[60ch] flex-col gap-3 text-lg leading-snug text-pretty">
+          <MarkdownText>{roadmap.summary}</MarkdownText>
         </div>
-        <aside
-          aria-label="Your progress"
-          className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 shadow-sm"
-        >
-          {signedIn ? (
-            <RoadmapProgress
-              completed={roadmap.completedCount}
-              total={roadmap.lessonCount}
-              label={`${roadmap.title} progress`}
-            />
-          ) : (
-            <p className="text-sm text-fg-muted">
-              <Link
-                href={signInHref}
-                className="rounded-sm font-medium text-accent underline underline-offset-3 hover:text-accent-hover"
-              >
-                Sign in
-              </Link>{" "}
-              to keep track of the lessons you have completed.
-            </p>
-          )}
-          <NextUp roadmap={roadmap} next={next} />
-        </aside>
-      </header>
+        <LessonCells
+          total={roadmap.lessonCount}
+          completed={roadmap.completedCount}
+          label={signedIn ? `${roadmap.title} progress` : undefined}
+        />
+        <p className="text-sm font-semibold tabular-nums">
+          {sectionLabel(roadmap.section)} · {plural(roadmap.steps.length, "step", "steps")} ·{" "}
+          {signedIn
+            ? lessonsDone(roadmap.completedCount, roadmap.lessonCount)
+            : plural(roadmap.lessonCount, "lesson", "lessons")}{" "}
+          ·{" "}
+          <Link href="/topics/map" className="rounded-sm underline underline-offset-3">
+            See how lessons connect
+          </Link>
+        </p>
+        <NextUp roadmap={roadmap} next={next} />
+        {signedIn ? null : (
+          <p className="text-sm">
+            <Link
+              href={signInHref}
+              className="rounded-sm font-semibold underline underline-offset-3"
+            >
+              Sign in
+            </Link>{" "}
+            to keep track of the lessons you have completed.
+          </p>
+        )}
+      </Cover>
 
       <ol className="relative flex flex-col gap-10">
         {/* The path itself: one line behind the milestones, from the first to the last. */}
@@ -229,13 +215,16 @@ export function RoadmapDetail({
                 className="flex min-w-0 flex-1 flex-col gap-3 pt-1"
               >
                 <div className="flex flex-col gap-1">
-                  <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
+                  <p className="text-sm font-semibold text-fg-muted tabular-nums">
                     Step {number}
                     {signedIn && step.lessons.length > 0
                       ? ` · ${completed}/${step.lessons.length} completed`
                       : null}
                   </p>
-                  <h2 id={headingId} className="text-xl font-semibold tracking-tight text-balance">
+                  <h2
+                    id={headingId}
+                    className="text-2xl font-extrabold tracking-[-0.03em] text-balance"
+                  >
                     {step.title}
                   </h2>
                   <Markdown className="max-w-2xl text-sm text-fg-muted">

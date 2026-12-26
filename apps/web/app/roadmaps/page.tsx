@@ -29,8 +29,8 @@ export default async function RoadmapsPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Roadmaps</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
+        <h1 className="text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">Roadmaps</h1>
+        <p className="max-w-[60ch] text-lg text-pretty text-fg-muted">
           A roadmap strings lessons from several courses into one route, in milestones. Follow one
           from the first step and each lesson builds on the ones before it.
         </p>

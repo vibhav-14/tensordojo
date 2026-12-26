@@ -26,11 +26,10 @@ export default async function LearnPage() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-10 sm:px-6">
       <header className="flex flex-col gap-3">
-        <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">Study</p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-4xl font-extrabold tracking-[-0.03em] text-balance sm:text-5xl">
           Learn the ideas, then code them
         </h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
+        <p className="max-w-[60ch] text-lg text-pretty text-fg-muted">
           Short lessons with worked maths, interactive labs and quick self-checks. Every lesson
           points at the practice problems that use it, so reading and solving stay one loop. Free,
           like everything here.
