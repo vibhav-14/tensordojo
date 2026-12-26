@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Page } from "@playwright/test";
 import type { ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
+import { TOWERS_HEIGHT } from "../components/problems/towers-height";
 import { E2E_API_URL } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
@@ -151,7 +152,9 @@ test("the filters show what they are set to before the scripts load", async ({
   consoleErrors.splice(0, consoleErrors.length, ...unexpected);
 });
 
-test("a difficulty chosen before the scripts load still filters the list", async ({ page }) => {
+test("filters chosen before the scripts load still narrow the list", async ({ page, request }) => {
+  const hard = titlesOf(await listFor(request, "?difficulty=hard"));
+  const word = hard[0]!.split(" ")[0]!.toLowerCase();
   let letScriptsLoad = () => {};
   const chosen = new Promise<void>((resolve) => (letScriptsLoad = resolve));
   await page.route("**/_next/static/chunks/**/*.js", async (route) => {
@@ -162,23 +165,27 @@ test("a difficulty chosen before the scripts load still filters the list", async
   await page.getByRole("radio", { name: "Hard" }).click({ force: true });
   await expect(page.getByRole("radio", { name: "Hard" })).toBeChecked();
   await expect(page).toHaveURL(/\/problems$/);
+  await page.getByRole("searchbox", { name: "Search problems" }).fill(word);
   letScriptsLoad();
-  await expect(page).toHaveURL(/\/problems\?difficulty=hard$/);
+  await expect(page).toHaveURL(`/problems?q=${word}&difficulty=hard`);
   await expect(page.getByRole("radio", { name: "Hard" })).toBeChecked();
+  await expect(titles(page)).toHaveText(
+    titlesOf(await listFor(request, `?q=${word}&difficulty=hard`)),
+  );
 });
 
 test("the towers fit the room kept for them, so the list does not jump", async ({ page }) => {
   for (const width of [360, 800, 1024, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await openCatalogue(page);
-    const [room, real] = await towers(page).evaluate((nav) => {
+    const [room, real] = await towers(page).evaluate((nav, className) => {
       const probe = document.createElement("div");
-      probe.className = "h-62 xl:h-57";
+      probe.className = className;
       nav.after(probe);
       const heights = [probe.offsetHeight, (nav as HTMLElement).offsetHeight];
       probe.remove();
       return heights;
-    });
+    }, TOWERS_HEIGHT);
     expect(Math.abs(real! - room!), `${width} px: ${real} for ${room}`).toBeLessThanOrEqual(4);
   }
 });

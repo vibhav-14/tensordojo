@@ -7,7 +7,7 @@ import { topicTowersQuery, type TopicTower } from "@/components/city/towers";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
 import { useViewerId } from "@/lib/use-viewer-id";
-import { TOWERS_HEIGHT } from "./catalogue-skeleton";
+import { TOWERS_HEIGHT } from "./towers-height";
 import { useCatalogueFilters } from "./use-catalogue-filters";
 
 /** A tower that would pass this many floors gets more blocks per floor instead. */

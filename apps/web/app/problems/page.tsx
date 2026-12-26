@@ -7,8 +7,8 @@ import { CatalogueIntro } from "@/components/problems/catalogue-intro";
 import { parseFilters, toSearchParams } from "@/components/problems/filters";
 import { problemListQuery, tagsQuery } from "@/components/problems/queries";
 import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
-import { TOWERS_HEIGHT } from "@/components/problems/catalogue-skeleton";
 import { TopicTowersSection } from "@/components/problems/topic-towers-section";
+import { TOWERS_HEIGHT } from "@/components/problems/towers-height";
 
 export const metadata: Metadata = {
   title: "Problems",

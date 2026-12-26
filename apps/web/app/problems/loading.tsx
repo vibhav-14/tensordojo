@@ -1,5 +1,6 @@
 import { CatalogueIntro } from "@/components/problems/catalogue-intro";
-import { CatalogueSkeleton, TOWERS_HEIGHT } from "@/components/problems/catalogue-skeleton";
+import { CatalogueSkeleton } from "@/components/problems/catalogue-skeleton";
+import { TOWERS_HEIGHT } from "@/components/problems/towers-height";
 
 export default function Loading() {
   return (

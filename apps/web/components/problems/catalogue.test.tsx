@@ -250,6 +250,17 @@ describe("Catalogue", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  // Catches: a search typed just before choosing another filter being thrown away.
+  it("keeps a search still being typed when another filter changes", () => {
+    const push = vi.spyOn(window.history, "pushState");
+    renderWith(null);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search problems" }), {
+      target: { value: "soft" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Medium" }));
+    expect(push).toHaveBeenCalledWith(null, "", "/problems?q=soft&difficulty=medium");
+  });
+
   // Catches: the next page opening scrolled to the bottom, where the pagination was.
   it("scrolls back to the top when the page changes", () => {
     const scrollTo = vi.fn();
