@@ -163,6 +163,17 @@ function CameraRig<I extends BaseInputs, K extends string>({
     };
   }, [canvas, controls, invalidate, set]);
 
+  // OrbitControls takes every touch, which on a phone traps the page under the scene. Up and
+  // down scroll the page instead, unless the touch has just grabbed something in the scene.
+  useEffect(() => {
+    canvas.style.touchAction = "pan-y";
+    const holdPage = (event: TouchEvent) => {
+      if (view !== "onboard" && !controls.enabled) event.preventDefault();
+    };
+    canvas.addEventListener("touchstart", holdPage, { passive: false });
+    return () => canvas.removeEventListener("touchstart", holdPage);
+  }, [canvas, controls, view]);
+
   useEffect(() => client.onFrame(() => invalidate()), [client, invalidate]);
 
   const pose = () => (client.latest ? bodyPose(client.latest.channels) : null);
@@ -210,7 +221,9 @@ function CameraRig<I extends BaseInputs, K extends string>({
   });
 
   useFrame((_, delta) => {
-    if (client.getSnapshot().playing) judgeFrame(delta);
+    const { playing, speed } = client.getSnapshot();
+    const { dt, sampleEvery } = client.definition;
+    if (playing) judgeFrame(delta, (dt * sampleEvery) / speed);
     const body = view === "orbit" ? null : pose();
     if (!body) return;
     if (view === "follow") {

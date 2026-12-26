@@ -79,6 +79,30 @@ describe("two-link arm dynamics and control", () => {
     expect(at(6).tipY).toBeCloseTo(1.2, 2);
   });
 
+  // Catches: a joint that goes the long way round, or a target shown a turn away from the joint
+  // that has reached it. Straight across the -x axis, joint 1's IK angle jumps by almost 360.
+  it("turns the short way when the target crosses behind the base", () => {
+    const samples = run(
+      armDefinition,
+      10,
+      { target: [-1, 0.5] },
+      { schedule: { 2000: { target: [-1, -0.5] } } },
+    );
+    const before = samples[1999]!.channels;
+    const end = samples.at(-1)!.channels;
+    expect(end.tipError).toBeLessThan(1e-3);
+    expect(Math.abs(end.q1 - before.q1)).toBeLessThan(Math.PI / 2);
+    expect(end.q1Target).toBeCloseTo(end.q1, 2);
+    expect(end.q2Target).toBeCloseTo(end.q2, 2);
+  });
+
+  // Catches: an arm that reports no error because it did the best it could.
+  it("reports how far an out-of-reach target still is", () => {
+    const end = finalChannels(armDefinition, 6, { target: [2, 2] });
+    const { l1, l2 } = ARM_PARAMS;
+    expect(end.tipError).toBeCloseTo(Math.hypot(2, 2) - (l1 + l2), 2);
+  });
+
   // Catches: the sensor-fault hook not reaching the controller; a biased encoder must leave a
   // steady error equal to the bias, because the PID drives the reading, not the truth.
   it("settles off target by the encoder bias", () => {

@@ -119,11 +119,13 @@ export function Trajectory<K extends string>({
     const { history, definition } = client;
     const matrix = new Matrix4();
     let count = 0;
-    // Newest first, on a grid fixed in time so the dots do not crawl along the path.
-    const newest = (client.latest?.step ?? 0) / definition.sampleEvery;
-    const phase = newest % TRAIL_STRIDE;
-    for (let i = history.length - 1 - phase; i >= 0 && count < TRAIL_DOTS; i -= TRAIL_STRIDE) {
-      matrix.setPosition(...point(history[i]!.channels));
+    // Newest first, on a grid fixed in time so the dots do not crawl along the path. An input
+    // change while paused adds a sample off the grid.
+    const stride = definition.sampleEvery * TRAIL_STRIDE;
+    for (let i = history.length - 1; i >= 0 && count < TRAIL_DOTS; i--) {
+      const { step, channels } = history[i]!;
+      if (step % stride !== 0) continue;
+      matrix.setPosition(...point(channels));
       mesh.current!.setMatrixAt(count++, matrix);
     }
     mesh.current!.count = count;

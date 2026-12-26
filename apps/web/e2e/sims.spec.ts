@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
 import { expect, test } from "./fixtures";
 
@@ -182,34 +182,107 @@ test("with WebGL the scene draws, and the camera buttons and views move it", asy
   await expectMoved();
 });
 
+// Pausing usually lands between two samples, and the next input change sends that state.
+test("with WebGL the scene keeps drawing when an input changes while paused", async ({ page }) => {
+  await page.goto("/sims/two-link-arm");
+  const scene = page.getByRole("img", { name: /robot arm on a table/ });
+  await expect.poll(() => seconds(page), { timeout: 15_000 }).toBeGreaterThan(0.3);
+  test.skip((await scene.count()) === 0, "this browser has no WebGL 2");
+  await expect(scene.locator("canvas")).toBeVisible({ timeout: 20_000 });
+  const picture = async () => (await scene.screenshot()).toString("base64");
+  const slider = page.getByRole("slider", { name: "Target x" });
+  // Several pauses, because one in ten lands on a sample.
+  for (const x of ["-1", "1"]) {
+    await button(page, "Pause").click();
+    await expect(button(page, "Play")).toBeVisible();
+    const before = await picture();
+    await slider.fill(x);
+    await expect.poll(picture).not.toBe(before);
+    const moved = await picture();
+    await button(page, "Zoom in").click();
+    await expect.poll(picture).not.toBe(moved);
+    await button(page, "Play").click();
+    await expect(button(page, "Pause")).toBeVisible();
+  }
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 800 } });
+
+  test("a swipe up on the scene scrolls the page, and the target can still be dragged", async ({
+    page,
+  }) => {
+    await openPaused(page, "two-link-arm");
+    const canvas = page.getByRole("img", { name: /robot arm on a table/ }).locator("canvas");
+    test.skip((await page.getByText(/cannot show the 3-D view/).count()) > 0, "no WebGL 2");
+    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    await canvas.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const session = await page.context().newCDPSession(page);
+    const swipe = async (from: readonly number[], to: readonly number[]) => {
+      const at = (share: number) => [
+        { x: from[0]! + share * (to[0]! - from[0]!), y: from[1]! + share * (to[1]! - from[1]!) },
+      ];
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+      for (let i = 1; i <= 8; i++) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: at(i / 8),
+        });
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    const scrollY = () => page.evaluate(() => window.scrollY);
+
+    // Straight down on the target: the target moves and the page stays.
+    await expect(async () => {
+      const [target, below] = [await onTable(canvas, 1.1, 0.9), await onTable(canvas, 1.1, -0.4)];
+      const start = await scrollY();
+      await swipe(target, [target[0], below[1]]);
+      await expect(value(page, "Target")).not.toHaveText("1.10, 0.90 m", { timeout: 1000 });
+      expect(await scrollY()).toBe(start);
+    }).toPass({ timeout: 15_000 });
+
+    const box = (await canvas.boundingBox())!;
+    const start = await scrollY();
+    const x = box.x + 20;
+    await swipe([x, box.y + box.height - 20], [x, box.y + 20]);
+    await expect.poll(scrollY).toBeGreaterThan(start + 50);
+  });
+});
+
+/** Where a point on the arm's table is on screen, under the scene's starting camera. */
+async function onTable(canvas: Locator, x: number, y: number) {
+  const box = (await canvas.boundingBox())!;
+  const camera = new PerspectiveCamera(45, box.width / box.height);
+  camera.up.set(0, 0, 1);
+  camera.position.set(1.2, -3.6, 3.2);
+  camera.lookAt(0, 0.2, 0);
+  camera.updateMatrixWorld();
+  const point = new Vector3(x, y, 0).project(camera);
+  return [
+    box.x + ((point.x + 1) / 2) * box.width,
+    box.y + ((1 - point.y) / 2) * box.height,
+  ] as const;
+}
+
 test("with WebGL the arm's target can be dragged across the table", async ({ page }) => {
   await openPaused(page, "two-link-arm");
   const canvas = page.getByRole("img", { name: /robot arm on a table/ }).locator("canvas");
   test.skip((await page.getByText(/cannot show the 3-D view/).count()) > 0, "no WebGL 2");
   await expect(canvas).toBeVisible({ timeout: 20_000 });
   await canvas.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  const box = (await canvas.boundingBox())!;
-
-  // The scene's own starting camera, to find where a point on the table is on screen.
-  const camera = new PerspectiveCamera(45, box.width / box.height);
-  camera.up.set(0, 0, 1);
-  camera.position.set(1.2, -3.6, 3.2);
-  camera.lookAt(0, 0.2, 0);
-  camera.updateMatrixWorld();
-  const onScreen = (x: number, y: number) => {
-    const point = new Vector3(x, y, 0).project(camera);
-    return [
-      box.x + ((point.x + 1) / 2) * box.width,
-      box.y + ((1 - point.y) / 2) * box.height,
-    ] as const;
-  };
+  const [target, waypoint, end] = [
+    await onTable(canvas, 1.1, 0.9),
+    await onTable(canvas, 0.2, 0),
+    await onTable(canvas, -0.8, -0.6),
+  ];
   await expect(async () => {
     // A try made before the scene was ready may have turned the camera instead.
     await button(page, "Reset view").click();
-    await page.mouse.move(...onScreen(1.1, 0.9));
+    await page.mouse.move(...target);
     await page.mouse.down();
-    await page.mouse.move(...onScreen(0.2, 0), { steps: 4 });
-    await page.mouse.move(...onScreen(-0.8, -0.6), { steps: 4 });
+    await page.mouse.move(...waypoint, { steps: 4 });
+    await page.mouse.move(...end, { steps: 4 });
     await page.mouse.up();
     await expect(value(page, "Target")).toHaveText("−0.80, −0.60 m", { timeout: 1000 });
   }).toPass({ timeout: 15_000 });

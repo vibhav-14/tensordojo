@@ -25,10 +25,11 @@ export function useSimClient<I extends BaseInputs, K extends string>(
     let resume = !wantsLessMotion();
     const onVisibility = () => {
       if (document.hidden) {
-        resume = next.getSnapshot().playing;
+        const { sample, playing } = next.getSnapshot();
+        // Before the worker's first frame, `playing` does not show yet that it was told to play.
+        if (sample) resume = playing;
         next.pause();
       } else if (resume) {
-        resume = false;
         next.play();
       }
     };

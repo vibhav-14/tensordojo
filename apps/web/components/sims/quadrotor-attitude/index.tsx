@@ -122,7 +122,7 @@ const ui: SimUi<QuadInputs, QuadChannel> = {
   Scene: lazy(() => import("./scene")),
   sceneLabel: "Quadrotor drone holding its height while it tilts from side to side",
   sceneText:
-    "A drone flies three metres up, drawn at three times its size. The amber ring is the tilt the controller is asked for and the drone should line up with it. Blue arrows are the four rotor thrusts, a red arrow is the wind, green dots are the path flown, and a rotor turns red when its motor is lost. Red, green and blue bars are the drone's forward, left and up axes.",
+    "A drone flies three metres up, drawn at three times its size. The amber ring is the tilt the controller is asked for and the drone should line up with it. Blue arrows are the four rotor thrusts, a red arrow is the wind, green dots are the path flown, and a rotor turns red when its motor is lost. Red, green and blue bars are the drone's forward, left and up axes. Only its tilt and height are controlled, so wind carries it away: Follow drone keeps it in view.",
   views: { orbit: "Orbit", follow: "Follow drone", onboard: "Onboard" },
   Controls: QuadControls,
   faults: {
@@ -196,7 +196,7 @@ const ui: SimUi<QuadInputs, QuadChannel> = {
   describe: (c, { lostMotor }) =>
     (lostMotor === null ? "" : `The ${ROTORS[lostMotor]!.name} motor is lost. `) +
     (c.crashed
-      ? "The drone is on the ground. Reset to fly again."
+      ? `The drone is on the ground. ${lostMotor === null ? "Reset" : "Set the lost motor to None and reset"} to fly again.`
       : `Roll ${degrees(c.roll)}, pitch ${degrees(c.pitch)}, height ${metres(c.z)}.`),
 };
 

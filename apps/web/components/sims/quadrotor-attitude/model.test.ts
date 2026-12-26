@@ -60,6 +60,19 @@ describe("quadrotor airframe", () => {
     s.rates.forEach((w) => expect(w).toBeCloseTo(0, 9));
   });
 
+  // Catches: wind that pushes nothing, or a gust above the centre that tips the drone upwind.
+  // After one short step from rest, velocity is F dt / m and the rates are (r x F) dt / I.
+  it("is pushed and tipped by a force above its centre", () => {
+    const hover = hoverSpeed(QUAD);
+    const dt = 1e-4;
+    const s = stepBody(QUAD, atRest(hover), [hover, hover, hover, hover], [1, 2, 0], dt);
+    expect(s.velocity[0] / dt).toBeCloseTo(1 / QUAD.mass, 3);
+    expect(s.velocity[1] / dt).toBeCloseTo(2 / QUAD.mass, 3);
+    // Wind along +y lifts the upwind right side: a negative roll. Along +x, nose down.
+    expect((s.rates[0] * QUAD.inertia[0]) / dt).toBeCloseTo(-2 * QUAD.gustArm, 4);
+    expect((s.rates[1] * QUAD.inertia[1]) / dt).toBeCloseTo(1 * QUAD.gustArm, 4);
+  });
+
   // Catches: drag with the wrong sign or scale. Falling, it must balance weight: v = m g / c.
   it("falls at the terminal velocity drag sets", () => {
     const s = fly(QUAD, atRest(0), [0, 0, 0, 0], 40);
@@ -90,6 +103,32 @@ describe("quadrotor airframe", () => {
 });
 
 describe("cascaded attitude control", () => {
+  // Catches: a step meter that takes the jump from a changed axis or size for a step.
+  it("measures only whole steps of one axis and size", () => {
+    const steps = (seconds: number) => Math.round(seconds / quadrotorDefinition.dt);
+    const change = { 1: { axis: "pitch" }, 2: { amplitude: 0.3 } } as const;
+    for (const patch of Object.values(change)) {
+      // The signal steps at 1, 2, 4, 6 and 8 s; the change comes in the middle of a plateau.
+      const samples = run(quadrotorDefinition, 9, {}, { schedule: { [steps(5)]: patch } });
+      const at = (t: number) => samples[steps(t) - 1]!.channels;
+      expect(at(4.9).settling).toBeLessThan(0.5);
+      expect(at(7.9).settling).toBeNaN();
+      expect(at(7.9).overshoot).toBeNaN();
+      expect(at(8.9).settling).toBeLessThan(0.5);
+      expect(at(8.9).overshoot).toBeLessThan(0.05);
+    }
+  });
+
+  // Catches: a derivative gain that does nothing, or pushes the wrong way.
+  it("overshoots less with the rate loop's D term", () => {
+    const overshoot = (kd: number) =>
+      finalChannels(quadrotorDefinition, 6, {
+        gains: { attitude: { kp: 15, ki: 0 }, rate: { kp: 60, ki: 0, kd } },
+      }).overshoot;
+    expect(overshoot(0)).toBeGreaterThan(0.02);
+    expect(overshoot(0.5)).toBeLessThan(0.005);
+  });
+
   // Catches: a loop closed with the wrong sign or axis, or altitude hold that sinks in a tilt.
   it.each(["roll", "pitch"] as const)("tracks %s steps, holds height and stays near", (axis) => {
     const samples = run(quadrotorDefinition, 13, { axis });

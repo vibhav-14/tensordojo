@@ -145,7 +145,7 @@ const ui: SimUi<ArmInputs, ArmChannel> = {
       title: "Tip error",
       unit: "m",
       minSpan: 0.1,
-      series: [{ channel: "tipError", label: "Distance to goal", tone: "accent", style: "line" }],
+      series: [{ channel: "tipError", label: "Distance to target", tone: "accent", style: "line" }],
     },
   ],
   readouts: [
@@ -163,7 +163,7 @@ const ui: SimUi<ArmInputs, ArmChannel> = {
   describe: (c, { target: [x, y], elbow }) =>
     `The target is at x ${metres(x)}, y ${metres(y)}, elbow ${elbow}. ` +
     (c.reachable ? "" : "It is out of reach, so the arm points at it. ") +
-    `The tip is ${metres(c.tipError)} from its goal.`,
+    `The tip is ${metres(c.tipError)} from the target.`,
 };
 
 export default function TwoLinkArmSim() {

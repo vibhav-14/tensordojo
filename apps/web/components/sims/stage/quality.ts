@@ -15,12 +15,13 @@ const GAP_SECONDS = 1;
 /**
  * Watches frame times and steps the quality down while they stay slow. It never steps back up:
  * a level that was too slow once would only be again, and the picture would flicker between two.
+ * A frame is drawn per sample, so samples that come slowly (slow motion) say nothing about it.
  */
 export function createQualityGovernor(onLower: () => void) {
   let frames = 0;
   let total = 0;
-  return (deltaSeconds: number) => {
-    if (deltaSeconds > GAP_SECONDS) return;
+  return (deltaSeconds: number, secondsPerSample: number) => {
+    if (deltaSeconds > GAP_SECONDS || secondsPerSample >= SLOW_FRAME_SECONDS) return;
     frames += 1;
     total += deltaSeconds;
     if (frames < WINDOW) return;

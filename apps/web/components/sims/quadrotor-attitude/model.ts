@@ -212,10 +212,13 @@ export function testSignal(t: number, amplitude: number): number {
 
 const SETTLED_WITHIN = 0.05;
 
-/** Measures overshoot and 5 % settling time of each step the test signal makes. */
-function createStepMeter() {
-  let target = 0;
-  let from = 0;
+/**
+ * Measures overshoot and 5 % settling time of each step the test signal makes, from the first
+ * one after `start`, the setpoint it begins at.
+ */
+function createStepMeter(start: number) {
+  let target = start;
+  let from = start;
   let startedAt = 0;
   let peak = 0;
   let lastOutside = 0;
@@ -293,7 +296,8 @@ export function createQuadrotor(p: QuadParams = QUAD): SimModel<QuadInputs, Quad
   const slope: [number, number, number] = [0, 0, 0];
   const attitudeIntegral: [number, number, number] = [0, 0, 0];
   const rateIntegral: [number, number, number] = [0, 0, 0];
-  const meter = createStepMeter();
+  let meter = createStepMeter(0);
+  let amplitude = 0;
   const axes = [0, 1, 2] as const;
 
   /** Rotor speed commands from the cascade: attitude error, rate setpoint, torque, mixer. */
@@ -340,8 +344,12 @@ export function createQuadrotor(p: QuadParams = QUAD): SimModel<QuadInputs, Quad
   return {
     step(dt, inputs, rng, { t, force }) {
       if (crashed) return;
-      axis = inputs.axis;
       const signal = testSignal(t, inputs.amplitude);
+      if (inputs.axis !== axis || inputs.amplitude !== amplitude) {
+        // The setpoint jumps too, but part way through a plateau: not a step to report.
+        ({ axis, amplitude } = inputs);
+        meter = createStepMeter(signal);
+      }
       setpoint = { roll: 0, pitch: 0, [axis]: signal };
       meter.update(t, signal, toEuler(body.attitude)[axis]);
 

@@ -149,11 +149,12 @@ export function wrapAngle(angle: number): number {
 export type ArmChannel =
   | "q1"
   | "q2"
+  /** The IK angles, as the equal angle nearest the joint: the way the controller turns. */
   | "q1Target"
   | "q2Target"
   | "tipX"
   | "tipY"
-  /** Distance from the tip to the point IK aims for, metres. */
+  /** Distance from the tip to the target, metres. */
   | "tipError"
   | "torque1"
   | "torque2"
@@ -205,15 +206,14 @@ export function createArm(
     channels({ target, elbow }) {
       const { q, reachable } = inverseKinematics(params, target, elbow);
       const { tip } = forwardKinematics(params, state.q);
-      const goal = forwardKinematics(params, q).tip;
       return {
         q1: state.q[0],
         q2: state.q[1],
-        q1Target: q[0],
-        q2Target: q[1],
+        q1Target: state.q[0] + wrapAngle(q[0] - state.q[0]),
+        q2Target: state.q[1] + wrapAngle(q[1] - state.q[1]),
         tipX: tip[0],
         tipY: tip[1],
-        tipError: Math.hypot(tip[0] - goal[0], tip[1] - goal[1]),
+        tipError: Math.hypot(tip[0] - target[0], tip[1] - target[1]),
         torque1: state.torque[0],
         torque2: state.torque[1],
         reachable: reachable ? 1 : 0,

@@ -75,6 +75,18 @@ describe("cart and filter", () => {
     );
   });
 
+  // Catches: a push that never reaches the cart. The filter does not know about it, so its
+  // estimate must trail behind.
+  it("falls behind a steady push it is not told about", () => {
+    const meanError = (push: number) => {
+      const faults = { ...NO_FAULTS, disturbance: [push, 0, 0] as const };
+      const samples = run(kalmanDefinition, 300, { faults }).slice(2000);
+      return samples.reduce((sum, s) => sum + s.channels.error, 0) / samples.length;
+    };
+    expect(meanError(1)).toBeLessThan(-0.3);
+    expect(meanError(-1)).toBeGreaterThan(0.3);
+  });
+
   // Catches: a lost reading treated as a zero reading, or a band that stays narrow without data.
   it("grows its uncertainty while every reading is lost and recovers after", () => {
     const samples = run(
