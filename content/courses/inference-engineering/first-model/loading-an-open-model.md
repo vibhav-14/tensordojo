@@ -118,16 +118,18 @@ explanation: "One matrix of $4096 \\times 128000 = 524{,}288{,}000$ parameters d
 
 Two 16-bit formats are common. **float16** spends 5 bits on the exponent and 10 on the fraction, and its largest finite value is 65,504. **bfloat16** spends 8 and 7. It has the range of 32-bit floats with less precision. Weights are usually published in the format the model was trained in, so load them in that one unless you have a reason not to. Converting bfloat16 to float16 can overflow large values, mostly in intermediate results rather than in the weights themselves.
 
-Be explicit about precision. Depending on the library and its version, a load without a stated type may use the stored type or 32-bit floats. For the example model, 32-bit means 32 GB, which does not fit on the card at all. With the `transformers` library, a careful load has two steps. First download, so that a slow network does not count as loading:
+Be explicit about precision. Depending on the library and its version, a load without a stated type may use the stored type or 32-bit floats. For the example model, 32-bit means 32 GB, which does not fit on the card at all. The `transformers` library loads most open models. Install it with `pip install transformers accelerate`, next to PyTorch; the second package places the weights on the GPU. A careful load has two steps. First download, so that a slow network does not count as loading:
 
 ```python
 from huggingface_hub import snapshot_download
 
-folder = snapshot_download("some-org/some-model", revision="COMMIT_HASH")
+folder = snapshot_download(
+    "some-org/some-model", revision="COMMIT_HASH", ignore_patterns=["*.bin", "*.pth"]
+)
 print(folder)
 ```
 
-The `revision` matters. A model name points to whatever its owner uploaded last, and a commit hash points to one exact set of files. They land in a cache under your home directory, and the `HF_HOME` environment variable moves it to a bigger disk. A second call finds them there and downloads nothing.
+The patterns skip pickle copies of the weights, which some repositories keep beside the safetensors files. The `revision` matters. A model name points to whatever its owner uploaded last, and a commit hash points to one exact set of files. They land in a cache under your home directory, and the `HF_HOME` environment variable moves it to a bigger disk. A second call finds them there and downloads nothing.
 
 Then load from that folder, and time it:
 
@@ -174,7 +176,8 @@ An instruction-tuned model was trained on conversations written in one particula
 ```python
 for text in ["The cat sat.", "Où est la gare ?"]:
     ids = tokenizer.encode(text, add_special_tokens=False)
-    print(len(ids), tokenizer.convert_ids_to_tokens(ids), tokenizer.decode(ids) == text)
+    back = tokenizer.decode(ids, clean_up_tokenization_spaces=False)
+    print(len(ids), tokenizer.convert_ids_to_tokens(ids), back == text)
 
 print("end of text:", tokenizer.eos_token, " has a template:", tokenizer.chat_template is not None)
 ```

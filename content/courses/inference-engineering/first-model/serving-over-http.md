@@ -53,6 +53,8 @@ This version uses FastAPI, a Python web framework, and uvicorn, the program that
 
 FastAPI runs our code in an **event loop**: one thread that switches between many requests. It can switch only where the code says `await`, which means "this will take a while, do something else". A **semaphore** with the value 1 is a lock that `await`s its turn: only one request holds it, and the others queue.
 
+The answer comes from `pieces`, an **async generator**. Like any generator it pauses at each `yield`. `anext` asks it for one value, and `async for` for all the rest. Closing it stops it where it paused and runs its `finally` block, and `aclosing` makes sure that this happens.
+
 Save this as `server.py`:
 
 ```python
@@ -135,7 +137,7 @@ async def events(first, answer):
 @app.post("/v1/chat/completions")
 async def chat(request: ChatRequest):
     answer = pieces(request)
-    first = await anext(answer)  # a refusal or an early error can still set the status code
+    first = await anext(answer, "")  # a refusal or an early error can still set the status code
     if request.stream:
         return StreamingResponse(events(first, answer), media_type="text/event-stream")
     text = first + "".join([piece async for piece in answer])

@@ -128,14 +128,16 @@ inputs = tokenizer.apply_chat_template(
 ).to(model.device)
 print(tokenizer.decode(inputs["input_ids"][0]))  # look at the prompt once
 
-streamer = TextIteratorStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
+streamer = TextIteratorStreamer(
+    tokenizer, skip_prompt=True, skip_special_tokens=True, timeout=60
+)
 settings = dict(max_new_tokens=100, do_sample=True, temperature=0.7, top_p=0.9)
 Thread(target=model.generate, kwargs={**inputs, **settings, "streamer": streamer}).start()
 for text in streamer:
     print(text, end="", flush=True)
 ```
 
-Generation runs in a second thread, and the streamer hands its text to the loop at the bottom. It holds text back until a word is complete, so words appear in small jumps. With `do_sample=False` the same call is greedy, and temperature and top-p have no effect.
+Generation runs in a second thread, and the streamer hands its text to the loop at the bottom. It holds text back until a word is complete, so words appear in small jumps. The `timeout` ends the loop with an error if nothing arrives for 60 seconds, for example because the other thread has failed. With `do_sample=False` the same call is greedy, and temperature and top-p have no effect.
 
 ## Knowing when to stop
 
