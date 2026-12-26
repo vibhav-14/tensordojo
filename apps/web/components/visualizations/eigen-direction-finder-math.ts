@@ -3,11 +3,11 @@
 // and over. Eigenvalues are the roots of the characteristic polynomial
 // p(lambda) = lambda^2 - trace * lambda + det.
 
-import { apply, determinant, type Matrix, type Vec } from "./matrix-math";
+import { apply, determinant, eigen, type Matrix, type Vec } from "./matrix-math";
 
 /** Below this a length counts as zero, so rounding noise is not read as a direction. */
 const EPSILON = 1e-9;
-/** Within this many degrees of its own line, x is close to an eigen-direction. */
+/** Within this many degrees of an eigenvector's line, x is close to an eigen-direction. */
 const NEAR_DEGREES = 2;
 
 export function unitVector(degrees: number): Vec {
@@ -25,7 +25,7 @@ export type Alignment =
   | "zero"
   /** A x is on x's line: x is an eigenvector. */
   | "eigen"
-  /** A x is a degree or two off x's line. */
+  /** x is a degree or two off the line of an eigenvector. */
   | "near"
   | "turned";
 
@@ -42,6 +42,16 @@ export interface Probe {
   alignment: Alignment;
 }
 
+/** The angle in degrees between x's line and the nearest eigen-direction; Infinity without one. */
+function degreesFromEigenDirection(m: Matrix, x: Vec): number {
+  const e = eigen(m);
+  if (e.kind !== "real") return Infinity;
+  const angles = e.pairs.map(({ vector: v }) =>
+    Math.atan2(Math.abs(v.x * x.y - v.y * x.x), Math.abs(v.x * x.x + v.y * x.y)),
+  );
+  return (Math.min(...angles) * 180) / Math.PI;
+}
+
 export function probe(m: Matrix, degrees: number): Probe {
   const x = unitVector(degrees);
   const image = apply(m, x);
@@ -53,8 +63,10 @@ export function probe(m: Matrix, degrees: number): Probe {
   // The part of A x across x's line; atan2 stays accurate for tiny angles, where acos does not.
   const across = Math.abs(x.x * image.y - x.y * image.x);
   const turn = (Math.atan2(across, rayleigh) * 180) / Math.PI;
-  const offLine = Math.min(turn, 180 - turn);
-  const alignment = across < EPSILON ? "eigen" : offLine <= NEAR_DEGREES ? "near" : "turned";
+  // How little A turns x says nothing by itself: a matrix near a multiple of the identity turns
+  // every vector a little, and one near a singular matrix turns even close ones a lot.
+  const near = degreesFromEigenDirection(m, x) <= NEAR_DEGREES;
+  const alignment = across < EPSILON ? "eigen" : near ? "near" : "turned";
   return { x, image, stretch, turn, rayleigh, alignment };
 }
 

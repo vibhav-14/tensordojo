@@ -180,6 +180,36 @@ test("fit a Gaussian mixture inside the lesson with the keyboard at 360 px", asy
   await expectNoHorizontalScroll(page);
 });
 
+// Catches: a lab wider than its card in a lesson. The card clips what sticks out, so the page does
+// not scroll sideways and the check on the lab's own page does not notice.
+for (const { lesson, open } of [
+  { lesson: "vectors-matrices-tensors/dot-product", open: "Norms of u" },
+  { lesson: "eigen-and-spectral/power-iteration", open: "Characteristic polynomial" },
+  { lesson: "matrix-decompositions/svd-geometry", open: "3. U turns" },
+  { lesson: "statistics-and-inference/bayesian-inference", open: "Unknown coin" },
+]) {
+  test(`at 360 px the lab in ${lesson} is not cut off`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/learn/mathematics-for-machine-learning/${lesson.split("/")[1]}`);
+    const card = main(page)
+      .locator("figure")
+      .filter({ has: page.locator('svg[role="img"]') })
+      .first();
+    const clipped = () =>
+      card.evaluate((figure) => {
+        const right = figure.getBoundingClientRect().right;
+        return Array.from(figure.querySelectorAll("*"))
+          .filter((el) => !el.closest(".sr-only") && el.getBoundingClientRect().right > right + 0.5)
+          .map((el) => el.outerHTML.slice(0, 120));
+      });
+    await expect(card.locator('svg[role="img"]').first()).toBeVisible();
+    expect(await clipped()).toEqual([]);
+    await card.getByRole("radio", { name: open }).check({ force: true });
+    expect(await clipped()).toEqual([]);
+    await expectNoHorizontalScroll(page);
+  });
+}
+
 const A11Y_PAGES = [
   { path: "/labs", ready: "article" },
   { path: "/labs/matrix-transform-2d", ready: 'svg[role="img"]' },

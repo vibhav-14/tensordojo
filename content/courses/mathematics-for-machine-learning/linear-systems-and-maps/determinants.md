@@ -33,7 +33,7 @@ Examples:
 
 ## The sign is orientation
 
-A negative determinant means the map **flips orientation**. The reflection above turns a counter-clockwise walk around the square into a clockwise one. The size of the factor is still $|\det(\mathbf{A})|$; the sign records whether the picture was mirrored. In three dimensions the same holds with volume: $|\det(\mathbf{A})|$ is the volume of the box that the unit cube becomes.
+A negative determinant means the map **flips orientation**. The reflection above turns an anticlockwise walk around the square into a clockwise one. The size of the factor is still $|\det(\mathbf{A})|$; the sign records whether the picture was mirrored. In three dimensions the same holds with volume: $|\det(\mathbf{A})|$ is the volume of the box that the unit cube becomes.
 
 ## Zero means collapse
 

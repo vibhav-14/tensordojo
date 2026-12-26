@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { liveStatus } from "./testing";
 import { ANNOUNCE_DELAY_MS } from "./use-announcer";
@@ -66,6 +66,22 @@ describe("VectorPlayground", () => {
     described(
       "c · u with c = −0.50 is (−1.00, −0.50), 0.50 times as long as u, pointing the opposite way",
     );
+  });
+
+  // Catches: the zero vector described as 1.5 times as long as itself and pointing somewhere.
+  it("says what scaling the zero vector gives", () => {
+    render(<VectorPlayground />);
+    show("c · u");
+    fireEvent.change(entry("u, x component"), { target: { value: "0" } });
+    fireEvent.change(entry("u, y component"), { target: { value: "0" } });
+    described("c · u with c = 1.50 is (0.00, 0.00), which is the zero vector, since u is.");
+  });
+
+  // Catches: the projection told apart from v only by its colour.
+  it("labels the projection in the figure", () => {
+    render(<VectorPlayground />);
+    show("Project u onto v");
+    expect(within(plane()).getByText("shadow")).toBeInTheDocument();
   });
 
   // Catches: a keyboard edit that changes the picture without a screen-reader user hearing it.

@@ -36,7 +36,7 @@ $$\mathbf{P} = \frac{\mathbf{a}\mathbf{a}^\top}{\mathbf{a}^\top\mathbf{a}} = \be
 
 It has rank $1$, because it is an outer product, and projecting twice changes nothing: $\mathbf{P}^2 = \mathbf{P}$.
 
-Try it in the lab: pick **Project u onto v**, set $\mathbf{u} = (2.5, 2.5)$ and $\mathbf{v} = (1.5, 2)$ (the worked example at half size) and read off $\mathbf{p} = (2.1, 2.8)$ and the residual $(0.4, -0.3)$. Drag $\mathbf{u}$ and the dotted residual stays at a right angle to the line through $\mathbf{v}$.
+Try it in the lab: pick **Project u onto v**, set $\mathbf{u} = (2.5, 2.5)$ and $\mathbf{v} = (1.5, 2)$ (the worked example at half size) and read off $\mathbf{p} = (2.1, 2.8)$ and the residual $(0.4, -0.3)$. Drag $\mathbf{u}$ and the grey dashed residual stays at a right angle to the line through $\mathbf{v}$.
 
 ```lab
 key: vector-playground

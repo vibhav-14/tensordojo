@@ -32,7 +32,7 @@ export interface Svd2 {
   sigma: [number, number];
   /** Always a plain rotation. */
   vt: Matrix;
-  /** The turns made by V^T and by U, in degrees, counter-clockwise. */
+  /** The turns made by V^T and by U, in degrees, anticlockwise. */
   vtDegrees: number;
   uDegrees: number;
   /** Whether U flips the plane over before it turns it. */

@@ -28,7 +28,7 @@ describe("SvdStretch", () => {
     );
     described("The circle becomes an ellipse");
     press("Next step");
-    described("Step 3: U turns the plane by 45.0° counter-clockwise");
+    described("Step 3: U turns the plane by 45.0° anticlockwise");
     described("end along u₁ = (0.71, 0.71) and u₂ = (−0.71, 0.71)");
     press("Back to the unit circle");
     described("The unit circle, with the input directions");
@@ -57,6 +57,34 @@ describe("SvdStretch", () => {
     choose("3. U turns");
     press(preset);
     described(text);
+  });
+
+  const type = (name: string, value: string) =>
+    fireEvent.change(screen.getByRole("spinbutton", { name }), { target: { value } });
+
+  // Catches: the lesson's nearly singular matrix rounded into a singular one, shown with
+  // sigma_2 = 0.00 and det = 0.00 next to a finite condition number.
+  it("keeps small values visible for an ill-conditioned matrix", () => {
+    render(<SvdStretch />);
+    type("Row 1, column 1", "1");
+    type("Row 1, column 2", "2");
+    type("Row 2, column 1", "1");
+    type("Row 2, column 2", "2.001");
+    described("A = [[1.00, 2.00], [1.00, 2.001]] has singular values 3.16 and 0.00032.");
+    described("The condition number σ₁/σ₂ is 1000");
+    expect(screen.getByText("0.0010")).toBeInTheDocument(); // |det A|
+  });
+
+  // Catches: "the closest rank-1 matrix" claimed when every direction is as good, or for a
+  // matrix whose rank is below 2 already.
+  it("says when the rank-1 approximation is not unique or not needed", () => {
+    render(<SvdStretch />);
+    choose("Only σ₁ (rank 1)");
+    press("Rotation");
+    described("gives a closest rank-1 matrix");
+    described("It is not the only one: σ₁ = σ₂");
+    press("Flat");
+    described("A has rank below 2 already, so dropping σ₂ = 0 changes nothing");
   });
 
   // Catches: a crash or "NaN" for the zero matrix, which has no condition number.

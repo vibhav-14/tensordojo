@@ -72,6 +72,20 @@ describe("probe", () => {
     expect(probe(LESSON, degrees).alignment).toBe(alignment);
   });
 
+  // Catches: "close by" read from how little A turns x. The first two matrices turn every vector by
+  // under 2 degrees, though one has no eigen-direction and the other's are 45 degrees away; the
+  // third turns x by almost 90 degrees although it is half a degree from an eigen-direction.
+  it.each([
+    ["no eigen-direction", m(3, -0.1, 0.1, 3), 0, "turned"],
+    ["eigen-directions far away", m(3, 0, 0, 2.9), 45, "turned"],
+    ["an eigen-direction with eigenvalue 0", m(0.2, 0.4, 0.4, 0.8), 333, "near"],
+  ])(
+    "judges closeness by the distance to an eigenvector: %s",
+    (_name, matrix, degrees, expected) => {
+      expect(probe(matrix, degrees).alignment).toBe(expected);
+    },
+  );
+
   // Catches: a turn angle of NaN when A x = 0 and there is no direction to compare with.
   it("has no turn for a vector the matrix sends to zero", () => {
     const p = probe(m(0, 0, 0, 0), 30);

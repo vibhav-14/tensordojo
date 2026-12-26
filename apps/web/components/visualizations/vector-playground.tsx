@@ -73,8 +73,8 @@ function describeMode(mode: Mode, u: Vec, v: Vec, c: number): string {
       return `u − v = ${fmtVec(subtract(u, v))}: the arrow from v's tip to u's tip, moved to start at the origin.`;
     case "scale": {
       const way =
-        c === 0
-          ? "which is the zero vector"
+        c === 0 || norm(u, "l2") === 0
+          ? `which is the zero vector${c === 0 ? "" : ", since u is"}`
           : `${fmt2(Math.abs(c))} times as long as u, pointing ${c > 0 ? "the same way" : "the opposite way"}`;
       return `c · u with c = ${fmt2(c)} is ${fmtVec(scale(c, u))}, ${way}.`;
     }
@@ -136,7 +136,7 @@ function anglePath(u: Vec, v: Vec): string {
   const b = Math.atan2(v.y, v.x);
   const at = (t: number) =>
     `${round(VIEW.width / 2 + ARC_RADIUS_PX * Math.cos(t))} ${round(VIEW.height / 2 - ARC_RADIUS_PX * Math.sin(t))}`;
-  // Sweep flag 0 turns counter-clockwise on screen, which is counter-clockwise in the plane too.
+  // Sweep flag 0 turns anticlockwise on screen, which is anticlockwise in the plane too.
   const sweep = Math.sin(b - a) >= 0 ? 0 : 1;
   return `M${at(a)} A${ARC_RADIUS_PX} ${ARC_RADIUS_PX} 0 0 ${sweep} ${at(b)}`;
 }
@@ -184,6 +184,9 @@ function ModeOverlay({ mode, u, v, c }: { mode: Mode; u: Vec; v: Vec; c: number 
           <LineThrough view={VIEW} direction={v} color={V_COLOR} />
           <Segment view={VIEW} from={p.vector} to={u} color="var(--fg-muted)" />
           <Arrow view={VIEW} to={p.vector} color={RESULT_COLOR} />
+          <PlaneLabel view={VIEW} at={p.vector}>
+            shadow
+          </PlaneLabel>
         </>
       ) : null;
     }

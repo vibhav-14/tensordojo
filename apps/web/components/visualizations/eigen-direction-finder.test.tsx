@@ -77,8 +77,16 @@ describe("EigenDirectionFinder", () => {
     press("Projection");
     fireEvent.click(screen.getByRole("checkbox", { name: "Show the eigen-directions" }));
     press("Point x along λ = 0.00");
-    press(/replace x by A x/i);
     described("the zero vector: x is an eigenvector with eigenvalue 0");
+    press(/replace x by A x/i);
+    described("The zero vector cannot be rescaled to length 1, so power iteration stops here");
+    expect(screen.getByRole("img")).not.toHaveAccessibleDescription(
+      expect.stringContaining("of power iteration, x"),
+    );
+    fireEvent.change(slider(), { target: { value: "10" } });
+    expect(screen.getByRole("img")).not.toHaveAccessibleDescription(
+      expect.stringContaining("cannot be rescaled"),
+    );
   });
 
   // Catches: "keep symmetric" letting the off-diagonal entries drift apart.
@@ -89,6 +97,8 @@ describe("EigenDirectionFinder", () => {
     expect(entry("Row 2, column 1")).toHaveValue(1);
     fireEvent.change(entry("Row 2, column 1"), { target: { value: "-1.5" } });
     expect(entry("Row 1, column 2")).toHaveValue(-1.5);
+    fireEvent.change(entry("Row 1, column 2"), { target: { value: "0.5" } });
+    expect(entry("Row 2, column 1")).toHaveValue(0.5);
     press("Shear");
     expect(box).not.toBeChecked();
   });

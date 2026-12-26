@@ -184,7 +184,8 @@ test("styleguide: every visualisation renders; screenshot at 1280 px light", asy
   await expect(section.getByRole("img", { name: /contours of the bowl/i })).toBeVisible();
 
   await section.getByRole("slider", { name: "Learning rate" }).fill("0.55");
-  for (let i = 0; i < 2; i++) await section.getByRole("button", { name: "Step" }).click();
+  for (let i = 0; i < 2; i++)
+    await section.getByRole("button", { name: "Step", exact: true }).click();
   await expect(
     section.getByRole("img", { name: /contours of the bowl/i }),
   ).toHaveAccessibleDescription(/diverges\. After 2 steps/);

@@ -68,7 +68,7 @@ start
 
 Probabilities on the branches leaving any node add to $1$, and the leaves together carry total probability $1$.
 
-The lab builds a two-step tree for a detector, first the true class and then the detector's answer. Set it close to the moderation table: a base rate of $12\%$, $75\%$ of the positive class flagged and $7\%$ of the rest. Add the evidence **Flagged** and read the table of the last update. Each product is one path, such as $0.12 \cdot 0.75 = 0.09$, and dividing it by the total over both paths gives $P(V \mid F) \approx 0.59$, near the $0.6$ found by counting.
+The lab multiplies along the two paths of such a tree for a fraud detector. Read "fraud" as "violating" and set it close to the moderation table: **Base rate of fraud** to $12\%$, **Fraud that is flagged** to $75\%$ and **Legitimate that is flagged** to $7\%$. Add the evidence **Flagged** and read the table of the last update. Each product is one path, such as $0.12 \cdot 0.75 = 0.09$, and dividing it by the total over both paths gives $P(V \mid F) \approx 0.59$, near the $0.6$ found by counting.
 
 ```lab
 key: bayes-updater

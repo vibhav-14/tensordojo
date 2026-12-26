@@ -5,7 +5,17 @@ import { Button } from "@/components/ui/button";
 import { LiveStatus, SegmentedControl, Slider, Summary, useSvgId } from "./controls";
 import { apply, determinant, type Matrix, type Vec } from "./matrix-math";
 import { MatrixGrid } from "./number-grid";
-import { Arrow, Plane, PlaneLabel, Shape, fmt2, fmtMatrix, fmtVec, type PlaneView } from "./plane";
+import {
+  Arrow,
+  Plane,
+  PlaneLabel,
+  Shape,
+  fmt2,
+  fmtMatrix,
+  fmtTyped,
+  fmtVec,
+  type PlaneView,
+} from "./plane";
 import { formatNumber, round } from "./plot";
 import {
   conditionNumber,
@@ -91,12 +101,15 @@ const PICTURE_SIZE = PICTURE.length;
 const PICTURE_TERMS = svdTerms(PICTURE);
 const PICTURE_NUMBERS = PICTURE_SIZE * PICTURE_SIZE;
 
+/** Two singular values closer than this count as equal, and a length below it as zero. */
+const EPSILON = 1e-9;
+
 const fmtPercent = (share: number) => `${formatNumber(share * 100, 1)}%`;
 
 /** "by 26.6° clockwise", or that nothing turns. */
 function describeTurn(degrees: number): string {
   if (Math.abs(degrees) < 0.05) return "leaves the plane as it is";
-  const way = degrees > 0 ? "counter-clockwise" : "clockwise";
+  const way = degrees > 0 ? "anticlockwise" : "clockwise";
   return `turns the plane by ${formatNumber(Math.abs(degrees), 1)}° ${way}`;
 }
 
@@ -117,8 +130,17 @@ function describeStage(stage: number, { u, sigma, vt, ...svd }: Svd2): string {
 function describeShape([first, second]: [number, number]): string {
   if (first === 0) return "The circle collapses to a point.";
   if (second === 0) return "The circle is squashed flat onto a line segment.";
-  if (first - second < 1e-9) return "It stays a circle.";
+  if (first - second < EPSILON) return "It stays a circle.";
   return "The circle becomes an ellipse.";
+}
+
+/** What keeping only sigma_1 gives, and whether anything else would be as close. */
+function describeRankOne(a1: Matrix, [first, second]: [number, number]): string {
+  if (second === 0) return "A has rank below 2 already, so dropping σ₂ = 0 changes nothing.";
+  const distance = `${fmtMatrix(a1)}, at a Frobenius distance of σ₂ = ${fmt2(second)} from A`;
+  return first - second < EPSILON
+    ? `Dropping σ₂ gives a closest rank-1 matrix, ${distance}. It is not the only one: σ₁ = σ₂, so others are just as close.`
+    : `Dropping σ₂ gives the closest rank-1 matrix, ${distance}.`;
 }
 
 function describeMatrix(matrix: Matrix, stage: number, rank: 1 | 2): string {
@@ -131,10 +153,8 @@ function describeMatrix(matrix: Matrix, stage: number, rank: 1 | 2): string {
       ? "The zero matrix has no condition number."
       : `The condition number σ₁/σ₂ is ${kappa === Infinity ? "infinite, because A is singular" : fmt2(kappa)}.`;
   const approximation =
-    rank === 1
-      ? ` Dropping σ₂ gives the closest rank-1 matrix, ${fmtMatrix(stages(shown)[LAST_STAGE])}, at a Frobenius distance of σ₂ = ${fmt2(second)} from A.`
-      : "";
-  return `A = ${fmtMatrix(matrix)} has singular values ${fmt2(first)} and ${fmt2(second)}. ${describeStage(stage, shown)}${approximation} ${sensitivity}`;
+    rank === 1 ? ` ${describeRankOne(stages(shown)[LAST_STAGE], full.sigma)}` : "";
+  return `A = ${fmtMatrix(matrix, fmtTyped)} has singular values ${fmt2(first)} and ${fmt2(second)}. ${describeStage(stage, shown)}${approximation} ${sensitivity}`;
 }
 
 function describePicture(rank: number): string {
@@ -289,7 +309,7 @@ export default function SvdStretch() {
             <Arrow view={VIEW} to={arrows[0]} color={FIRST_COLOR} />
             <Arrow view={VIEW} to={arrows[1]} color={SECOND_COLOR} />
             {arrows.map((at, index) =>
-              Math.hypot(at.x, at.y) > 0 ? (
+              Math.hypot(at.x, at.y) > EPSILON ? (
                 <PlaneLabel key={index} view={VIEW} at={at}>
                   {ARROW_NAMES[step]![index]!}
                 </PlaneLabel>

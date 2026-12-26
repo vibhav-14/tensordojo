@@ -29,10 +29,23 @@ const toPx = (view: PlaneView, v: Vec): Vec => ({
   y: view.height / 2 - v.y * view.unit,
 });
 
-export const fmt2 = (value: number) => formatNumber(value, 2);
+/** Below this a value is rounding noise around zero. */
+const NOISE = 1e-9;
+
+/** Two decimals, or two significant digits for a small value that would otherwise read as 0. */
+export function fmt2(value: number): string {
+  const size = Math.abs(value);
+  if (size < NOISE || size >= 0.005) return formatNumber(size < NOISE ? 0 : value, 2);
+  return value.toPrecision(2).replaceAll("-", "−");
+}
+/** A number the learner typed: every decimal of it, and at least two. */
+export function fmtTyped(value: number): string {
+  const text = String(value);
+  return /\.\d{3,}|e/.test(text) ? text.replaceAll("-", "−") : formatNumber(value, 2);
+}
 export const fmtVec = (v: Vec) => `(${fmt2(v.x)}, ${fmt2(v.y)})`;
-export const fmtMatrix = (m: Matrix) =>
-  `[[${fmt2(m.a)}, ${fmt2(m.b)}], [${fmt2(m.c)}, ${fmt2(m.d)}]]`;
+export const fmtMatrix = (m: Matrix, format = fmt2) =>
+  `[[${format(m.a)}, ${format(m.b)}], [${format(m.c)}, ${format(m.d)}]]`;
 
 interface ArrowProps {
   view: PlaneView;
@@ -191,7 +204,7 @@ export function Plane({
   onDragEnd,
   children,
 }: PlaneProps) {
-  const [dragging, setDragging] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<{ id: string; pointerId: number } | null>(null);
   // The handle last grabbed is drawn on top, so it stays reachable when two overlap.
   const [top, setTop] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -201,17 +214,19 @@ export function Plane({
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     const ctm = svgRef.current?.getScreenCTM();
-    if (dragging === null || !ctm) return;
+    if (dragging?.pointerId !== event.pointerId || !ctm) return;
     const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
-    onDrag?.(dragging, { x: (p.x - origin.x) / unit, y: (origin.y - p.y) / unit });
+    onDrag?.(dragging.id, { x: (p.x - origin.x) / unit, y: (origin.y - p.y) / unit });
   };
   const startDrag = (id: string) => (event: PointerEvent<SVGCircleElement>) => {
+    // One pointer at a time, and only its main button: a second finger or a right-click is not a drag.
+    if (dragging !== null || event.button !== 0) return;
     svgRef.current?.setPointerCapture(event.pointerId);
-    setDragging(id);
+    setDragging({ id, pointerId: event.pointerId });
     setTop(id);
   };
-  const endDrag = () => {
-    if (dragging === null) return;
+  const endDrag = (event: PointerEvent<SVGSVGElement>) => {
+    if (dragging?.pointerId !== event.pointerId) return;
     setDragging(null);
     onDragEnd?.();
   };
@@ -228,10 +243,7 @@ export function Plane({
       role="img"
       aria-labelledby={titleId}
       aria-describedby={summaryId}
-      className={
-        "h-auto w-full rounded-md border border-border bg-bg select-none" +
-        (handles.length > 0 ? " touch-none" : "")
-      }
+      className="h-auto w-full rounded-md border border-border bg-bg select-none"
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
@@ -267,9 +279,10 @@ export function Plane({
             cy={round(p.y)}
             r={HANDLE_RADIUS}
             fill={color}
-            fillOpacity={dragging === id ? 0.45 : 0.18}
+            fillOpacity={dragging?.id === id ? 0.45 : 0.18}
             stroke={color}
-            className="cursor-grab"
+            // Only the handle claims the touch, so a swipe elsewhere still scrolls the page.
+            className="cursor-grab touch-none"
             onPointerDown={startDrag(id)}
           />
         );

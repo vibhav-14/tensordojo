@@ -23,6 +23,7 @@ import {
   Shape,
   fmt2,
   fmtMatrix,
+  fmtTyped,
   fmtVec,
   type PlaneView,
 } from "./plane";
@@ -199,6 +200,8 @@ export default function EigenDirectionFinder() {
   const [degrees, setDegrees] = useState(0);
   // The directions power iteration has passed through, oldest first; empty before the first step.
   const [trail, setTrail] = useState<number[]>([]);
+  // Power iteration was asked to go on from an x that A sends to zero.
+  const [stuck, setStuck] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("plane");
   const summaryId = useSvgId();
@@ -209,20 +212,26 @@ export default function EigenDirectionFinder() {
   const current = probe(matrix, degrees);
   const steps = trail.length;
   const summary =
-    `A = ${fmtMatrix(matrix)}. ` +
+    `A = ${fmtMatrix(matrix, fmtTyped)}. ` +
     (viewMode === "plane"
       ? (steps > 0 ? `After ${steps} ${steps === 1 ? "step" : "steps"} of power iteration, ` : "") +
-        `${describeProbe(current)} ${describeEigenvalues(e)}`
+        `${describeProbe(current)} ` +
+        (stuck
+          ? "The zero vector cannot be rescaled to length 1, so power iteration stops here. "
+          : "") +
+        describeEigenvalues(e)
       : `${describePolynomial(matrix, e)} ${describeEigenvalues(e)}`);
   const { message, announce } = useAnnouncer(summary);
 
   const pointAt = (next: number) => {
     setDegrees(next);
     setTrail([]);
+    setStuck(false);
   };
   const changeMatrix = (next: Matrix) => {
     setMatrix(next);
     setTrail([]);
+    setStuck(false);
     announce();
   };
   const editCell = (cell: keyof Matrix, value: number) => {
@@ -237,10 +246,11 @@ export default function EigenDirectionFinder() {
       setTrail((past) => [...past, degrees]);
       setDegrees(next);
     }
+    setStuck(next === null);
     announce();
   };
   const startAgain = () => {
-    if (trail.length > 0) pointAt(trail[0]!);
+    pointAt(trail[0] ?? degrees);
     announce();
   };
 

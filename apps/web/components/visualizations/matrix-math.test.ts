@@ -76,6 +76,21 @@ describe("2x2 matrix", () => {
   });
 });
 
+describe("eigen with small entries", () => {
+  // Catches: a symmetric matrix called defective or complex, which it cannot be, because its
+  // eigenvalues are closer together than a fixed tolerance.
+  it.each([1e-5, 1e-7, -1e-5])("gives [[1, %d], [%d, 1]] two directions", (b) => {
+    const e = eigen(m(1, b, b, 1));
+    expect(e.kind === "real" && e.pairs.length).toBe(2);
+  });
+
+  // Catches: rounding splitting a repeated eigenvalue in two, or making it complex.
+  it("still finds a repeated eigenvalue through rounding", () => {
+    const e = eigen(m(1.1, 0.1, -0.1, 0.9));
+    expect(e.kind === "real" && e.pairs.length).toBe(1);
+  });
+});
+
 describe("orientation", () => {
   // Catches: rounding noise in a determinant painting a flattened square as flipped while
   // the description says area 0.

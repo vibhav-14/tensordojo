@@ -53,7 +53,7 @@ Take $\mathbf{A} = \begin{pmatrix} 2 & 1 \\ 2 & 3 \end{pmatrix}$ with eigenvalue
 
 The vector heads to $(1, 2)/\sqrt5 = (0.4472, 0.8944)$, the eigenvector for $\lambda_1 = 4$ from the earlier lessons, and the estimate heads to $4$. (The first estimate is exactly $4$ by coincidence.)
 
-The lab opens with this matrix and this start. Press **Replace x by A x, rescaled** and check the table row by row: $\mathbf{x} \cdot \mathbf{A}\mathbf{x}$ is the estimate in the last column. Then pick **Rotation** and keep pressing. The vector circles and never settles, one of the failures described below.
+The lab opens with this matrix and this start. Press **Replace x by A x, rescaled** and check the table row by row: $\mathbf{x} \cdot \mathbf{A}\mathbf{x}$ is the estimate in the last column. The lab rounds the vector to two decimals, so from row 5 on only the estimate shows the progress. Then pick **Rotation** and keep pressing. The vector circles and never settles, one of the failures described below.
 
 ```lab
 key: eigen-direction-finder

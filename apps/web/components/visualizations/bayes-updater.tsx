@@ -98,19 +98,37 @@ function buildScenario(key: ScenarioKey, s: Settings): Scenario {
   }
 }
 
+// Belief that is not exactly 0 or 1 never reads as if it were: no evidence here can settle it.
 /** A probability as a percentage, keeping small ones readable: 0.5%, 10.2%, 61%. */
-const fmtPercent = (p: number) => `${Number((p * 100).toFixed(1))}%`;
+function fmtPercent(p: number): string {
+  const percent = Number((p * 100).toFixed(1));
+  if (percent === 0 && p > 0) return "<0.1%";
+  if (percent === 100 && p < 1) return ">99.9%";
+  return `${percent}%`;
+}
 /** Four decimals without trailing zeros, or powers of ten for smaller ones. */
-const fmtProbability = (p: number) =>
-  p > 0 && p < 0.0001 ? p.toExponential(1).replace("-", "−") : String(Number(p.toFixed(4)));
+function fmtProbability(p: number): string {
+  if (p > 0 && p < 0.0001) return p.toExponential(1).replace("-", "−");
+  const rounded = Number(p.toFixed(4));
+  return rounded === 1 && p < 1 ? ">0.9999" : String(rounded);
+}
 const fmtCount = (n: number) => Math.round(n).toLocaleString("en-GB");
+
+/** Beliefs closer than this are equal up to rounding. */
+const TIE = 1e-9;
 
 function describeBelief({ hypotheses, values }: Scenario, belief: readonly number[]): string {
   if (!values || hypotheses.length <= 3) {
     return hypotheses.map((name, i) => `${name} ${fmtPercent(belief[i]!)}`).join(", ");
   }
-  const top = belief.indexOf(Math.max(...belief));
-  return `most on ${hypotheses[top]!} (${fmtPercent(belief[top]!)}), with mean ${formatNumber(mean(values, belief), 3)}`;
+  const highest = Math.max(...belief);
+  const peaks = hypotheses.filter((_, i) => highest - belief[i]! < TIE);
+  const average = `with mean ${formatNumber(mean(values, belief), 3)}`;
+  if (peaks.length === hypotheses.length) {
+    return `spread evenly over all ${hypotheses.length} values (${fmtPercent(highest)} each), ${average}`;
+  }
+  const each = peaks.length > 1 ? " each" : "";
+  return `most on ${peaks.join(" and ")} (${fmtPercent(highest)}${each}), ${average}`;
 }
 
 /** "3 × Click, 17 × No click", in the order the outcomes are listed. */
@@ -252,9 +270,10 @@ function LikelihoodTable({ scenario, lastOutcome }: { scenario: Scenario; lastOu
           <th scope="col" className="py-1 text-left align-bottom font-medium">
             Hypothesis
           </th>
-          {scenario.outcomes.map((name) => (
+          {scenario.outcomes.map((name, e) => (
             <th key={name} scope="col" className={headClasses}>
               {name}
+              {e === lastOutcome ? <span className="block text-fg">last seen</span> : null}
             </th>
           ))}
         </tr>
@@ -282,7 +301,7 @@ function UpdateTable({ scenario, last }: { scenario: Scenario; last: EvidenceUpd
   return (
     <table className="w-full text-xs tabular-nums">
       <caption className="mb-1 text-left text-sm font-medium text-fg">
-        The last update, step by step
+        The last update, step by step: {scenario.outcomes[last.outcome]}
       </caption>
       <thead>
         <tr className="border-b border-border text-fg-muted">

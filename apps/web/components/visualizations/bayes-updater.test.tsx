@@ -103,6 +103,47 @@ describe("BayesUpdater", () => {
     described("most on θ = 0.7");
   });
 
+  // Catches: belief rounded to 0% or 100%, a certainty that a prior strictly between never reaches.
+  it("never shows certainty that is not there", () => {
+    render(<BayesUpdater />);
+    press("Not flagged");
+    press("Device match");
+    described("Posterior belief: Fraud <0.1%, Legitimate >99.9%.");
+    press("Clear");
+    for (let i = 0; i < 6; i++) press("Device mismatch");
+    described("Posterior belief: Fraud >99.9%, Legitimate <0.1%.");
+    expect(cells(/last update/i, "Fraud").at(-1)).toBe(">0.9999");
+    slide("Base rate of fraud", 1);
+    described("Posterior belief: Fraud 100%, Legitimate 0%.");
+  });
+
+  // Catches: a flat prior, which the lesson sets, described as favouring the first value.
+  it("describes flat and tied beliefs as such", () => {
+    render(<BayesUpdater />);
+    choose("Unknown coin");
+    slide("Prior a (heads)", 1);
+    slide("Prior b (tails)", 1);
+    described("Prior belief: spread evenly over all 11 values (9.1% each), with mean 0.500.");
+    press("Heads");
+    press("Tails");
+    press("Tails");
+    press("Heads");
+    press("Tails");
+    described("most on θ = 0.4 (");
+  });
+
+  // Catches: the outcome the update table explains shown only by a tinted column.
+  it("names the last outcome in words", () => {
+    render(<BayesUpdater />);
+    choose("Ad click rate");
+    press("No click");
+    expect(screen.getByRole("table", { name: /last update.*: No click/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: /^No click\s*last seen$/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Click" })).toBeInTheDocument();
+  });
+
   // Catches: evidence from one question carried into another, where it means something else.
   it("clears the evidence when the question changes", () => {
     render(<BayesUpdater />);

@@ -59,7 +59,23 @@ describe("angleDegrees", () => {
 
   // Catches: NaN for parallel vectors whose cosine rounds a hair past 1.
   it("stays finite for parallel vectors", () => {
-    expect(angleDegrees({ x: 0.1, y: 0.3 }, { x: 0.3, y: 0.9 })).toBeCloseTo(0, 5);
+    let roundedPastOne = 0;
+    for (let k = 1; k <= 200; k++) {
+      const u = { x: 0.1 * k, y: 0.3 };
+      const v = { x: 0.3 * k, y: 0.9 };
+      if (dot(u, v) / (norm(u, "l2") * norm(v, "l2")) > 1) roundedPastOne++;
+      expect(angleDegrees(u, v)).toBeCloseTo(0, 5);
+    }
+    expect(roundedPastOne, "no pair needs the clamp, so this checks nothing").toBeGreaterThan(0);
+  });
+
+  // Catches: a short vector given an angle but no line to project onto, or the reverse.
+  it("agrees with the projection on which vectors are zero", () => {
+    const u = { x: 1, y: 2 };
+    expect(angleDegrees(u, { x: 1e-5, y: 0 })).not.toBeNull();
+    expect(project(u, { x: 1e-5, y: 0 })!.vector.x).toBeCloseTo(1, 9);
+    expect(angleDegrees(u, { x: 1e-10, y: 0 })).toBeNull();
+    expect(project(u, { x: 1e-10, y: 0 })).toBeNull();
   });
 
   // Catches: a made-up angle for the zero vector, which has no direction.

@@ -28,10 +28,10 @@ export function norm(v: Vec, kind: NormKind): number {
 
 /** The angle between u and v in degrees, from 0 to 180, or null when either is the zero vector. */
 export function angleDegrees(u: Vec, v: Vec): number | null {
-  const lengths = norm(u, "l2") * norm(v, "l2");
-  if (lengths < EPSILON) return null;
+  const [first, second] = [norm(u, "l2"), norm(v, "l2")];
+  if (first < EPSILON || second < EPSILON) return null;
   // Rounding can push the cosine a hair past ±1, where acos is NaN.
-  const cos = Math.max(-1, Math.min(1, dot(u, v) / lengths));
+  const cos = Math.max(-1, Math.min(1, dot(u, v) / (first * second)));
   return (Math.acos(cos) * 180) / Math.PI;
 }
 
@@ -46,8 +46,8 @@ export interface Projection {
 
 /** u projected onto the line through v, or null when v is the zero vector and has no line. */
 export function project(u: Vec, v: Vec): Projection | null {
+  if (norm(v, "l2") < EPSILON) return null;
   const vv = dot(v, v);
-  if (vv < EPSILON) return null;
   const vector = scale(dot(u, v) / vv, v);
   return { scalar: dot(u, v) / Math.sqrt(vv), vector, residual: subtract(u, vector) };
 }

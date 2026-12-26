@@ -216,7 +216,7 @@ export default function MatrixTransform2d() {
         role="img"
         aria-labelledby={titleId}
         aria-describedby={summaryId}
-        className="h-auto w-full touch-none rounded-md border border-border bg-bg select-none"
+        className="h-auto w-full rounded-md border border-border bg-bg select-none"
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
@@ -327,7 +327,7 @@ export default function MatrixTransform2d() {
             fill={color}
             fillOpacity={dragging === which ? 0.45 : 0.18}
             stroke={color}
-            className="cursor-grab"
+            className="cursor-grab touch-none"
             onPointerDown={startDrag(which)}
           />
         ))}
