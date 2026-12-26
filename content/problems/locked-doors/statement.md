@@ -65,4 +65,4 @@ In sample case #2, there are two queries:
 
 Google · Kick Start 2020, Round D · [Locked Doors](https://github.com/google/coding-competitions-archive/tree/87385db7dbd81b281225412b8ad496334536d016/kickstart/2020/round_d/locked_doors) · [Apache License 2.0](https://github.com/google/coding-competitions-archive/blob/87385db7dbd81b281225412b8ad496334536d016/LICENSE)
 
-The question, samples and test cases are Google's own, from its public contest archive. TensorDojo turned the page into Markdown, left out Google's run limits, set its own, and put a selection of Google's test cases into smaller files. One large hidden test is new, because Google's large ones do not fit. The starters and the reference solution are new.
+The question, samples and most test cases are Google's own, from its public contest archive. TensorDojo turned the page into Markdown, left out Google's run limits, set its own, and put a selection of Google's test cases into smaller files. One large hidden test is new, because Google's large ones do not fit. The starters and the reference solution are new.

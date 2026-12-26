@@ -49,4 +49,4 @@ In Sample Case #3, there are four possible options - $212121$, $122121$, $121221
 
 Google · Kick Start 2022, Round A · [Challenge Nine](https://github.com/google/coding-competitions-archive/tree/87385db7dbd81b281225412b8ad496334536d016/kickstart/2022/round_a/challenge_nine) · [Apache License 2.0](https://github.com/google/coding-competitions-archive/blob/87385db7dbd81b281225412b8ad496334536d016/LICENSE)
 
-The question, samples and test cases are Google's own, from its public contest archive. TensorDojo turned the page into Markdown, left out Google's run limits, set its own, and put a selection of Google's test cases into smaller files. Two large hidden tests are new, because Google's large ones do not fit. The starters and the reference solution are new.
+The question, samples and most test cases are Google's own, from its public contest archive. TensorDojo turned the page into Markdown, left out Google's run limits, set its own, and put a selection of Google's test cases into smaller files. Two large hidden tests are new, because Google's large ones do not fit. The starters and the reference solution are new.
