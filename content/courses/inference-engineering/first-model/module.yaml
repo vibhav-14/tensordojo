@@ -1,0 +1,4 @@
+slug: first-model
+title: "Running a first model"
+summary: "Choose and load an open model, stream its output correctly, watch what the GPU does meanwhile, and put the model behind a small HTTP server."
+lessons: [loading-an-open-model, generate-and-stream, observing-gpu-resources, serving-over-http]
