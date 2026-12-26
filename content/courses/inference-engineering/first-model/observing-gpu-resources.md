@@ -18,7 +18,7 @@ On NVIDIA cards, `nvidia-smi` reads the driver's counters. Without options it pr
 nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,memory.used,power.draw,temperature.gpu,clocks.sm --format=csv -l 1 > gpu.csv
 ```
 
-This appends one line a second until you stop it. The same counters are available from Python through NVIDIA's management library, and other vendors have tools of their own. Start the log before you load the model, and let it run for a few seconds after the last request. The quiet parts are what you compare against.
+This writes one line a second until you stop it, and replaces the file if it exists. The same counters are available from Python through NVIDIA's management library, and other vendors have tools of their own. Start the log before you load the model, and let it run for a few seconds after the last request. The quiet parts are what you compare against.
 
 ## Memory: three different numbers
 
@@ -28,15 +28,18 @@ Ask three tools how much memory is in use and you get three answers, because the
 - **Reserved** memory is what the framework has taken from the driver and keeps for reuse, `torch.cuda.memory_reserved()`. Asking the driver for memory is slow, so frameworks hold on to freed blocks.
 - **Used** memory in `nvidia-smi` covers the whole card: everything reserved, plus the space each process needs for its own GPU context, plus every other process.
 
-So used is normally larger than reserved, and reserved is at least as large as allocated. If allocated keeps climbing from request to request, something is holding on to tensors, and that is a leak. If allocated returns to the same level while reserved stays high, nothing is wrong: the framework is keeping blocks for the next request.
+So used is normally larger than reserved, and reserved is at least as large as allocated. If allocated keeps climbing from request to request, something is holding on to tensors. Unless that is a cache that is meant to grow, it is a leak. If allocated returns to the same level while reserved stays high, nothing is wrong: the framework is keeping blocks for the next request.
 
-Peaks matter more than averages, because one moment without room ends the process. Reset the peak counter, run your longest realistic request, then read it:
+Peaks matter more than averages, because one moment without room fails the request, and often the whole process. Reset the peak counter, run your longest realistic request, then read it:
 
 ```python
 torch.cuda.reset_peak_memory_stats()
 run_longest_request()
-print(torch.cuda.max_memory_allocated() / 1e9, "GB at the peak")
+print(torch.cuda.max_memory_allocated() / 1e9, "GB allocated at the peak")
+print(torch.cuda.max_memory_reserved() / 1e9, "GB reserved at the peak")
 ```
+
+The second number is the one that has to fit on the card.
 
 A request can also fail while plenty of reserved memory is free, because the free blocks are scattered and none of them is large enough. This is called *fragmentation*.
 
@@ -54,7 +57,7 @@ explanation: "A leak would raise allocated memory from request to request, and i
 
 `utilization.gpu` is the share of the last sampling period in which **at least one kernel was running**. A kernel is one program running on the GPU. The number says nothing about how much of the chip the kernel used.
 
-Return to the example accelerator generating for one user. A decode step takes at least 16 ms, because that is how long it takes to read 16 GB of weights, and the arithmetic needs 0.16 ms of that at full rate. A kernel is running all the time, so utilisation reads 100 percent, while the arithmetic units do about 1 percent of what they could. Serve eight requests together and utilisation still reads 100 percent, with several times the tokens.
+Return to the example accelerator generating for one user. A decode step takes at least 16 ms, because that is how long it takes to read 16 GB of weights, and the arithmetic needs 0.16 ms of that at full rate. A kernel is running almost all the time, so utilisation reads close to 100 percent, while the arithmetic units do about 1 percent of what they could. Serve eight requests together and utilisation reads the same, with several times the tokens.
 
 `utilization.memory` has a trap in its name. It is the share of time in which memory was being read or written. It is not how full the memory is.
 
@@ -83,16 +86,12 @@ Each card has a **power limit** and a temperature it should not pass. When it re
 
 To notice it, log the clock along with the rest. If throughput falls, the clock falls with it and power sits at the limit, you have your explanation. `nvidia-smi -q -d PERFORMANCE` lists the reasons for the current clock speed. An idle card also lowers its clocks, so a low clock with nothing running means nothing.
 
-Power also gives a cost. **Energy per token** is average power divided by tokens a second:
-
-$$E = \frac{P}{r}.$$
-
-At 300 W and 50 tokens a second this is 6 joules per token. A million tokens then take 6 million joules, about 1.67 kWh, counting only the GPU.
+Power also gives a cost. **Energy per token** is average power divided by tokens a second. At 300 W and 50 tokens a second this is 6 joules per token. A million tokens then take 6 million joules, about 1.67 kWh, counting only the GPU.
 
 ```check
 question: "A card draws 250 W while producing 25 tokens a second. How many joules does each token take?"
 answer: "10"
-accept: ["10 J", "10 joules", "10 J/token"]
+accept: ["10 J", "10J", "10 joules", "10 J/token", "10 J per token", "10 joules per token"]
 explanation: "A watt is one joule a second, so $250 / 25 = 10$ joules per token. If batching raised the rate to 100 tokens a second at 300 W, a token would take only 3."
 ```
 
@@ -110,9 +109,9 @@ t,util,mem_gb,power_w
 1.0,4,9.1,75
 1.5,6,17.0,80
 2.0,0,17.0,78
-2.5,100,17.9,390
-3.0,100,18.0,285
-3.5,100,18.0,282
+2.5,100,18.1,390
+3.0,100,18.1,285
+3.5,100,18.1,282
 4.0,100,18.1,280
 4.5,100,18.1,281
 5.0,0,18.1,95
@@ -132,8 +131,8 @@ It prints `busy for 2.5 s at 304 W on average` and `759 J, 7.6 J per token`. Now
 - **0 to 0.5 s:** idle. The 0.6 GB is there before the model is, so subtract it from any claim about the model.
 - **1.0 to 1.5 s:** loading. Memory climbs to 17 GB while utilisation stays low, because copying data into place is not running a kernel.
 - **2.0 s:** loaded and idle. Memory stays full, and power is a little above where it started.
-- **2.5 s:** prefill, with the highest power of the run.
-- **3.0 to 4.5 s:** decode. Utilisation is the same, power is about a quarter lower, and memory creeps up as the KV cache grows.
+- **2.5 s:** prefill, with the highest power of the run. Memory rises by about 1 GB, for the KV cache and for intermediate results.
+- **3.0 to 4.5 s:** decode. Utilisation is the same and power is about a quarter lower. Memory looks flat, because 100 tokens add only about 0.013 GB to the KV cache.
 - **5.0 s onwards:** idle again. Memory does not fall, because the framework keeps what it reserved.
 
 Notice that the utilisation column alone cannot separate prefill from decode. Power can, here.

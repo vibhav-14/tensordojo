@@ -14,18 +14,20 @@ Generation has two phases. **Prefill** runs the whole prompt through the model a
 
 ```python
 def generate(model, prompt_ids, max_new_tokens, eos_ids, choose):
-    logits, cache = model(prompt_ids, None)      # prefill
+    tokens, cache = prompt_ids, None
     for _ in range(max_new_tokens):
+        # The first pass is prefill. Every later one is a decode step with a single token.
+        logits, cache = model(tokens, cache)
         token = choose(logits)
         if token in eos_ids:
             return
         yield token
-        logits, cache = model([token], cache)    # one decode step
+        tokens = [token]
 ```
 
-Here `model` returns the scores for the next token, called *logits*, together with the updated cache, and `choose` picks a token from them. Because `generate` yields each token as soon as it exists, the caller can stream. Libraries wrap this loop behind one call, usually with a streaming option that hands you pieces of text through a callback or an iterator.
+This is a sketch with a simplified `model`. It returns the scores for the next token, called *logits*, together with the updated cache, and `choose` picks a token from them. Because `generate` yields each token as soon as it exists, the caller can stream.
 
-One detail is worth noticing. The first token comes straight out of prefill, before any decode step has run. That is why the wait for the first token depends on the prompt's length, while the later gaps depend mostly on the model and the hardware.
+One detail is worth noticing. The first token comes straight out of prefill, before any decode step has run, so $N$ tokens need one prefill and $N - 1$ decode steps. That is why the wait for the first token depends on the prompt's length, while the later gaps depend mostly on the model and the hardware.
 
 ## Chat templates
 
@@ -47,7 +49,7 @@ might become
 The markers are single special tokens, not ordinary text. The last one, `[ASSISTANT]`, is the *generation prompt*: it tells the model that its turn begins. Three mistakes are common, and none of them raises an error:
 
 - **Leaving out the generation prompt.** The model may continue the user's message or invent the next user turn.
-- **Adding the start token twice.** The template already writes `[BOS]`. If you render the template to a string and then tokenise it with special tokens switched on, a second one appears.
+- **Adding the start token twice.** Many templates already write `[BOS]`. If you render the template to a string and then tokenise it with special tokens switched on, a second one appears.
 - **Using another model's template.** The markers are then plain text to this model, and quality drops in ways that look like a weak model.
 
 To check, print the final token ids and decode them with special tokens shown. Do this once for every model you deploy.
@@ -61,7 +63,7 @@ choices:
   - "The prompt lacks the marker that starts the assistant's turn."
   - "The KV cache is too small."
 answer: 1
-explanation: "Without the generation prompt, nothing says that the user's turn is over and the assistant's has begun, so more user text is a likely continuation. A low temperature makes output more predictable, and a full cache stops or fails generation; neither changes who is speaking."
+explanation: "Without the generation prompt, nothing says that the assistant's turn has begun, so another user message is a plausible continuation. A low temperature makes output more predictable, and a full cache stops or fails generation; neither changes who is speaking."
 ```
 
 ## Choosing a token
@@ -104,9 +106,36 @@ decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
 print([decoder.decode(p) for p in pieces] + [decoder.decode(b"", final=True)])
 ```
 
-The first line shows replacement characters. The second prints `caf`, nothing, `é` with a space, nothing, and then the emoji. The final call flushes whatever is left, which matters when generation stops halfway through a character.
+The first line shows replacement characters. The second prints `caf`, nothing, `é` with a space, nothing, and then the emoji. The last, empty entry comes from the final call, which flushes whatever is left. That matters when generation stops halfway through a character.
 
 Second, some tokenizers decide about spaces from the neighbouring tokens, so a word decoded alone can lose its leading space. If your library gives you text and not bytes, decode a short window of recent tokens both with and without the newest one, and send the difference. Hold it back while it ends in a replacement character.
+
+## The same with a library
+
+Libraries wrap the loop, the sampling and the incremental decoding behind one call. This uses the `model` and `tokenizer` from the last lesson:
+
+```python
+from threading import Thread
+
+from transformers import TextIteratorStreamer
+
+messages = [
+    {"role": "system", "content": "Answer briefly."},
+    {"role": "user", "content": "What is a GPU?"},
+]
+inputs = tokenizer.apply_chat_template(
+    messages, add_generation_prompt=True, return_tensors="pt", return_dict=True
+).to(model.device)
+print(tokenizer.decode(inputs["input_ids"][0]))  # look at the prompt once
+
+streamer = TextIteratorStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
+settings = dict(max_new_tokens=100, do_sample=True, temperature=0.7, top_p=0.9)
+Thread(target=model.generate, kwargs={**inputs, **settings, "streamer": streamer}).start()
+for text in streamer:
+    print(text, end="", flush=True)
+```
+
+Generation runs in a second thread, and the streamer hands its text to the loop at the bottom. It holds text back until a word is complete, so words appear in small jumps. With `do_sample=False` the same call is greedy, and temperature and top-p have no effect.
 
 ## Knowing when to stop
 
@@ -142,7 +171,7 @@ The first call prints `Hello ` and drops the rest. The second prints `one STOne`
 ```check
 question: "A stop string is 6 characters long. Without having found it yet, how many characters at most can the streamer be holding back?"
 answer: "5"
-accept: ["five", "5 characters"]
+accept: ["five", "5 characters", "five characters"]
 explanation: "Holding 6 matching characters would mean that the whole stop string has arrived, so generation would end. The longest unfinished match is one character shorter."
 ```
 
@@ -161,7 +190,7 @@ Two traps catch almost everybody. The first request after loading is slow becaus
 ```check
 question: "A request returns 101 tokens. The first arrives at 0.5 s and the last at 2.5 s. What is the average time between tokens, in milliseconds?"
 answer: "20"
-accept: ["20 ms", "20ms"]
+accept: ["20 ms", "20ms", "20 milliseconds"]
 explanation: "There are 100 gaps between 101 tokens, and they span $2.5 - 0.5 = 2$ s, so each takes 20 ms. Dividing the full 2.5 s by 101 mixes the wait for the first token into the answer."
 ```
 

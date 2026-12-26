@@ -47,7 +47,7 @@ A model repository is a folder of files. The names vary a little, but the parts 
 
 ### Weight file formats
 
-Older checkpoints were saved with Python's `pickle`. Loading a pickle can run arbitrary code, so a downloaded pickle is a program you have chosen to trust. Prefer a format that holds only data.
+Older checkpoints were saved with Python's `pickle`. Loading a pickle can run arbitrary code, so a downloaded pickle is a program you have chosen to trust. Recent PyTorch versions accept only plain data by default, but older versions and other tools do not. Prefer a format that holds only data.
 
 **safetensors** is the common choice for GPU inference. A file begins with 8 bytes giving the header's length, then a JSON header with each tensor's name, type, shape and position, then the raw numbers. Nothing in it can execute, and a loader can map the file into memory and read only the tensors it needs. **GGUF** packs weights, tokenizer and settings into one file. It is common where models run on CPUs and laptops, usually in compressed formats.
 
@@ -78,7 +78,7 @@ A separate risk is custom model code. Some repositories need Python files of the
 
 ## Reading the configuration
 
-The configuration tells you what you are about to load. Here is an invented one with a common shape:
+The configuration tells you what you are about to load. Here is an invented one, with sizes typical of models with 8 billion parameters:
 
 ```json
 {
@@ -88,9 +88,13 @@ The configuration tells you what you are about to load. Here is an invented one 
   "num_key_value_heads": 8,
   "intermediate_size": 14336,
   "vocab_size": 128000,
+  "max_position_embeddings": 8192,
+  "dtype": "bfloat16",
   "tie_word_embeddings": false
 }
 ```
+
+The model handles up to 8,192 tokens of prompt and answer together, and its weights are stored in bfloat16, a 16-bit format explained below.
 
 You can count its parameters by hand. Assume a gated feed-forward block, which has three matrices, and no bias terms. The head size is $4096 / 32 = 128$, so the 8 key-value heads produce $8 \times 128 = 1024$ numbers.
 
@@ -114,23 +118,33 @@ explanation: "One matrix of $4096 \\times 128000 = 524{,}288{,}000$ parameters d
 
 Two 16-bit formats are common. **float16** spends 5 bits on the exponent and 10 on the fraction, and its largest finite value is 65,504. **bfloat16** spends 8 and 7. It has the range of 32-bit floats with less precision. Weights are usually published in the format the model was trained in, so load them in that one unless you have a reason not to. Converting bfloat16 to float16 can overflow large values, mostly in intermediate results rather than in the weights themselves.
 
-Be explicit about precision. Depending on the library and its version, a load without a stated type may use the stored type or 32-bit floats. For the example model, 32-bit means 32 GB, which does not fit on the card at all. With the `transformers` library, a careful load looks like this:
+Be explicit about precision. Depending on the library and its version, a load without a stated type may use the stored type or 32-bit floats. For the example model, 32-bit means 32 GB, which does not fit on the card at all. With the `transformers` library, a careful load has two steps. First download, so that a slow network does not count as loading:
 
 ```python
+from huggingface_hub import snapshot_download
+
+folder = snapshot_download("some-org/some-model", revision="COMMIT_HASH")
+print(folder)
+```
+
+The `revision` matters. A model name points to whatever its owner uploaded last, and a commit hash points to one exact set of files. They land in a cache under your home directory, and the `HF_HOME` environment variable moves it to a bigger disk. A second call finds them there and downloads nothing.
+
+Then load from that folder, and time it:
+
+```python
+import time
+
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-name, revision = "some-org/some-model", "COMMIT_HASH"
-tokenizer = AutoTokenizer.from_pretrained(name, revision=revision)
-model = AutoModelForCausalLM.from_pretrained(
-    name, revision=revision, dtype=torch.bfloat16, device_map="cuda"
-)
+start = time.perf_counter()
+tokenizer = AutoTokenizer.from_pretrained(folder)
+model = AutoModelForCausalLM.from_pretrained(folder, dtype=torch.bfloat16, device_map="cuda")
 model.eval()
+print(f"loaded in {time.perf_counter() - start:.1f} s")
 ```
 
-Older versions call the argument `torch_dtype`. The `revision` matters as much as the type. A model name points to whatever its owner uploaded last, and a commit hash points to one exact set of files.
-
-Then check that you got what you asked for:
+Older versions call the argument `torch_dtype`. Then check that you got what you asked for:
 
 ```python
 count = sum(p.numel() for p in model.parameters())
@@ -139,23 +153,33 @@ print(f"{count:,} parameters, {size / 1e9:.2f} GB")
 print({p.dtype for p in model.parameters()}, {str(p.device) for p in model.parameters()})
 ```
 
-If the last line shows a device other than your GPU, part of the model was placed in CPU memory because it did not fit. It will run, and it will be many times slower than you planned for.
+With `device_map="cuda"`, a model that does not fit stops with an out-of-memory error. That is what you want on a server. The alternative, `device_map="auto"`, places as many layers as it can on the GPU and leaves the rest in CPU memory or even on disk. The model then runs, many times slower than you planned for. If you use it, print `model.hf_device_map`, which lists where each part went.
 
 ```check
-question: "A model of 13 billion parameters loads without errors on the 24 GB accelerator, but generation is extremely slow, and the device check prints both `cuda:0` and `cpu`. What is the most likely reason?"
+question: "A model of 13 billion parameters is loaded in 16-bit with `device_map=\"auto\"` on the 24 GB accelerator. It loads without errors, but generation is extremely slow, and `model.hf_device_map` lists some layers under `cpu`. What is the most likely reason?"
 choices:
-  - "In 16-bit the weights need about 26 GB, so the loader left some layers in CPU memory."
+  - "The weights need about 26 GB, so the loader left some layers in CPU memory."
   - "The tokenizer is running on the CPU."
   - "The model was loaded in evaluation mode."
 answer: 0
-explanation: "$13 \\times 10^9 \\times 2$ bytes is 26 GB, more than the card holds. The tokenizer always runs on the CPU and takes little time, and it has no model parameters to list. Evaluation mode is what you want for inference."
+explanation: "$13 \\times 10^9 \\times 2$ bytes is 26 GB, more than the card holds. The tokenizer always runs on the CPU and takes little time, and the map lists parts of the model only. Evaluation mode is what you want for inference."
 ```
 
 ## Tokenizer and chat template
 
 The tokenizer belongs to the model. Token 1,000 means one thing to this model and something else to another, so a tokenizer from a different family produces fluent nonsense or plain garbage. Encode and decode a few sentences, including ones in the languages your users write, and look at how many tokens they take.
 
-An instruction-tuned model was trained on conversations written in one particular layout, with special tokens marking who speaks. The chat template reproduces that layout. The next lesson uses it. For now, check that the tokenizer has one.
+An instruction-tuned model was trained on conversations written in one particular layout, with special tokens marking who speaks. The chat template reproduces that layout. The next lesson uses it. For now, check that the tokenizer has one:
+
+```python
+for text in ["The cat sat.", "Où est la gare ?"]:
+    ids = tokenizer.encode(text, add_special_tokens=False)
+    print(len(ids), tokenizer.convert_ids_to_tokens(ids), tokenizer.decode(ids) == text)
+
+print("end of text:", tokenizer.eos_token, " has a template:", tokenizer.chat_template is not None)
+```
+
+The tokens may look odd, because many tokenizers write a space as a visible symbol such as `Ġ` or `▁`. What matters is that decoding gives your text back.
 
 ## How long loading takes
 

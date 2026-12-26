@@ -8,7 +8,7 @@ prerequisites: [observing-gpu-resources]
 
 A model in a script serves one person: you. To serve anyone else you need a process that stays up, accepts requests over the network and sends back text as it is produced. This lesson builds the smallest server that deserves the name, and then measures it with several clients at once. It will disappoint you, and that is the point.
 
-Everything here runs without a GPU, because the model is a stand-in that produces one word every 20 ms. Swap in a real one later without changing the server.
+Everything here runs without a GPU, because the model is a stand-in that produces one word every 20 ms. A real one takes the place of one function. It would also apply its chat template and report why it stopped.
 
 ## The shape of a request
 
@@ -23,18 +23,18 @@ Many servers offer a *chat-completions* style of API, so clients written for one
 }
 ```
 
-Without streaming, the answer is one JSON object with the text, the reason it ended and the token counts. With streaming, it is a series of small pieces.
+Without streaming, the answer is one JSON object with the text and the reason it ended. Many servers add the token counts. With streaming, it is a series of small pieces.
 
 The server applies the chat template, not the client. Clients send messages, and only the server needs to know the model's markers.
 
-Check every field before it reaches the GPU. The most important one is `max_tokens`: without an upper limit, one request can hold the model for minutes.
+Check every field before it reaches the GPU. The most important ones are the lengths. Without a limit on `max_tokens` one request can hold the model for minutes, and without a limit on the messages it can fill the memory.
 
 ## Streaming with server-sent events
 
-**Server-sent events** are a simple way to send many small messages in one HTTP response. The response has the content type `text/event-stream`. Each message is a line that starts with `data: `, followed by a blank line:
+**Server-sent events** are a simple way to send many small messages in one HTTP response. The response has the content type `text/event-stream`. In this API each message is one line that starts with `data: `, followed by a blank line:
 
 ```
-data: {"choices": [{"index": 0, "delta": {"content": "A "}, "finish_reason": null}]}
+data: {"choices": [{"index": 0, "delta": {"role": "assistant", "content": "A "}, "finish_reason": null}]}
 
 data: {"choices": [{"index": 0, "delta": {"content": "GPU"}, "finish_reason": null}]}
 
@@ -49,12 +49,20 @@ Two things break streaming in practice. A proxy between you and the client may c
 
 ## The server
 
-This version uses FastAPI, a Python web framework. Save it as `server.py`:
+This version uses FastAPI, a Python web framework, and uvicorn, the program that runs it. Install both with `pip install fastapi uvicorn`.
+
+FastAPI runs our code in an **event loop**: one thread that switches between many requests. It can switch only where the code says `await`, which means "this will take a while, do something else". A **semaphore** with the value 1 is a lock that `await`s its turn: only one request holds it, and the others queue.
+
+Save this as `server.py`:
 
 ```python
 import asyncio
 import json
+import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import aclosing
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
@@ -62,13 +70,13 @@ from pydantic import BaseModel, Field
 
 
 class Message(BaseModel):
-    role: str
-    content: str
+    role: Literal["system", "user", "assistant"]
+    content: str = Field(max_length=20_000)
 
 
 class ChatRequest(BaseModel):
-    model: str
-    messages: list[Message] = Field(min_length=1)
+    model: Literal["demo"]
+    messages: list[Message] = Field(min_length=1, max_length=50)
     max_tokens: int = Field(default=64, ge=1, le=512)
     stream: bool = False
 
@@ -81,19 +89,29 @@ def generate(messages, max_tokens):
 
 
 app = FastAPI()
-gpu = asyncio.Semaphore(1)  # one request on the model at a time
+turn = asyncio.Semaphore(1)  # one request on the model at a time
+model_thread = ThreadPoolExecutor(max_workers=1)  # the only thread that runs the model
 MAX_WAITING = 8
 waiting = 0
 
 
 async def pieces(request):
-    """The answer, piece by piece. Frees the model at the end, whatever happens."""
+    """Waits for a turn, then gives the answer piece by piece."""
+    global waiting
+    if waiting >= MAX_WAITING:
+        raise HTTPException(503, "too many requests waiting", {"Retry-After": "5"})
+    waiting += 1
     try:
+        await turn.acquire()
+    finally:
+        waiting -= 1
+    try:
+        loop = asyncio.get_running_loop()
         words = generate(request.messages, request.max_tokens)
-        while (word := await asyncio.to_thread(next, words, None)) is not None:
+        while (word := await loop.run_in_executor(model_thread, next, words, None)) is not None:
             yield word
     finally:
-        gpu.release()
+        turn.release()
 
 
 def event(delta, finish_reason=None):
@@ -101,26 +119,26 @@ def event(delta, finish_reason=None):
     return f"data: {json.dumps({'choices': [choice]})}\n\n"
 
 
-async def events(request):
-    async for piece in pieces(request):
-        yield event({"content": piece})
-    yield event({}, "length")
+async def events(first, answer):
+    async with aclosing(answer):  # ends the answer, and so its turn, if we stop early
+        try:
+            yield event({"role": "assistant", "content": first})
+            async for piece in answer:
+                yield event({"content": piece})
+            yield event({}, "length")
+        except Exception:
+            logging.exception("generation failed")
+            yield f"data: {json.dumps({'error': {'message': 'generation failed'}})}\n\n"
     yield "data: [DONE]\n\n"
 
 
 @app.post("/v1/chat/completions")
 async def chat(request: ChatRequest):
-    global waiting
-    if waiting >= MAX_WAITING:
-        raise HTTPException(503, "too many requests waiting", {"Retry-After": "5"})
-    waiting += 1
-    try:
-        await gpu.acquire()
-    finally:
-        waiting -= 1
+    answer = pieces(request)
+    first = await anext(answer)  # a refusal or an early error can still set the status code
     if request.stream:
-        return StreamingResponse(events(request), media_type="text/event-stream")
-    text = "".join([piece async for piece in pieces(request)])
+        return StreamingResponse(events(first, answer), media_type="text/event-stream")
+    text = first + "".join([piece async for piece in answer])
     message = {"role": "assistant", "content": text}
     return {"choices": [{"index": 0, "message": message, "finish_reason": "length"}]}
 
@@ -140,11 +158,11 @@ The `-N` option stops `curl` from holding the output back. The stand-in always r
 
 Three decisions in this code matter.
 
-**The model runs in a thread.** An async server handles all its connections in one loop. If `generate` ran directly in that loop, each 20 ms step would freeze everything else, health checks included. `asyncio.to_thread` moves the wait out of the way.
+**The model runs in a thread of its own.** If `generate` ran directly in the event loop, each 20 ms step would freeze everything else, health checks included. `run_in_executor` moves the wait to another thread. That pool has exactly one thread, for a reason: a step that has begun cannot be interrupted, so when a client leaves, its last step still finishes. With one thread, the next request's first step has to wait for it, and two never share the GPU by accident.
 
 **The queue has a limit.** One request runs and at most eight wait. The next one gets status 503 and a hint about when to try again. An unlimited queue feels friendlier, and it is worse: during a surge every user waits longer and longer, and the server keeps working on answers that people have given up on.
 
-**The model is always released.** If a client disconnects in the middle of an answer, the framework stops the generator, and `finally` frees the model for the next request. Forget this and one closed browser tab blocks the server for good.
+**A streaming client that leaves gives up its turn.** The framework notices the closed connection and stops `events`, which closes the answer, and its `finally` hands the turn to the next request. Forget this and one closed browser tab blocks the server for good. The server is not perfect here. A request without streaming runs to its end even if nobody is left to read it, and a client that leaves while waiting keeps its place in the queue until its turn comes.
 
 ```check
 question: "You call the model's blocking `generate` directly inside an `async` handler, without a thread. What do other clients notice while one answer is being generated?"
@@ -179,7 +197,21 @@ USER nobody
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-Weights change on a different schedule from code, and an image with 16 GB inside is slow to build and to pull. Mount them from a disk instead, read-only, so that every replica on the machine shares one copy.
+Here `requirements.txt` names the versions this lesson was tested with:
+
+```
+fastapi==0.168.3
+uvicorn==0.58.0
+```
+
+For a real service, name the base image by its digest too, as in the last module. Then build it and run it:
+
+```bash
+docker build -t demo-server .
+docker run --rm -p 127.0.0.1:8000:8000 -v /data/models:/models:ro demo-server
+```
+
+Weights change on a different schedule from code, and an image with 16 GB inside is slow to build and to pull. Mount them from a disk instead, as `-v` does here. The `:ro` makes them read-only, and every replica on the machine shares one copy. The stand-in does not need them; a real model would load from `/models`.
 
 Inside a container the server must listen on `0.0.0.0` to be reachable, which means every network interface. That makes the next question urgent: who else can reach it? This server has no authentication. Keep it on a private network, or behind a gateway that checks keys and limits how much each user may send.
 
@@ -233,7 +265,7 @@ Your numbers will be somewhat higher, since sleeping and networking take a littl
 ```check
 question: "The same server, with answers of 1.28 s, gets 8 requests at the same moment. In the ideal case, after how many seconds is the last one complete? Give two decimal places."
 answer: "10.24"
-accept: ["10.24 s", "10.24 seconds"]
+accept: ["10.24 s", "10.24s", "10.24 seconds"]
 explanation: "They run one after another, so the last ends after $8 \\times 1.28 = 10.24$ s. One runs and seven wait, so the queue limit of eight is not reached."
 ```
 
@@ -259,7 +291,7 @@ explanation: "Reading the 16 GB of weights takes most of the step, and a batch d
 
 - Validate requests, cap the output length, and apply the chat template on the server.
 - Stream with server-sent events, and report errors that happen midway as events.
-- Keep blocking model code off the event loop, limit the queue, and free the model when a client leaves.
+- Keep blocking model code off the event loop, limit the queue, and free the model when a streaming client leaves.
 - Separate "alive" from "ready", and keep weights out of the image.
 - One request at a time makes users wait in line while most of the GPU's arithmetic goes unused.
 
