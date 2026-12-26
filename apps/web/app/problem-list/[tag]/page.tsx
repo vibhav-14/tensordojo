@@ -4,6 +4,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/page-header";
 import { ChevronLeftIcon } from "@/components/icons";
 import { problemListQuery, tagsQuery } from "@/components/problems/queries";
 import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
@@ -58,23 +59,17 @@ export default async function TopicPage({ params }: PageProps<"/problem-list/[ta
           All topics
         </Link>
       </nav>
-      <header className="flex flex-col gap-2">
-        <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
-          Topic · {tag.problemCount} {tag.problemCount === 1 ? "problem" : "problems"}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">{tag.name}</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
-          Every problem tagged {tag.name.toLowerCase()}, easiest first. Take them in any order, or
-          follow a{" "}
-          <Link
-            href="/study-plans"
-            className="rounded-sm text-accent underline underline-offset-3 hover:text-accent-hover"
-          >
-            study plan
-          </Link>{" "}
-          for a guided route.
-        </p>
-      </header>
+      <PageHeader title={tag.name}>
+        {tag.problemCount} {tag.problemCount === 1 ? "problem" : "problems"}, easiest first. Take
+        them in any order, or follow a{" "}
+        <Link
+          href="/study-plans"
+          className="rounded-sm text-accent underline underline-offset-3 hover:text-accent-hover"
+        >
+          study plan
+        </Link>{" "}
+        for a guided route.
+      </PageHeader>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <TopicProblems tag={slug} serverViewerId={viewerId} />
       </HydrationBoundary>

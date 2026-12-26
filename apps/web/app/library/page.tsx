@@ -6,6 +6,7 @@ import {
   type LibraryCourseDto,
   type LibraryReadingDto,
 } from "@tensordojo/shared";
+import { PageHeader } from "@/components/layout/page-header";
 import { ReadingTitle } from "@/components/readings/reading-title";
 import {
   countWorks,
@@ -51,7 +52,7 @@ function Filters({
       action="/library"
       role="search"
       aria-label="Filter readings"
-      className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end"
+      className="grid gap-4 rounded-xl bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end"
     >
       <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
         <label htmlFor="library-q" className={LABEL_CLASSES}>
@@ -142,13 +143,10 @@ function Work({
   id: string;
 }) {
   return (
-    <article
-      aria-labelledby={id}
-      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
-    >
+    <article aria-labelledby={id} className="flex flex-col gap-3 rounded-xl bg-surface p-5">
       <ReadingTitle {...work} id={id} />
       <div className="flex flex-col gap-2">
-        <p id={`${id}-cited`} className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
+        <p id={`${id}-cited`} className="text-sm font-semibold text-fg-muted">
           Cited in
         </p>
         <ul aria-labelledby={`${id}-cited`} className="flex flex-col gap-3">
@@ -179,7 +177,7 @@ function CourseReadings({ course }: { course: LibraryCourseDto }) {
   const id = `library-${course.slug}`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-6">
-      <h2 id={id} className="text-xl font-semibold tracking-tight">
+      <h2 id={id} className="text-2xl font-extrabold tracking-[-0.03em]">
         {course.title}
       </h2>
       {topicsOf(course).map((topic) => (
@@ -221,13 +219,10 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
   const shown = countWorks(courses);
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Library</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
-          The books, papers and course notes our lessons point to for going deeper, each with the
-          lessons that cite it and the chapter to read.
-        </p>
-      </header>
+      <PageHeader title="Library">
+        The books, papers and course notes our lessons point to for going deeper, each with the
+        lessons that cite it and the chapter to read.
+      </PageHeader>
       {/* The fields keep their own values, so a new set of filters needs new fields: without the
           key, Clear would empty the list's filters and leave the form's selections. */}
       <Filters key={JSON.stringify(filters)} filters={filters} courses={library} />

@@ -28,7 +28,7 @@ export default function GlobalError({
       <body className="flex min-h-dvh items-center justify-center bg-bg px-4 text-fg">
         <div role="alert" className="flex max-w-md flex-col items-start gap-4">
           <p className="font-mono text-sm text-fg-subtle">FatalError</p>
-          <h1 className="text-3xl font-semibold tracking-tight">TensorDojo failed to load</h1>
+          <h1 className="text-3xl font-extrabold tracking-[-0.03em]">TensorDojo failed to load</h1>
           <p className="text-fg-muted">
             Something broke before the page could start. Reloading usually fixes it.
           </p>
