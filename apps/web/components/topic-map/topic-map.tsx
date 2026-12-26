@@ -143,7 +143,7 @@ function TopicMapBody({ map }: { map: TopicMapDto }) {
               setCourse(e.target.value);
               setSelectedId(null);
             }}
-            className="h-9 rounded-md border border-border bg-surface px-3 text-sm text-fg hover:border-border-strong"
+            className="h-9 rounded-md border border-border-strong bg-surface px-3 text-sm text-fg hover:border-fg-subtle"
           >
             <option value={ALL_COURSES}>All courses</option>
             {courses.map((c) => (

@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -14,9 +15,8 @@ const hrefs = (nav: HTMLElement) =>
     .map((link) => link.getAttribute("href"));
 
 describe("site navigation", () => {
-  // Catches: a section the header hides on narrow screens that the footer does not link either,
-  // leaving a phone reader no way to reach it.
-  it("links every header section from the footer too", () => {
+  // Catches: a section that a phone, where the header shows no links, cannot reach.
+  it("lists every section in the menu, and in the footer too", async () => {
     render(
       <>
         <SiteHeader />
@@ -24,9 +24,11 @@ describe("site navigation", () => {
       </>,
     );
     const footer = hrefs(screen.getByRole("navigation", { name: "Footer" }));
-    for (const href of hrefs(screen.getByRole("navigation", { name: "Main" }))) {
-      expect(footer).toContain(href);
-    }
+    const header = hrefs(screen.getByRole("navigation", { name: "Main" }));
+    await userEvent.click(screen.getByRole("button", { name: /Menu/ }));
+    const menu = screen.getAllByRole("menuitem").map((item) => item.getAttribute("href"));
+    expect(menu).toEqual(footer);
+    expect(menu).toEqual(expect.arrayContaining(header));
   });
 
   // Catches: a study section shipped with no way to reach it from the site chrome.
@@ -42,7 +44,7 @@ describe("site navigation", () => {
   // marking a section current on a page that only shares its prefix (/learning vs /learn).
   it.each([
     ["/learn/maths/sets", "Learn"],
-    ["/topics/map", "Topic map"],
+    ["/labs/pca", "Labs"],
     ["/learning", null],
   ])("on %s marks %s as the current section", (path, current) => {
     pathname.current = path;

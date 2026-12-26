@@ -1,32 +1,21 @@
 import Link from "next/link";
-import { LogoMark } from "./logo";
-
-// Every section, so a narrow screen (where the header shows only Problems) reaches them all.
-const FOOTER_LINKS = [
-  { href: "/problems", label: "Problems" },
-  { href: "/compete", label: "Compete" },
-  { href: "/learn", label: "Learn" },
-  { href: "/roadmaps", label: "Roadmaps" },
-  { href: "/study-plans", label: "Study plans" },
-  { href: "/topics/map", label: "Topic map" },
-  { href: "/labs", label: "Labs" },
-  { href: "/library", label: "Library" },
-  { href: "/sims", label: "Simulations" },
-  { href: "/problem-list", label: "Topics" },
-  { href: "/leaderboard", label: "Leaderboard" },
-] as const;
+import { Wordmark } from "./logo";
+import { SECTIONS } from "./sections";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-fg-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p className="inline-flex items-center gap-2">
-          <LogoMark className="size-4" />
-          TensorDojo is open source. Practice ML by building it.
-        </p>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
-          {FOOTER_LINKS.map(({ href, label }) => (
-            <Link key={href} href={href} className="hover:text-fg">
+    <footer className="bg-ground">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-2">
+          <Wordmark />
+          <p className="text-fg-muted">Free and open source. No paid plan.</p>
+        </div>
+        <nav
+          aria-label="Footer"
+          className="grid grid-cols-2 gap-x-8 text-fg-muted sm:grid-cols-3 lg:grid-cols-4"
+        >
+          {SECTIONS.map(({ href, label }) => (
+            <Link key={href} href={href} className="py-1.5 hover:text-fg hover:underline">
               {label}
             </Link>
           ))}

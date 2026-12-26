@@ -12,7 +12,7 @@ async function expectNoHorizontalScroll(page: Page) {
 test.describe("home", () => {
   test("renders the pitch and the call to action points at /problems", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("building it");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("one block at a time");
     await expect(page.getByRole("link", { name: "Start practising" })).toHaveAttribute(
       "href",
       "/problems",
@@ -53,7 +53,7 @@ test.describe("home", () => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/");
     const names: string[] = [];
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 9; i++) {
       await page.keyboard.press("Tab");
       names.push(
         await page.evaluate(
@@ -67,15 +67,12 @@ test.describe("home", () => {
     expect(names).toEqual([
       "Skip to content",
       "TensorDojo home",
-      // Desktop Chrome's 1280 px viewport shows every main-nav link.
       "Problems",
-      "Compete",
       "Learn",
-      "Roadmaps",
       "Labs",
-      "Study plans",
-      "Leaderboard",
-      "Topic map",
+      "Compete",
+      // One button: "Menu" on a phone, "More" from the md width. textContent reads both.
+      "MenuMore",
       "Switch to light theme",
       "Sign in",
     ]);

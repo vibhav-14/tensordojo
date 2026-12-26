@@ -11,16 +11,16 @@ export function PotdCard({ potd }: { potd: ProblemOfTheDayDto }) {
   return (
     <Link
       href={`/problems/${problem.slug}`}
-      className="group flex w-full max-w-md items-center gap-4 rounded-lg border border-border bg-surface px-4 py-3 shadow-sm transition-colors hover:border-border-strong"
+      className="group flex w-full max-w-md items-center gap-4 rounded-lg bg-bg px-4 py-3 transition-colors hover:bg-surface-2"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="font-mono text-xs tracking-widest text-fg-muted uppercase">
+        <span className="text-sm text-fg-muted">
           Today&apos;s problem{" "}
           <time dateTime={potd.date} className="sr-only">
             {potd.date}
           </time>
         </span>
-        <span className="line-clamp-2 font-medium text-pretty text-fg group-hover:text-accent">
+        <span className="line-clamp-2 font-semibold text-pretty text-fg group-hover:text-accent">
           {problem.title}
         </span>
       </span>

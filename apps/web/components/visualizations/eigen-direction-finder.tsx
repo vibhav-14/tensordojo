@@ -32,7 +32,7 @@ import { useAnnouncer } from "./use-announcer";
 import { scale } from "./vector-playground-math";
 
 const VIEW: PlaneView = { width: 360, height: 320, unit: 36 };
-const X_COLOR = "var(--accent)";
+const X_COLOR = "var(--data)";
 const IMAGE_COLOR = "var(--verdict-error)";
 const EIGEN_COLOR = "var(--verdict-accepted)";
 /** Earlier iterates drawn as a fading trail. */
@@ -172,7 +172,7 @@ function PolynomialPlot({
       <path
         d={functionPath(p, domain, 80, sx, sy)}
         fill="none"
-        stroke="var(--accent)"
+        stroke="var(--data)"
         strokeWidth={2.5}
       />
       {eigenvalues.map((value, index) => (

@@ -32,7 +32,7 @@ type MarkerShape = "circle" | "square" | "triangle" | "diamond";
 
 // Colour, dash pattern and marker shape all differ, so the curves stay apart without colour.
 const STYLE: Record<ActivationId, { color: string; dash?: string; marker: MarkerShape }> = {
-  sigmoid: { color: "var(--accent)", marker: "circle" },
+  sigmoid: { color: "var(--data)", marker: "circle" },
   tanh: { color: "var(--easy)", dash: "7 4", marker: "square" },
   relu: { color: "var(--medium)", dash: "2 4", marker: "triangle" },
   "leaky-relu": { color: "var(--verdict-error)", dash: "11 4 2 4", marker: "diamond" },

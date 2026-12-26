@@ -7,7 +7,7 @@ const TOKENS = {
   grid: "--border",
   gridStrong: "--border-strong",
   neutral: "--fg-muted",
-  accent: "--accent",
+  accent: "--data",
   amber: "--medium",
   pink: "--verdict-error",
   green: "--verdict-accepted",

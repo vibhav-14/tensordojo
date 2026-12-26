@@ -159,7 +159,7 @@ function RegionShape({
       y={PAD}
       width={WIDTH - 2 * PAD}
       height={HEIGHT - 2 * PAD}
-      fill="var(--accent)"
+      fill="var(--data)"
       fillOpacity={0.24}
       mask={
         region.length < shown.length
@@ -281,7 +281,7 @@ export default function SetOperations() {
                 cy={c.cy}
                 r={c.r}
                 fill="none"
-                stroke={highlighted ? "var(--accent)" : "var(--fg-muted)"}
+                stroke={highlighted ? "var(--data)" : "var(--fg-muted)"}
                 strokeWidth={highlighted ? 2.5 : 1.5}
               />
               <text

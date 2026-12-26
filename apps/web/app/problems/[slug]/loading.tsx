@@ -8,7 +8,7 @@ export default function Loading() {
     <div
       aria-busy="true"
       data-full-height
-      className="flex h-[calc(100dvh-3.5rem-1px)] min-h-[30rem] flex-col md:flex-row"
+      className="flex h-[calc(100dvh-4rem)] min-h-[30rem] flex-col md:flex-row"
     >
       <span className="sr-only">Loading problem</span>
       <div className="flex flex-col gap-4 px-5 py-6 sm:px-6 md:basis-[42%]">

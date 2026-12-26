@@ -316,7 +316,10 @@ function WorkspaceView({
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="flex shrink-0 items-center gap-2 px-3">
-            <TabsList aria-label="Console" className="flex-1 overflow-x-auto border-b-0">
+            <TabsList
+              aria-label="Console"
+              className="flex-1 overflow-x-auto overflow-y-hidden border-b-0"
+            >
               <TabsTrigger value="tests" onClick={() => setConsoleOpen(true)}>
                 Test cases
               </TabsTrigger>
@@ -391,7 +394,7 @@ function WorkspaceView({
   );
 
   return (
-    <div data-full-height className="flex h-[calc(100dvh-3.5rem-1px)] min-h-[30rem] flex-col">
+    <div data-full-height className="flex h-[calc(100dvh-4rem)] min-h-[30rem] flex-col">
       {banner}
       <ResizableSplit
         left={<ProblemStatement problem={problem} solved={problem.solved || solvedNow} />}

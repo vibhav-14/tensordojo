@@ -271,14 +271,15 @@ test("with WebGL the arm's target can be dragged across the table", async ({ pag
   test.skip((await page.getByText(/cannot show the 3-D view/).count()) > 0, "no WebGL 2");
   await expect(canvas).toBeVisible({ timeout: 20_000 });
   await canvas.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  const [target, waypoint, end] = [
-    await onTable(canvas, 1.1, 0.9),
-    await onTable(canvas, 0.2, 0),
-    await onTable(canvas, -0.8, -0.6),
-  ];
   await expect(async () => {
     // A try made before the scene was ready may have turned the camera instead.
     await button(page, "Reset view").click();
+    // Asked on every try: the page can still shift under the canvas while it loads.
+    const [target, waypoint, end] = [
+      await onTable(canvas, 1.1, 0.9),
+      await onTable(canvas, 0.2, 0),
+      await onTable(canvas, -0.8, -0.6),
+    ];
     await page.mouse.move(...target);
     await page.mouse.down();
     await page.mouse.move(...waypoint, { steps: 4 });

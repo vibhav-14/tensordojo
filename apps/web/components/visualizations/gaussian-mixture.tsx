@@ -97,7 +97,7 @@ export function GaussianMixture() {
         <path
           d={path((x) => components.reduce((n, c) => n + contribution(x, c), 0))}
           fill="none"
-          className="stroke-accent"
+          className="stroke-data"
           strokeWidth="3"
         />
         {widths.map((x) => (

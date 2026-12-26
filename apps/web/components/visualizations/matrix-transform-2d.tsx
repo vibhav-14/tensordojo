@@ -68,7 +68,7 @@ function parseEntry(text: string): number | null {
 
 const AREA_COLOR: Record<Orientation, string> = {
   flat: "var(--fg-muted)",
-  kept: "var(--accent)",
+  kept: "var(--data)",
   flipped: "var(--danger)",
 };
 
@@ -203,7 +203,7 @@ export default function MatrixTransform2d() {
     { x: 0, y: 1 },
   ];
   const areaColor = AREA_COLOR[orientation(det)];
-  const iHandle = { which: "i" as const, at: iHat, color: "var(--accent)" };
+  const iHandle = { which: "i" as const, at: iHat, color: "var(--data)" };
   const jHandle = { which: "j" as const, at: jHat, color: "var(--verdict-error)" };
   // SVG paints in document order, so the handle drawn last is on top.
   const handles = topHandle === "i" ? [jHandle, iHandle] : [iHandle, jHandle];
@@ -230,7 +230,7 @@ export default function MatrixTransform2d() {
             <rect x={0} y={0} width={WIDTH} height={HEIGHT} />
           </clipPath>
           {[
-            { id: markerI, color: "var(--accent)" },
+            { id: markerI, color: "var(--data)" },
             { id: markerJ, color: "var(--verdict-error)" },
           ].map((m) => (
             <marker
@@ -269,7 +269,7 @@ export default function MatrixTransform2d() {
                 y1={round(sy(a.y))}
                 x2={round(sx(b.x))}
                 y2={round(sy(b.y))}
-                stroke="var(--accent)"
+                stroke="var(--data)"
                 strokeOpacity={0.3}
                 strokeWidth={1}
               />
@@ -315,7 +315,7 @@ export default function MatrixTransform2d() {
             stroke={areaColor}
             strokeWidth={1.5}
           />
-          <Arrow to={iHat} color="var(--accent)" markerId={markerI} />
+          <Arrow to={iHat} color="var(--data)" markerId={markerI} />
           <Arrow to={jHat} color="var(--verdict-error)" markerId={markerJ} />
         </g>
         {/* Pointer-only shortcuts; the matrix entries below do the same from the keyboard. */}

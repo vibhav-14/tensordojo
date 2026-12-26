@@ -89,7 +89,7 @@ export default function PcaProjector() {
         <path
           d="M28 199H392"
           transform={"rotate(" + -degrees + " 210 199)"}
-          className="stroke-accent"
+          className="stroke-data"
           strokeWidth="3"
         />
         {projections.map(({ x, y, px, py }, i) => (
@@ -104,7 +104,7 @@ export default function PcaProjector() {
               strokeWidth={i === index ? 2 : 1}
             />
             <circle cx={X(x)} cy={Y(y)} r="4.5" fill="currentColor" />
-            <circle cx={X(px)} cy={Y(py)} r="3.5" className="fill-accent" />
+            <circle cx={X(px)} cy={Y(py)} r="3.5" className="fill-data" />
           </g>
         ))}
         <g fill="currentColor" fontSize="16">
@@ -117,7 +117,7 @@ export default function PcaProjector() {
         </g>
         <path d="M22 426H398 M22 495H398" stroke="currentColor" opacity=".4" />
         {projections.map(({ score }, i) => (
-          <g key={i} className="fill-accent">
+          <g key={i} className="fill-data">
             <circle cx={X(score)} cy="426" r="4" />
             <circle cx={26 + (368 * embedding[i]!) / embedding.at(-1)!} cy="495" r="4" />
           </g>
