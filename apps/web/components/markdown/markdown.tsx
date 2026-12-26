@@ -5,8 +5,9 @@ import remarkMath from "remark-math";
 import rehypeKatex, { type Options as KatexOptions } from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { cn } from "@/lib/cn";
+import { remarkDisplayMath } from "./remark-display-math";
 
-const remarkPlugins = [remarkGfm, remarkMath];
+const remarkPlugins = [remarkGfm, remarkMath, remarkDisplayMath];
 
 // KaTeX's `trust: false` default keeps \href and \url from emitting javascript: links. The
 // limits stop untrusted input from drawing page-sized boxes or expanding macros without end.

@@ -13,6 +13,19 @@ describe("Markdown", () => {
     expect(container.querySelector("math")).not.toBeNull();
   });
 
+  // Catches: a one-line $$...$$, which most lessons use, shown as small inline maths that runs off
+  // a phone's screen; or maths inside a sentence broken out onto its own line.
+  it.each([
+    ["alone in a paragraph", "Text.\n\n$$\\frac{a}{b}$$\n\nMore.", 1],
+    ["alone in a list item", "- $$\\frac{a}{b}$$", 1],
+    ["in a sentence", "So $$x$$ holds.", 0],
+    ["one dollar, alone in a paragraph", "$x$", 0],
+  ])("shows one-line maths %s", (_where, source, displayed) => {
+    const { container } = render(<Markdown>{source}</Markdown>);
+    expect(container.querySelectorAll(".katex")).toHaveLength(1);
+    expect(container.querySelectorAll(".katex-display")).toHaveLength(displayed);
+  });
+
   it("does not execute or render raw HTML from untrusted statements", () => {
     const { container } = render(
       <Markdown>
