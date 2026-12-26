@@ -40,7 +40,7 @@ One PR each:
 
 1. [x] `design/1-foundation`: colours and fonts in `apps/web/app/globals.css`, the header, the logo and the home page with the 3-D block city. Merged in #43. Use `--action` for the main button, `--accent` for interface highlights and `--data` for charts, labs and simulations.
 2. [x] `design/2-problems`: the Problems page, with topic towers that filter the list. Merged in #46.
-3. [ ] `design/3-learn`: course, lesson and roadmap pages, with a picture for every course.
+3. [x] `design/3-learn`: course, lesson and roadmap pages, with a picture for every course. Merged in #47.
 4. [ ] `design/4-solve`: the problem workspace, with the block that lights up when a solution is accepted.
 5. [ ] `design/5-rest`: labs (a real picture for each, not the shared placeholder), contests, profile and sign-in.
 
