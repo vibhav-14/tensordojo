@@ -1,0 +1,14 @@
+slug: gbus-count
+title: "GBus count"
+difficulty: easy
+kind: program
+tags: [competitive-programming, google-kick-start]
+languages: [python, cpp]
+limits:
+  time_ms: 2000
+  memory_mb: 256
+checker: tokens
+is_premium: false
+visualization: null
+related: [training]
+notation: [closed-interval]

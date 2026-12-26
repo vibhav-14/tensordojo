@@ -1,0 +1,12 @@
+slug: company-challenges
+title: "Company Challenges"
+description: "Practise with three exercises published by Microsoft and Google. Each problem credits the original exercise and explains the changes for this judge. The optional links take you to more challenges on their publishers' sites."
+is_premium: false
+position: 4
+sections:
+  - title: "Matrix operations"
+    description: "Build a matrix from blocks in Microsoft's Quantum Katas. For a GPU exercise, [NVIDIA's segmented mean notebook](https://github.com/NVIDIA/accelerated-computing-hub/blob/bb3d1dbc6bda28922afe3a4dfe56b75b23df7857/tutorials/cuda-cpp/notebooks/01.05-Serial-vs-Parallel/01.05.03-Exercise-Segmented-Mean.ipynb) covers reductions in CUDA C++. For a prediction challenge, [Netflix explains the scoring target of the Netflix Prize](https://netflixtechblog.com/netflix-recommendations-beyond-the-5-stars-part-1-55838468f429)."
+    problems: [tensor-product]
+  - title: "Programming competitions"
+    description: "Count buses serving each city and choose a football squad in two Google Kick Start problems. Continue with [Meta's 2011 Facebook Hacker Cup finals](https://engineering.fb.com/2011/03/12/web/facebook-hacker-cup-finals-a-champion-is-crowned/) for Alien Game, Safest Place and Party Time."
+    problems: [gbus-count, training]

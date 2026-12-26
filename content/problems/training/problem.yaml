@@ -1,0 +1,14 @@
+slug: training
+title: "Training"
+difficulty: medium
+kind: program
+tags: [competitive-programming, google-kick-start]
+languages: [python, cpp]
+limits:
+  time_ms: 2000
+  memory_mb: 256
+checker: exact
+is_premium: false
+visualization: null
+related: [gbus-count]
+notation: [summation]
