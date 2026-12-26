@@ -70,9 +70,8 @@ for (const { key, title } of SIMS) {
     await expect(button(page, "Play")).toBeVisible();
     const paused = await seconds(page);
     await button(page, "Step").click();
-    await expect.poll(() => seconds(page)).toBeCloseTo(paused + 0.02, 1);
-    const stepped = await seconds(page);
-    expect(stepped).toBeGreaterThan(paused);
+    await expect.poll(() => seconds(page)).toBeGreaterThan(paused);
+    expect(await seconds(page)).toBeCloseTo(paused + 0.02, 2);
     // Discrete actions are spoken; the live region must exist and carry the state.
     await expect(page.locator('p[role="status"]')).toContainText(/^Paused at/);
 
@@ -205,6 +204,8 @@ test("with WebGL the arm's target can be dragged across the table", async ({ pag
     ] as const;
   };
   await expect(async () => {
+    // A try made before the scene was ready may have turned the camera instead.
+    await button(page, "Reset view").click();
     await page.mouse.move(...onScreen(1.1, 0.9));
     await page.mouse.down();
     await page.mouse.move(...onScreen(0.2, 0), { steps: 4 });
@@ -236,7 +237,9 @@ for (const theme of ["dark", "light"] as const) {
       await expectNoAxeViolations(page);
       await page.screenshot({ path: `${outDir}sim-${key}-${theme}-1280.png`, fullPage: true });
       await page.setViewportSize({ width: 360, height: 800 });
-      expect(await sidewaysScroll(page), `${key} scrolls sideways`).toEqual([]);
+      // Polled, because under reduced motion the site's 0.01 ms transitions hold the header's
+      // desktop spacing for one frame after a resize.
+      await expect.poll(() => sidewaysScroll(page), `${key} scrolls sideways`).toEqual([]);
       await expectNoAxeViolations(page);
       await page.screenshot({ path: `${outDir}sim-${key}-${theme}-360.png`, fullPage: true });
     }
