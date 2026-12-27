@@ -85,10 +85,14 @@ interface PlannedCase {
   name: string;
   inputs: JsonValue;
   expected: JsonValue;
+  /** `expected` as Python compares it. */
+  expectedJson: string;
   hidden: boolean;
 }
 
 type Ran = CaseReply & { runtimeMs: number };
+
+const PYTHON_STOPPED = "RuntimeError: the solution stopped Python from running";
 
 const errorReply = (error: string, runtimeMs: number): Ran => ({
   status: "error",
@@ -153,10 +157,11 @@ function storedCases({ cases }: PracticeTestsDto, includeHidden: boolean): Plann
     .filter((c) => c.isPublic || includeHidden)
     .map((c) => {
       const { inputs, expected } = c;
-      if (c.isPublic) return { id: c.id, name: c.name, inputs, expected, hidden: false };
+      const shared = { inputs, expected, expectedJson: JSON.stringify(expected) };
+      if (c.isPublic) return { id: c.id, name: c.name, ...shared, hidden: false };
       hiddenCount += 1;
       const id = `hidden-${hiddenCount}`;
-      return { id, name: `Hidden test ${hiddenCount}`, inputs, expected, hidden: true };
+      return { id, name: `Hidden test ${hiddenCount}`, ...shared, hidden: true };
     });
 }
 
@@ -178,11 +183,18 @@ export class PythonRunner {
 
   /** Starts Python ahead of the first run. */
   warmUp(): void {
-    this.disposed = false;
-    this.startSpare();
+    if (!this.disposed) this.startSpare();
   }
 
-  /** Ends the waiting worker, when the page that wanted it is gone. */
+  /** The page that wants it is here (again, after a dispose). */
+  open(): void {
+    this.disposed = false;
+  }
+
+  /**
+   * Ends the waiting worker, when the page that wanted it is gone. A submission still going on
+   * finishes, and leaves no worker behind.
+   */
   dispose(): void {
     this.disposed = true;
     this.spare?.end();
@@ -204,6 +216,7 @@ export class PythonRunner {
           ...c,
           name: `Custom case ${i + 1}`,
           expected: null,
+          expectedJson: "null",
           hidden: false,
         }));
         const inputs = planned.map((c) => c.inputs);
@@ -216,7 +229,11 @@ export class PythonRunner {
           return result("internal_error", planned, [], REFERENCE_FAILED_MESSAGE);
         }
         const { answers } = answered;
-        planned = planned.map((c, i) => ({ ...c, expected: answers[i]! }));
+        planned = planned.map((c, i) => ({
+          ...c,
+          expected: JSON.parse(answers[i]!) as JsonValue,
+          expectedJson: answers[i]!,
+        }));
       } else {
         planned = storedCases(tests, job.includeHidden);
       }
@@ -228,11 +245,12 @@ export class PythonRunner {
         const ms = performance.now() - start;
         leftMs -= ms;
         signal?.throwIfAborted();
-        return { outcome, runtimeMs: Math.floor(ms) };
+        // More than the limit only when the computer slept meanwhile.
+        return { outcome, runtimeMs: Math.min(Math.floor(ms), TIME_LIMIT_MS) };
       };
-      const load = async () => (await timed({ type: "load", code, functionName })).outcome;
+      const load = () => timed({ type: "load", code, functionName });
 
-      const loaded = await load();
+      const { outcome: loaded } = await load();
       if (loaded.type === "timeout") {
         return result("time_limit_exceeded", planned, [], TIME_LIMIT_ERROR);
       }
@@ -247,11 +265,11 @@ export class PythonRunner {
       }
 
       const ran: Ran[] = [];
-      for (const { inputs, expected } of planned) {
+      for (const { inputs, expectedJson } of planned) {
         const { outcome, runtimeMs } = await timed({
           type: "case",
           inputs,
-          expected,
+          expectedJson,
           ...tolerance,
         });
         if (outcome.type === "case") {
@@ -263,12 +281,22 @@ export class PythonRunner {
           break;
         }
         // The code ended Python itself; the remaining cases get a new one, as on the judge.
-        ran.push(errorReply("RuntimeError: the solution stopped Python from running", runtimeMs));
+        ran.push(errorReply(PYTHON_STOPPED, runtimeMs));
         if (ran.length === planned.length) break;
         attempt.end();
         attempt = await this.take(signal);
         const again = await load();
-        if (again.type !== "load" || again.result.status !== "ok") break;
+        if (again.outcome.type === "load" && again.outcome.result.status === "ok") continue;
+        // The next case is where the judge would notice, so it gets the error.
+        if (again.outcome.type === "load") {
+          const { error, error_type } = again.outcome.result;
+          const failed = { status: "error", actual: null, stdout: "", error, error_type } as const;
+          ran.push({ ...failed, runtimeMs: again.runtimeMs });
+        } else {
+          const why = again.outcome.type === "timeout" ? TIME_LIMIT_ERROR : PYTHON_STOPPED;
+          ran.push(errorReply(why, again.runtimeMs));
+        }
+        break;
       }
       return result(verdictOf(ran), planned, ran);
     } finally {
@@ -292,7 +320,7 @@ export class PythonRunner {
 
   /** A started worker, and another one starting behind it. */
   private async take(signal?: AbortSignal): Promise<Attempt> {
-    this.warmUp();
+    this.startSpare();
     const attempt = this.spare!;
     this.spare = null;
     const aborted = new Promise<void>((resolve) =>

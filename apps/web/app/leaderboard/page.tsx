@@ -11,7 +11,8 @@ import { fetchSessionUser } from "@/lib/session-shared";
 
 export const metadata: Metadata = {
   title: "Leaderboard",
-  description: "TensorDojo learners ranked by the problems they have solved in contests.",
+  description:
+    "TensorDojo learners ranked by the problems they have solved, as checked on our server.",
 };
 
 // The API refuses pages past this; a hand-edited URL beyond it shows page 1.

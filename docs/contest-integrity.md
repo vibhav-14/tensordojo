@@ -52,6 +52,14 @@ Unrated contests get the locked editor and nothing else: no notice, no fullscree
 - There is no read route, not even for one's own events. `listIntegrityEvents` in [`integrity.ts`](../apps/api/src/contests/integrity.ts) is the query for the moderators' review view in D3.
 - The record is kept with the contest and deleted with it or with the account. The screen and camera are never recorded.
 
+## Practice runs in the browser, contests on the judge
+
+A practice problem gives its tests and reference solution to the browser, so the API hands them out only for a problem in no unfinished contest, and a seed refuses a contest whose problems were already open ([`contest-sync.ts`](../apps/api/src/content/contest-sync.ts)).
+
+The two run different versions: Pyodide has Python 3.14 and NumPy 2.4, the judge's image Python 3.12 and NumPy 2.5. Code that uses syntax newer than 3.12 works in practice and is a compile error in a contest. Align them when either is next upgraded.
+
+Pasted code must not be able to act as the signed-in learner. The worker that runs it is served with its own policy (`pythonWorkerCsp` in [`csp.ts`](../apps/web/lib/csp.ts)): it can load Python's files and connect to nothing else, not even our API. A host that serves the site without `next.config.ts` must send the same header for `/python/python.worker.js`.
+
 ## Content-Security-Policy
 
 `next.config.ts` sends this for `/compete/:slug/:label` only ([`csp.ts`](../apps/web/lib/csp.ts)):

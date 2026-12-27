@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api";
-import { ProblemChangedError } from "./executors";
+import { ProblemChangedError, TestsUnavailableError } from "./executors";
 import { RunnerUnavailableError } from "./runner/python-runner";
 
 export type ExecutionMode = "run" | "submit";
@@ -25,6 +25,13 @@ export function describeError(error: unknown, mode: ExecutionMode): FriendlyErro
       message:
         "Your code runs in this browser, which first has to download Python. Check your connection " +
         "and try again. Your code is saved.",
+      action: "retry",
+    };
+  }
+  if (error instanceof TestsUnavailableError) {
+    return {
+      title: "The tests could not be loaded",
+      message: "Check your connection and try again. Your code is saved.",
       action: "retry",
     };
   }
@@ -60,6 +67,34 @@ export function describeError(error: unknown, mode: ExecutionMode): FriendlyErro
   return {
     title: "The judge is unavailable",
     message: `We could not ${verb} your code just now. Your code is saved; try again in a moment.`,
+    action: "retry",
+  };
+}
+
+/** Why a submission that was checked in the browser is not saved, and what can be done. */
+export function describeUnsaved(error: unknown): FriendlyError {
+  const title = "This result is not saved yet";
+  if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return {
+        title,
+        message:
+          "Your session has ended. Sign in again, then submit once more; your code is saved.",
+        action: "sign-in",
+      };
+    }
+    if (error.status === 429) {
+      const wait = error.retryAfterSeconds;
+      const when = wait ? `in ${plural(wait, "second")}` : "in a minute";
+      return { title, message: `Too many submissions. Save it again ${when}.`, action: "retry" };
+    }
+    if (error.status === 400 || error.status === 404) {
+      return { title: "This result could not be saved", message: error.message, action: null };
+    }
+  }
+  return {
+    title,
+    message: "Your code was checked in this browser, but the server could not be reached.",
     action: "retry",
   };
 }

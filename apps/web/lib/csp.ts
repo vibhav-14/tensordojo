@@ -1,5 +1,6 @@
-// The Content-Security-Policy for a contest problem (/compete/:slug/:label), sent by
-// next.config.ts. See docs/contest-integrity.md for why each source is allowed.
+// The Content-Security-Policies that next.config.ts sends: for a contest problem
+// (/compete/:slug/:label; docs/contest-integrity.md says why each source is allowed) and for the
+// worker that runs Python in the browser.
 
 export interface ContestCspOptions {
   /** The API's origin, the only place besides our own the page may connect to. */
@@ -25,6 +26,26 @@ export function contestSolveCsp({ apiOrigin, dev }: ContestCspOptions): string {
     "base-uri": ["'self'"],
     "form-action": ["'self'"],
   };
+  return serialize(directives);
+}
+
+/**
+ * The policy of the worker that runs a learner's Python (runner/python.worker.ts); a worker has
+ * its own, not its page's. Pasted code may find a way from Python into JavaScript, so this is what
+ * keeps it from calling our API as the signed-in learner or sending anything elsewhere: it can
+ * load Python's own files and nothing else. `host` is the site's host, with its port. Not
+ * 'self', because the API may share it.
+ */
+export function pythonWorkerCsp(host: string): string {
+  const files = [`${host}/python/`, `${host}/pyodide/`];
+  return serialize({
+    "default-src": ["'none'"],
+    "script-src": [...files, "'wasm-unsafe-eval'"],
+    "connect-src": files,
+  });
+}
+
+function serialize(directives: Record<string, string[]>): string {
   return Object.entries(directives)
     .map(([name, sources]) => `${name} ${sources.join(" ")}`)
     .join("; ");

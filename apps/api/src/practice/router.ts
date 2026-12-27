@@ -15,11 +15,10 @@ import type { Db } from "../db/index.js";
 import { problem } from "../db/schema/index.js";
 import type { AppEnv } from "../env.js";
 import {
-  countSubmissionsSince,
   findExecutableProblem,
   findTestCases,
   listSubmissions,
-  recordSubmission,
+  recordSubmissionWithin,
 } from "../execution/queries.js";
 import { codeSchema, limitBody, parseBody } from "../execution/request.js";
 import { cacheByViewer } from "../middleware/public-cache.js";
@@ -120,28 +119,30 @@ export const practiceRouter = new Hono<AppEnv>()
     if ((body.verdict === "accepted") !== (passed === stored.length)) {
       return fail("Invalid request: verdict does not match the cases", "VALIDATION", 400);
     }
-    const userId = c.get("user").id;
-    const since = new Date(c.get("clock")().getTime() - MINUTE_MS);
-    if ((await countSubmissionsSince(db, userId, since)) >= MAX_PER_MINUTE) {
+    const recorded = await recordSubmissionWithin(
+      db,
+      {
+        userId: c.get("user").id,
+        problemId: found.id,
+        code: body.code,
+        language: "python",
+        verdict: body.verdict,
+        passed,
+        total: stored.length,
+        runtimeMs: body.cases.reduce((sum, { runtimeMs }) => sum + runtimeMs, 0),
+        details: stored.map(({ caseKey, name, isPublic }, i) => {
+          const { status, runtimeMs } = body.cases[i]!;
+          return { caseKey, name, isPublic, status, runtimeMs };
+        }),
+        verified: false,
+      },
+      { max: MAX_PER_MINUTE, since: new Date(c.get("clock")().getTime() - MINUTE_MS) },
+    );
+    if (!recorded) {
       const res = fail("Too many submissions. Try again in a minute.", "RATE_LIMITED", 429);
       res.headers.set("Retry-After", String(MINUTE_MS / 1000));
       return res;
     }
-    const recorded = await recordSubmission(db, {
-      userId,
-      problemId: found.id,
-      code: body.code,
-      language: "python",
-      verdict: body.verdict,
-      passed,
-      total: stored.length,
-      runtimeMs: body.cases.reduce((sum, { runtimeMs }) => sum + runtimeMs, 0),
-      details: stored.map(({ caseKey, name, isPublic }, i) => {
-        const { status, runtimeMs } = body.cases[i]!;
-        return { caseKey, name, isPublic, status, runtimeMs };
-      }),
-      verified: false,
-    });
     return ok<PracticeSubmissionDto>(recorded);
   })
   .get("/problems/:slug/submissions", requireUser, async (c) => {

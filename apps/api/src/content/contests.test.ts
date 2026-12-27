@@ -399,6 +399,38 @@ describe("syncing contests", () => {
     expect(await snapshot()).toEqual(before);
   });
 
+  // Catches: entrants holding the tests and solution of a problem that anyone could practise
+  // before, though nobody submitted it.
+  it("refuses an unfinished contest whose problem was already open", async () => {
+    await rm(path.join(root, "study-plans"), { recursive: true });
+    await rm(path.join(root, "courses"), { recursive: true });
+    await rm(path.join(root, "roadmaps"), { recursive: true });
+    await editProblem("alpha", (s) => s.replace(/^related: .*$/m, "related: []"));
+    const sync = async (now: string) =>
+      syncContent(t.db, await loadContentFromDisk(root), {
+        allowEmptyStudyPlans: true,
+        allowEmptyCourses: true,
+        allowEmptyRoadmaps: true,
+        now: new Date(now),
+      });
+    const refusal = async (now: string) => {
+      const error = await sync(now).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ContentError);
+      return (error as ContentError).issues[0]!.message;
+    };
+    // New problems with their contest, then changes to it before its end.
+    await sync("2026-01-01T00:00:00Z");
+    await editContest((s) => s.replace("20:00:00Z", "21:00:00Z"));
+    expect((await sync("2026-01-31T19:59:00Z")).contests.updated).toBe(1);
+
+    // Over at 21:00, so the problems opened; extending it now comes too late.
+    await editContest((s) => s.replace("21:00:00Z", "22:00:00Z"));
+    expect(await refusal("2026-01-31T21:30:00Z")).toMatch(/"alpha" is already open for practice/);
+    // Nor may a later contest use them.
+    await editContest((s) => s.replace(/2026-01-31/g, "2026-03-01"));
+    expect(await refusal("2026-02-10T00:00:00Z")).toMatch(/"alpha" is already open for practice/);
+  });
+
   // Catches: a contest that leaves the content tree being deleted (taking its registrations
   // and attempts with it) instead of archived, and coming back as a new row.
   it("archives a removed contest and revives it under the same id", async () => {

@@ -66,7 +66,7 @@ The 15 requests per visit is an assumption until the load test measures it.
 | API or database        | Pages and practice work; progress is not saved and the page says so | Restart, or go back to the previous version                                                                |
 | A bad release          | Errors on the new version                                           | Go back to the previous version of the site or API; database changes must work with both versions          |
 | Data loss              | Missing progress                                                    | Restore. The free plan keeps only 6 hours of history, so a nightly encrypted dump goes to separate storage |
-| Judge during a contest | "The judge is busy"                                                 | Submissions wait in the queue; the contest can be extended                                                 |
+| Judge during a contest | "The judge is busy"                                                 | Submissions wait in the queue; the contest can be extended, before it ends                                 |
 
 ## Before opening to the public
 

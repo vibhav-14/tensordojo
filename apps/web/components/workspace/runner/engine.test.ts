@@ -55,7 +55,7 @@ describe("published function problems", () => {
       for (const c of cases) {
         ran += 1;
         const { rtol = 1e-6, atol = 1e-8 } = problem.tolerance ?? {};
-        const result = engine.runCase(c.inputs, c.expected, rtol, atol);
+        const result = engine.runCase(c.inputs, JSON.stringify(c.expected), rtol, atol);
         if (result.status !== "passed")
           failures.push(`${slug} ${c.id}: ${result.error ?? result.status}`);
       }
@@ -65,10 +65,20 @@ describe("published function problems", () => {
   }, 120_000);
 });
 
+// Catches: a right answer marked wrong because JavaScript rounded a large integer on the way.
+it("compares the reference solution's large integers exactly", () => {
+  const code = "def f(x):\n    return x * 3\n";
+  const inputs = { x: 9_007_199_254_740_881 };
+  const [answer] = engine.reference(code, "f", [inputs])!;
+  engine.load(code, "f");
+  expect(engine.runCase(inputs, answer!, 0, 0).status).toBe("passed");
+  expect(engine.runCase(inputs, JSON.stringify(JSON.parse(answer!)), 0, 0).status).toBe("failed");
+});
+
 describe("a learner's code", () => {
   const load = (code: string) => engine.load(code, "f");
   const run = (inputs: JsonValue = {}, expected: JsonValue = 1) =>
-    engine.runCase(inputs, expected, 1e-6, 1e-8);
+    engine.runCase(inputs, JSON.stringify(expected), 1e-6, 1e-8);
 
   it("fails with what it returned and printed", () => {
     expect(load("def f(x):\n    print('x is', x)\n    return x + 1").status).toBe("ok");
@@ -106,7 +116,7 @@ describe("a learner's code", () => {
 
   it("answers custom inputs with the reference solution, or null when it cannot", () => {
     const reference = "def f(x):\n    return 10 / x";
-    expect(engine.reference(reference, "f", [{ x: 2 }, { x: 5 }])).toEqual([5, 2]);
+    expect(engine.reference(reference, "f", [{ x: 2 }, { x: 5 }])).toEqual(["5.0", "2.0"]);
     expect(engine.reference(reference, "f", [{ x: 0 }])).toBeNull();
   });
 });

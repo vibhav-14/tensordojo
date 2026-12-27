@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contestSolveCsp } from "./csp";
+import { contestSolveCsp, pythonWorkerCsp } from "./csp";
 
 /** The policy as directive name to its sources. */
 function parse(policy: string): Map<string, string[]> {
@@ -37,4 +37,14 @@ describe("contestSolveCsp", () => {
     expect(policy.get("script-src")).toContain("'unsafe-eval'");
     expect(policy.get("connect-src")).toEqual(["'self'", API, "ws:"]);
   });
+});
+
+// Catches: the policy that keeps pasted code from acting as the learner being loosened. That it
+// holds in a browser is in e2e/practice.spec.ts.
+it("lets the Python worker load its own files and nothing else", () => {
+  expect(pythonWorkerCsp("dojo.example")).toBe(
+    "default-src 'none'; " +
+      "script-src dojo.example/python/ dojo.example/pyodide/ 'wasm-unsafe-eval'; " +
+      "connect-src dojo.example/python/ dojo.example/pyodide/",
+  );
 });

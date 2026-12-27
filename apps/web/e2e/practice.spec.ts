@@ -24,6 +24,13 @@ const WANTS_NETWORK = [
   "",
 ].join("\n");
 
+const WANTS_JAVASCRIPT = [
+  "def stable_softmax(logits):",
+  "    import pyodide_js",
+  "    return pyodide_js.runPython.constructor('return 1')()",
+  "",
+].join("\n");
+
 const randomOctet = () => 1 + Math.floor(Math.random() * 254);
 const editor = (page: Page) => page.getByRole("textbox", { name: "Solution code" });
 const verdict = (page: Page, name: string) =>
@@ -117,6 +124,48 @@ test("the code cannot reach the network from Python", async ({ page }) => {
     timeout: 60_000,
   });
   await expect(page.locator("#workspace-console-body")).toContainText("AttributeError");
+
+  // Python can get hold of JavaScript's Function; what it makes must not run.
+  await setCode(page, WANTS_JAVASCRIPT);
+  await run(page);
+  await expect(page.locator("#workspace-console-body")).toContainText("EvalError", {
+    timeout: 60_000,
+  });
+});
+
+// Catches: the worker's policy missing or too wide, so that code which does reach JavaScript can
+// use the learner's session, or send what it reads to another site.
+test("JavaScript inside the Python worker can only load Python's own files", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(`/problems/${SLUG}`);
+  const started = page.waitForEvent("worker");
+  await setCode(page, CORRECT);
+  await run(page);
+  const worker = await started;
+  await expect(verdict(page, "Accepted")).toBeVisible({ timeout: 60_000 });
+  // The next run's worker: started, and still alive.
+  const spare = page.workers().at(-1) ?? worker;
+  const site = new URL(page.url()).origin;
+  // As text, so that import() reaches the worker as it is.
+  const reached = await spare.evaluate(`(async () => {
+    const scope = Object.getPrototypeOf(Object.getPrototypeOf(self));
+    const get = (url) => scope.fetch.call(self, url, { mode: "no-cors" });
+    const attempts = {
+      "our API": () => get("${E2E_API_URL}/api/session"),
+      "a page of ours": () => get("${site}/problems"),
+      "another site": () => get("https://example.com/"),
+      "a module of ours": () => import("${site}/_next/any.js"),
+      "an inline module": () => import("data:text/javascript,export default 1"),
+      "Python's own files": () => get("${site}/python/compare.py"),
+      "Python's own module": () => import("${site}/python/engine.js"),
+    };
+    const open = [];
+    for (const [name, attempt] of Object.entries(attempts)) {
+      await attempt().then(() => open.push(name), () => {});
+    }
+    return open;
+  })()`);
+  expect(reached).toEqual(["Python's own files", "Python's own module"]);
 });
 
 // Catches: a contest page's policy, which stays when you go on to a practice problem from there,

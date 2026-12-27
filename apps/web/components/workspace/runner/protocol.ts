@@ -5,13 +5,13 @@ import type { CaseReply, LoadReply } from "./engine";
 export type RunnerRequest =
   | { type: "reference"; code: string; functionName: string; inputs: JsonValue[] }
   | { type: "load"; code: string; functionName: string }
-  | { type: "case"; inputs: JsonValue; expected: JsonValue; rtol: number; atol: number };
+  | { type: "case"; inputs: JsonValue; expectedJson: string; rtol: number; atol: number };
 
 /** `ready` or `failed` comes once, unasked, when Python has started or could not. */
 export type RunnerReply =
   | { type: "ready" }
   | { type: "failed"; message: string }
-  | { type: "reference"; answers: JsonValue[] | null }
+  | { type: "reference"; answers: string[] | null }
   | { type: "load"; result: LoadReply }
   | { type: "case"; result: CaseReply }
   | { type: "crashed"; message: string };

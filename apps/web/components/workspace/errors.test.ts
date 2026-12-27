@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
-import { describeError } from "./errors";
+import { describeError, describeUnsaved } from "./errors";
 
 describe("describeError", () => {
   // Catches: the Retry-After wait not reaching the user.
@@ -24,6 +24,20 @@ describe("describeError", () => {
     expect(describeError(error, "run")).toMatchObject({
       title: "The judge is unavailable",
       action: "retry",
+    });
+  });
+});
+
+describe("describeUnsaved", () => {
+  it.each([
+    [new ApiError(401, "AUTH_REQUIRED", "x"), "sign-in", /Sign in again/],
+    [new ApiError(429, "RATE_LIMITED", "x", 60), "retry", /in 60 seconds/],
+    [new ApiError(400, "VALIDATION", "Too long"), null, /Too long/],
+    [new ApiError(0, "NETWORK", "offline"), "retry", /could not be reached/],
+  ])("says what to do about %s", (error, action, message) => {
+    expect(describeUnsaved(error)).toMatchObject({
+      action,
+      message: expect.stringMatching(message),
     });
   });
 });

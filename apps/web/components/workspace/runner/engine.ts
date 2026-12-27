@@ -33,10 +33,13 @@ export interface CaseReply {
 }
 
 export interface Engine {
-  /** The reference solution's answers, or null when it fails on one of the inputs. */
-  reference(code: string, functionName: string, inputs: JsonValue[]): JsonValue[] | null;
+  /**
+   * The reference solution's answers, each as JSON text (parsing one here would round integers
+   * above 2^53), or null when it fails on one of the inputs.
+   */
+  reference(code: string, functionName: string, inputs: JsonValue[]): string[] | null;
   load(code: string, functionName: string): LoadReply;
-  runCase(inputs: JsonValue, expected: JsonValue, rtol: number, atol: number): CaseReply;
+  runCase(inputs: JsonValue, expectedJson: string, rtol: number, atol: number): CaseReply;
 }
 
 /** Loads NumPy and the runner's Python files into `python`. */
@@ -56,7 +59,7 @@ export async function createEngine(
     reference: (code, functionName, inputs) =>
       JSON.parse(runner.reference(code, functionName, JSON.stringify(inputs))),
     load: (code, functionName) => JSON.parse(runner.load(code, functionName)),
-    runCase: (inputs, expected, rtol, atol) =>
-      JSON.parse(runner.run_case(JSON.stringify(inputs), JSON.stringify(expected), rtol, atol)),
+    runCase: (inputs, expectedJson, rtol, atol) =>
+      JSON.parse(runner.run_case(JSON.stringify(inputs), expectedJson, rtol, atol)),
   };
 }

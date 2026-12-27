@@ -54,7 +54,8 @@ function announce(outcome: Outcome): string {
   if (outcome.status === "error") return `${outcome.error.title}. ${outcome.error.message}`;
   const { verdict, passed, total } = outcome.result;
   const what = outcome.mode === "run" ? "Run" : "Submission";
-  return `${what} finished: ${VERDICTS[verdict].label}, ${passed} of ${total} tests passed.`;
+  const unsaved = outcome.status === "unsaved" ? ` ${outcome.error.title}.` : "";
+  return `${what} finished: ${VERDICTS[verdict].label}, ${passed} of ${total} tests passed.${unsaved}`;
 }
 
 const subscribeToNothing = () => () => {};
@@ -143,7 +144,10 @@ function WorkspaceView({
     () => (inBrowser ? browserExecutor(slug, runner, queryClient) : judgeExecutor(slug, submitter)),
     [inBrowser, queryClient, runner, slug, submitter],
   );
-  const { outcome, running, submitting, solvedNow, run, submit } = useExecution(slug, executor);
+  const { outcome, running, submitting, solvedNow, run, submit, saveAgain } = useExecution(
+    slug,
+    executor,
+  );
   const submitBlocked = submitTarget?.blockedReason ?? null;
   const parameterNames = useMemo(
     () => (problem.kind === "function" ? problem.parameters.map((p) => p.name) : []),
@@ -232,7 +236,11 @@ function WorkspaceView({
     void submit(code, program ? language : undefined);
   };
 
-  const retry = () => (lastAction.current === "run" ? handleRun() : handleSubmit());
+  const retry = () => {
+    if (outcome.status === "unsaved") void saveAgain();
+    else if (lastAction.current === "run") handleRun();
+    else handleSubmit();
+  };
 
   const addCase = () => {
     if (customCases.length >= MAX_CUSTOM_CASES) return;

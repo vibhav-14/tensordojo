@@ -34,6 +34,23 @@ export function judgeExecutor(slug: string, submitter?: Executor["submit"]): Exe
   };
 }
 
+/** The tests could not be fetched, so there is nothing to run the code against. */
+export class TestsUnavailableError extends Error {
+  override readonly name = "TestsUnavailableError";
+}
+
+/** A submission was checked in the browser, but saving its result failed; `save` tries again. */
+export class NotSavedError extends Error {
+  override readonly name = "NotSavedError";
+  constructor(
+    readonly result: RunResultDto,
+    readonly save: () => Promise<SubmitResultDto>,
+    cause: unknown,
+  ) {
+    super("the result was not saved", { cause });
+  }
+}
+
 /** Function problems in the learner's own browser; a submission's result is then saved. */
 export function browserExecutor(
   slug: string,
@@ -51,7 +68,16 @@ export function browserExecutor(
       throw new ProblemChangedError(error.message);
     }
   };
-  const loadTests = () => refreshing(queryClient.fetchQuery(practiceTestsQuery(slug)));
+  const loadTests = async () => {
+    try {
+      return await refreshing(queryClient.fetchQuery(practiceTestsQuery(slug)));
+    } catch (error) {
+      // These two say what is wrong; anything else is the connection or our server.
+      const known = error instanceof ApiError && [404, 429].includes(error.status);
+      if (known || error instanceof ProblemChangedError) throw error;
+      throw new TestsUnavailableError("the tests could not be fetched", { cause: error });
+    }
+  };
 
   return {
     async run({ code, testCases }, signal) {
@@ -75,10 +101,20 @@ export function browserExecutor(
           runtimeMs,
         })),
       };
-      const saved = await refreshing(
-        apiFetch<PracticeSubmissionDto>(`${problemPath(slug)}/practice`, { method: "POST", body }),
-      );
-      return { ...result, ...saved };
+      const save = async (): Promise<SubmitResultDto> => {
+        try {
+          const path = `${problemPath(slug)}/practice`;
+          const saved = await refreshing(
+            apiFetch<PracticeSubmissionDto>(path, { method: "POST", body }),
+          );
+          return { ...result, ...saved };
+        } catch (error) {
+          // Checked against tests that are out of date, so the result says nothing.
+          if (error instanceof ProblemChangedError) throw error;
+          throw new NotSavedError(result, save, error);
+        }
+      };
+      return save();
     },
   };
 }
