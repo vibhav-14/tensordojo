@@ -412,9 +412,12 @@ test("at 375 px the Statement and Code tabs keep the editor's code", async ({ pa
 test("on a narrow screen a statement table keeps its words whole and scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/problems/index-candidates");
-  const box = page.getByRole("group", { name: "Table" });
-  await expect(box).toBeVisible();
-  const brokenWords = await box.evaluate((element) => {
+  // It just fits here, so it is no stop for the Tab key.
+  const table = page.locator(".table-scroll");
+  await expect(table).toBeVisible();
+  await expect(table).not.toHaveAttribute("tabindex");
+  await expectNoPageOverflow(page);
+  const brokenWords = await table.evaluate((element) => {
     const broken: string[] = [];
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -430,17 +433,12 @@ test("on a narrow screen a statement table keeps its words whole and scrolls", a
   });
   expect(brokenWords).toEqual([]);
 
-  await expectNoPageOverflow(page);
-
+  await page.setViewportSize({ width: 280, height: 700 });
+  const box = page.getByRole("group", { name: "Table" });
+  await expect(box).toBeVisible();
   await box.focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
-
-  // Wide enough for the whole table, the box is no longer a stop for the Tab key.
-  await page.setViewportSize({ width: 700, height: 700 });
-  await expect(box).toHaveCount(0);
-  await expect(page.locator(".table-scroll")).not.toHaveAttribute("tabindex");
-  await expectNoPageOverflow(page);
 });
 
 // Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
