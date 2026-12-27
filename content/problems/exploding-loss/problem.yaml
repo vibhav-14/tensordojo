@@ -1,0 +1,25 @@
+slug: exploding-loss
+title: "Exploding Loss"
+difficulty: medium
+tags: [optimization, linear-algebra]
+company: Google
+function:
+  name: exploding_loss
+  parameters:
+    - name: features
+      type: "list[list[float]]"
+      description: "The training features, one row per example."
+      example: "[[1], [3]]"
+    - name: learning_rates
+      type: "list[float]"
+      description: "The learning rates to judge."
+      example: "[0.1, 0.2]"
+  returns:
+    type: "dict"
+    description: "`limit`: the largest learning rate that is safe, and `explodes`: one boolean per learning rate."
+tolerance:
+  rtol: 1.0e-6
+  atol: 1.0e-18
+is_premium: false
+visualization: null
+related: [mini-batch-training, linear-regression-gd-step, ridge-closed-form]

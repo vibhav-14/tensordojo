@@ -1,0 +1,26 @@
+slug: accuracy-threshold
+title: "Highest-Accuracy Threshold"
+difficulty: easy
+tags: [classification, metrics]
+company: Google
+function:
+  name: accuracy_threshold
+  parameters:
+    - name: labels
+      type: "list[int]"
+      description: "The true label of each example, 0 or 1."
+      example: "[0, 0, 1, 1]"
+    - name: scores
+      type: "list[float]"
+      description: "The score the model gave each example."
+      example: "[0.1, 0.4, 0.35, 0.8]"
+    - name: thresholds
+      type: "list[float]"
+      description: "The classification thresholds to try."
+      example: "[0.3, 0.5]"
+  returns:
+    type: "dict"
+    description: "The best `threshold`, and the `accuracy`, `precision` and `recall` it gives."
+is_premium: false
+visualization: null
+related: [precision-recall-f1, accuracy-score, roc-auc]

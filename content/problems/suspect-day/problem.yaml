@@ -1,0 +1,26 @@
+slug: suspect-day
+title: "Find the Bad Day"
+difficulty: easy
+tags: [statistics, data-processing]
+company: Google
+function:
+  name: suspect_day
+  parameters:
+    - name: values
+      type: "list[float]"
+      description: "The measurements in the order they were taken."
+      example: "[98, 104, 5, 7, 101, 99]"
+    - name: subjects_per_day
+      type: "int"
+      description: "How many measurements were taken each day."
+      example: "2"
+    - name: days_per_week
+      type: "int"
+      description: "How many days a week has."
+      example: "3"
+  returns:
+    type: "dict"
+    description: "`day`: the index of the suspicious day, `mean`: its mean, and `other_mean`: the mean of all other days."
+is_premium: false
+visualization: null
+related: [outlier-columns, group-metrics, zscore-outliers]
