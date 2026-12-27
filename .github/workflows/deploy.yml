@@ -117,6 +117,10 @@ jobs:
     needs: [commit, site]
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # A release and a nightly build may be running, but only one of them publishes at a time.
+    concurrency:
+      group: publish
+      cancel-in-progress: false
     environment:
       name: production
       url: ${{ vars.SITE_URL }}
@@ -173,13 +177,18 @@ jobs:
           docker run --rm -e DATABASE_URL -e CONTENT_DIR=/content -v "$PWD/content:/content:ro" \
             "$IMAGE:$REF" node dist/content/seed-cli.js
 
+      - name: Note which API is serving
+        id: serving
+        run: |
+          revision=$(gcloud run services describe "$SERVICE" --region="$REGION" --format=json | jq -r \
+            '[.status.traffic[] | select((.percent // 0) > 0)] | max_by(.percent).revisionName')
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
       - name: Start the new API beside the old one, then send visitors to it
         id: api
         if: env.WITH_API == 'true'
         run: |
           service() { gcloud run services "$1" "$SERVICE" --region="$REGION" "${@:2}"; }
-          serving=$(service describe --format=json | jq -r \
-            '[.status.traffic[] | select((.percent // 0) > 0)] | max_by(.percent).revisionName')
           # This API and the Worker published below get the same version of the secret between them,
           # also when a new one is added later or this release is taken back.
           secret=$(gcloud secrets versions access latest --secret=origin-secret --format='value(name.basename())')
@@ -189,13 +198,13 @@ jobs:
           # Asks the database too, as the visitors' requests will.
           { printf 'x-origin-secret: ' && gcloud secrets versions access "$secret" --secret=origin-secret; } |
             curl -fsS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -H @- "$next/api/problems?pageSize=1"
-          { echo "previous=$serving" && echo "secret=$secret"; } >> "$GITHUB_OUTPUT"
+          echo "secret=$secret" >> "$GITHUB_OUTPUT"
           service update-traffic --to-latest --quiet
 
       # A release may have finished while tonight's pages were built.
       - name: Make sure this commit is still the one online
         if: env.WITH_API == 'false'
-        run: '[ "$(curl -fsS --retry 5 --retry-all-errors "$SITE_URL/version.txt")" = "$REF" ]'
+        run: '[ "$(curl -fsS --retry 5 --retry-all-errors "${SITE_URL%/}/version.txt")" = "$REF" ]'
 
       - name: Publish the site and its Worker
         id: site
@@ -203,7 +212,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          SECRET: ${{ steps.api.outputs.secret }}
+          NEW_SECRET: ${{ steps.api.outputs.secret }}
+          SERVING: ${{ steps.serving.outputs.revision }}
         run: |
           # Fails before the first release, when there is no version to go back to.
           previous=$(pnpm exec wrangler deployments status --json |
@@ -211,18 +221,21 @@ jobs:
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
 
           origin=$(gcloud run services describe "$SERVICE" --region="$REGION" --format='value(status.url)')
-          options=(--var "API_ORIGIN:$origin" --message "$REF")
+          # The version of the secret the serving API has: at night there is no new API, and a secret
+          # added since is not in use yet.
+          secret=${NEW_SECRET:-$(gcloud run revisions describe "$SERVING" --region="$REGION" --format=json |
+            jq -r '.spec.containers[0].env[] | select(.name == "ORIGIN_SECRET").valueFrom.secretKeyRef.key')}
+          secrets=$(mktemp)
+          trap 'rm -f "$secrets"' EXIT
+          gcloud secrets versions access "$secret" --secret=origin-secret |
+            jq -Rs '{ORIGIN_SECRET: .}' > "$secrets"
+
           host=${SITE_URL#https://}
+          host=${host%/}
+          options=()
           if [[ $host != *.workers.dev ]]; then options+=(--domain "$host"); fi
-          # Without a new API the Worker keeps the secret it has.
-          if [ -n "$SECRET" ]; then
-            secrets=$(mktemp)
-            trap 'rm -f "$secrets"' EXIT
-            gcloud secrets versions access "$SECRET" --secret=origin-secret |
-              jq -Rs '{ORIGIN_SECRET: .}' > "$secrets"
-            options+=(--secrets-file "$secrets")
-          fi
-          pnpm exec wrangler deploy "${options[@]}"
+          pnpm exec wrangler deploy --var "API_ORIGIN:$origin" --secrets-file "$secrets" \
+            --message "$REF" "${options[@]}"
 
       - name: Check what visitors get
         id: check
@@ -237,7 +250,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIOUS: ${{ steps.api.outputs.previous }}
+          # Empty until visitors may have been sent to the new API.
+          PREVIOUS: ${{ steps.api.outputs.secret && steps.serving.outputs.revision }}
           PREVIOUS_SITE: ${{ steps.site.outputs.previous }}
         run: |
           status=0

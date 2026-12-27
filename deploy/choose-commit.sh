@@ -10,8 +10,23 @@
 set -euo pipefail
 : "${EVENT:?}" "${REF:?}" "${SITE_URL:?}"
 
-live=$(curl -fsS --max-time 30 --retry 3 --retry-all-errors "${SITE_URL%/}/version.txt" 2>/dev/null || true)
-[[ $live =~ ^[0-9a-f]{40}$ ]] || live=""
+answer=$(mktemp)
+trap 'rm -f "$answer"' EXIT
+failed=0
+status=$(curl -sS --max-time 30 --retry 5 -o "$answer" -w '%{http_code}' "${SITE_URL%/}/version.txt") || failed=$?
+live=""
+unknown_host=6
+if [ "$status" = 200 ]; then
+  live=$(cat "$answer")
+  [[ $live =~ ^[0-9a-f]{40}$ ]] || { echo "version.txt does not hold a commit." >&2 && exit 1; }
+elif [ "$status" != 404 ] && [ $failed != $unknown_host ]; then
+  # Nothing online yet looks different. Going on could put an old version online.
+  if [ "$EVENT" != workflow_dispatch ]; then
+    echo "The site did not say which commit is online (status $status, curl $failed)." >&2
+    echo "To publish all the same, start Deploy by hand." >&2
+    exit 1
+  fi
+fi
 # A commit this repository does not know is not part of it either.
 contains() { git merge-base --is-ancestor "$2" "$1" 2>/dev/null; }
 

@@ -42,7 +42,7 @@ Backups are encrypted with a key that only you have. On your own computer, insta
 ### 5. GitHub
 
 1. **Settings > Environments > New environment**, named `production`. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`.
-2. In that environment, add the secret `CLOUDFLARE_API_TOKEN`: in Cloudflare, **My Profile > API Tokens > Create Token**, template **Edit Cloudflare Workers**, for this one account.
+2. In that environment, add the secret `CLOUDFLARE_API_TOKEN`: in Cloudflare, **My Profile > API Tokens > Create Token**, template **Edit Cloudflare Workers**, for this one account and, with your own domain, for that zone.
 3. **Settings > Secrets and variables > Actions > Variables**: the five that the script printed, and
    - `CLOUDFLARE_ACCOUNT_ID`, from the Cloudflare dashboard,
    - `BACKUP_PUBLIC_KEY`, from step 4,
@@ -66,7 +66,7 @@ The release checks the site and goes back by itself when the check fails. When y
 - **Site and Worker:** Cloudflare, the Worker's **Deployments**, choose the version before and **Rollback**.
 - **API:** Google Cloud, Cloud Run, `tensordojo-api`, **Revisions**, **Manage traffic**, and give the older revision 100%.
 
-Google keeps the newest ten versions of the API. The nightly build leaves the version you chose in place, but the next merge brings the bad change back, so revert it on `main` first.
+If the bad release was also the first with a new `origin-secret`, take back both parts, not one: each version of the API answers only the Worker that has the same secret. Google keeps the newest ten versions of the API. The nightly build leaves the version you chose in place, but the next merge brings the bad change back, so revert it on `main` first.
 
 The database is never taken back, and neither is the content in it. If the bad release changed a problem's tests, saving a result for that problem says "the tests have changed" until the next good release. That is why a migration must also work with the version before it: first add the new column and release, and remove the old one in a later release.
 

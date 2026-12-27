@@ -65,7 +65,7 @@ Practice tests reach the browser, so a practice result can be faked. The code is
 | Growing | about $5 plus database use    | Workers Paid removes the daily limit; Neon's pay-as-you-go plan removes the sleep and the hour limit.                                                                                        |
 | Large   | grows with use                | Database writes. Then: a read replica for profiles and the leaderboard, submissions partitioned by month, old submitted code moved to object storage.                                        |
 
-The 15 requests per visit is an assumption until the load test measures it.
+The 15 requests per visit is an assumption until real visits are counted.
 
 ## Failure plan
 
