@@ -403,6 +403,40 @@ test("at 375 px the Statement and Code tabs keep the editor's code", async ({ pa
   expect(overflow, "page wider than the viewport").toBeLessThanOrEqual(0);
 });
 
+// Catches: a table that breaks words in the middle to fit, cannot be scrolled from the keyboard,
+// or stays a stop for the Tab key when all of it shows.
+test("on a narrow screen a statement table keeps its words whole and scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/problems/index-candidates");
+  const table = page.locator(".table-scroll");
+  await expect(table).toBeVisible();
+  const brokenWords = await table.evaluate((element) => {
+    const broken: string[] = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const word of node.textContent!.matchAll(/\w+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+        if (lines.size > 1) broken.push(word[0]);
+      }
+    }
+    return broken;
+  });
+  expect(brokenWords).toEqual([]);
+
+  await page.setViewportSize({ width: 280, height: 700 });
+  const box = page.getByRole("group", { name: "Table" });
+  await expect(box).toBeVisible();
+  await box.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await expect(table).not.toHaveAttribute("tabindex");
+});
+
 // Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
 const outDir = fileURLToPath(new URL("./__screenshots__/", import.meta.url));
 
