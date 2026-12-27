@@ -220,7 +220,7 @@ A problem that needs other limits lists them as a block:
 
 ```yaml
 limits:
-  time_ms: 4000
+  time_ms: 3000
   memory_mb: 512
 ```
 
