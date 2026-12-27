@@ -69,6 +69,17 @@ The AI infrastructure and production ML problems are finished. One PR per row, a
 | **C4** | Databases 4: `sstable-merge`, `keyset-page`, `binary-record-lookup`, `partition-map-route`, `crc-verify` | `content/pb-databases-4` |
 | **C5** | Maths problems, one PR per maths module | `content/pb-maths-<module>` |
 | **C6** | The new-problem ideas in the syllabi of your lane B courses, one module per PR | `content/pb-<course>-<n>` |
+| **C7** | Complete questions from Google's contest archive: Code Jam 2017 to 2022, 6 to 8 per PR | `content/pb-code-jam-<n>` |
+
+### Company questions (C7)
+
+Prefer a complete question that a company wrote over one of our own. "Questions published by companies" in [`content/README.md`](../content/README.md) has the rules. For a finished example, look at [`locked-doors`](../content/problems/locked-doors).
+
+- **Yours:** Code Jam, 2017 to 2022, from `google/coding-competitions-archive` (Apache 2.0). Skip questions that are interactive, need a picture to understand, or accept several right answers.
+- **The maintainer's, so don't start them:** all of Kick Start (`gbus-count` and `training` in your open PR stay yours), and questions from Microsoft and OpenAI.
+- Keep Google's words, samples and test data. Set `company: Google`, use the tag `competitive-programming`, and don't add a tag for the contest: the company filter covers it.
+- Use the licence file that is already there, `content/licenses/google-coding-competitions-Apache-2.0.txt`.
+- Check the reference solution against every official answer file. Google's biggest files don't fit our 65,536-byte limit, so add a large hidden test of your own where they don't.
 
 ### Database specs (tag `databases`, 20 problems)
 
