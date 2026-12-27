@@ -64,11 +64,11 @@ Now the result needs all columns, so both indexes need a second lookup. The firs
 ## Constraints
 
 - 0 to 100 indexes with 1 to 16 columns each. The columns of an index are different, and so are those in `order_by`.
-- The primary key is not part of any index.
+- The primary key is never listed in `indexes`.
 - The answer must match exactly.
 
 ## Source
 
 PingCAP · [Project 4, part 2: "Skyline pruning", from the TinySQL course](https://github.com/talent-plan/tinysql/blob/4ec59ec661086305be82f885768490706a4c4723/courses/proj4-part2-README-en.md) · [Apache License 2.0](https://github.com/talent-plan/tinysql/blob/4ec59ec661086305be82f885768490706a4c4723/LICENSE)
 
-The comparison follows the comments in the course's [`find_best_task.go`](https://github.com/talent-plan/tinysql/blob/4ec59ec661086305be82f885768490706a4c4723/planner/core/find_best_task.go#L199-L283) (Copyright 2017 PingCAP, Inc.), where you write it in Go inside a working database. TensorDojo describes how the three properties follow from the query, which the course's code calculates for you, and supports single-column primary keys and two kinds of filter. The queries in the first nine hidden tests are the course's own. The statement, examples and other tests are new.
+The comparison follows the comments in the course's [`find_best_task.go`](https://github.com/talent-plan/tinysql/blob/4ec59ec661086305be82f885768490706a4c4723/planner/core/find_best_task.go#L199-L283) (Copyright 2017 PingCAP, Inc.), where you write it in Go inside a working database. TensorDojo describes how the three properties follow from the query, which the course's code calculates for you, supports single-column primary keys and two kinds of filter, and uses whole columns where one of the course's indexes has a prefix. The queries in the first nine hidden tests are the course's own. The statement, examples and other tests are new.
