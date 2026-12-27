@@ -37,6 +37,7 @@ flowchart LR
 - `next build` writes every page as a file (`output: "export"`). A page asks the API for its content once, as a visitor would (`apps/web/lib/prebuilt.tsx`); if the API does not have it, the build stops, so a broken site is never published. An address with no page is a real 404.
 - A page never knows at build time who will read it. The API sets a readable `tensordojo.signed_in` cookie next to the real session cookie; it holds no secret and grants nothing. Without it the browser asks the API nothing. With it, the page first shows the visitors' copy and then loads the learner's own.
 - What cannot be known ahead is loaded by the browser: the account pages, the leaderboard, public profiles (one page for every name) and the state of a contest. A contest created after the build has no page until the next one.
+- **Build the site again after a contest starts and after it ends.** At the start its problems appear in signed-in learners' lists, but their practice pages do not exist until then (the contest's own pages do). At the end a build lets everybody run them in the browser.
 - `apps/web/lib/hosting.ts` writes the host's rules (security headers, caching, redirects) from the same code `next dev` uses.
 
 ## Rules that keep it fast

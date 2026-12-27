@@ -62,8 +62,8 @@ export async function preparePython() {
     ...SOURCE_FILES.map((path) => copy(path, join(sources, basename(path)))),
   ]);
 
-  // Loaded here, because next.config.ts imports this file in `next start` too, where development
-  // dependencies may be missing.
+  // Loaded here: next.config.ts imports this file, and most of what reads the config needs no
+  // compiler.
   const { default: ts } = await import("typescript");
   const runner = join(web, "components", "workspace", "runner");
   for (const name of ["engine", "python.worker"]) {

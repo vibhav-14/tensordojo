@@ -58,11 +58,11 @@ A practice problem gives its tests and reference solution to the browser, so the
 
 The two run different versions: Pyodide has Python 3.14 and NumPy 2.4, the judge's image Python 3.12 and NumPy 2.5. Code that uses syntax newer than 3.12 works in practice and is a compile error in a contest. Align them when either is next upgraded.
 
-Pasted code must not be able to act as the signed-in learner. The worker that runs it is served with its own policy (`pythonWorkerCsp` in [`csp.ts`](../apps/web/lib/csp.ts)): it can load Python's files and connect to nothing else, not even our API. A host that serves the site without `next.config.ts` must send the same header for `/python/python.worker.js`, and a proxy in front of Next must keep the public `Host`: with another one the policy names the wrong site and Python cannot start.
+Pasted code must not be able to act as the signed-in learner. The worker that runs it is served with its own policy (`pythonWorkerCsp` in [`csp.ts`](../apps/web/lib/csp.ts)): it can load Python's files and connect to nothing else, not even our API. The policy names the site's own address. In `next dev` that is the request's `Host`; in a build it is `SITE_URL`, so a built site opened at any other address (a preview URL, `www`) cannot start Python. Both come from [`hosting.ts`](../apps/web/lib/hosting.ts), which a build writes to the `_headers` file Cloudflare reads; another host must send the same header for `/python/python.worker.js`.
 
 ## Content-Security-Policy
 
-`next.config.ts` sends this for `/compete/:slug/:label` only ([`csp.ts`](../apps/web/lib/csp.ts)):
+[`hosting.ts`](../apps/web/lib/hosting.ts) sends this for `/compete/:slug/:label` only ([`csp.ts`](../apps/web/lib/csp.ts)), through `next.config.ts` in `next dev` and the `_headers` file in a build:
 
 | Directive | Value | Why |
 |---|---|---|
@@ -75,7 +75,7 @@ Pasted code must not be able to act as the signed-in learner. The worker that ru
 | `frame-ancestors` | `'none'` | The page cannot be framed |
 | `base-uri`, `form-action` | `'self'` | |
 
-The API origin comes from `NEXT_PUBLIC_API_URL` when the config loads, so it is fixed at build time like the client's own API URL.
+The API origin comes from `NEXT_PUBLIC_API_URL` when the config loads, so it is fixed at build time like the client's own API URL. An empty value means the API answers on the site's own address.
 
 A header applies to the document it arrived with, and a client-side navigation keeps the old document. So the solve view reloads itself once when it was reached by a client-side navigation from a page without the policy (it checks the navigation entry's URL). The other way round, the policy stays with the document when someone goes on to a practice page; nothing there needs a source it forbids (Python runs in a worker, which has a policy of its own). After that, moving between the contest's problems and its page stays in the same document, policy and fullscreen included.
 

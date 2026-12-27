@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ContestDetailDto, ContestProblemDto } from "@tensordojo/shared";
+import { SessionError } from "@/components/auth/session-error";
 import { AlertIcon, CheckIcon, ChevronLeftIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
 import { Badge } from "@/components/ui/badge";
@@ -205,14 +206,20 @@ function ContestView({ contest, signedIn }: { contest: ContestDetailDto; signedI
 
 /** One contest: timer, registration, problems and the live scoreboard. */
 export function ContestPage({ slug }: { slug: string }) {
-  const { user, isLoading } = useSession();
-  const viewerId = user?.id ?? null;
+  const { viewerId, isError: sessionFailed } = useSession();
   const query = useQuery({
-    ...contestQuery(slug, viewerId),
-    enabled: !isLoading,
+    ...contestQuery(slug, viewerId ?? null),
+    enabled: viewerId !== undefined,
     placeholderData: keepPreviousData,
   });
-  if (query.data) return <ContestView contest={query.data} signedIn={viewerId !== null} />;
+  if (sessionFailed && viewerId === undefined) {
+    return (
+      <div className={PAGE_CLASSES}>
+        <SessionError />
+      </div>
+    );
+  }
+  if (query.data) return <ContestView contest={query.data} signedIn={Boolean(viewerId)} />;
   if (!query.isError) return <ContestDetailSkeleton />;
   return (
     <div className={PAGE_CLASSES}>

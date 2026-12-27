@@ -175,7 +175,7 @@ describe("TopicMap", () => {
 
   // Catches: another viewer's completions left on screen while this viewer's map loads (after
   // a sign-out, say), as a placeholder from the previous query key would.
-  it("shows a skeleton, not the server viewer's map, while a new viewer's map loads", async () => {
+  it("shows a skeleton, not the previous viewer's map, while a new viewer's map loads", async () => {
     const client = renderMap({
       id: "alice",
       email: "alice@example.com",

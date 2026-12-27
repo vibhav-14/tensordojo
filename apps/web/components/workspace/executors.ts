@@ -62,6 +62,7 @@ export function browserExecutor(
   visitor: boolean,
 ): Executor {
   const testsQuery = practiceTestsQuery(slug, visitor);
+  const siteTestsQuery = practiceTestsQuery(slug, true);
   // The API answers 409 once what this page holds is out of date; a retry then uses the new state.
   const refreshing = async <T>(request: Promise<T>): Promise<T> => {
     try {
@@ -90,7 +91,13 @@ export function browserExecutor(
         id: id ?? `custom-${i + 1}`,
         inputs: inputs as JsonValue,
       }));
-      const tests = await loadTests();
+      const tests = await loadTests().catch(async (error: unknown) => {
+        // Trying code out must not need our server: the site itself holds the tests as well.
+        if (!(error instanceof TestsUnavailableError)) throw error;
+        const siteTests = await queryClient.fetchQuery(siteTestsQuery).catch(() => null);
+        if (!siteTests) throw error;
+        return siteTests;
+      });
       return runner.run({ code, tests, customCases, includeHidden: false }, signal);
     },
     async submit(code) {

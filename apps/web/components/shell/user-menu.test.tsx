@@ -3,7 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
-import type { SessionUser } from "@/lib/session";
+import { SIGNED_IN_COOKIE } from "@tensordojo/shared";
+import { ForgetOnSignOut, type SessionUser } from "@/lib/session";
 import { UserMenu } from "./user-menu";
 
 const navigation = vi.hoisted(() => ({ pathname: "/" }));
@@ -37,6 +38,7 @@ function fakeApi(initial: SessionUser | null) {
     }
     if (url.pathname === "/api/auth/sign-out" && method === "POST") {
       current = null;
+      document.cookie = `${SIGNED_IN_COOKIE}=; path=/; max-age=0`;
       return Response.json({ success: true });
     }
     return Response.json(
@@ -55,6 +57,7 @@ function renderMenu() {
       <ToastProvider>
         <UserMenu />
       </ToastProvider>
+      <ForgetOnSignOut />
     </QueryClientProvider>,
   );
   return client;

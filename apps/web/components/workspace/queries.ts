@@ -12,14 +12,16 @@ import { apiFetch } from "@/lib/api";
 import { fetchStaticFile } from "@/lib/static-file";
 
 // Under the catalogue's ["problems"] prefix, so invalidating that refreshes the detail too.
+/** Every viewer's copy of a problem. */
 export const problemDetailKey = (slug: string) => ["problems", "detail", slug] as const;
 export const submissionsKey = (slug: string) => ["submissions", slug] as const;
 
 export const problemPath = (slug: string) => `/api/problems/${encodeURIComponent(slug)}`;
 
-export function problemDetailQuery(slug: string) {
+/** It holds the viewer's solved mark, so their id (null for a visitor) is part of the key. */
+export function problemDetailQuery(slug: string, viewerId: string | null) {
   return queryOptions({
-    queryKey: problemDetailKey(slug),
+    queryKey: [...problemDetailKey(slug), viewerId] as const,
     queryFn: ({ signal }) =>
       apiFetch<ProblemDetailDto>(problemPath(slug), { signal, cache: "no-store" }),
   });

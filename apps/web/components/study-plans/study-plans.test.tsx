@@ -251,7 +251,7 @@ describe("PlanDetail without data for the current viewer", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
-  // Catches: a blank page while the plan loads with nothing cached (failed server prefetch).
+  // Catches: a blank page while the plan loads with nothing cached (the page did not bring it).
   it("shows a loading state while the plan loads", () => {
     stubApi({ "/api/session": alice });
     const client = freshClient();

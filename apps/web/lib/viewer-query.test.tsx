@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider, queryOptions } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { SIGNED_IN_COOKIE } from "@tensordojo/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SESSION_QUERY_KEY, useAfterSignIn, useAfterSignOut, useSession } from "./session";
+import { ForgetOnSignOut, SESSION_QUERY_KEY, useAfterSignIn, useSession } from "./session";
+import { signedInMayHaveChanged } from "./signed-in";
 import { useViewerQuery } from "./viewer-query";
 
 const forget = () => {
@@ -43,7 +45,10 @@ function setup<T>(hook: () => T, { built = true } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (built) client.setQueryData(greetingQuery(null).queryKey, "for null", { updatedAt: 1 });
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      {children}
+      <ForgetOnSignOut />
+    </QueryClientProvider>
   );
   return { client, ...renderHook(hook, { wrapper }) };
 }
@@ -96,6 +101,46 @@ describe("useViewerQuery", () => {
     expect(result.current).toMatchObject({ data: "for null", viewerId: undefined, isError: false });
   });
 
+  // Catches: a filter that failed to load showing the list from before the filter for good.
+  it("does not let a placeholder stand in for a copy that failed", async () => {
+    session = signedIn("alice");
+    answer = () => Promise.reject(new Error("down"));
+    const { result } = setup(
+      () =>
+        useViewerQuery((viewerId) => ({
+          ...greetingQuery(viewerId),
+          placeholderData: "before the filter",
+        })),
+      { built: false },
+    );
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+  });
+
+  // Catches: a built page asking the API before it knows whether this is a learner, whose answer
+  // would then be kept as the visitors'.
+  it("asks for nothing while the page hydrates", async () => {
+    session = signedIn("alice");
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const seen: (string | null | undefined)[] = [];
+    const Page = () => {
+      seen.push(useSession().viewerId);
+      return <p>{useGreeting().data ?? "loading"}</p>;
+    };
+    const page = (
+      <QueryClientProvider client={client}>
+        <Page />
+      </QueryClientProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(page);
+    expect(container).toHaveTextContent("loading");
+    render(page, { container, hydrate: true });
+    await waitFor(() => expect(container).toHaveTextContent("for alice"));
+    expect(seen).not.toContain(null);
+    expect(asked).toEqual(["alice"]);
+  });
+
   it("reports the failure when there is nothing to show", async () => {
     session = signedIn("alice");
     answer = () => Promise.reject(new Error("down"));
@@ -110,7 +155,6 @@ describe("signing in and out", () => {
     greeting: useGreeting(),
     session: useSession(),
     afterSignIn: useAfterSignIn(),
-    afterSignOut: useAfterSignOut(),
   });
 
   // Catches: a page that keeps showing a visitor's view after a sign-in, or a learner's marks to
@@ -128,13 +172,40 @@ describe("signing in and out", () => {
 
     forget();
     session = signedIn(null);
-    await act(() => result.current.afterSignOut());
+    await act(async () => signedInMayHaveChanged());
     expect(result.current.session).toMatchObject({ user: null, viewerId: null });
     await waitFor(() =>
       expect(result.current.greeting).toMatchObject({ data: "for null", viewerId: null }),
     );
     expect(client.getQueryData(SESSION_QUERY_KEY)).toBeUndefined();
     expect(client.getQueryData(greetingQuery("alice").queryKey)).toBeUndefined();
+  });
+
+  // Catches: the learner's name and marks left on screen, and handed to the next person who signs
+  // in, when they signed out in another tab.
+  it("forgets the learner once their sign-out elsewhere is noticed", async () => {
+    session = signedIn("alice");
+    const { client, result } = setup(useAll);
+    await waitFor(() => expect(result.current.greeting.data).toBe("for alice"));
+
+    forget();
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    expect(client.getQueryData(greetingQuery("alice").queryKey)).toBeUndefined();
+    await waitFor(() => expect(result.current.greeting.data).toBe("for null"));
+
+    document.cookie = `${SIGNED_IN_COOKIE}=1; path=/`;
+    session = down;
+    await act(() => result.current.afterSignIn());
+    expect(result.current.session).toMatchObject({ user: null, viewerId: undefined });
+  });
+
+  it("never shows whoever was signed in before while the next person's lookup runs", async () => {
+    session = signedIn("alice");
+    const { result } = setup(useAll);
+    await waitFor(() => expect(result.current.session.viewerId).toBe("alice"));
+    session = () => new Promise(() => {});
+    act(() => void result.current.afterSignIn());
+    await waitFor(() => expect(result.current.session).toMatchObject({ user: null }));
   });
 
   // Catches: an API that cannot be reached taken for "signed out".

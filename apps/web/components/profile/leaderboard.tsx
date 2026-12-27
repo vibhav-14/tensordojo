@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/session";
-import { useUrlSearch } from "@/lib/url-search";
+import { useUrlSearch, useUrlSearchKnown } from "@/lib/url-search";
 import { LeaderboardPagination } from "./leaderboard-pagination";
 import { LeaderboardTable } from "./leaderboard-table";
 import { leaderboardQuery } from "./queries";
@@ -24,10 +24,11 @@ function parsePage(value: string | null): number {
 /** One page of the live ranking (?page= in the URL), with the viewer's own row. */
 export function Leaderboard() {
   const page = parsePage(useUrlSearch().get("page"));
+  const pageKnown = useUrlSearchKnown();
   const { user, isLoading } = useSession();
   const ranking = useQuery({
     ...leaderboardQuery(page, user?.id ?? null),
-    enabled: !isLoading,
+    enabled: !isLoading && pageKnown,
   });
   // What "3 days ago" is counted from.
   const [now] = useState(() => new Date());

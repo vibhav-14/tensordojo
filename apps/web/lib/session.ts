@@ -1,8 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
-import { flushSync } from "react-dom";
+import { useCallback, useEffect, useRef } from "react";
 import { apiFetch } from "./api";
 import { signedInMayHaveChanged, useMaybeSignedIn } from "./signed-in";
 
@@ -35,15 +34,19 @@ export interface Session {
  * treating null as signed out. If the API cannot be reached the visitor is shown as signed out
  * and `isError` is true: `user` being null then says nothing about who this is.
  *
- * A browser without the signed-in cookie is a visitor's, and the API is not asked.
+ * A browser without the signed-in cookie is a visitor's, and the API is not asked. A built page is
+ * loading until it has hydrated.
  */
 export function useSession(): Session {
   const maybeSignedIn = useMaybeSignedIn();
   const { data, isPending, isError } = useQuery({
     queryKey: SESSION_QUERY_KEY,
     queryFn: ({ signal }) => fetchSessionUser(signal),
-    enabled: maybeSignedIn,
+    enabled: maybeSignedIn === true,
   });
+  if (maybeSignedIn === undefined) {
+    return { user: null, isLoading: true, isError: false, viewerId: undefined };
+  }
   if (!maybeSignedIn) return { user: null, isLoading: false, isError: false, viewerId: null };
   const user = data ?? null;
   const viewerId = data === undefined ? undefined : (data?.id ?? null);
@@ -57,6 +60,8 @@ export function useSession(): Session {
 export function useAfterSignIn(): () => Promise<void> {
   const queryClient = useQueryClient();
   return useCallback(async () => {
+    // Whoever was here before, should their end have gone unnoticed.
+    void queryClient.resetQueries({ queryKey: SESSION_QUERY_KEY });
     signedInMayHaveChanged();
     await queryClient.prefetchQuery({
       queryKey: SESSION_QUERY_KEY,
@@ -70,14 +75,20 @@ export function useAfterSignIn(): () => Promise<void> {
 }
 
 /**
- * Call after signing out: drops every cached result, so nothing of the previous user stays
- * in memory for whoever uses the browser next, and refetches what is on screen as a visitor.
+ * Once this browser is no longer signed in, drops every cached result, so nothing of the previous
+ * user stays in memory for whoever uses it next, and refetches what is on screen as a visitor. It
+ * follows the cookie, so it also sees an expired session and a sign-out in another tab; after
+ * signing out here, call signedInMayHaveChanged.
+ *
+ * Rendered after the page, whose queries by then no longer ask for the previous user's copies.
  */
-export function useAfterSignOut(): () => Promise<void> {
+export function ForgetOnSignOut() {
   const queryClient = useQueryClient();
-  return useCallback(() => {
-    // Right now, so that what is on screen no longer asks for the previous user's copies.
-    flushSync(signedInMayHaveChanged);
-    return queryClient.resetQueries();
-  }, [queryClient]);
+  const maybeSignedIn = useMaybeSignedIn();
+  const before = useRef(maybeSignedIn);
+  useEffect(() => {
+    if (before.current && !maybeSignedIn) void queryClient.resetQueries();
+    before.current = maybeSignedIn;
+  }, [maybeSignedIn, queryClient]);
+  return null;
 }

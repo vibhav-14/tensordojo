@@ -11,7 +11,7 @@ import {
 } from "react";
 
 const NONE = new URLSearchParams();
-const UrlSearchContext = createContext<URLSearchParams>(NONE);
+const UrlSearchContext = createContext<URLSearchParams | null>(NONE);
 
 function Follow({ onChange }: { onChange: (search: URLSearchParams) => void }) {
   const search = useSearchParams();
@@ -26,7 +26,7 @@ function Follow({ onChange }: { onChange: (search: URLSearchParams) => void }) {
  * and the real one from then on.
  */
 export function UrlSearchProvider({ children }: { children: ReactNode }) {
-  const [search, setSearch] = useState<URLSearchParams>(NONE);
+  const [search, setSearch] = useState<URLSearchParams | null>(null);
   return (
     <UrlSearchContext value={search}>
       <Suspense fallback={null}>
@@ -37,4 +37,7 @@ export function UrlSearchProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export const useUrlSearch = () => useContext(UrlSearchContext);
+export const useUrlSearch = () => useContext(UrlSearchContext) ?? NONE;
+
+/** Whether useUrlSearch gives the real query yet. */
+export const useUrlSearchKnown = () => useContext(UrlSearchContext) !== null;

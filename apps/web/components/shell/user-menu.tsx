@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth-client";
-import { useAfterSignOut, useSession, type SessionUser } from "@/lib/session";
+import { useSession, type SessionUser } from "@/lib/session";
+import { signedInMayHaveChanged } from "@/lib/signed-in";
 
 // Wide enough for the "Sign in" button, so swapping it for the account menu shifts nothing.
 const SLOT_CLASSES = "flex min-w-[4.5rem] justify-end";
@@ -46,7 +47,6 @@ export function UserMenu() {
 }
 
 function AccountMenu({ user }: { user: SessionUser }) {
-  const afterSignOut = useAfterSignOut();
   const toast = useToast();
 
   async function signOut() {
@@ -58,7 +58,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
       toast({ title: "Could not sign out", description: "Please try again.", tone: "danger" });
       return;
     }
-    await afterSignOut();
+    signedInMayHaveChanged();
   }
 
   return (

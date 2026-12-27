@@ -33,7 +33,7 @@ export function nextUnsolved(plan: StudyPlanDto): ProblemSummaryDto | null {
 }
 
 /**
- * The catalogue filters a topic page lists, so the server prefetch and the client query
+ * The catalogue filters a topic page lists, so the built page and the client query
  * share one cache key.
  */
 export function topicFilters(tag: string): CatalogueFilters {

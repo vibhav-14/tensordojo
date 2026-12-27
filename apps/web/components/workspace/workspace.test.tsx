@@ -17,7 +17,7 @@ import { AUTOSAVE_DELAY_MS } from "@/components/engagement/use-note-autosave";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
-import { problemDetailKey, submissionsKey } from "./queries";
+import { problemDetailQuery, submissionsKey } from "./queries";
 import { codeStorageKey } from "./use-saved-code";
 import { type SubmitTarget, Workspace } from "./workspace";
 
@@ -174,7 +174,7 @@ function renderWorkspace({
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   });
-  client.setQueryData(problemDetailKey("sigmoid"), PROBLEM);
+  client.setQueryData(problemDetailQuery("sigmoid", null).queryKey, PROBLEM);
   if (user === "loading" || user === "error") {
     const answered = handle;
     const session = () =>

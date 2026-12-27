@@ -7,6 +7,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import { useSession } from "./session";
+import { useMaybeSignedIn } from "./signed-in";
 
 export type ViewerQueryResult<T> = UseQueryResult<T> & {
   /**
@@ -29,17 +30,22 @@ export function useViewerQuery<T, K extends QueryKey>(
   optionsFor: (viewerId: string | null) => UseQueryOptions<T, Error, T, K>,
 ): ViewerQueryResult<T> {
   const { viewerId, isError } = useSession();
+  const unknown = isError && viewerId === undefined;
+  const hydrating = useMaybeSignedIn() === undefined;
   const visitors = useQuery({
     ...optionsFor(null),
     staleTime: Infinity,
     // A signed-in learner has no use for it beyond what the page brings, unless we cannot find
     // out who they are.
-    enabled: viewerId === null || isError,
+    enabled: viewerId === null || unknown,
   });
   const own = useQuery({ ...optionsFor(viewerId ?? ""), enabled: typeof viewerId === "string" });
-  if (viewerId === null) return { ...visitors, viewerId };
+  // The built page is the visitors'.
+  if (viewerId === null || hydrating) return { ...visitors, viewerId: null };
   if (own.data !== undefined) return { ...own, viewerId };
   // With neither, `own` says what is happening, unless there is nobody to ask for.
-  const shown = visitors.data !== undefined || isError ? visitors : own;
+  // A placeholder answers another question (the list before a filter), so it does not stand in.
+  const standsIn = visitors.data !== undefined && !visitors.isPlaceholderData;
+  const shown = standsIn || unknown ? visitors : own;
   return { ...shown, viewerId: undefined };
 }

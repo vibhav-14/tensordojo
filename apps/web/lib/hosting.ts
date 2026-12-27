@@ -14,7 +14,9 @@ interface HostingOptions {
 
 /** Headers per path. A * at the end stands for any rest, and every rule that fits applies. */
 function headerRules({ apiOrigin, dev, host }: HostingOptions) {
-  const forever = { "Cache-Control": "public, max-age=31536000, immutable" };
+  // The names hold a hash or a version, so what is there never changes. Not "immutable" for a year:
+  // the rule also covers a 404, which must not outlive the release that lacked the file.
+  const longLived = { "Cache-Control": "public, max-age=86400, stale-while-revalidate=2592000" };
   return [
     {
       path: "/*",
@@ -24,9 +26,8 @@ function headerRules({ apiOrigin, dev, host }: HostingOptions) {
         "Referrer-Policy": "strict-origin-when-cross-origin",
       },
     },
-    // The names hold a hash or a version, so what is there never changes.
-    { path: "/pyodide/*", headers: forever },
-    ...(dev ? [] : [{ path: "/_next/static/*", headers: forever }]),
+    { path: "/pyodide/*", headers: longLived },
+    ...(dev ? [] : [{ path: "/_next/static/*", headers: longLived }]),
     {
       path: "/python/python.worker.js",
       headers: { "Content-Security-Policy": pythonWorkerCsp(host) },
@@ -67,6 +68,12 @@ export function hostingFiles(options: Omit<HostingOptions, "dev">): Record<strin
   );
   return {
     _headers: headers.join("\n\n") + "\n",
-    _redirects: `${REDIRECT.from} ${REDIRECT.to} 301\n${REWRITE.from} ${REWRITE.to} 200\n`,
+    // Neither address has a file, so the host does not take a slash at the end off by itself.
+    _redirects: ["", "/"]
+      .flatMap((slash) => [
+        `${REDIRECT.from}${slash} ${REDIRECT.to} 301\n`,
+        `${REWRITE.from}${slash} ${REWRITE.to} 200\n`,
+      ])
+      .join(""),
   };
 }

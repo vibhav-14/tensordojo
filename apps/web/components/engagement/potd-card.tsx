@@ -8,7 +8,7 @@ import { cityQuery, type CityBlock, type Tower } from "@/components/city/towers"
 import { DifficultyBadge } from "@/components/ui/badge";
 import { useViewerQuery } from "@/lib/viewer-query";
 
-/** The day's problem: the one GET /api/problems/today picks from the same problems. */
+/** The day's problem: the one GET /api/potd picks, as long as no problem is premium. */
 export function problemOfTheDay(towers: readonly Tower[], date: string): CityBlock | null {
   // Compared as the database does (collate "C"), not by language.
   const problems = towers

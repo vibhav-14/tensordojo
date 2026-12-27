@@ -25,7 +25,8 @@ export function signedInMayHaveChanged(): void {
 }
 
 /**
- * Whether this browser may be signed in; false means a visitor for sure. Pages are built for
- * visitors, so it is also false in their HTML and during hydration.
+ * Whether this browser may be signed in; false means a visitor for sure. Undefined in a built page
+ * and while it hydrates, where nobody can know.
  */
-export const useMaybeSignedIn = () => useSyncExternalStore(subscribe, hasCookie, () => false);
+export const useMaybeSignedIn = (): boolean | undefined =>
+  useSyncExternalStore<boolean | undefined>(subscribe, hasCookie, () => undefined);

@@ -12,6 +12,20 @@ describe("hostingFiles", () => {
     expect(lines.filter((line) => line.startsWith("/")).length).toBeLessThanOrEqual(100);
   });
 
+  // Catches: a missing file remembered by browsers for a year, past a rollback that brings it back.
+  it("lets no answer outlive a release for long", () => {
+    expect(files()._headers).not.toContain("immutable");
+  });
+
+  it("covers the addresses without a file with and without a slash at the end", () => {
+    expect(files()._redirects!.trim().split("\n")).toEqual([
+      "/notation /learn 301",
+      "/profiles/:username /profiles/_ 200",
+      "/notation/ /learn 301",
+      "/profiles/:username/ /profiles/_ 200",
+    ]);
+  });
+
   // Catches: Python's worker allowed to call our API as the learner whose browser it runs in,
   // or not allowed its own files.
   it("lets Python's worker load its files from the site's host only", () => {

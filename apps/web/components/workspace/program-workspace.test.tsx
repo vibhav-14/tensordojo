@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
-import { problemDetailKey } from "./queries";
+import { problemDetailQuery } from "./queries";
 import { codeStorageKey } from "./use-saved-code";
 import { type SubmitTarget, Workspace } from "./workspace";
 
@@ -139,7 +139,7 @@ function renderWorkspace(submitTarget?: SubmitTarget) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   });
-  client.setQueryData(problemDetailKey(SLUG), PROBLEM);
+  client.setQueryData(problemDetailQuery(SLUG, ADA.id).queryKey, PROBLEM);
   client.setQueryData(SESSION_QUERY_KEY, ADA);
   render(
     <QueryClientProvider client={client}>

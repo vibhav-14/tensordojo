@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
-import { problemDetailKey } from "./queries";
+import { problemDetailQuery } from "./queries";
 import type { RunnerReply, RunnerRequest } from "./runner/protocol";
 import { Workspace } from "./workspace";
 
@@ -127,7 +127,7 @@ function open(user: SessionUser | null = ADA) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData(problemDetailKey("double"), PROBLEM);
+  client.setQueryData(problemDetailQuery("double", user?.id ?? null).queryKey, PROBLEM);
   client.setQueryData(SESSION_QUERY_KEY, user);
   render(
     <QueryClientProvider client={client}>
@@ -180,6 +180,18 @@ it("submits by running every test here, then saving the result", async () => {
       { id: "big", status: "passed", runtimeMs: expect.any(Number) },
     ],
   });
+});
+
+// Catches: a learner who cannot even try code out while our server is down, though the site has
+// the tests; or a submission checked against tests that the server did not give.
+it("runs against the site's own tests when the server is down, but does not submit", async () => {
+  answers["/tests"] = () => failure(503, "INTERNAL", "Down");
+  const user = open();
+  await user.click(press("Run"));
+  expect(await verdict("Accepted")).toBeVisible();
+  await user.click(press("Submit"));
+  expect(await screen.findByText("The tests could not be loaded")).toBeVisible();
+  expect(at("/practice")).toEqual([]);
 });
 
 it("saves a wrong answer as one", async () => {
@@ -268,6 +280,7 @@ it("says so when the site has no judge", async () => {
 
 it("does not blame the judge when the tests cannot be loaded", async () => {
   answers["/tests"] = () => failure(500, "INTERNAL", "Broken");
+  answers["/data/tests/double.json"] = () => Promise.reject(new TypeError("offline"));
   const user = open();
   await user.click(press("Run"));
   expect(await screen.findByText("The tests could not be loaded")).toBeVisible();

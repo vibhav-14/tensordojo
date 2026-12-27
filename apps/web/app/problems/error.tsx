@@ -17,7 +17,7 @@ export default function ProblemsError({
     console.error("Problem list error", error);
   }, [error]);
 
-  // refresh() re-runs the server component; reset() clears this boundary once it has.
+  // refresh() fetches the page's data again; reset() clears this boundary once it has.
   const retry = () =>
     startTransition(() => {
       router.refresh();
