@@ -11,7 +11,8 @@ import type {
 import { ApiError } from "@/lib/api";
 import { SESSION_QUERY_KEY } from "@/lib/session";
 import { describeError, type ExecutionMode, type FriendlyError } from "./errors";
-import { runCode, submitCode, submissionsKey } from "./queries";
+import type { Executor } from "./executors";
+import { submissionsKey } from "./queries";
 
 const PROBLEMS_PREFIX = ["problems"] as const;
 const STUDY_PLANS_PREFIX = ["study-plans"] as const;
@@ -33,13 +34,9 @@ type OutcomeInput = WithoutSeq<FinishedOutcome>;
  * Runs and submits code for one problem. Pressing Run again aborts the run in flight; a
  * submit aborts any run in flight, and neither a run nor another submit can start until it
  * finishes, so its graded result is never replaced by a late run. An accepted submit marks
- * the problem solved and refreshes every cached view of it. `submitter`, when given, replaces
- * the problem's own submit endpoint (a contest submits through its own); keep it stable.
+ * the problem solved and refreshes every cached view of it. Keep `executor` stable.
  */
-export function useExecution(
-  slug: string,
-  submitter?: (code: string, language?: ProgrammingLanguage) => Promise<SubmitResultDto>,
-) {
+export function useExecution(slug: string, executor: Executor) {
   const queryClient = useQueryClient();
   const [outcome, setOutcome] = useState<Outcome>({ status: "idle", seq: 0 });
   const [running, setRunning] = useState(false);
@@ -73,7 +70,7 @@ export function useExecution(
       runController.current = controller;
       setRunning(true);
       try {
-        const result = await runCode(slug, body, controller.signal);
+        const result = await executor.run(body, controller.signal);
         if (!controller.signal.aborted) finish({ status: "result", mode: "run", result });
       } catch (error) {
         if (!controller.signal.aborted) fail(error, "run");
@@ -84,7 +81,7 @@ export function useExecution(
         }
       }
     },
-    [fail, finish, slug],
+    [executor, fail, finish],
   );
 
   const submit = useCallback(
@@ -94,9 +91,7 @@ export function useExecution(
       runController.current?.abort();
       setSubmitting(true);
       try {
-        const result = await (submitter
-          ? submitter(code, language)
-          : submitCode(slug, code, language));
+        const result = await executor.submit(code, language);
         finish({ status: "result", mode: "submit", result });
         void queryClient.invalidateQueries({ queryKey: submissionsKey(slug) });
         if (result.verdict === "accepted") {
@@ -113,7 +108,7 @@ export function useExecution(
         setSubmitting(false);
       }
     },
-    [fail, finish, queryClient, slug, submitter],
+    [executor, fail, finish, queryClient, slug],
   );
 
   useEffect(() => () => runController.current?.abort(), []);

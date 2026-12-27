@@ -3,7 +3,7 @@ import type {
   SubmissionSummaryDto,
   SubmissionVerdict,
 } from "@tensordojo/shared";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import { problem, solved, submission, testCase } from "../db/schema/index.js";
 import { notHiddenByContest } from "../contests/visibility.js";
@@ -97,12 +97,15 @@ export interface NewSubmission {
   total: number;
   runtimeMs: number;
   details: SubmissionCaseDetail[];
+  /** Whether the judge checked it, rather than the learner's browser. */
+  verified: boolean;
 }
 
 /**
  * Stores a graded submission and, when accepted, marks the problem solved, in one transaction.
  * `firstSolve` is true only when this call created the solved row; a concurrent accepted
- * submission waits on the row's key and then inserts nothing, keeping `first_solved_at`.
+ * submission waits on the row's key and then inserts nothing, keeping `first_solved_at`. The
+ * first verified solve of an already solved problem sets `verified_at`.
  */
 export async function recordSubmission(
   db: Db,
@@ -114,10 +117,26 @@ export async function recordSubmission(
     if (s.verdict === "accepted") {
       const created = await tx
         .insert(solved)
-        .values({ userId: s.userId, problemId: s.problemId })
+        .values({
+          userId: s.userId,
+          problemId: s.problemId,
+          verifiedAt: s.verified ? sql`now()` : null,
+        })
         .onConflictDoNothing()
         .returning({ userId: solved.userId });
       firstSolve = created.length > 0;
+      if (!firstSolve && s.verified) {
+        await tx
+          .update(solved)
+          .set({ verifiedAt: sql`now()` })
+          .where(
+            and(
+              eq(solved.userId, s.userId),
+              eq(solved.problemId, s.problemId),
+              isNull(solved.verifiedAt),
+            ),
+          );
+      }
     }
     return { submissionId: row!.id, firstSolve };
   });
@@ -137,6 +156,7 @@ export async function listSubmissions(
       passed: submission.passed,
       total: submission.total,
       runtimeMs: submission.runtimeMs,
+      verified: submission.verified,
       createdAt: submission.createdAt,
     })
     .from(submission)
@@ -150,6 +170,16 @@ export async function listSubmissions(
     passed: r.passed,
     total: r.total,
     runtimeMs: r.runtimeMs ?? 0,
+    verified: r.verified,
     createdAt: r.createdAt.toISOString(),
   }));
+}
+
+/** How many submissions the user has made since `since`; the database counts for every API copy. */
+export async function countSubmissionsSince(db: Db, userId: string, since: Date): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(submission)
+    .where(and(eq(submission.userId, userId), gt(submission.createdAt, since)));
+  return row!.n;
 }

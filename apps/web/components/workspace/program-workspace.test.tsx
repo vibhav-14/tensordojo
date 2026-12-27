@@ -22,6 +22,7 @@ const CPP_STARTER = "#include <iostream>\n// cpp starter\n";
 
 const PROBLEM: ProblemDetailDto = {
   kind: "program",
+  runsIn: "judge",
   slug: SLUG,
   title: "Count Distinct Lines",
   difficulty: "easy",

@@ -11,7 +11,7 @@ import { fetchSessionUser } from "@/lib/session-shared";
 
 export const metadata: Metadata = {
   title: "Leaderboard",
-  description: "TensorDojo learners ranked by the problems they have solved.",
+  description: "TensorDojo learners ranked by the problems they have solved in contests.",
 };
 
 // The API refuses pages past this; a hand-edited URL beyond it shows page 1.
@@ -39,8 +39,10 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6">
       <PageHeader title="Leaderboard">
-        Ranked by problems solved. When two people have solved the same number, whoever got there
-        first ranks higher; people level on both share a rank.
+        Ranked by problems solved and checked on our server, as every contest submission is.
+        Practice runs in your own browser, so those solves count on your profile but not here. When
+        two people have solved the same number, whoever got there first ranks higher; people level
+        on both share a rank.
       </PageHeader>
 
       {viewer && viewer.username === null ? (
@@ -65,13 +67,13 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
           title={board.total === 0 ? "No one is ranked yet" : "This page is past the end"}
           description={
             board.total === 0
-              ? "Solve a problem and choose a username to take the first spot."
+              ? "Solve a problem in a contest and choose a username to take the first spot."
               : `There are ${pageCount} pages of rankings.`
           }
           action={
             <Button asChild>
-              <Link href={board.total === 0 ? "/problems" : "/leaderboard"}>
-                {board.total === 0 ? "Browse problems" : "Back to the top"}
+              <Link href={board.total === 0 ? "/compete" : "/leaderboard"}>
+                {board.total === 0 ? "See the contests" : "Back to the top"}
               </Link>
             </Button>
           }

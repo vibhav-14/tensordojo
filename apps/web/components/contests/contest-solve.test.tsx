@@ -34,6 +34,7 @@ const BOB: SessionUser = { ...ADA, id: "bob", email: "bob@example.com", username
 
 const PROBLEM: ProblemDetailDto = {
   kind: "function",
+  runsIn: "judge",
   slug: "sigmoid",
   title: "Sigmoid Activation",
   difficulty: "easy",

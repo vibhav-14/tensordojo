@@ -1,4 +1,6 @@
 import { ApiError } from "@/lib/api";
+import { ProblemChangedError } from "./executors";
+import { RunnerUnavailableError } from "./runner/python-runner";
 
 export type ExecutionMode = "run" | "submit";
 
@@ -14,6 +16,18 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** Turns a failed run or submit into copy for the results panel. Never throws. */
 export function describeError(error: unknown, mode: ExecutionMode): FriendlyError {
   const verb = mode === "run" ? "run" : "submit";
+  if (error instanceof ProblemChangedError) {
+    return { title: "This problem has just changed", message: error.message, action: "retry" };
+  }
+  if (error instanceof RunnerUnavailableError) {
+    return {
+      title: "Python could not start",
+      message:
+        "Your code runs in this browser, which first downloads Python (about 16 MB). Check your " +
+        "connection and try again. Your code is saved.",
+      action: "retry",
+    };
+  }
   if (error instanceof ApiError) {
     if (error.status === 429 || error.code === "RATE_LIMITED") {
       const seconds = error.retryAfterSeconds;

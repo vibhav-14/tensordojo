@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -44,6 +45,8 @@ export const submission = pgTable(
     total: integer("total").notNull(),
     runtimeMs: integer("runtime_ms"),
     details: jsonb("details"),
+    /** Checked by the judge; false when the learner's browser checked it (practice). */
+    verified: boolean("verified").notNull().default(true),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -65,6 +68,8 @@ export const solved = pgTable(
       .notNull()
       .references(() => problem.id, { onDelete: "restrict" }),
     firstSolvedAt: timestamptz("first_solved_at").notNull().defaultNow(),
+    /** The first solve the judge checked, the only kind the leaderboard counts; else null. */
+    verifiedAt: timestamptz("verified_at"),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.problemId] }),

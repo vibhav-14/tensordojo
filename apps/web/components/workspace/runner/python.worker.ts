@@ -1,0 +1,73 @@
+// The Web Worker that runs a learner's Python: one worker per attempt (see python-runner.ts).
+import { version } from "pyodide/package.json";
+import { createEngine, PYTHON_SOURCES, type Engine } from "./engine";
+import type { RunnerReply, RunnerRequest } from "./protocol";
+
+const reply = (message: RunnerReply) => postMessage(message);
+
+/** Ways out of the worker that the learner's code has no use for, removed once Python has started. */
+const NETWORK_GLOBALS = [
+  "fetch",
+  "XMLHttpRequest",
+  "WebSocket",
+  "EventSource",
+  "WebTransport",
+  "importScripts",
+  "Worker",
+  "BroadcastChannel",
+  "indexedDB",
+  "caches",
+];
+
+async function start(): Promise<Engine> {
+  const base = `/pyodide/${version}/`;
+  const [{ loadPyodide }, ...sources] = await Promise.all([
+    import(
+      /* webpackIgnore: true */ /* turbopackIgnore: true */ `${location.origin}${base}pyodide.mjs`
+    ),
+    ...PYTHON_SOURCES.map(async (name) => {
+      const response = await fetch(`/python/${name}`);
+      if (!response.ok) throw new Error(`/python/${name} answered ${response.status}`);
+      return [name, await response.text()] as const;
+    }),
+  ]);
+  // An empty `js` module: pasted code should not be able to act as the signed-in learner.
+  const python = await loadPyodide({ indexURL: base, jsglobals: {} });
+  const engine = await createEngine(python, Object.fromEntries(sources) as never);
+  for (const name of NETWORK_GLOBALS) {
+    Object.defineProperty(globalThis, name, { value: undefined, configurable: false });
+  }
+  return engine;
+}
+
+function answer(engine: Engine, request: RunnerRequest): RunnerReply {
+  switch (request.type) {
+    case "reference":
+      return {
+        type: "reference",
+        answers: engine.reference(request.code, request.functionName, request.inputs),
+      };
+    case "load":
+      return { type: "load", result: engine.load(request.code, request.functionName) };
+    case "case":
+      return {
+        type: "case",
+        result: engine.runCase(request.inputs, request.expected, request.rtol, request.atol),
+      };
+  }
+}
+
+start().then(
+  (engine) => {
+    addEventListener("message", ({ data }: MessageEvent<RunnerRequest>) => {
+      try {
+        reply(answer(engine, data));
+      } catch (error) {
+        // The interpreter itself ended (os._exit, out of memory); it cannot be used again.
+        reply({ type: "crashed", message: String(error) });
+      }
+    });
+    reply({ type: "ready" });
+  },
+  (error: unknown) => reply({ type: "failed", message: String(error) }),
+);

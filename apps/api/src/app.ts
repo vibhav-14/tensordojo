@@ -15,6 +15,7 @@ import { executionRouter, type ExecutionRateLimits } from "./execution/router.js
 import { labsRouter } from "./labs/router.js";
 import { libraryRouter } from "./library/router.js";
 import { sessionMiddleware } from "./middleware/session.js";
+import { practiceRouter } from "./practice/router.js";
 import { profilesRouter } from "./profiles/router.js";
 import { roadmapsRouter } from "./roadmaps/router.js";
 import { studyPlansRouter } from "./study-plans/router.js";
@@ -81,6 +82,7 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   app.route("/api", catalogueRouter);
   app.route("/api", studyPlansRouter);
   app.route("/api", engagementRouter());
+  app.route("/api", practiceRouter);
   if (deps.judge)
     app.route("/api", executionRouter({ judge: deps.judge, rateLimits: deps.rateLimits }));
   app.route("/api", profilesRouter());

@@ -1,7 +1,10 @@
 // HTTP DTOs between apps/api and apps/web. The API builds every response through an explicit
 // mapper to these shapes, so a column added to a table never reaches clients by accident.
-// Invariant: expected outputs, hidden test cases and reference solutions never appear here,
-// except as the null/hidden placeholders documented on CaseResultDto.
+// Invariant: expected outputs, hidden test cases and reference solutions appear only in
+// PracticeTestsDto, which the API refuses for a problem of a contest that has not ended.
+// Elsewhere they are the null/hidden placeholders documented on CaseResultDto.
+
+import type { JsonValue } from "./judge.js";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
@@ -114,6 +117,12 @@ interface ProblemDetailBase {
   /** Kebab-case key of the front-end visualisation for this problem, or null when it has none. */
   visualizationKey: string | null;
   publicTestCases: PublicTestCaseDto[];
+  /**
+   * Where Run and Submit happen: in the learner's own browser with the tests from
+   * GET /api/problems/:slug/tests, or on the judge (program problems, and every problem of a
+   * contest that has not ended).
+   */
+  runsIn: "browser" | "judge";
   related: { slug: string; title: string; difficulty: Difficulty }[];
   /** The symbols the statement uses, in the order the author listed them. */
   notation: NotationNoteDto[];
@@ -196,6 +205,31 @@ export interface SubmitResultDto extends RunResultDto {
   firstSolve: boolean;
 }
 
+/**
+ * GET /api/problems/:slug/tests: what a browser needs to run a function problem by itself.
+ * Public cases come first. Refused (409) for a problem that runs on the judge.
+ */
+export interface PracticeTestsDto {
+  functionName: string;
+  /** Answers the learner's own inputs. */
+  referenceSolution: string;
+  tolerance: { rtol: number; atol: number };
+  cases: { id: string; name: string; inputs: JsonValue; expected: JsonValue; isPublic: boolean }[];
+}
+
+/** POST /api/problems/:slug/practice: a submission checked in the browser, so not verified. */
+export interface PracticeSubmissionRequestDto {
+  code: string;
+  verdict: SubmissionVerdict;
+  /** One entry per case of PracticeTestsDto, in its order. */
+  cases: { id: string; status: CaseResultDto["status"]; runtimeMs: number }[];
+}
+
+export interface PracticeSubmissionDto {
+  submissionId: string;
+  firstSolve: boolean;
+}
+
 export interface SubmissionSummaryDto {
   id: string;
   language: ProgrammingLanguage;
@@ -203,6 +237,8 @@ export interface SubmissionSummaryDto {
   passed: number;
   total: number;
   runtimeMs: number;
+  /** Checked by the judge. False for a practice submission, which the browser checked. */
+  verified: boolean;
   createdAt: string;
 }
 

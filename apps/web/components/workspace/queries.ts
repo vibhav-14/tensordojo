@@ -1,5 +1,6 @@
 import type {
   ProgrammingLanguage,
+  PracticeTestsDto,
   ProblemDetailDto,
   RunRequestDto,
   RunResultDto,
@@ -13,7 +14,7 @@ import { apiFetch } from "@/lib/api";
 export const problemDetailKey = (slug: string) => ["problems", "detail", slug] as const;
 export const submissionsKey = (slug: string) => ["submissions", slug] as const;
 
-const problemPath = (slug: string) => `/api/problems/${encodeURIComponent(slug)}`;
+export const problemPath = (slug: string) => `/api/problems/${encodeURIComponent(slug)}`;
 
 /**
  * `cookie` forwards the visitor's session when the server component renders the page, so
@@ -34,6 +35,18 @@ export function problemDetailQuery(slug: string) {
   return queryOptions({
     queryKey: problemDetailKey(slug),
     queryFn: ({ signal }) => fetchProblemDetail(slug, { signal }),
+  });
+}
+
+// As long as the API lets caches keep them, so a page left open notices a contest closing them.
+const PRACTICE_TESTS_STALE_MS = 60_000;
+
+/** The tests a browser runs by itself; its own key prefix, so solving does not refetch them. */
+export function practiceTestsQuery(slug: string) {
+  return queryOptions({
+    queryKey: ["practice-tests", slug] as const,
+    queryFn: ({ signal }) => apiFetch<PracticeTestsDto>(`${problemPath(slug)}/tests`, { signal }),
+    staleTime: PRACTICE_TESTS_STALE_MS,
   });
 }
 

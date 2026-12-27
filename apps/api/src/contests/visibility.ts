@@ -34,6 +34,14 @@ export function notHiddenByContest(db: Db, now: Date): SQL {
   return not(hiddenByContest(db, now));
 }
 
+/**
+ * SQL true when the outer query's `problem` row belongs to a live contest that has not ended at
+ * `now`. Until then its tests stay on our side and every run of it goes to the judge.
+ */
+export function inUnfinishedContest(db: Db, now: Date): SQL {
+  return exists(liveContestsOfProblem(db, gt(contest.endsAt, now)));
+}
+
 /** True when the problem with `slug` is hidden by a contest at `now`. */
 export async function isHiddenByContest(db: Db, slug: string, now: Date): Promise<boolean> {
   const [row] = await db
