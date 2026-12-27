@@ -23,14 +23,14 @@ flowchart LR
 
 ## What each part does
 
-| Part | Runs on | Why |
-| --- | --- | --- |
-| Pages, lessons, problem statements, labs | Static files on Cloudflare | Requests to static files are free and not limited. A visitor who is not signed in never reaches our API or database. |
-| Running and checking practice code | The browser (Pyodide: Python and NumPy) | Every learner brings their own computer, so cost does not grow with users, and strangers' code never touches our machines. |
-| `/api/*` entry | A small Cloudflare Worker | Keeps site and API on one address, so sign-in cookies are first-party. Refuses oversized and too-frequent requests before they cost anything, and adds a secret header so nobody can go around it. |
-| API | The existing Node app in a container that scales from zero (Google Cloud Run is the first choice; any container host works) | Free Workers allow 10 ms of CPU per request, too little for hashing a password. The API keeps no state in memory, so more copies can start at any time. |
-| Data | Neon Postgres, through its connection pooler | The app already uses Postgres. The pooler lets many API copies share few database connections. |
-| Contest judge | One Docker machine, switched on for a contest | Contest results have to be trusted, so they are checked on our side, with a queue. |
+| Part                                     | Runs on                                                                                                                     | Why                                                                                                                                                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pages, lessons, problem statements, labs | Static files on Cloudflare                                                                                                  | Requests to static files are free and not limited. A visitor who is not signed in never reaches our API or database.                                                                               |
+| Running and checking practice code       | The browser (Pyodide: Python and NumPy)                                                                                     | Every learner brings their own computer, so cost does not grow with users, and strangers' code never touches our machines.                                                                         |
+| `/api/*` entry                           | A small Cloudflare Worker                                                                                                   | Keeps site and API on one address, so sign-in cookies are first-party. Refuses oversized and too-frequent requests before they cost anything, and adds a secret header so nobody can go around it. |
+| API                                      | The existing Node app in a container that scales from zero (Google Cloud Run is the first choice; any container host works) | Free Workers allow 10 ms of CPU per request, too little for hashing a password. The API keeps no state in memory, so more copies can start at any time.                                            |
+| Data                                     | Neon Postgres, through its connection pooler                                                                                | The app already uses Postgres. The pooler lets many API copies share few database connections.                                                                                                     |
+| Contest judge                            | One Docker machine, switched on for a contest                                                                               | Contest results have to be trusted, so they are checked on our side, with a queue.                                                                                                                 |
 
 ## Rules that keep it fast
 
@@ -51,22 +51,22 @@ Practice tests reach the browser, so a practice result can be faked. The code is
 
 ## How far each step goes
 
-| Stage | Monthly cost | What limits it first |
-| --- | --- | --- |
-| Launch | Free, plus a domain if wanted | 100,000 API requests a day through the free Worker. Pages and practice runs are not limited. Assuming about 15 API requests per signed-in visit, that is about 6,000 signed-in visits a day. |
-| Growing | about $5 plus database use | Workers Paid removes the daily limit; Neon's pay-as-you-go plan removes the sleep and the hour limit. |
-| Large | grows with use | Database writes. Then: a read replica for profiles and the leaderboard, submissions partitioned by month, old submitted code moved to object storage. |
+| Stage   | Monthly cost                  | What limits it first                                                                                                                                                                         |
+| ------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Launch  | Free, plus a domain if wanted | 100,000 API requests a day through the free Worker. Pages and practice runs are not limited. Assuming about 15 API requests per signed-in visit, that is about 6,000 signed-in visits a day. |
+| Growing | about $5 plus database use    | Workers Paid removes the daily limit; Neon's pay-as-you-go plan removes the sleep and the hour limit.                                                                                        |
+| Large   | grows with use                | Database writes. Then: a read replica for profiles and the leaderboard, submissions partitioned by month, old submitted code moved to object storage.                                        |
 
 The 15 requests per visit is an assumption until the load test measures it.
 
 ## Failure plan
 
-| If this fails | Visitors see | We do |
-| --- | --- | --- |
-| API or database | Pages and practice work; progress is not saved and the page says so | Restart, or go back to the previous version |
-| A bad release | Errors on the new version | Go back to the previous version of the site or API; database changes must work with both versions |
-| Data loss | Missing progress | Restore. The free plan keeps only 6 hours of history, so a nightly encrypted dump goes to separate storage |
-| Judge during a contest | "The judge is busy" | Submissions wait in the queue; the contest can be extended |
+| If this fails          | Visitors see                                                        | We do                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| API or database        | Pages and practice work; progress is not saved and the page says so | Restart, or go back to the previous version                                                                |
+| A bad release          | Errors on the new version                                           | Go back to the previous version of the site or API; database changes must work with both versions          |
+| Data loss              | Missing progress                                                    | Restore. The free plan keeps only 6 hours of history, so a nightly encrypted dump goes to separate storage |
+| Judge during a contest | "The judge is busy"                                                 | Submissions wait in the queue; the contest can be extended                                                 |
 
 ## Before opening to the public
 
