@@ -1,0 +1,14 @@
+slug: vestigium
+title: "Vestigium"
+difficulty: easy
+kind: program
+tags: [competitive-programming]
+company: Google
+languages: [python, cpp]
+limits:
+  time_ms: 2000
+  memory_mb: 256
+checker: tokens
+is_premium: false
+visualization: null
+related: [matrix-transpose, parcels]
