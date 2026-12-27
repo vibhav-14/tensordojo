@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { parseEnv as parseEnvFile } from "node:util";
 import { describe, expect, it } from "vitest";
 import { EnvError, getDatabaseUrl, isLocalUrl, parseEnv } from "./env.js";
 
@@ -27,6 +29,12 @@ describe("parseEnv", () => {
     expect(env.DATABASE_URL).toMatch(/^postgresql:\/\/[^@]+@localhost:/);
     expect(env.BETTER_AUTH_SECRET).not.toBe("");
     expect(env.REDIS_URL).toBeUndefined();
+  });
+
+  // Catches: a value left empty in the example file, which everyone copies, stopping the API.
+  it("accepts .env.example as it is", () => {
+    const example = readFileSync(new URL("../../../.env.example", import.meta.url), "utf8");
+    expect(parseEnv(parseEnvFile(example))).toMatchObject({ DATABASE_POOL_MAX: 10, PORT: 4000 });
   });
 
   // Catches: the API's dev secret drifting from the judge's, so every local run is rejected.
@@ -62,6 +70,15 @@ describe("parseEnv", () => {
   it("refuses an ORIGIN_SECRET that could be guessed", () => {
     expect(() => parseEnv({ ...PRODUCTION, ORIGIN_SECRET: "short" })).toThrow(/ORIGIN_SECRET/);
     expect(parseEnv({ ...PRODUCTION, ORIGIN_SECRET: "" }).ORIGIN_SECRET).toBeUndefined();
+    expect(parseEnv({ ...PRODUCTION, ORIGIN_SECRET: `${SECRET}\n` }).ORIGIN_SECRET).toBe(SECRET);
+  });
+
+  // Catches: a deploy that forgets the secret, letting anyone who finds the API's own address
+  // send a new visitor address with every guess at a password.
+  it("does not trust the edge's address header without the edge's secret", () => {
+    const behindEdge = { ...PRODUCTION, TRUSTED_IP_HEADER: "x-client-ip" };
+    expect(() => parseEnv(behindEdge)).toThrow(/ORIGIN_SECRET is missing/);
+    expect(parseEnv({ ...behindEdge, ORIGIN_SECRET: SECRET }).ORIGIN_SECRET).toBe(SECRET);
   });
 
   // Catches: a valid production config being rejected or its values replaced by defaults.

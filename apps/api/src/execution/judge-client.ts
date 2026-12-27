@@ -42,10 +42,18 @@ export interface JudgeClient {
   health(): Promise<JudgeHealthResponse>;
 }
 
+/** This site runs without a judge. Planned, unlike every other reason a judge is unavailable. */
+export class NoJudgeError extends JudgeUnavailableError {
+  override name = "NoJudgeError";
+  constructor() {
+    super("no judge is configured");
+  }
+}
+
 /** Stands in where no judge is configured: everything that needs one answers "unavailable". */
 export const noJudge: JudgeClient = {
-  execute: () => Promise.reject(new JudgeUnavailableError("no judge is configured")),
-  health: () => Promise.reject(new JudgeUnavailableError("no judge is configured")),
+  execute: () => Promise.reject(new NoJudgeError()),
+  health: () => Promise.reject(new NoJudgeError()),
 };
 
 export interface JudgeClientOptions {

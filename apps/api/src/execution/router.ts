@@ -17,6 +17,7 @@ import {
   JUDGE_TIMEOUT_MS,
   JudgeBusyError,
   JudgeUnavailableError,
+  NoJudgeError,
   type JudgeClient,
 } from "./judge-client.js";
 import {
@@ -67,6 +68,7 @@ export const DEFAULT_RATE_LIMITS: ExecutionRateLimits = {
 
 const JUDGE_BUSY_MESSAGE = "The judge is busy, try again in a moment";
 const JUDGE_UNAVAILABLE_MESSAGE = "The judge is unavailable right now. Please try again shortly.";
+const NO_JUDGE_MESSAGE = "This site has no judge at the moment, so this code cannot be checked.";
 const languageSchema = z.enum(["python", "cpp"]).optional();
 
 const runBodySchema = z.object({
@@ -160,15 +162,16 @@ interface JudgeCall {
   /** The request's own deadline, when it has one (part of `signal`). */
   deadline?: AbortSignal;
   /**
-   * Gives the attempt back: called when the judge was too busy to run anything, or when the
-   * request's deadline cut the call short (the user did not get a verdict).
+   * Gives the attempt back: called when the judge was too busy to run anything, when there is
+   * no judge, or when the request's deadline cut the call short (the user did not get a verdict).
    */
   refund: () => void;
 }
 
 /**
  * Runs `req` on the judge and logs what the user does not see. Judge failures become error
- * responses: busy is 503 RATE_LIMITED, anything else 502 INTERNAL with a generic message.
+ * responses: busy is 503 RATE_LIMITED, no judge on this site is 503 UNAVAILABLE, anything else
+ * 502 INTERNAL with a generic message.
  */
 async function judgeOrFail(
   c: Context,
@@ -185,6 +188,10 @@ async function judgeOrFail(
       console.warn(`judge busy on ${route}`);
       refund();
       return fail(JUDGE_BUSY_MESSAGE, "RATE_LIMITED", 503);
+    }
+    if (err instanceof NoJudgeError) {
+      refund();
+      return fail(NO_JUDGE_MESSAGE, "UNAVAILABLE", 503);
     }
     if (err instanceof JudgeUnavailableError) {
       console.error(`judge unavailable on ${route}`, err);

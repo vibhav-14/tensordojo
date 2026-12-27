@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { type Env, handle, MAX_BODY_BYTES } from "./index.js";
+import { type Env, handle, MAX_BODY_BYTES, visitorKey } from "./index.js";
 
 const SITE = "https://dojo.example";
 const VISITOR = "203.0.113.7";
@@ -30,7 +30,14 @@ describe("the edge Worker", () => {
   // Catches: a query, body, cookie or answer lost on the way.
   it("passes a request on and the answer back", async () => {
     const { ask, send } = edge(
-      () => new Response("{}", { status: 201, headers: { "Set-Cookie": "session=new" } }),
+      () =>
+        new Response("{}", {
+          status: 201,
+          headers: [
+            ["Set-Cookie", "session=new"],
+            ["Set-Cookie", "signed_in=1"],
+          ],
+        }),
     );
     const res = await ask("/api/problems/a%2Fb?tag=x&tag=y", {
       method: "POST",
@@ -39,7 +46,7 @@ describe("the edge Worker", () => {
       duplex: "half",
     } as RequestInit);
     expect(res.status).toBe(201);
-    expect(res.headers.get("set-cookie")).toBe("session=new");
+    expect(res.headers.getSetCookie()).toEqual(["session=new", "signed_in=1"]);
 
     const [url, init] = send.mock.calls[0]!;
     expect(String(url)).toBe("https://api.internal.example/api/problems/a%2Fb?tag=x&tag=y");
@@ -69,6 +76,17 @@ describe("the edge Worker", () => {
     expect(keys).toEqual([VISITOR]);
   });
 
+  // Catches: one home connection counting as many visitors, or two networks as one.
+  it.each([
+    ["203.0.113.7", "203.0.113.7"],
+    ["2001:db8:1:2:aaaa:bbbb:cccc:dddd", "2001:db8:1:2::/64"],
+    ["2001:db8:1:2::1", "2001:db8:1:2::/64"],
+    ["2001:db8::1", "2001:db8:0:0::/64"],
+    ["::1", "0:0:0:0::/64"],
+  ])("counts %s as %s", (ip, key) => {
+    expect(visitorKey(ip)).toBe(key);
+  });
+
   // Catches: a flood reaching the API and the database.
   it("refuses too many and too large requests by itself", async () => {
     const { ask, send, state } = edge();
@@ -90,6 +108,7 @@ describe("the edge Worker", () => {
   it.each([
     ["does not answer", () => Promise.reject(new Error("connection refused"))],
     ["has no copy running", () => new Response("<h1>Service Unavailable</h1>", { status: 503 })],
+    ["has only busy copies", () => new Response("Rate exceeded.", { status: 429 })],
   ])("answers 'try again shortly' when the API %s", async (_, answer) => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const res = await edge(answer).ask("/api/session");
@@ -98,6 +117,16 @@ describe("the edge Worker", () => {
     expect(res.headers.get("retry-after")).toBe("30");
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(await res.json()).toMatchObject({ status: "error", code: "UNAVAILABLE" });
+  });
+
+  // Catches: following a sign-in redirect here, with the secret, instead of in the browser.
+  it("hands a redirect to the browser", async () => {
+    const to = "https://accounts.example/";
+    const res = await edge(
+      () => new Response(null, { status: 302, headers: { Location: to } }),
+    ).ask("/api/auth/callback/google");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(to);
   });
 
   it("leaves the API's own errors as they are", async () => {

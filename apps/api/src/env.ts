@@ -73,10 +73,14 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: optionalDatabaseUrl,
   // Connections this copy of the API may hold; the database's limit is shared by all copies.
-  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  DATABASE_POOL_MAX: z.preprocess(
+    unsetIfEmpty,
+    z.coerce.number().int().min(1).max(100).default(10),
+  ),
   // Set where a proxy stands in front: only requests carrying it (ORIGIN_SECRET_HEADER) are
-  // answered, so nobody can go around the proxy and its limits.
-  ORIGIN_SECRET: z.preprocess(unsetIfEmpty, z.string().min(MIN_SECRET_LENGTH).optional()),
+  // answered, so nobody can go around the proxy and its limits. Trimmed, because a header
+  // cannot carry the line break a secret pasted from a file often ends with.
+  ORIGIN_SECRET: z.preprocess(unsetIfEmpty, z.string().trim().min(MIN_SECRET_LENGTH).optional()),
   WEB_ORIGIN: z
     .url()
     .default("http://localhost:3000")
@@ -98,6 +102,9 @@ const envSchema = z.object({
   TRUSTED_PROXIES: proxyList,
   RATE_LIMIT_SHARED_BUCKET_OK: optionalString,
 });
+
+/** The header in which the edge Worker (apps/edge) sends the visitor's address. */
+const EDGE_IP_HEADER = "x-client-ip";
 
 type Secret = keyof typeof DEV_SECRETS;
 
@@ -149,6 +156,10 @@ function checkProductionSecrets(parsed: z.infer<typeof envSchema>): void {
     }
     return [];
   });
+  // Whoever found the API's own address could otherwise name a new visitor on every request.
+  if (parsed.TRUSTED_IP_HEADER?.includes(EDGE_IP_HEADER) && parsed.ORIGIN_SECRET === undefined) {
+    problems.push(`ORIGIN_SECRET is missing, and without it ${EDGE_IP_HEADER} cannot be trusted`);
+  }
   if (problems.length > 0) {
     throw new EnvError(`Invalid production environment: ${problems.join("; ")}`);
   }

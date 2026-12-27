@@ -1,8 +1,11 @@
 // The site on Cloudflare: its files, and the Worker in front of the API (docs/architecture.md).
 // API_ORIGIN is given at deploy time: wrangler deploy --var API_ORIGIN:https://...
+// `pnpm build` checks this file and the bundle without deploying; it names a stand-in folder for the
+// site's files, which are not built then.
 {
   "name": "tensordojo",
   "main": "src/index.ts",
+  "send_metrics": false,
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "../web/out",

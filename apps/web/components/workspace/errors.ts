@@ -63,6 +63,11 @@ export function describeError(error: unknown, mode: ExecutionMode): FriendlyErro
         action: null,
       };
     }
+    // This site has no judge at the moment, or the edge got no answer; the message says which.
+    if (error.code === "UNAVAILABLE") {
+      const message = `${error.message} Your code is saved.`;
+      return { title: "The judge is unavailable", message, action: "retry" };
+    }
   }
   return {
     title: "The judge is unavailable",
