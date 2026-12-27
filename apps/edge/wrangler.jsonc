@@ -1,0 +1,21 @@
+// The site on Cloudflare: its files, and the Worker in front of the API (docs/architecture.md).
+// API_ORIGIN is given at deploy time: wrangler deploy --var API_ORIGIN:https://...
+{
+  "name": "tensordojo",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../web/out",
+    "not_found_handling": "404-page",
+    // Every other address is answered from the files, which is free and has no daily limit.
+    "run_worker_first": ["/api/*"],
+  },
+  "ratelimits": [
+    // Per visitor address and Cloudflare location. Generous, because a whole class or office may
+    // share one address; the API has its own limits per account.
+    { "name": "RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 600, "period": 60 } },
+  ],
+  // Deploying fails until it is set: wrangler secret put ORIGIN_SECRET
+  "secrets": { "required": ["ORIGIN_SECRET"] },
+  "observability": { "enabled": true },
+}

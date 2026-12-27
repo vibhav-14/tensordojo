@@ -1,0 +1,17 @@
+{
+  "name": "@tensordojo/edge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tensordojo/shared": "workspace:^"
+  },
+  "devDependencies": {
+    "vitest": "4.1.0"
+  }
+}
