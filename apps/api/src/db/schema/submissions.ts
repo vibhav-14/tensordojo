@@ -68,8 +68,11 @@ export const solved = pgTable(
       .notNull()
       .references(() => problem.id, { onDelete: "restrict" }),
     firstSolvedAt: timestamptz("first_solved_at").notNull().defaultNow(),
-    /** The first solve the judge checked, the only kind the leaderboard counts; else null. */
-    verifiedAt: timestamptz("verified_at"),
+    /**
+     * The first solve the judge checked, the only kind the leaderboard counts; else null. The
+     * default is for the API version before this column, whose every solve the judge checked.
+     */
+    verifiedAt: timestamptz("verified_at").defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.problemId] }),

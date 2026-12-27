@@ -123,7 +123,7 @@ beforeAll(async () => {
     { userId: viewer.id, problemId: ids.get("p1")!, firstSolvedAt: day(4), verifiedAt: day(5) },
     { userId: viewer.id, problemId: ids.get("p2")!, firstSolvedAt: day(4), verifiedAt: day(6) },
     // A practice solve: on the viewer's own profile, but not counted here.
-    { userId: viewer.id, problemId: ids.get("p3")!, firstSolvedAt: day(7) },
+    { userId: viewer.id, problemId: ids.get("p3")!, firstSolvedAt: day(7), verifiedAt: null },
   ]);
 }, SETUP_TIMEOUT_MS);
 

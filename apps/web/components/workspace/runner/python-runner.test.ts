@@ -75,7 +75,7 @@ function runnerWith(script: Script, onWaiting?: (waiting: boolean) => void) {
 const passing: Script = (request) => {
   if (request.type === "load") return loadedOk;
   if (request.type === "reference")
-    return { type: "reference", answers: request.inputs.map(() => 9) };
+    return { type: "reference", answers: request.inputs.map(() => "9") };
   return { type: "case", result: passed };
 };
 const job = (overrides: Partial<Job> = {}): Job => ({
@@ -185,7 +185,7 @@ describe("PythonRunner", () => {
       expect(result.cases).toEqual([
         expect.objectContaining({ id: "custom-1", name: "Custom case 1", expected: 9 }),
       ]);
-      expect(workers[0]!.requests.at(-1)).toMatchObject({ type: "case", expected: 9 });
+      expect(workers[0]!.requests.at(-1)).toMatchObject({ type: "case", expectedJson: "9" });
     });
 
     it("are refused when the reference solution cannot answer them", async () => {
@@ -234,6 +234,57 @@ describe("PythonRunner", () => {
     runner.dispose();
     await rejected;
     expect(alive()).toBe(0);
+  });
+
+  // Catches: leaving the page during Submit starting a spare Python that nothing ever ends.
+  it("finishes a submission after the page is left, and leaves no worker behind", async () => {
+    const runner = runnerWith((request, worker) =>
+      request.type === "case" && worker === 0
+        ? { type: "crashed", message: "exit" }
+        : passing(request, worker),
+    );
+    runner.warmUp();
+    runner.dispose();
+    const result = await runner.run(job({ includeHidden: true }));
+    expect(result.cases).toHaveLength(3);
+    runner.warmUp();
+    expect(alive()).toBe(0);
+
+    runner.open();
+    runner.warmUp();
+    expect(alive()).toBe(1);
+  });
+
+  // Catches: a verdict the judge would not give, when starting again after a crash fails.
+  it.each([
+    [null, "time_limit_exceeded"],
+    ["MemoryError", "memory_limit_exceeded"],
+  ])("gives the next case the error (%s) of loading the code again", async (type, verdict) => {
+    const runner = runnerWith((request, worker) => {
+      if (worker === 0) {
+        return request.type === "case" ? { type: "crashed", message: "exit" } : loadedOk;
+      }
+      const result = { status: "load_error", error: `${type}: x`, error_type: type } as const;
+      return type ? { type: "load", result } : null;
+    });
+    const result = runner.run(job({ includeHidden: true }));
+    await vi.advanceTimersByTimeAsync(TIME_LIMIT_MS + 1);
+    expect(await result).toMatchObject({
+      verdict,
+      cases: [{ status: "error" }, { status: "error" }, { status: "not_run" }],
+    });
+  });
+
+  // Catches: the API refusing a result whose time includes the hours a laptop was closed.
+  it("never reports more time than the limit", async () => {
+    const runner = runnerWith((request, worker) => {
+      if (request.type === "case") vi.setSystemTime(Date.now() + 3_600_000);
+      return passing(request, worker);
+    });
+    const now = vi.spyOn(performance, "now").mockImplementation(() => Date.now());
+    const result = await runner.run(job());
+    now.mockRestore();
+    expect(result.cases[0]!.runtimeMs).toBe(TIME_LIMIT_MS);
   });
 
   it("says so when Python cannot start, and tries again on the next run", async () => {

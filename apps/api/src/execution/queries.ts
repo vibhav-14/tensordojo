@@ -5,7 +5,7 @@ import type {
 } from "@tensordojo/shared";
 import { and, asc, count, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
-import { problem, solved, submission, testCase } from "../db/schema/index.js";
+import { problem, solved, submission, testCase, user } from "../db/schema/index.js";
 import { notHiddenByContest } from "../contests/visibility.js";
 import type { ProblemForJudge, StoredCase, SubmissionCaseDetail } from "./mapping.js";
 
@@ -175,11 +175,21 @@ export async function listSubmissions(
   }));
 }
 
-/** How many submissions the user has made since `since`; the database counts for every API copy. */
-export async function countSubmissionsSince(db: Db, userId: string, since: Date): Promise<number> {
-  const [row] = await db
-    .select({ n: count() })
-    .from(submission)
-    .where(and(eq(submission.userId, userId), gt(submission.createdAt, since)));
-  return row!.n;
+/**
+ * Stores the submission like recordSubmission, or returns null when the user already has `max`
+ * since `since`. Requests of one user take turns, on whichever copy of the API they arrive.
+ */
+export async function recordSubmissionWithin(
+  db: Db,
+  s: NewSubmission,
+  { max, since }: { max: number; since: Date },
+): Promise<{ submissionId: string; firstSolve: boolean } | null> {
+  return db.transaction(async (tx) => {
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, s.userId)).for("no key update");
+    const [row] = await tx
+      .select({ n: count() })
+      .from(submission)
+      .where(and(eq(submission.userId, s.userId), gt(submission.createdAt, since)));
+    return row!.n < max ? recordSubmission(tx, s) : null;
+  });
 }

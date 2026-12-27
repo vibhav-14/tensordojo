@@ -74,10 +74,11 @@ class FakePython {
     if (request.type === "load") {
       this.say({ type: "load", result: { status: "ok", error: null, error_type: null } });
     } else if (request.type === "case") {
-      const failed = failHidden && request.expected === 198;
+      const expected = JSON.parse(request.expectedJson);
+      const failed = failHidden && expected === 198;
       this.say({
         type: "case",
-        result: { ...fine, status: failed ? "failed" : "passed", actual: request.expected },
+        result: { ...fine, status: failed ? "failed" : "passed", actual: expected },
       });
     }
   }
@@ -137,7 +138,8 @@ function open(user: SessionUser | null = ADA) {
   );
   return userEvent.setup();
 }
-const press = (name: "Run" | "Submit" | "Try again") => screen.getByRole("button", { name });
+const press = (name: "Run" | "Submit" | "Try again" | "Save again") =>
+  screen.getByRole("button", { name });
 const verdict = (name: string) => screen.findByRole("img", { name: `Verdict: ${name}` });
 
 // Catches: practice code sent to our server, or an account asked for just to try something.
@@ -213,6 +215,37 @@ it("fetches the tests again after the server says they changed", async () => {
   await user.click(press("Try again"));
   expect(await screen.findByText("First solve!")).toBeVisible();
   expect(at("/tests")).toHaveLength(2);
+});
+
+// Catches: a learner losing a finished result, and running everything again, because only saving
+// it failed.
+it("shows a result it could not save, and saves just that on request", async () => {
+  answers["/practice"] = () => failure(500, "INTERNAL", "Broken");
+  const user = open();
+  await user.click(press("Submit"));
+  expect(await verdict("Accepted")).toBeVisible();
+  expect(screen.getByText("This result is not saved yet")).toBeVisible();
+  expect(screen.queryByText(/judge/i)).toBeNull();
+  expect(screen.queryByText("First solve!")).toBeNull();
+
+  const first = at("/practice")[0]!.body;
+  const ran = workers.length;
+  answers["/practice"] = () => ok({ submissionId: "s1", firstSolve: true });
+  await user.click(press("Save again"));
+  expect(await screen.findByText("First solve!")).toBeVisible();
+  expect(screen.queryByText("This result is not saved yet")).toBeNull();
+  expect(at("/practice")[1]!.body).toEqual(first);
+  expect(workers).toHaveLength(ran);
+});
+
+it("does not blame the judge when the tests cannot be loaded", async () => {
+  answers["/tests"] = () => failure(500, "INTERNAL", "Broken");
+  const user = open(null);
+  await user.click(press("Run"));
+  expect(await screen.findByText("The tests could not be loaded")).toBeVisible();
+  answers["/tests"] = () => ok(TESTS);
+  await user.click(press("Try again"));
+  expect(await verdict("Accepted")).toBeVisible();
 });
 
 it("says what is happening while Python starts, and what to do when it cannot", async () => {

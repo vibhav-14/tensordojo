@@ -34,7 +34,10 @@ async function start(): Promise<Engine> {
       return [name, await response.text()] as const;
     }),
   ]);
-  // An empty `js` module: pasted code should not be able to act as the signed-in learner.
+  // Pasted code should not be able to act as the signed-in learner. What stops it is the policy
+  // this file is served with (lib/csp.ts): code that finds a way from Python into JavaScript can
+  // still only connect to Python's own files. The empty `js` module and the names removed below
+  // are there so that ordinary code fails early and clearly.
   const python = await loadPyodide({ indexURL: base, jsglobals: {} });
   const engine = await createEngine(python, Object.fromEntries(sources) as never);
   for (const name of NETWORK_GLOBALS) {
@@ -55,7 +58,7 @@ function answer(engine: Engine, request: RunnerRequest): RunnerReply {
     case "case":
       return {
         type: "case",
-        result: engine.runCase(request.inputs, request.expected, request.rtol, request.atol),
+        result: engine.runCase(request.inputs, request.expectedJson, request.rtol, request.atol),
       };
   }
 }

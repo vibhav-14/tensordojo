@@ -78,7 +78,8 @@ _solution = _Solution()
 
 def reference(code: str, function_name: str, inputs_json: str) -> str:
     """The reference solution's answers for the learner's own inputs, or `null` if it fails on
-    one of them (the inputs do not fit the problem)."""
+    one of them (the inputs do not fit the problem). Each answer is JSON text for run_case, since
+    JavaScript would round its large integers."""
     solution = _Solution()
     if solution.load(code, function_name)["status"] != "ok":
         return "null"
@@ -87,7 +88,7 @@ def reference(code: str, function_name: str, inputs_json: str) -> str:
         result = solution.call(inputs)
         if result["status"] != "ok" or _has_nonfinite(result["actual"]):
             return "null"
-        answers.append(result["actual"])
+        answers.append(harness.encode(result["actual"]))
     return harness.encode(answers)
 
 

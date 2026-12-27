@@ -5,13 +5,35 @@
 // only if its hash is the one in the lock file.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
+
+/**
+ * Writes the file unless it is already right, and renames it into place: a dev server, a build and
+ * the tests may do this at the same time, and an interrupted run must not leave half a file.
+ */
+async function put(target: string, content: Uint8Array) {
+  if (existsSync(target) && (await readFile(target)).equals(content)) return;
+  const temporary = `${target}.${process.pid}.part`;
+  await writeFile(temporary, content);
+  await rename(temporary, target);
+}
+
+async function download(url: string): Promise<Buffer> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`it answered ${response.status}`);
+    return Buffer.from(await response.arrayBuffer());
+  } catch (cause) {
+    throw new Error(`Python in the browser needs ${url} once, and it could not be downloaded`, {
+      cause,
+    });
+  }
+}
 
 export async function preparePython() {
   const pyodide = dirname(createRequire(import.meta.url).resolve("pyodide/package.json"));
@@ -34,11 +56,15 @@ export async function preparePython() {
     join(web, "..", "judge", "judge", "harness.py"),
     join(web, "..", "judge", "judge", "compare.py"),
   ];
+  const copy = async (from: string, to: string) => put(to, await readFile(from));
   await Promise.all([
-    ...RUNTIME_FILES.map((name) => copyFile(join(pyodide, name), join(runtime, name))),
-    ...SOURCE_FILES.map((path) => copyFile(path, join(sources, basename(path)))),
+    ...RUNTIME_FILES.map((name) => copy(join(pyodide, name), join(runtime, name))),
+    ...SOURCE_FILES.map((path) => copy(path, join(sources, basename(path)))),
   ]);
 
+  // Loaded here, because next.config.ts imports this file in `next start` too, where development
+  // dependencies may be missing.
+  const { default: ts } = await import("typescript");
   const runner = join(web, "components", "workspace", "runner");
   for (const name of ["engine", "python.worker"]) {
     const source = await readFile(join(runner, `${name}.ts`), "utf8");
@@ -46,7 +72,7 @@ export async function preparePython() {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
     });
     const constant = `const PYODIDE_VERSION = ${JSON.stringify(version)};\n`;
-    await writeFile(join(sources, `${name}.js`), constant + outputText);
+    await put(join(sources, `${name}.js`), Buffer.from(constant + outputText));
   }
 
   const { file_name: wheel, sha256 } = packages.numpy;
@@ -54,12 +80,8 @@ export async function preparePython() {
   const hashOf = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
   if (!existsSync(target) || hashOf(await readFile(target)) !== sha256) {
     const url = `https://cdn.jsdelivr.net/pyodide/v${version}/full/${wheel}`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-    const bytes = Buffer.from(await response.arrayBuffer());
+    const bytes = await download(url);
     if (hashOf(bytes) !== sha256) throw new Error(`${url} does not have the expected hash`);
-    // Renamed into place, so an interrupted run never leaves half a file.
-    await writeFile(`${target}.part`, bytes);
-    await rename(`${target}.part`, target);
+    await put(target, bytes);
   }
 }

@@ -10,6 +10,9 @@ const createWorker = () => new Worker("/python/python.worker.js", { type: "modul
 export function usePythonRunner() {
   const [waiting, setWaiting] = useState(false);
   const [runner] = useState(() => new PythonRunner(createWorker, setWaiting));
-  useEffect(() => () => runner.dispose(), [runner]);
+  useEffect(() => {
+    runner.open();
+    return () => runner.dispose();
+  }, [runner]);
   return { runner, waiting };
 }

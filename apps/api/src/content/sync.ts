@@ -178,7 +178,10 @@ export const ALLOW_EMPTY_FLAGS = {
   allowEmptyContests: "--allow-empty-contests",
 } as const;
 
-export type SyncContentOptions = Partial<Record<keyof typeof ALLOW_EMPTY_FLAGS, boolean>>;
+export type SyncContentOptions = Partial<Record<keyof typeof ALLOW_EMPTY_FLAGS, boolean>> & {
+  /** The time contests are checked against; now unless a test says otherwise. */
+  now?: Date;
+};
 
 interface EmptyGuard {
   option: keyof typeof ALLOW_EMPTY_FLAGS;
@@ -275,7 +278,7 @@ export async function syncContent(
     const notationSummary = await writeNotation(tx, content.notation);
     const { courses, lessons } = await writeCourses(tx, content.courses);
     const roadmaps = await writeRoadmaps(tx, content.roadmaps);
-    const contests = await writeContests(tx, content.contests);
+    const contests = await writeContests(tx, content.contests, options.now);
     return {
       problems,
       studyPlans,

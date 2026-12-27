@@ -10,8 +10,8 @@ import type {
 } from "@tensordojo/shared";
 import { ApiError } from "@/lib/api";
 import { SESSION_QUERY_KEY } from "@/lib/session";
-import { describeError, type ExecutionMode, type FriendlyError } from "./errors";
-import type { Executor } from "./executors";
+import { describeError, describeUnsaved, type ExecutionMode, type FriendlyError } from "./errors";
+import { NotSavedError, type Executor } from "./executors";
 import { submissionsKey } from "./queries";
 
 const PROBLEMS_PREFIX = ["problems"] as const;
@@ -22,6 +22,8 @@ export type Outcome =
   | { status: "idle"; seq: 0 }
   | { status: "result"; mode: "run"; result: RunResultDto; seq: number }
   | { status: "result"; mode: "submit"; result: SubmitResultDto; seq: number }
+  /** Checked in the browser, but not saved; `saveAgain` retries that part only. */
+  | { status: "unsaved"; mode: "submit"; result: RunResultDto; error: FriendlyError; seq: number }
   | { status: "error"; mode: ExecutionMode; error: FriendlyError; seq: number };
 
 type FinishedOutcome = Exclude<Outcome, { status: "idle" }>;
@@ -44,6 +46,7 @@ export function useExecution(slug: string, executor: Executor) {
   const [solvedNow, setSolvedNow] = useState(false);
   const runController = useRef<AbortController | null>(null);
   const submitInFlight = useRef(false);
+  const unsaved = useRef<NotSavedError | null>(null);
   const seq = useRef(0);
 
   const finish = useCallback((next: OutcomeInput) => {
@@ -54,8 +57,15 @@ export function useExecution(slug: string, executor: Executor) {
   const fail = useCallback(
     (error: unknown, mode: ExecutionMode) => {
       // A 401 means the header's idea of who is signed in is stale too.
-      if (error instanceof ApiError && error.status === 401) {
+      const cause = error instanceof NotSavedError ? error.cause : error;
+      if (cause instanceof ApiError && cause.status === 401) {
         void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
+      }
+      if (error instanceof NotSavedError) {
+        unsaved.current = error;
+        const { result } = error;
+        finish({ status: "unsaved", mode: "submit", result, error: describeUnsaved(error.cause) });
+        return;
       }
       finish({ status: "error", mode, error: describeError(error, mode) });
     },
@@ -84,14 +94,14 @@ export function useExecution(slug: string, executor: Executor) {
     [executor, fail, finish],
   );
 
-  const submit = useCallback(
-    async (code: string, language?: ProgrammingLanguage) => {
+  const grade = useCallback(
+    async (attempt: () => Promise<SubmitResultDto>) => {
       if (submitInFlight.current) return;
       submitInFlight.current = true;
       runController.current?.abort();
       setSubmitting(true);
       try {
-        const result = await executor.submit(code, language);
+        const result = await attempt();
         finish({ status: "result", mode: "submit", result });
         void queryClient.invalidateQueries({ queryKey: submissionsKey(slug) });
         if (result.verdict === "accepted") {
@@ -108,10 +118,17 @@ export function useExecution(slug: string, executor: Executor) {
         setSubmitting(false);
       }
     },
-    [executor, fail, finish, queryClient, slug],
+    [fail, finish, queryClient, slug],
   );
+  const submit = useCallback(
+    (code: string, language?: ProgrammingLanguage) => grade(() => executor.submit(code, language)),
+    [executor, grade],
+  );
+  const saveAgain = useCallback(async () => {
+    if (unsaved.current) await grade(unsaved.current.save);
+  }, [grade]);
 
   useEffect(() => () => runController.current?.abort(), []);
 
-  return { outcome, running, submitting, solvedNow, run, submit };
+  return { outcome, running, submitting, solvedNow, run, submit, saveAgain };
 }

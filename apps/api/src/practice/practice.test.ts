@@ -150,6 +150,36 @@ describe("GET /problems/:slug/tests", () => {
     expect(await at(ENDS)).toMatchObject({ tests: 200, runsIn: "browser" });
   });
 
+  // Catches: a contest that is over opening a problem that an upcoming one still needs closed.
+  it("stays closed while any one of its contests has not ended", async () => {
+    const old = { slug: "old-round", title: "Old", summary: "", format: "icpc" as const };
+    const [row] = await db
+      .insert(contest)
+      .values({
+        ...old,
+        startsAt: new Date("2029-01-01T10:00:00Z"),
+        endsAt: new Date("2029-01-01T12:00:00Z"),
+        rated: false,
+        contentHash: "y",
+      })
+      .returning({ id: contest.id });
+    const id = await problemId(CONTEST_SLUG);
+    await db
+      .insert(contestProblem)
+      .values({ contestId: row!.id, problemId: id, label: "A", position: 0 });
+    clock = () => new Date(STARTS.getTime() - 1);
+    expect((await client.get(`/api/problems/${CONTEST_SLUG}/tests`)).status).toBe(409);
+    await db.delete(contest).where(eq(contest.id, row!.id));
+  });
+
+  it("does not give out an archived problem", async () => {
+    const archived = (isArchived: boolean) =>
+      db.update(problem).set({ isArchived }).where(eq(problem.slug, "leaky-relu"));
+    await archived(true);
+    expect((await client.get("/api/problems/leaky-relu/tests")).status).toBe(404);
+    await archived(false);
+  });
+
   it("refuses a program problem and an unknown one", async () => {
     expect((await client.get(`/api/problems/${PROGRAM_SLUG}/tests`)).status).toBe(409);
     expect((await client.get("/api/problems/nope/tests")).status).toBe(404);
@@ -237,6 +267,10 @@ describe("POST /problems/:slug/practice", () => {
     const res = await send(SLUG, body);
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("60");
+    // Catches: parallel requests all being counted before any of them is stored.
+    await db.delete(submission);
+    const burst = await Promise.all(Array.from({ length: 25 }, () => send(SLUG, body)));
+    expect(burst.filter((r) => r.status === 200)).toHaveLength(10);
     const now = Date.now();
     clock = () => new Date(now + 61_000);
     expect((await send(SLUG, body)).status).toBe(200);
