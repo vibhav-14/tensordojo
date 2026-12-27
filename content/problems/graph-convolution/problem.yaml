@@ -1,0 +1,34 @@
+slug: graph-convolution
+title: "Graph Convolution"
+difficulty: medium
+tags: [neural-networks, linear-algebra]
+company: Google DeepMind
+function:
+  name: graph_convolution
+  parameters:
+    - name: nodes
+      type: "list[list[float]]"
+      description: "The features of each node."
+      example: "[[0], [2], [4], [6]]"
+    - name: senders
+      type: "list[int]"
+      description: "The node each edge starts from."
+      example: "[0, 1, 2, 3, 0]"
+    - name: receivers
+      type: "list[int]"
+      description: "The node each edge goes to."
+      example: "[1, 2, 0, 0, 3]"
+    - name: add_self_edges
+      type: "bool"
+      description: "Whether to add an edge from every node to itself."
+      example: "False"
+    - name: symmetric_normalization
+      type: "bool"
+      description: "Whether to normalize by the node degrees."
+      example: "False"
+  returns:
+    type: "list[list[float]]"
+    description: "The new features, one row per node."
+is_premium: false
+visualization: null
+related: [graph-attention, matrix-transpose]

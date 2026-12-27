@@ -1,0 +1,34 @@
+slug: autoencoder-backprop
+title: "Autoencoder Backprop"
+difficulty: medium
+tags: [neural-networks, optimization]
+company: Google DeepMind
+function:
+  name: autoencoder_backprop
+  parameters:
+    - name: x
+      type: "list[float]"
+      description: "One sample with D numbers."
+      example: "[1, 0]"
+    - name: w_e
+      type: "list[list[float]]"
+      description: "The encoder weights, K rows of D numbers."
+      example: "[[0, 0]]"
+    - name: b_e
+      type: "list[float]"
+      description: "The K encoder biases."
+      example: "[0]"
+    - name: w_d
+      type: "list[list[float]]"
+      description: "The decoder weights, D rows of K numbers."
+      example: "[[2], [0]]"
+    - name: b_d
+      type: "list[float]"
+      description: "The D decoder biases."
+      example: "[0, 0]"
+  returns:
+    type: "dict"
+    description: "The `loss`, and its gradient for `w_e`, `b_e`, `w_d` and `b_d`, each with the shape of that parameter."
+is_premium: false
+visualization: null
+related: [sigmoid, linear-regression-gd-step, mean-squared-error]

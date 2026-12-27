@@ -1,0 +1,26 @@
+slug: q-learning-agent
+title: "Q-Learning Agent"
+difficulty: medium
+tags: [reinforcement-learning]
+company: Google DeepMind
+function:
+  name: q_learning_agent
+  parameters:
+    - name: q_values
+      type: "list[list[float]]"
+      description: "The table of Q values: one row per state, one column per action."
+      example: "[[0, 0], [0, 1]]"
+    - name: transitions
+      type: "list[list[float]]"
+      description: "Rows of [state, action, reward, discount, next state], in the order they happened."
+      example: "[[0, 1, 0, 0.9, 1]]"
+    - name: step_size
+      type: "float"
+      description: "The step size alpha."
+      example: "0.5"
+  returns:
+    type: "list[list[float]]"
+    description: "The updated table, with the same shape as `q_values`."
+is_premium: false
+visualization: null
+related: [discounted-returns, linear-regression-gd-step]
