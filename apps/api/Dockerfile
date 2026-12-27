@@ -7,7 +7,8 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN pnpm install --frozen-lockfile --filter "@tensordojo/api..."
+# The root too: it holds TypeScript.
+RUN pnpm install --frozen-lockfile --filter tensordojo --filter "@tensordojo/api..."
 RUN pnpm --filter "@tensordojo/api..." build
 RUN pnpm --filter @tensordojo/api deploy --prod /out
 
