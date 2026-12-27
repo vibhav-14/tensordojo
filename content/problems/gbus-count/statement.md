@@ -65,8 +65,7 @@ City 7 is the last stop of the first bus and the first stop of the second. Neith
 ## Constraints
 
 - $1 \le T \le 10$.
-- Test set 1 has $1 \le N, P \le 50$ and city numbers from 1 to 500.
-- Test set 2 has $1 \le N, P \le 500$ and city numbers from 1 to 5000.
+- $1 \le N, P \le 500$. City numbers range from 1 to 5000 inclusive.
 - Each route has $A_i \le B_i$.
 - TensorDojo allows 2 seconds, 256 MB of memory and 65,536 bytes of input per run. The judge compares tokens exactly and ignores extra whitespace.
 

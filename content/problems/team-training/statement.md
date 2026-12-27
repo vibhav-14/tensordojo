@@ -51,7 +51,7 @@ In the second case, the two students rated 5 can play immediately. In the third,
 
 - $1 \le T \le 100$ and $1 \le S_i \le 10{,}000$.
 - $2 \le P \le N \le 10{,}000$ here. Google allowed up to 1,000 students in the first test set and 100,000 in the second. The local cap keeps a single case within the input budget.
-- TensorDojo allows 2 seconds, 256 MB of memory and 65,536 bytes of input per run. The judge compares output exactly after normalising line endings and trailing whitespace.
+- TensorDojo allows 2 seconds, 256 MB of memory and 65,536 bytes of input per run. The judge compares tokens exactly and ignores extra whitespace.
 
 ## Source
 

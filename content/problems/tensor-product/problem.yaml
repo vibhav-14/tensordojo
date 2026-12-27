@@ -1,7 +1,8 @@
 slug: tensor-product
 title: "Tensor Product"
 difficulty: easy
-tags: [linear-algebra, microsoft-quantum-katas]
+tags: [linear-algebra]
+company: Microsoft
 function:
   name: tensor_product
   parameters:

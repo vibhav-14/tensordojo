@@ -2,7 +2,7 @@ Implement `tensor_product(a, b)`. In this exercise the tensor product of two mat
 
 ## Formula
 
-With zero-based indices, the block in position $(i,j)$ is $A_{ij} B$. The entry in row $r$ and column $s$ of that block goes here.
+Let $A$ have shape $n \times m$ and $B$ have shape $k \times l$. Block $(i,j)$ is $A_{ij} B$. With zero-based indices, row $r$ and column $s$ within that block correspond to row $ik+r$ and column $jl+s$ of the result.
 
 $$
 (A \otimes B)_{ik+r,\,jl+s} = A_{ij} B_{rs}.
@@ -24,7 +24,7 @@ Input:  a = [[2, -1]], b = [[3], [4]]
 Output: [[6, -3], [8, -4]]
 ```
 
-The first column is twice $B$. The second column is its negative.
+The first column is twice $B$. The second column is $-B$.
 
 ```
 Input:  a = [[0, 2], [-1, 0]], b = [[1, 3], [4, 5]]
