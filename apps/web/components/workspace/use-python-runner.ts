@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { PythonRunner } from "./runner/python-runner";
 
-const createWorker = () =>
-  new Worker(new URL("./runner/python.worker.ts", import.meta.url), { type: "module" });
+// runner/python.worker.ts, as scripts/prepare-python.ts serves it.
+const createWorker = () => new Worker("/python/python.worker.js", { type: "module" });
 
 /** A Python runner for as long as the component lives. Nothing downloads until it is used. */
 export function usePythonRunner() {

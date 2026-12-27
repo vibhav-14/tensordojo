@@ -23,8 +23,8 @@ export function describeError(error: unknown, mode: ExecutionMode): FriendlyErro
     return {
       title: "Python could not start",
       message:
-        "Your code runs in this browser, which first downloads Python (about 16 MB). Check your " +
-        "connection and try again. Your code is saved.",
+        "Your code runs in this browser, which first has to download Python. Check your connection " +
+        "and try again. Your code is saved.",
       action: "retry",
     };
   }

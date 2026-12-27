@@ -1,14 +1,15 @@
 // Puts what the browser needs to run Python into public/ (git-ignored): Pyodide from its npm
-// package, the NumPy wheel that Pyodide's lock file names, and the Python files that run and
-// check a solution. Called by next.config.ts (`next dev`, `next build`) and before the
-// unit tests. The wheel is not in the
-// npm package, so it is downloaded once, and kept only if its hash is the one in the lock file.
+// package, the NumPy wheel that Pyodide's lock file names, the Python files that run and check a
+// solution, and the worker around them. Called by next.config.ts (`next dev`, `next build`) and
+// before the unit tests. The wheel is not in the npm package, so it is downloaded once, and kept
+// only if its hash is the one in the lock file.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
 
@@ -37,6 +38,16 @@ export async function preparePython() {
     ...RUNTIME_FILES.map((name) => copyFile(join(pyodide, name), join(runtime, name))),
     ...SOURCE_FILES.map((path) => copyFile(path, join(sources, basename(path)))),
   ]);
+
+  const runner = join(web, "components", "workspace", "runner");
+  for (const name of ["engine", "python.worker"]) {
+    const source = await readFile(join(runner, `${name}.ts`), "utf8");
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+    });
+    const constant = `const PYODIDE_VERSION = ${JSON.stringify(version)};\n`;
+    await writeFile(join(sources, `${name}.js`), constant + outputText);
+  }
 
   const { file_name: wheel, sha256 } = packages.numpy;
   const target = join(runtime, wheel);

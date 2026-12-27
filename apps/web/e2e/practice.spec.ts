@@ -59,7 +59,9 @@ test("run without an account, then sign up, submit and see the solve", async ({ 
   await page.getByRole("button", { name: "+ Add custom case" }).click();
   await page.getByRole("textbox", { name: /Inputs for custom case 1/ }).fill('{"logits": [7, 7]}');
   await run(page);
-  await expect(page.locator("#workspace-verdict")).toContainText("1 / 1 passed");
+  await expect(page.locator("#workspace-verdict")).toContainText("1 / 1 passed", {
+    timeout: 60_000,
+  });
   await expect(page.getByLabel("Expected")).toContainText("0.5");
 
   await page.getByRole("button", { name: "Submit" }).click();
@@ -115,6 +117,23 @@ test("the code cannot reach the network from Python", async ({ page }) => {
     timeout: 60_000,
   });
   await expect(page.locator("#workspace-console-body")).toContainText("AttributeError");
+});
+
+// Catches: a contest page's policy, which stays when you go on to a practice problem from there,
+// keeping Python from starting (see docs/contest-integrity.md).
+test("Python starts under a contest page's security policy", async ({ page }) => {
+  test.setTimeout(90_000);
+  const response = await page.goto("/compete/e2e-running-round/A");
+  expect(response!.headers()["content-security-policy"]).toContain("script-src 'self'");
+  const first = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const worker = new Worker("/python/python.worker.js", { type: "module" });
+        worker.onmessage = ({ data }) => resolve(data);
+        worker.onerror = () => resolve("worker error");
+      }),
+  );
+  expect(first).toEqual({ type: "ready" });
 });
 
 // Catches: the tests of a running contest's problem being served to browsers.

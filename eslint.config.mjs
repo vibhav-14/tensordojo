@@ -14,6 +14,7 @@ export default tseslint.config(
       "**/.venv/**",
       "content/**",
       "**/public/pyodide/**",
+      "**/public/python/**",
     ],
   },
   js.configs.recommended,

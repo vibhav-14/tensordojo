@@ -1,7 +1,12 @@
 // The Web Worker that runs a learner's Python: one worker per attempt (see python-runner.ts).
-import { version } from "pyodide/package.json";
-import { createEngine, PYTHON_SOURCES, type Engine } from "./engine";
+// Not bundled: Pyodide needs a module worker and Turbopack only makes classic ones, so
+// scripts/prepare-python.ts writes this file and engine.ts to public/python/ as JavaScript.
+// Restart `next dev` after changing either.
+import { createEngine, PYTHON_SOURCES, type Engine } from "./engine.js";
 import type { RunnerReply, RunnerRequest } from "./protocol";
+
+/** Written into the served file by scripts/prepare-python.ts. */
+declare const PYODIDE_VERSION: string;
 
 const reply = (message: RunnerReply) => postMessage(message);
 
@@ -20,11 +25,9 @@ const NETWORK_GLOBALS = [
 ];
 
 async function start(): Promise<Engine> {
-  const base = `/pyodide/${version}/`;
+  const base = `/pyodide/${PYODIDE_VERSION}/`;
   const [{ loadPyodide }, ...sources] = await Promise.all([
-    import(
-      /* webpackIgnore: true */ /* turbopackIgnore: true */ `${location.origin}${base}pyodide.mjs`
-    ),
+    import(`${base}pyodide.mjs`),
     ...PYTHON_SOURCES.map(async (name) => {
       const response = await fetch(`/python/${name}`);
       if (!response.ok) throw new Error(`/python/${name} answered ${response.status}`);

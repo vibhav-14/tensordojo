@@ -309,9 +309,9 @@ export class PythonRunner {
     }
     if (started?.type !== "ready") {
       attempt.end();
-      throw new RunnerUnavailableError(
-        started && "message" in started ? started.message : "Python did not start in time",
-      );
+      const why = started && "message" in started ? started.message : "it took too long";
+      console.warn("Python could not start:", why);
+      throw new RunnerUnavailableError(why);
     }
     if (!this.disposed) this.startSpare();
     return attempt;

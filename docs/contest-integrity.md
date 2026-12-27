@@ -69,7 +69,7 @@ Unrated contests get the locked editor and nothing else: no notice, no fullscree
 
 The API origin comes from `NEXT_PUBLIC_API_URL` when the config loads, so it is fixed at build time like the client's own API URL.
 
-A header applies to the document it arrived with, and a client-side navigation keeps the old document. So the solve view reloads itself once when it was reached by a client-side navigation from a page without the policy (it checks the navigation entry's URL). The other way round, the policy stays with the document when someone goes on to a practice page; nothing there needs a source it forbids. After that, moving between the contest's problems and its page stays in the same document, policy and fullscreen included.
+A header applies to the document it arrived with, and a client-side navigation keeps the old document. So the solve view reloads itself once when it was reached by a client-side navigation from a page without the policy (it checks the navigation entry's URL). The other way round, the policy stays with the document when someone goes on to a practice page; nothing there needs a source it forbids (Python runs in a worker, which has a policy of its own). After that, moving between the contest's problems and its page stays in the same document, policy and fullscreen included.
 
 With `'unsafe-inline'` scripts this policy limits where code and data come from and go to; it is not a defence against injected inline scripts. Nonces would let `script-src` drop `'unsafe-inline'`; that needs a proxy (middleware) to mint one per request and is left for later.
 
