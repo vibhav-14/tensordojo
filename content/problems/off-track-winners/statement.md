@@ -7,7 +7,7 @@ Every event of a race goes into one stream. Calculate the off-track count of eac
 - `events`: dictionaries with
   - `time`: when it happened, in milliseconds.
   - `type`: what happened. Only `"went_off_track"` and `"completed_race"` matter here. Ignore the others.
-  - `game` and `player`: two IDs.
+  - `game` and `player`: two IDs, which are integers.
   - `place`: the place of the player at that time. For `"completed_race"`, it is the finishing place.
 - `min_off_track`: how often a player must leave the track within one minute.
 - `max_place`: the worst finishing place that is still suspicious.
@@ -73,4 +73,4 @@ Player 4 leaves the track twice in the minute that starts at 60,000, for which $
 
 Confluent · [`player_off_track_detection.sql`, from the course "From Batch to Streaming: Modern Data Engineering Pipelines"](https://github.com/confluentinc/learn-data-engineering-exercises/blob/f3eaf6bfe6be64d985f7bc3be3ad03a154a3e001/sql/player_off_track_detection.sql) · [Apache License 2.0](https://github.com/confluentinc/learn-data-engineering-exercises/blob/f3eaf6bfe6be64d985f7bc3be3ad03a154a3e001/LICENSE)
 
-The repository has no copyright line. The kart-racing game, the windows, the join and the filter are Confluent's, whose exercise is written in Flink SQL. TensorDojo makes the two limits an input (Confluent uses 4 and 3), sorts the result, and explains the times at the edges of the windows and the join. The statement, examples and tests are new.
+The repository has no copyright line. The kart-racing game, the windows, the join and the filter are Confluent's, whose exercise is written in Flink SQL. TensorDojo makes the two limits an input (Confluent uses 4 and 3), sorts the result, and explains the times at the edges of the windows and the join. The task follows the comments in Confluent's query. The rest of the statement, the examples and the tests are new.

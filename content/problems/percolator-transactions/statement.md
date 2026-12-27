@@ -66,7 +66,7 @@ commands = [
 Output: ["ok", "locked", "ok", "ok", "ok", "ok", 6]
 ```
 
-Transactions 1 and 2 both want `a`. The second finds the lock and is rolled back. Its prewrite would now fail even after transaction 1 commits at 3, because `a` has a record after 2. A new attempt with the start timestamp 4 works.
+Transactions 1 and 2 both want `a`. The second finds the lock and is rolled back. Its prewrite would now fail even after transaction 1 commits at 3, because `a` has two records from 2 on: its own rollback at 2, and the commit at 3. A new attempt with the start timestamp 4 works.
 
 ## Constraints
 
@@ -80,4 +80,4 @@ Transactions 1 and 2 both want `a`. The second finds the lock and is rolled back
 
 PingCAP · [Project 4: Transactions, from the TinyKV course](https://github.com/talent-plan/tinykv/blob/cf7ed8da34fea520c7e2f909e23bd5c27414961a/doc/project4-Transaction.md) · [Apache License 2.0](https://github.com/talent-plan/tinykv/blob/cf7ed8da34fea520c7e2f909e23bd5c27414961a/LICENSE)
 
-Copyright 2022 PingCAP, Inc. The introduction, the protocol and the hints about each request are adapted from the course, where you build this in Go as part of a real server. TensorDojo leaves out primary keys, timeouts and scans, sends the commands one at a time, and fixes the order of the checks. The examples and tests are new, and several tests cover the same situations as the course's.
+Copyright 2022 PingCAP, Inc. The introduction, the protocol and the hints about each request are adapted from the course, where you build this in Go as part of a real server. TensorDojo leaves out primary keys, timeouts and scans, sends the commands one at a time, and fixes the order of the checks. A commit without a prewrite fails here, as the course's text says, although one of the course's tests accepts it. Two of the tests use data from the course's tests, and the examples and other tests are new.

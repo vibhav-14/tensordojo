@@ -368,7 +368,7 @@
   },
   {
     "id": "test-19",
-    "name": "the primary key is part of every index",
+    "name": "the primary key needs no second lookup",
     "inputs": {
       "primary_key": "a",
       "indexes": [

@@ -25,8 +25,8 @@ A dictionary from package name to score. It has only the packages whose score is
 ## Rules
 
 - **Names.** A dotted name counts for itself and for every package above it. `com.example.app` counts for `com`, `com.example` and `com.example.app`.
-- **Use.** Every line that starts with `import ` and names something, as in `import com.example.app.Button;`, is one use of that name and of every package above it.
-- **Popular.** Sort all used names by their number of uses, from high to low. The first `top_n` are popular. Names with the same number of uses are sorted alphabetically.
+- **Use.** Every line that starts with `import `, as in `import com.example.app.Button;`, is one use of that name and of every package above it.
+- **Popular.** Sort all used names by their number of uses, from high to low. The first `top_n` are popular. Names with the same number of uses are sorted alphabetically, in the order in which Python sorts strings.
 - **Help.** Count the lines of a file that contain `FIXME` or `TODO` in capitals. A line that contains both, or one of them twice, counts once. The whole count goes to the package on the file's `package` line and to every package above it. A file without a `package` line adds to nobody's count.
 - A popular package with no lines that ask for help has no score.
 
@@ -67,4 +67,4 @@ There are 3 uses of `org` and 2 of `org.db`, but only the most used name counts 
 
 Google Cloud · [`JavaProjectsThatNeedHelp.py`, from the data analysis course labs](https://github.com/GoogleCloudPlatform/training-data-analyst/blob/55c49a83ce3e769f8dd952b578e6c8c9ea304b23/courses/data_analysis/lab2/python/JavaProjectsThatNeedHelp.py) · [Apache License 2.0](https://github.com/GoogleCloudPlatform/training-data-analyst/blob/55c49a83ce3e769f8dd952b578e6c8c9ea304b23/LICENSE)
 
-Copyright Google Inc. 2018. The lab's pipeline runs on Apache Beam and reads its files from BigQuery. TensorDojo passes the files as text, makes the number of popular packages an input, and settles ties between them alphabetically. The statement, examples and tests are new.
+Copyright Google Inc. 2018. The lab's pipeline runs on Apache Beam and reads its files from BigQuery. TensorDojo passes the files as text, makes the number of popular packages an input, only accepts `import` and `package` as whole words (the lab also matches a line such as `important = 1;`), and settles ties between them alphabetically. The statement, examples and tests are new.

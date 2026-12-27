@@ -66,4 +66,4 @@ The second heartbeat has a higher version, but its `conf_ver` is lower, so it is
 
 PingCAP · [Project 3, part C: "Collect region heartbeat", from the TinyKV course](https://github.com/talent-plan/tinykv/blob/cf7ed8da34fea520c7e2f909e23bd5c27414961a/doc/project3-MultiRaftKV.md) · [Apache License 2.0](https://github.com/talent-plan/tinykv/blob/cf7ed8da34fea520c7e2f909e23bd5c27414961a/LICENSE)
 
-Copyright 2022 PingCAP, Inc. The check and the reasons for it are adapted from the course, where you write it in Go. In the course, keys are bytes, and a function you are given removes the overlapping regions. TensorDojo uses integers as keys and spells that step out. The examples and tests are new.
+Copyright 2022 PingCAP, Inc. The check and the reasons for it are adapted from the course, where you write it in Go. In the course, keys are bytes, and a function you are given removes the overlapping regions. TensorDojo uses integers as keys, spells that step out, and stores every heartbeat that is not stale, where the course lets you skip those that change nothing. The examples and tests are new.

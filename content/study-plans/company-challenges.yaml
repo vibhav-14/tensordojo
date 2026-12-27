@@ -23,7 +23,7 @@ sections:
     description: "Follow players of Confluent's kart-racing game, and mine Java source code as in a Google Cloud lab."
     problems: [cohort-retention, off-track-winners, java-packages-need-help]
   - title: "Inside a distributed database"
-    description: "Decode messages as in Google's Rust course, then build the core steps of PingCAP's database courses."
+    description: "Decode messages as in Google's Rust course, then build two parts of the scheduler from PingCAP's TinyKV course."
     problems: [protobuf-person, stale-heartbeats, region-rebalance]
   - title: "Transactions and query plans"
     description: "Commit safely across many keys, and drop the indexes that cannot win. Both are from PingCAP."

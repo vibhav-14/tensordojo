@@ -1,7 +1,7 @@
 slug: index-candidates
 title: "Which Indexes Are Worth a Look?"
 difficulty: hard
-tags: [infrastructure, optimization]
+tags: [infrastructure, system-design]
 company: PingCAP
 function:
   name: index_candidates

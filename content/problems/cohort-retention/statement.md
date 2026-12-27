@@ -46,7 +46,7 @@ months = [11, 12, 13]
 Output: {"2024-02": {"signups": 2, "retention": [100.0, 50.0, 0.0]}}
 ```
 
-The player signed up on a leap day. One day before 28 February 2025, 11 months are complete. The other player comes back on 28 February 2025, which completes 12.
+The player signed up on a leap day. On 27 February 2025, only 11 months are complete. There is no 29 February in 2025, so the 12th month is complete on the 28th, when the other player comes back.
 
 ## Constraints
 
@@ -58,4 +58,4 @@ The player signed up on a leap day. One day before 28 February 2025, 11 months a
 
 Confluent · [`retention_by_month.sql`, from the course "From Batch to Streaming: Modern Data Engineering Pipelines"](https://github.com/confluentinc/learn-data-engineering-exercises/blob/f3eaf6bfe6be64d985f7bc3be3ad03a154a3e001/sql/retention_by_month.sql) · [Apache License 2.0](https://github.com/confluentinc/learn-data-engineering-exercises/blob/f3eaf6bfe6be64d985f7bc3be3ad03a154a3e001/LICENSE)
 
-The repository has no copyright line. The cohorts, the percentages and the five periods are Confluent's, whose exercise is written in Flink SQL. TensorDojo makes the periods an input and defines what happens at the end of a short month. The statement, examples and tests are new.
+The repository has no copyright line. The cohorts, the percentages and the five periods are Confluent's, whose exercise is written in Flink SQL. TensorDojo makes the periods an input, uses days without a time, and defines what happens at the end of a short month. The task follows the comments in Confluent's query. The rest of the statement, the examples and the tests are new.

@@ -188,7 +188,7 @@
   },
   {
     "id": "test-6",
-    "name": "the versions of two overlapping regions differ in both counters",
+    "name": "the epochs of two overlapping regions differ in both counters",
     "inputs": {
       "heartbeats": [
         {
@@ -243,7 +243,7 @@
   },
   {
     "id": "test-7",
-    "name": "a newer replica count with an older version",
+    "name": "one counter is newer, the other is older",
     "inputs": {
       "heartbeats": [
         {

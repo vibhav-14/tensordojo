@@ -1,4 +1,4 @@
-Services that talk to each other over gRPC send their messages in the protobuf binary encoding. Build a parser for it. Don't worry, it's simpler than it seems!
+Services that talk to each other over gRPC usually send their messages in the protobuf binary encoding. Build a parser for it. Don't worry, it's simpler than it seems!
 
 Fully parsing a protobuf message requires knowing the types of the fields, indexed by their field numbers. That is typically provided in a `proto` file. Yours decodes this one:
 
@@ -40,6 +40,8 @@ A dictionary with
 | 2 | Len | a varint with a length, then that many bytes |
 | 5 | I32 | exactly 4 bytes |
 
+The types 3 and 4 are obsolete and do not appear.
+
 - An `int32` such as `Person.id` is sent as a Varint. A `string` is sent as Len with its UTF-8 bytes. A `PhoneNumber` is sent as Len too, and its bytes are the encoding of the inner message.
 - Fields can come in any order. If a field that is not repeated appears more than once, the last one counts.
 - A newer version of the sender may know fields that this `proto` file does not. Skip every field with an unknown number, in both messages.
@@ -70,4 +72,4 @@ The name is empty and the ID is 0. The tag `1a` is field 3 with a length of `16`
 
 Google · Comprehensive Rust · [Exercise: Protobuf Parsing](https://github.com/google/comprehensive-rust/blob/b1e42e52ed99a07801b5b53327cabadace10ce7f/src/lifetimes/exercise.md) · [CC BY 4.0](https://github.com/google/comprehensive-rust/blob/b1e42e52ed99a07801b5b53327cabadace10ce7f/LICENSE-CC-BY)
 
-Copyright 2023 and 2024 Google LLC. The introduction, the `proto` file and the explanation of the encoding are adapted from the exercise, and its code and tests are licensed under the [Apache License 2.0](https://github.com/google/comprehensive-rust/blob/b1e42e52ed99a07801b5b53327cabadace10ce7f/LICENSE). In Google's Rust course you complete a parser that works on slices. TensorDojo asks for the whole parser in Python, spells out the varint format, and adds the two wire types with a fixed size, which can appear in fields to skip. Both examples and some of the tests use the course's messages, and the other tests are new.
+Copyright 2023 and 2024 Google LLC. The introduction, the `proto` file and the explanation of the encoding are adapted from the exercise, and its code and tests are licensed under the [Apache License 2.0](https://github.com/google/comprehensive-rust/blob/b1e42e52ed99a07801b5b53327cabadace10ce7f/LICENSE). In Google's Rust course you complete a parser that works on slices. TensorDojo asks for the whole parser in Python, passes the bytes as hexadecimal text, spells out the varint format and allows its full 10 bytes (the course stops at 7), and adds the two wire types with a fixed size, which can appear in fields to skip. Both examples and some of the tests use the course's messages, and the other tests are new.

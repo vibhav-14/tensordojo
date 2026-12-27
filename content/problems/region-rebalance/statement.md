@@ -67,7 +67,7 @@ Store 4 is the emptiest, but it has been out of contact for too long. Store 3 is
 
 ## Constraints
 
-- 1 to 200 stores and 0 to 2,000 regions. All IDs are different positive integers.
+- 1 to 200 stores and 0 to 2,000 regions. IDs are positive integers. No two stores share an ID, and no two regions do, but a store and a region can have the same one.
 - The replicas of a region are on different stores, all of them in `stores`.
 - Sizes and times are integers from 0 to $10^9$.
 - The answer must match exactly.
@@ -76,4 +76,4 @@ Store 4 is the emptiest, but it has been out of contact for too long. Store 3 is
 
 PingCAP · [Project 3, part C: "Implement region balance scheduler", from the TinyKV course](https://github.com/talent-plan/tinykv/blob/cf7ed8da34fea520c7e2f909e23bd5c27414961a/doc/project3-MultiRaftKV.md) · [Apache License 2.0](https://github.com/talent-plan/tinykv/blob/cf7ed8da34fea520c7e2f909e23bd5c27414961a/LICENSE)
 
-Copyright 2022 PingCAP, Inc. The scheduler and the reasons for its steps are adapted from the course, where you write it in Go. The course picks a random region where several qualify. TensorDojo takes the lowest ID, and ends the round when the selected region cannot move. Some tests follow the course's own (Copyright 2017 PingCAP, Inc.), and the examples and other tests are new.
+Copyright 2022 PingCAP, Inc. The scheduler and the reasons for its steps are adapted from the course, where you write it in Go. The course picks a random region where several qualify. TensorDojo takes the lowest ID, ends the round when the selected region cannot move, and leaves out the target number of replicas per region. Some tests follow the course's own (Copyright 2017 PingCAP, Inc.), and the examples and other tests are new.
