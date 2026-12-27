@@ -53,7 +53,7 @@ The first transition ends an episode with reward 1, which sets $Q(1, 0) = 0.5$. 
 
 - Up to 1,000 states, 50 actions and 5,000 transitions.
 - Discounts and the step size are between 0 and 1.
-- Answers are compared with a relative tolerance of $10^{-6}$.
+- Answers are compared with a relative tolerance of $10^{-6}$ and an absolute tolerance of $10^{-8}$.
 
 ## Source
 

@@ -70,4 +70,4 @@ Two code neurons, and biases that are not 0.
 
 Google DeepMind · [Introduction to Unsupervised Learning](https://github.com/google-deepmind/educational/blob/04e4e644ea46ab50cca33406ac803d206d547391/colabs/summer_schools/intro_to_unsupervised_learning.ipynb) · [Apache License 2.0](https://github.com/google-deepmind/educational/blob/04e4e644ea46ab50cca33406ac803d206d547391/LICENSE)
 
-Copyright 2022 DeepMind Technologies Limited. The explanation, network and gradients come from the notebook. Its training code evaluates σ' at the activity after the sigmoid; this problem follows the notebook's formulas, which are right. Rule 2, the examples and the tests are new.
+Copyright 2021 DeepMind Technologies Limited. The explanation, network and gradients come from the notebook. Its training code evaluates σ' at the activity after the sigmoid; this problem follows the notebook's formulas, which are right. Rule 2, the examples and the tests are new.

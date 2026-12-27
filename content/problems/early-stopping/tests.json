@@ -93,6 +93,29 @@
   },
   {
     "id": "test-5",
+    "name": "stop at the first rise, not at the best loss",
+    "inputs": {
+      "phi_train": [
+        [2, 0],
+        [0, 0.5]
+      ],
+      "y_train": [2, -2],
+      "phi_val": [
+        [1, 1]
+      ],
+      "y_val": [-3],
+      "learning_rate": 0.25,
+      "num_steps": 30
+    },
+    "expected": {
+      "weights": [0.0, 0.0],
+      "val_loss": 9.0,
+      "steps": 0
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
     "name": "one step allowed",
     "inputs": {
       "phi_train": [
@@ -115,7 +138,7 @@
     "is_public": false
   },
   {
-    "id": "test-6",
+    "id": "test-7",
     "name": "the learning rate is too high",
     "inputs": {
       "phi_train": [
@@ -138,7 +161,7 @@
     "is_public": false
   },
   {
-    "id": "test-7",
+    "id": "test-8",
     "name": "sets of different sizes",
     "inputs": {
       "phi_train": [
@@ -165,7 +188,7 @@
     "is_public": false
   },
   {
-    "id": "test-8",
+    "id": "test-9",
     "name": "a wave and ten samples",
     "inputs": {
       "phi_train": [
@@ -195,7 +218,7 @@
     "is_public": false
   },
   {
-    "id": "test-9",
+    "id": "test-10",
     "name": "another wave",
     "inputs": {
       "phi_train": [
@@ -225,7 +248,7 @@
     "is_public": false
   },
   {
-    "id": "test-10",
+    "id": "test-11",
     "name": "forty samples",
     "inputs": {
       "phi_train": [

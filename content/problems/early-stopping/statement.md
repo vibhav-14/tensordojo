@@ -65,7 +65,7 @@ Only three steps are allowed, and the validation loss is still falling after the
 
 - Up to 200 samples in each set (at least 1), 1 to 20 features and up to 5,000 steps. `num_steps` can be 0.
 - No loss overflows. In every test, the validation losses before and after a step differ by more than rounding errors.
-- Answers are compared with a relative tolerance of $10^{-6}$.
+- Answers are compared with a relative tolerance of $10^{-6}$ and an absolute tolerance of $10^{-8}$.
 
 ## Source
 

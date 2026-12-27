@@ -1,6 +1,6 @@
 slug: autoencoder-backprop
 title: "Autoencoder Backprop"
-difficulty: hard
+difficulty: medium
 tags: [neural-networks, optimization]
 company: Google DeepMind
 function:

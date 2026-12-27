@@ -17,6 +17,9 @@ function:
   returns:
     type: "dict"
     description: "`posterior`: the belief in each source, and `likelihood`: the likelihood of the data point."
+tolerance:
+  rtol: 1.0e-6
+  atol: 1.0e-18
 is_premium: false
 visualization: null
 related: [gmm-responsibilities, em-gaussian-mixture, multinomial-naive-bayes]

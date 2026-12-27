@@ -65,4 +65,4 @@ With self edges, node 0 has 3 outgoing and 3 incoming edges. Nodes 2 and 3 have 
 
 Google DeepMind · [Introduction to Graph Neural Nets with JAX/jraph](https://github.com/google-deepmind/educational/blob/04e4e644ea46ab50cca33406ac803d206d547391/colabs/summer_schools/intro_to_graph_nets_tutorial_with_jraph.ipynb) · [Apache License 2.0](https://github.com/google-deepmind/educational/blob/04e4e644ea46ab50cca33406ac803d206d547391/LICENSE)
 
-Copyright 2021 DeepMind Technologies Limited. The explanation, the graph of the examples and the answer of the first example are DeepMind's, and the layer follows its `GraphConvolution`. TensorDojo leaves out the trainable update of the nodes. The other tests are new. The method comes from [Kipf and Welling](https://arxiv.org/abs/1609.02907).
+Copyright 2022 by the Authors (Lisa Wang, DeepMind, and Nikola Jovanović, ETH Zurich). The explanation, the graph of the examples and the answer of the first example are DeepMind's, and the layer follows its `GraphConvolution`. TensorDojo leaves out the trainable update of the nodes. The other tests are new. The method comes from [Kipf and Welling](https://arxiv.org/abs/1609.02907).

@@ -8,7 +8,7 @@ If the reward for episode $i$ at time step $t$ is $r_{i,t}$, and the discount fa
 
 $$r(\tau_i) = \sum_{t=1}^{T_i} \gamma^t\, r_{i,t}$$
 
-where $T_i$ is the episode length. Time steps count from 1, so the first reward is already multiplied by $\gamma$.
+where $\tau_i$ is what happened in episode $i$ and $T_i$ is the episode length. Time steps count from 1, so the first reward is already multiplied by $\gamma$.
 
 ## Input
 
@@ -41,7 +41,7 @@ With a discount of 1 the return is the plain sum of the rewards.
 
 - Up to 1,000 episodes with up to 10,000 rewards each. An episode without rewards has a return of 0.
 - $0 \le \gamma \le 1$. Rewards are at most $10^6$ in size.
-- Answers are compared with a relative tolerance of $10^{-6}$.
+- Answers are compared with a relative tolerance of $10^{-6}$ and an absolute tolerance of $10^{-8}$.
 
 ## Source
 

@@ -31,4 +31,4 @@ function:
     description: "The new features, one row per node."
 is_premium: false
 visualization: null
-related: [graph-attention, tiled-matmul]
+related: [graph-attention, matrix-transpose]

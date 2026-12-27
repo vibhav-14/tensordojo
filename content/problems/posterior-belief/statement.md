@@ -43,11 +43,11 @@ All three sources are equally active, so only the likelihoods matter. The last s
 ## Constraints
 
 - 1 to 1,000 sources. Activities are positive and at most $10^9$.
-- Likelihoods are between 0 and 1, and at least one is positive.
+- Likelihoods are between 0 and 1, and at least one is positive. Positive likelihoods are at least $10^{-12}$.
 - Answers are compared with a relative tolerance of $10^{-6}$.
 
 ## Source
 
 Google DeepMind · [Introduction to Unsupervised Learning](https://github.com/google-deepmind/educational/blob/04e4e644ea46ab50cca33406ac803d206d547391/colabs/summer_schools/intro_to_unsupervised_learning.ipynb) · [Apache License 2.0](https://github.com/google-deepmind/educational/blob/04e4e644ea46ab50cca33406ac803d206d547391/LICENSE)
 
-Copyright 2022 DeepMind Technologies Limited. The question and the numbers of the first example are DeepMind's own, from a task in the notebook. TensorDojo extended it from two sources to any number. The other examples and the tests are new. The notebook's printed solution gives the likelihood as about .13; the exact value is 1.3/101, about 0.0129.
+Copyright 2021 DeepMind Technologies Limited. The question and the numbers of the first example are DeepMind's own, from a task in the notebook. TensorDojo extended it from two sources to any number. The other examples and the tests are new. The notebook's printed solution gives the likelihood as about .13; the exact value is 1.3/101, about 0.0129.

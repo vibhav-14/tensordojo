@@ -1,6 +1,7 @@
 https://github.com/google-deepmind/educational
 Copyright 2021 DeepMind Technologies Limited.
 Copyright 2022 DeepMind Technologies Limited.
+Copyright 2022 by the Authors.
 
                                  Apache License
                            Version 2.0, January 2004

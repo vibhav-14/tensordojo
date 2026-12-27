@@ -63,10 +63,10 @@ With no steps the parameters stay as they are, and only the loss is computed.
 
 - 1 to 2,000 samples, 1 to 20 clusters and up to 100 steps.
 - Initial variances and priors are positive. In every test, all variances stay above $10^{-6}$ and all priors above $10^{-9}$.
-- Answers are compared with a relative tolerance of $10^{-6}$.
+- Answers are compared with a relative tolerance of $10^{-6}$ and an absolute tolerance of $10^{-8}$.
 
 ## Source
 
 Google DeepMind · [Introduction to Unsupervised Learning](https://github.com/google-deepmind/educational/blob/04e4e644ea46ab50cca33406ac803d206d547391/colabs/summer_schools/intro_to_unsupervised_learning.ipynb) · [Apache License 2.0](https://github.com/google-deepmind/educational/blob/04e4e644ea46ab50cca33406ac803d206d547391/LICENSE)
 
-Copyright 2022 DeepMind Technologies Limited. The explanation, formulas and steps come from the notebook, from its functions `e_step_gaussian_mixture`, `m_step_gaussian_mixture` and `loss_gaussian_mixture`. Rule 2 is TensorDojo's: the notebook's code divides by zero for such samples. The examples and tests are new.
+Copyright 2021 DeepMind Technologies Limited. The explanation, formulas and steps come from the notebook, from its functions `e_step_gaussian_mixture`, `m_step_gaussian_mixture` and `loss_gaussian_mixture`. Rule 2 is TensorDojo's: the notebook's code divides by zero for such samples. The examples and tests are new.
