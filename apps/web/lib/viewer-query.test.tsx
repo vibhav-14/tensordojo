@@ -199,6 +199,35 @@ describe("signing in and out", () => {
     expect(result.current.session).toMatchObject({ user: null, viewerId: undefined });
   });
 
+  // Catches: React rendering between two listeners of one focus event, so that the cache is emptied
+  // while the page still asks for the previous user's copies.
+  it("tells everybody of a focus at once", async () => {
+    const add = vi.spyOn(window, "addEventListener");
+    session = signedIn("alice");
+    const { result, unmount } = setup(useAll);
+    await waitFor(() => expect(result.current.greeting.data).toBe("for alice"));
+    expect(add.mock.calls.filter(([type]) => String(type) === "focus")).toHaveLength(1);
+    unmount();
+    add.mockRestore();
+  });
+
+  // Catches: a session that ended on the server, which no focus or sign-out reports, leaving what
+  // it loaded for whoever signs in next in this tab.
+  it("forgets a learner whose session ended, and one who was replaced", async () => {
+    session = signedIn("alice");
+    const { client, result } = setup(useAll);
+    const refetchSession = () => client.refetchQueries({ queryKey: SESSION_QUERY_KEY });
+    await waitFor(() => expect(result.current.greeting.data).toBe("for alice"));
+    session = signedIn("bob");
+    await act(refetchSession);
+    await waitFor(() => expect(result.current.greeting.data).toBe("for bob"));
+    expect(client.getQueryData(greetingQuery("alice").queryKey)).toBeUndefined();
+    session = signedIn(null);
+    await act(refetchSession);
+    await waitFor(() => expect(result.current.greeting.data).toBe("for null"));
+    expect(client.getQueryData(greetingQuery("bob").queryKey)).toBeUndefined();
+  });
+
   it("never shows whoever was signed in before while the next person's lookup runs", async () => {
     session = signedIn("alice");
     const { result } = setup(useAll);

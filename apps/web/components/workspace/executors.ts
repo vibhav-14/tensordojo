@@ -74,9 +74,9 @@ export function browserExecutor(
       throw new ProblemChangedError(error.message);
     }
   };
-  const loadTests = async () => {
+  const loadTests = async (options?: { retry: false }) => {
     try {
-      return await refreshing(queryClient.fetchQuery(testsQuery));
+      return await refreshing(queryClient.fetchQuery({ ...testsQuery, ...options }));
     } catch (error) {
       // These two say what is wrong; anything else is the connection or our server.
       const known = error instanceof ApiError && [404, 429].includes(error.status);
@@ -91,7 +91,8 @@ export function browserExecutor(
         id: id ?? `custom-${i + 1}`,
         inputs: inputs as JsonValue,
       }));
-      const tests = await loadTests().catch(async (error: unknown) => {
+      // Once, because there is another copy to go on with.
+      const tests = await loadTests({ retry: false }).catch(async (error: unknown) => {
         // Trying code out must not need our server: the site itself holds the tests as well.
         if (!(error instanceof TestsUnavailableError)) throw error;
         const siteTests = await queryClient.fetchQuery(siteTestsQuery).catch(() => null);

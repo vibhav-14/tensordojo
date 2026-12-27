@@ -9,19 +9,20 @@ const listeners = new Set<() => void>();
 const hasCookie = () =>
   document.cookie.split("; ").some((cookie) => cookie === `${SIGNED_IN_COOKIE}=1`);
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  // Another tab may have signed in or out.
-  window.addEventListener("focus", listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("focus", listener);
-  };
-}
-
 /** Call when a request may have changed the cookie: browsers do not report that everywhere. */
 export function signedInMayHaveChanged(): void {
   for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void): () => void {
+  // Another tab may have signed in or out. One event listener for everybody: React renders between
+  // two of them, and part of the page would then still belong to the previous user.
+  if (listeners.size === 0) window.addEventListener("focus", signedInMayHaveChanged);
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("focus", signedInMayHaveChanged);
+  };
 }
 
 /**

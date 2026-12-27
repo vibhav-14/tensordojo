@@ -53,4 +53,16 @@ describe("FilterBar", () => {
     expect(screen.getByRole("searchbox", { name: "Search problems" })).toHaveValue("soft");
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  // Catches: a level chosen before the scripts ran throwing away the search in the address, which
+  // the page has not read by then.
+  it("says nothing about the search unless there is or was one", () => {
+    const { onChange, setFilters } = renderBar({ page: 1 });
+    fireEvent.click(screen.getByRole("radio", { name: "Easy" }));
+    expect(onChange).toHaveBeenLastCalledWith({ difficulty: "easy" });
+    setFilters({ page: 1, q: "soft" });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Hard" }));
+    expect(onChange).toHaveBeenLastCalledWith({ q: undefined, difficulty: "hard" });
+  });
 });

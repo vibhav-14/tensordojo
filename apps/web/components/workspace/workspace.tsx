@@ -88,6 +88,13 @@ interface WorkspaceProps {
 
 /** The problem page's client side: statement, editor, console. */
 export function Workspace({ slug, ...view }: WorkspaceProps) {
+  // Another account starts afresh: the results on screen are the previous one's. Signing in or out
+  // is no reason to lose them.
+  const { viewerId } = useSession();
+  const [account, setAccount] = useState({ id: viewerId ?? null, changes: 0 });
+  if (viewerId && viewerId !== account.id) {
+    setAccount({ id: viewerId, changes: account.changes + (account.id === null ? 0 : 1) });
+  }
   // A problem's own page brings the problem as visitors see it; a learner's copy has their mark.
   const { data, isError } = useViewerQuery((viewer) => problemDetailQuery(slug, viewer));
   // A session that ends while somebody works must not take the editor away until the visitors' copy
@@ -106,7 +113,7 @@ export function Workspace({ slug, ...view }: WorkspaceProps) {
       </div>
     );
   }
-  return <WorkspaceView problem={problem} {...view} />;
+  return <WorkspaceView key={account.changes} problem={problem} {...view} />;
 }
 
 function WorkspaceView({
@@ -409,7 +416,7 @@ function WorkspaceView({
             <TabsContent value="submissions" className="pt-3">
               <SubmissionsPanel
                 slug={slug}
-                mayFetch={mayCallApi}
+                viewer={engagementViewer ?? null}
                 sessionLoading={sessionLoading}
                 signInHref={signInHref}
               />

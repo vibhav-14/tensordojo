@@ -14,6 +14,7 @@ import { fetchStaticFile } from "@/lib/static-file";
 // Under the catalogue's ["problems"] prefix, so invalidating that refreshes the detail too.
 /** Every viewer's copy of a problem. */
 export const problemDetailKey = (slug: string) => ["problems", "detail", slug] as const;
+/** Every viewer's submissions for a problem. */
 export const submissionsKey = (slug: string) => ["submissions", slug] as const;
 
 export const problemPath = (slug: string) => `/api/problems/${encodeURIComponent(slug)}`;
@@ -27,6 +28,8 @@ export function problemDetailQuery(slug: string, viewerId: string | null) {
   });
 }
 
+/** A small file; Run then goes on with the site's own copy. */
+const PRACTICE_TESTS_TIMEOUT_MS = 10_000;
 // As long as the API lets caches keep them, so a page left open notices a contest closing them.
 const PRACTICE_TESTS_STALE_MS = 60_000;
 
@@ -41,18 +44,21 @@ export function practiceTestsQuery(slug: string, visitor: boolean) {
     queryFn: ({ signal }) =>
       visitor
         ? fetchStaticFile<PracticeTestsDto>(`/data/tests/${slug}.json`, signal)
-        : apiFetch<PracticeTestsDto>(`${problemPath(slug)}/tests`, { signal }),
+        : apiFetch<PracticeTestsDto>(`${problemPath(slug)}/tests`, {
+            signal,
+            timeoutMs: PRACTICE_TESTS_TIMEOUT_MS,
+          }),
     staleTime: PRACTICE_TESTS_STALE_MS,
   });
 }
 
-/** The signed-in user's latest submissions; only enabled once we know who that is. */
-export function submissionsQuery(slug: string, enabled: boolean) {
+/** A learner's latest submissions; not fetched for a visitor (null). */
+export function submissionsQuery(slug: string, viewer: string | null) {
   return queryOptions({
-    queryKey: submissionsKey(slug),
+    queryKey: [...submissionsKey(slug), viewer] as const,
     queryFn: ({ signal }) =>
       apiFetch<SubmissionSummaryDto[]>(`${problemPath(slug)}/submissions`, { signal }),
-    enabled,
+    enabled: viewer !== null,
   });
 }
 

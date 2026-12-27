@@ -75,20 +75,26 @@ export function useAfterSignIn(): () => Promise<void> {
 }
 
 /**
- * Once this browser is no longer signed in, drops every cached result, so nothing of the previous
- * user stays in memory for whoever uses it next, and refetches what is on screen as a visitor. It
- * follows the cookie, so it also sees an expired session and a sign-out in another tab; after
- * signing out here, call signedInMayHaveChanged.
+ * Once somebody is no longer signed in, or somebody else is, drops every cached result, so nothing
+ * of the previous user stays in memory for the next, and refetches what is on screen. That covers
+ * a sign-out in another tab and an expired session; after signing out here, call
+ * signedInMayHaveChanged.
  *
  * Rendered after the page, whose queries by then no longer ask for the previous user's copies.
  */
 export function ForgetOnSignOut() {
   const queryClient = useQueryClient();
-  const maybeSignedIn = useMaybeSignedIn();
-  const before = useRef(maybeSignedIn);
+  const { viewerId } = useSession();
+  const last = useRef<string | null>(null);
   useEffect(() => {
-    if (before.current && !maybeSignedIn) void queryClient.resetQueries();
-    before.current = maybeSignedIn;
-  }, [maybeSignedIn, queryClient]);
+    if (viewerId === undefined || viewerId === last.current) return;
+    const somebodyLeft = last.current !== null;
+    last.current = viewerId;
+    if (!somebodyLeft) return;
+    void queryClient.resetQueries({
+      // Who the next one is has just been asked.
+      predicate: ({ queryKey }) => viewerId === null || queryKey[0] !== SESSION_QUERY_KEY[0],
+    });
+  }, [queryClient, viewerId]);
   return null;
 }

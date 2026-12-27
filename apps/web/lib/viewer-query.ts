@@ -47,5 +47,6 @@ export function useViewerQuery<T, K extends QueryKey>(
   // A placeholder answers another question (the list before a filter), so it does not stand in.
   const standsIn = visitors.data !== undefined && !visitors.isPlaceholderData;
   const shown = standsIn || unknown ? visitors : own;
-  return { ...shown, viewerId: undefined };
+  // Without data there is nobody's copy to mistake, and the page may say whose is missing.
+  return { ...shown, viewerId: shown === own ? viewerId : undefined };
 }
