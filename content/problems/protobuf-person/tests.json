@@ -1,0 +1,524 @@
+[
+  {
+    "id": "test-1",
+    "name": "a name and an ID",
+    "inputs": {
+      "message": "0a044576616e1016"
+    },
+    "expected": {
+      "name": "Evan",
+      "id": 22,
+      "phones": []
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "one phone number",
+    "inputs": {
+      "message": "0a0010001a160a0e2b313233342d3737372d393039301204686f6d65"
+    },
+    "expected": {
+      "name": "",
+      "id": 0,
+      "phones": [
+        {
+          "number": "+1234-777-9090",
+          "type": "home"
+        }
+      ]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "two phone numbers",
+    "inputs": {
+      "message": "0a076d617877656c6c102a1a160a0e2b313230322d3535352d313231321204686f6d651a180a0e2b313830302d3836372d3533303812066d6f62696c65"
+    },
+    "expected": {
+      "name": "maxwell",
+      "id": 42,
+      "phones": [
+        {
+          "number": "+1202-555-1212",
+          "type": "home"
+        },
+        {
+          "number": "+1800-867-5308",
+          "type": "mobile"
+        }
+      ]
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "only an ID",
+    "inputs": {
+      "message": "102a"
+    },
+    "expected": {
+      "name": "",
+      "id": 42,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "only a name",
+    "inputs": {
+      "message": "0a0e62656175746966756c206e616d65"
+    },
+    "expected": {
+      "name": "beautiful name",
+      "id": 0,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "an empty message",
+    "inputs": {
+      "message": ""
+    },
+    "expected": {
+      "name": "",
+      "id": 0,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "an ID of several bytes",
+    "inputs": {
+      "message": "10ffffffff070a03416461"
+    },
+    "expected": {
+      "name": "Ada",
+      "id": 2147483647,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "a name longer than 127 bytes",
+    "inputs": {
+      "message": "0ad801576f6c66657363686c6567656c737465696e68617573656e626572676572646f72666620576f6c66657363686c6567656c737465696e68617573656e626572676572646f72666620576f6c66657363686c6567656c737465696e68617573656e626572676572646f72666620576f6c66657363686c6567656c737465696e68617573656e626572676572646f72666620576f6c66657363686c6567656c737465696e68617573656e626572676572646f72666620576f6c66657363686c6567656c737465696e68617573656e626572676572646f7266662010ac02"
+    },
+    "expected": {
+      "name": "Wolfeschlegelsteinhausenbergerdorff Wolfeschlegelsteinhausenbergerdorff Wolfeschlegelsteinhausenbergerdorff Wolfeschlegelsteinhausenbergerdorff Wolfeschlegelsteinhausenbergerdorff Wolfeschlegelsteinhausenbergerdorff ",
+      "id": 300,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "the length counts bytes, not characters",
+    "inputs": {
+      "message": "0a125a6fc3ab204d75c3b16f7a20e58c97e4baac10051a0f0a062b3836203130120562c3bc726f"
+    },
+    "expected": {
+      "name": "Zo\u00eb Mu\u00f1oz \u5317\u4eac",
+      "id": 5,
+      "phones": [
+        {
+          "number": "+86 10",
+          "type": "b\u00fcro"
+        }
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "fields in another order",
+    "inputs": {
+      "message": "1a0e1204776f726b0a062b343420323010091a080a062b31203535350a054772616365"
+    },
+    "expected": {
+      "name": "Grace",
+      "id": 9,
+      "phones": [
+        {
+          "number": "+44 20",
+          "type": "work"
+        },
+        {
+          "number": "+1 555",
+          "type": ""
+        }
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "the last value counts",
+    "inputs": {
+      "message": "0a084f6c64204e616d6510010a084e6577204e616d6510c8011a100a033131310a033232321204686f6d65"
+    },
+    "expected": {
+      "name": "New Name",
+      "id": 200,
+      "phones": [
+        {
+          "number": "222",
+          "type": "home"
+        }
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "unknown varint and text fields",
+    "inputs": {
+      "message": "208080808080200a054c696e75734a086e69636b6e616d65104d7800"
+    },
+    "expected": {
+      "name": "Linus",
+      "id": 77,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "unknown fields with a fixed size",
+    "inputs": {
+      "message": "310a026869100701020a07426172626172613d10630a01100c"
+    },
+    "expected": {
+      "name": "Barbara",
+      "id": 12,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "field numbers above 15",
+    "inputs": {
+      "message": "8001058a0104746578740a064564736765729001631058880803ca3e046d6f7265"
+    },
+    "expected": {
+      "name": "Edsger",
+      "id": 88,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "unknown fields in a phone number",
+    "inputs": {
+      "message": "0a04416c616e1a1c1880808080200a062b34392033309a010178450a01611212036661781004"
+    },
+    "expected": {
+      "name": "Alan",
+      "id": 4,
+      "phones": [
+        {
+          "number": "+49 30",
+          "type": "fax"
+        }
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-16",
+    "name": "an empty phone number",
+    "inputs": {
+      "message": "1a001a061204686f6d65108201"
+    },
+    "expected": {
+      "name": "",
+      "id": 130,
+      "phones": [
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "home"
+        }
+      ]
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-17",
+    "name": "a varint of 10 bytes",
+    "inputs": {
+      "message": "28ffffffffffffffffff0110060a034b656e"
+    },
+    "expected": {
+      "name": "Ken",
+      "id": 6,
+      "phones": []
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-18",
+    "name": "a large message",
+    "inputs": {
+      "message": "1a19f0018be4e3b2f9e9a5e2070a0c2b3432343434393034333838a949c034fda7331e9244e234027062bd8b01e2f345f21a0a48b496bd9ae59af6eb071a0e0a0c2b31323933323934373639391a0e1204776f726b18c596c6d9af90688a1907616568647265671a0812066d6f62696c651a0b8002b38da9dfdd82a2be0bd0089da3c186a9b5fdf6321a17d001ebcec0b1869ecd8e090a0a2b3832383033313233391a0a40e1c7f8a0f78edce401b945fcd6d9b751ab4b491a19e801b5d986affae9b8a6050a0c2b35303537363031393735380a0b52642045626564746865651a190a0c2b34313930383633303638319001b39acda289d0b0eb091a1e1204776f726b609cea80ffb0eafd96080a0c2b35383830333934303135321a190a0c2b3133363132363138343737b001d3d0cbbc9c8788b50e1a0e0a0c2b34363638343732343632301a1e1204776f726bc001e685ead8f4f3bbd90a0a0b2b36333635353436313635bab6010269693a086b6e6963706866701a160a0c2b393533323532313638363812066d6f62696c65909b01bbbd92a7d8ead9e43f8945c64a99a6511abee51a0e0a0c2b39393638373631383035301a061204686f6d651a1e0a0b2b373133383935313433328801ffe2f8ccc6e7b1c7061204686f6d651a141204776f726b0a0c2b393730393331353638373489b1017f47969aa5921deb1a1212066d6f62696c6570e8e1a1e7d3a38fac021a0e0a0c2b31353935313530333431381a061204686f6d651a0e0a0c2b32393839383635363736341a180a0b2b31343433313831333534d001a4cef496a2e6c0bb0f9136326cc7dcf2d433b41a0bc001fda7d98ee794b5f20cfd02b16cae971a141204776f726b0a0c2b3135303732393335333830d5af010f9a6d651a0e0a0c2b38393739333436373138319538e1cf72311a1312066d6f62696c65d8019de98ebff7a9a3a80781950161533cd42738b8a6b95fac2736fc31cbb31595174744d65b1a0be801d4bfc6bd95e39a9b021a1f8802de99d691fcc98ca60f0a0c2b36323136323534323436301204776f726b1a061204776f726b1a1e38bd97dec09ff584fc071204686f6d650a0c2b31343436363534363832331a141204776f726b0a0c2b35353335323131373036361a0b900283acb5e5919ea5c40f1a2112066d6f62696c650a0c2b3634353636313336303735a001e5b8829ef3e59df50dd05fcf93ce82a2bebcb21e1a0812066d6f62696c6510ac88e9431a0812066d6f62696c651a0e0a0c2b36353033383339303730301a0e0a0c2b33313832313036353938341a1fe8018ed09cb6d6fae6ac041204686f6d650a0c2b36333733323337313335371a1e1204776f726b0a0c2b363932343938313539303678f3a2e18aff93f6ae091a0a50f9caafec9290bab808f55beea5b4631a1840e3fd84a3ecdcd2e90e0a0c2b36373938333638393233331a0b800291a78687f8c290ec0c1a12a802d3d4f7d5f088a74312066d6f62696c651a190a0c2b31353932343930353530338002a3eac5bbd9aa9bf20fb9b401af92bd65cd8d2561e2ae01066966616c75641a190a0c2b3338303436333238323936d8018391c6978eace38b07cd22dc4effd71a061204686f6d651a1260d4ae9acea7bbb2ed0112066d6f62696c651a0e0a0c2b31383730363734373732371a1020caf9f5d6b8c885e10f1204686f6d65f59f01168f330d1a21a00182fb9fbaf78295fd0a12066d6f62696c650a0c2b35303032303838323638361a180a0c2b3938363038353039373835308493e0cc9ef7f5ad0a1a0a80019ff2fa8ad9ff8f48995308d0f9079eae1af91a180a0c2b363934323232333731313068c68aa7b2aacfa495011a0ba802d5f4c2a5acc8cf9d0a1a1212066d6f62696c6578d7a7c2eb83a08fee061a0812066d6f62696c65990be741fb5e3f5b30f31a1f0a0c2b3833323735313133333737a802bc93efe6fa99eaa4081204776f726bdaa401056b77617777904e918f9ae1c8c9f8c170d13971c957b224e6a3901a198001e6c3caf0959fed99060a0c2b3731383736343734343036e2700963706270736c6b6669"
+    },
+    "expected": {
+      "name": "Rd Ebedthee",
+      "id": 142230572,
+      "phones": [
+        {
+          "number": "+42444904388",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "+12932947699",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "work"
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "+828031239",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "+50576019758",
+          "type": ""
+        },
+        {
+          "number": "+41908630681",
+          "type": ""
+        },
+        {
+          "number": "+58803940152",
+          "type": "work"
+        },
+        {
+          "number": "+13612618477",
+          "type": ""
+        },
+        {
+          "number": "+46684724620",
+          "type": ""
+        },
+        {
+          "number": "+6365546165",
+          "type": "work"
+        },
+        {
+          "number": "+95325216868",
+          "type": "mobile"
+        },
+        {
+          "number": "+99687618050",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "home"
+        },
+        {
+          "number": "+7138951432",
+          "type": "home"
+        },
+        {
+          "number": "+97093156874",
+          "type": "work"
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "+15951503418",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "home"
+        },
+        {
+          "number": "+29898656764",
+          "type": ""
+        },
+        {
+          "number": "+1443181354",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "+15072935380",
+          "type": "work"
+        },
+        {
+          "number": "+89793467181",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "+62162542460",
+          "type": "work"
+        },
+        {
+          "number": "",
+          "type": "work"
+        },
+        {
+          "number": "+14466546823",
+          "type": "home"
+        },
+        {
+          "number": "+55352117066",
+          "type": "work"
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "+64566136075",
+          "type": "mobile"
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "+65038390700",
+          "type": ""
+        },
+        {
+          "number": "+31821065984",
+          "type": ""
+        },
+        {
+          "number": "+63732371357",
+          "type": "home"
+        },
+        {
+          "number": "+69249815906",
+          "type": "work"
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "+67983689233",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "+15924905503",
+          "type": ""
+        },
+        {
+          "number": "+38046328296",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "home"
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "+18706747727",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "home"
+        },
+        {
+          "number": "+50020882686",
+          "type": "mobile"
+        },
+        {
+          "number": "+98608509785",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "+69422237110",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": ""
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "",
+          "type": "mobile"
+        },
+        {
+          "number": "+83275113377",
+          "type": "work"
+        },
+        {
+          "number": "+71876474406",
+          "type": ""
+        }
+      ]
+    },
+    "is_public": false
+  }
+]

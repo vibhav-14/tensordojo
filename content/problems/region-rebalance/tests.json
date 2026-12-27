@@ -1,0 +1,3095 @@
+[
+  {
+    "id": "test-1",
+    "name": "a follower before a leader",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 90,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 50,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 20,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 7,
+          "size": 10,
+          "leader": 1,
+          "followers": [2],
+          "pending": []
+        },
+        {
+          "id": 8,
+          "size": 10,
+          "leader": 2,
+          "followers": [1],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [8, 1, 3],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "the difference is too small",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 100,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 60,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 4,
+          "size": 5,
+          "up": true,
+          "down_time": 7200
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 20,
+          "leader": 1,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a pending replica goes first",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 160,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 70,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 150,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 4,
+          "size": 100,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 10,
+          "leader": 1,
+          "followers": [2, 3],
+          "pending": []
+        },
+        {
+          "id": 2,
+          "size": 10,
+          "leader": 1,
+          "followers": [2, 3],
+          "pending": []
+        },
+        {
+          "id": 3,
+          "size": 10,
+          "leader": 2,
+          "followers": [1, 3],
+          "pending": [1]
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [3, 1, 4],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "one replica, to the emptiest store",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 60,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 80,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 80,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 4,
+          "size": 160,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 10,
+          "leader": 4,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [1, 4, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "the emptiest store is out of service",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 60,
+          "up": false,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 80,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 80,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 4,
+          "size": 160,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 10,
+          "leader": 4,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [1, 4, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "every store has a replica",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 160,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 150,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 140,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 10,
+          "leader": 1,
+          "followers": [2, 3],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "a new store",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 160,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 150,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 140,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 4,
+          "size": 20,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 5,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 10,
+          "leader": 1,
+          "followers": [2, 3],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [1, 1, 5],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "the only other store is larger",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 160,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 150,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 140,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 7,
+          "size": 200,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 10,
+          "leader": 1,
+          "followers": [2, 3],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "the largest store holds nothing in the list",
+    "inputs": {
+      "stores": [
+        {
+          "id": 9,
+          "size": 900,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 1,
+          "size": 40,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 280,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 60,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 6,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 10,
+          "leader": 1,
+          "followers": [2, 3],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [1, 2, 6],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "exactly two times the size",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 100,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 60,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 20,
+          "leader": 1,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "one more than two times the size",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 101,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 60,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 20,
+          "leader": 1,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [1, 1, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "exactly the longest down time",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 500,
+          "up": true,
+          "down_time": 1800
+        },
+        {
+          "id": 2,
+          "size": 90,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 0,
+          "up": true,
+          "down_time": 1801
+        }
+      ],
+      "regions": [
+        {
+          "id": 4,
+          "size": 30,
+          "leader": 1,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [4, 1, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "the largest store is out of contact",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 900,
+          "up": true,
+          "down_time": 9999
+        },
+        {
+          "id": 2,
+          "size": 500,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 4,
+          "size": 700,
+          "up": false,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 5,
+          "size": 20,
+          "leader": 1,
+          "followers": [2],
+          "pending": []
+        },
+        {
+          "id": 6,
+          "size": 20,
+          "leader": 2,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [5, 2, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "pending on another store does not count",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 300,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 200,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 4,
+          "size": 10,
+          "leader": 1,
+          "followers": [2],
+          "pending": [2]
+        },
+        {
+          "id": 9,
+          "size": 10,
+          "leader": 2,
+          "followers": [1],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [9, 1, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "the leader is on the emptiest store",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 300,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 50,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 4,
+          "size": 10,
+          "leader": 2,
+          "followers": [1],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [4, 1, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-16",
+    "name": "a pending leader",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 300,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 200,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 4,
+          "size": 10,
+          "leader": 2,
+          "followers": [1],
+          "pending": []
+        },
+        {
+          "id": 9,
+          "size": 10,
+          "leader": 1,
+          "followers": [2],
+          "pending": [1]
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [9, 1, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-17",
+    "name": "no second try with a smaller region",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 300,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 200,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 150,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 4,
+          "size": 80,
+          "leader": 2,
+          "followers": [1],
+          "pending": []
+        },
+        {
+          "id": 9,
+          "size": 10,
+          "leader": 1,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-18",
+    "name": "no second try with another store",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 300,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 280,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 10,
+          "leader": 1,
+          "followers": [2, 3],
+          "pending": []
+        },
+        {
+          "id": 2,
+          "size": 10,
+          "leader": 2,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-19",
+    "name": "the lowest IDs win",
+    "inputs": {
+      "stores": [
+        {
+          "id": 8,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 5,
+          "size": 300,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 3,
+          "size": 300,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 6,
+          "size": 10,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 12,
+          "size": 5,
+          "leader": 5,
+          "followers": [3],
+          "pending": []
+        },
+        {
+          "id": 11,
+          "size": 5,
+          "leader": 5,
+          "followers": [3],
+          "pending": []
+        },
+        {
+          "id": 2,
+          "size": 5,
+          "leader": 3,
+          "followers": [],
+          "pending": []
+        },
+        {
+          "id": 1,
+          "size": 5,
+          "leader": 5,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [11, 3, 6],
+    "is_public": false
+  },
+  {
+    "id": "test-20",
+    "name": "no regions",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 50,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 0,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [],
+      "max_down_time": 1800
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-21",
+    "name": "no suitable store",
+    "inputs": {
+      "stores": [
+        {
+          "id": 1,
+          "size": 500,
+          "up": false,
+          "down_time": 0
+        },
+        {
+          "id": 2,
+          "size": 0,
+          "up": true,
+          "down_time": 5000
+        }
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "size": 1,
+          "leader": 1,
+          "followers": [],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-22",
+    "name": "cluster 1",
+    "inputs": {
+      "stores": [
+        {
+          "id": 256,
+          "size": 487,
+          "up": false,
+          "down_time": 1801
+        },
+        {
+          "id": 52,
+          "size": 414,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 221,
+          "size": 675,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 276,
+          "size": 323,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 370,
+          "size": 1514,
+          "up": false,
+          "down_time": 0
+        },
+        {
+          "id": 148,
+          "size": 594,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 382,
+          "size": 551,
+          "up": false,
+          "down_time": 1801
+        },
+        {
+          "id": 170,
+          "size": 912,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 234,
+          "size": 378,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 89,
+          "size": 744,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 395,
+          "size": 589,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 297,
+          "size": 38,
+          "up": true,
+          "down_time": 30
+        }
+      ],
+      "regions": [
+        {
+          "id": 903,
+          "size": 20,
+          "leader": 370,
+          "followers": [395, 234],
+          "pending": []
+        },
+        {
+          "id": 2856,
+          "size": 8,
+          "leader": 221,
+          "followers": [297, 256],
+          "pending": [221]
+        },
+        {
+          "id": 2069,
+          "size": 67,
+          "leader": 370,
+          "followers": [89, 221],
+          "pending": []
+        },
+        {
+          "id": 2000,
+          "size": 44,
+          "leader": 370,
+          "followers": [234, 256],
+          "pending": []
+        },
+        {
+          "id": 737,
+          "size": 39,
+          "leader": 221,
+          "followers": [52, 89],
+          "pending": []
+        },
+        {
+          "id": 383,
+          "size": 14,
+          "leader": 382,
+          "followers": [52, 256],
+          "pending": []
+        },
+        {
+          "id": 1394,
+          "size": 31,
+          "leader": 276,
+          "followers": [52, 234],
+          "pending": []
+        },
+        {
+          "id": 2864,
+          "size": 83,
+          "leader": 370,
+          "followers": [89, 395],
+          "pending": []
+        },
+        {
+          "id": 7,
+          "size": 79,
+          "leader": 89,
+          "followers": [170, 370],
+          "pending": []
+        },
+        {
+          "id": 163,
+          "size": 45,
+          "leader": 256,
+          "followers": [234, 276],
+          "pending": []
+        },
+        {
+          "id": 2905,
+          "size": 18,
+          "leader": 234,
+          "followers": [276, 89],
+          "pending": []
+        },
+        {
+          "id": 2789,
+          "size": 24,
+          "leader": 52,
+          "followers": [370, 89],
+          "pending": []
+        },
+        {
+          "id": 1212,
+          "size": 49,
+          "leader": 52,
+          "followers": [170, 89],
+          "pending": []
+        },
+        {
+          "id": 464,
+          "size": 47,
+          "leader": 148,
+          "followers": [382, 89],
+          "pending": []
+        },
+        {
+          "id": 175,
+          "size": 32,
+          "leader": 382,
+          "followers": [370, 148],
+          "pending": []
+        },
+        {
+          "id": 1530,
+          "size": 19,
+          "leader": 221,
+          "followers": [170, 148],
+          "pending": []
+        },
+        {
+          "id": 1563,
+          "size": 82,
+          "leader": 276,
+          "followers": [256, 52],
+          "pending": [276, 256]
+        },
+        {
+          "id": 2900,
+          "size": 65,
+          "leader": 148,
+          "followers": [382, 221],
+          "pending": []
+        },
+        {
+          "id": 1070,
+          "size": 46,
+          "leader": 170,
+          "followers": [148, 382],
+          "pending": []
+        },
+        {
+          "id": 2316,
+          "size": 59,
+          "leader": 382,
+          "followers": [395, 370],
+          "pending": []
+        },
+        {
+          "id": 2859,
+          "size": 65,
+          "leader": 170,
+          "followers": [89, 52],
+          "pending": []
+        },
+        {
+          "id": 2134,
+          "size": 39,
+          "leader": 382,
+          "followers": [221, 89],
+          "pending": []
+        },
+        {
+          "id": 1928,
+          "size": 86,
+          "leader": 89,
+          "followers": [221, 395],
+          "pending": []
+        },
+        {
+          "id": 2086,
+          "size": 88,
+          "leader": 221,
+          "followers": [148, 256],
+          "pending": []
+        },
+        {
+          "id": 1806,
+          "size": 65,
+          "leader": 170,
+          "followers": [395, 89],
+          "pending": []
+        },
+        {
+          "id": 1893,
+          "size": 30,
+          "leader": 370,
+          "followers": [170, 221],
+          "pending": []
+        },
+        {
+          "id": 95,
+          "size": 61,
+          "leader": 370,
+          "followers": [221, 170],
+          "pending": []
+        },
+        {
+          "id": 2901,
+          "size": 68,
+          "leader": 234,
+          "followers": [395, 256],
+          "pending": []
+        },
+        {
+          "id": 588,
+          "size": 30,
+          "leader": 148,
+          "followers": [297, 395],
+          "pending": [148, 395]
+        },
+        {
+          "id": 598,
+          "size": 83,
+          "leader": 395,
+          "followers": [89, 370],
+          "pending": []
+        },
+        {
+          "id": 1343,
+          "size": 47,
+          "leader": 148,
+          "followers": [382, 370],
+          "pending": []
+        },
+        {
+          "id": 997,
+          "size": 28,
+          "leader": 382,
+          "followers": [276, 256],
+          "pending": []
+        },
+        {
+          "id": 158,
+          "size": 42,
+          "leader": 370,
+          "followers": [234, 170],
+          "pending": []
+        },
+        {
+          "id": 869,
+          "size": 41,
+          "leader": 234,
+          "followers": [148, 52],
+          "pending": []
+        },
+        {
+          "id": 1485,
+          "size": 29,
+          "leader": 148,
+          "followers": [276, 221],
+          "pending": []
+        },
+        {
+          "id": 677,
+          "size": 84,
+          "leader": 256,
+          "followers": [382, 221],
+          "pending": []
+        },
+        {
+          "id": 1963,
+          "size": 60,
+          "leader": 370,
+          "followers": [221, 148],
+          "pending": []
+        },
+        {
+          "id": 882,
+          "size": 69,
+          "leader": 52,
+          "followers": [234, 395],
+          "pending": []
+        },
+        {
+          "id": 432,
+          "size": 90,
+          "leader": 148,
+          "followers": [382, 276],
+          "pending": []
+        },
+        {
+          "id": 759,
+          "size": 26,
+          "leader": 370,
+          "followers": [395, 256],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [7, 170, 297],
+    "is_public": false
+  },
+  {
+    "id": "test-23",
+    "name": "cluster 2",
+    "inputs": {
+      "stores": [
+        {
+          "id": 57,
+          "size": 774,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 8,
+          "size": 499,
+          "up": false,
+          "down_time": 0
+        },
+        {
+          "id": 247,
+          "size": 272,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 197,
+          "size": 293,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 134,
+          "size": 739,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 37,
+          "size": 1020,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 277,
+          "size": 928,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 123,
+          "size": 796,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 268,
+          "size": 1062,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 390,
+          "size": 203,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 379,
+          "size": 1486,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 382,
+          "size": 244,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1271,
+          "size": 25,
+          "leader": 37,
+          "followers": [268, 134],
+          "pending": []
+        },
+        {
+          "id": 1208,
+          "size": 9,
+          "leader": 134,
+          "followers": [379, 123],
+          "pending": []
+        },
+        {
+          "id": 537,
+          "size": 66,
+          "leader": 379,
+          "followers": [277, 37],
+          "pending": []
+        },
+        {
+          "id": 2586,
+          "size": 5,
+          "leader": 277,
+          "followers": [57, 382],
+          "pending": []
+        },
+        {
+          "id": 80,
+          "size": 66,
+          "leader": 379,
+          "followers": [123, 134],
+          "pending": []
+        },
+        {
+          "id": 2149,
+          "size": 53,
+          "leader": 390,
+          "followers": [134, 247],
+          "pending": []
+        },
+        {
+          "id": 937,
+          "size": 35,
+          "leader": 277,
+          "followers": [8, 379],
+          "pending": []
+        },
+        {
+          "id": 1283,
+          "size": 83,
+          "leader": 379,
+          "followers": [8, 197],
+          "pending": []
+        },
+        {
+          "id": 1693,
+          "size": 49,
+          "leader": 134,
+          "followers": [268, 197],
+          "pending": [197]
+        },
+        {
+          "id": 604,
+          "size": 42,
+          "leader": 134,
+          "followers": [8, 37],
+          "pending": []
+        },
+        {
+          "id": 1852,
+          "size": 44,
+          "leader": 57,
+          "followers": [8, 247],
+          "pending": []
+        },
+        {
+          "id": 2631,
+          "size": 67,
+          "leader": 8,
+          "followers": [268, 37],
+          "pending": []
+        },
+        {
+          "id": 109,
+          "size": 35,
+          "leader": 123,
+          "followers": [197, 37],
+          "pending": []
+        },
+        {
+          "id": 745,
+          "size": 51,
+          "leader": 277,
+          "followers": [57, 8],
+          "pending": []
+        },
+        {
+          "id": 2793,
+          "size": 73,
+          "leader": 37,
+          "followers": [247, 379],
+          "pending": [379]
+        },
+        {
+          "id": 1874,
+          "size": 25,
+          "leader": 57,
+          "followers": [247, 123],
+          "pending": [57]
+        },
+        {
+          "id": 1804,
+          "size": 74,
+          "leader": 134,
+          "followers": [268, 277],
+          "pending": []
+        },
+        {
+          "id": 2201,
+          "size": 26,
+          "leader": 57,
+          "followers": [134, 247],
+          "pending": [247]
+        },
+        {
+          "id": 348,
+          "size": 5,
+          "leader": 268,
+          "followers": [134, 57],
+          "pending": []
+        },
+        {
+          "id": 665,
+          "size": 63,
+          "leader": 277,
+          "followers": [379, 382],
+          "pending": []
+        },
+        {
+          "id": 318,
+          "size": 65,
+          "leader": 382,
+          "followers": [8, 379],
+          "pending": []
+        },
+        {
+          "id": 2926,
+          "size": 58,
+          "leader": 123,
+          "followers": [382, 268],
+          "pending": []
+        },
+        {
+          "id": 1084,
+          "size": 43,
+          "leader": 268,
+          "followers": [197, 247],
+          "pending": []
+        },
+        {
+          "id": 1984,
+          "size": 83,
+          "leader": 277,
+          "followers": [197, 123],
+          "pending": []
+        },
+        {
+          "id": 462,
+          "size": 8,
+          "leader": 8,
+          "followers": [379, 247],
+          "pending": [247]
+        },
+        {
+          "id": 1539,
+          "size": 53,
+          "leader": 268,
+          "followers": [123, 382],
+          "pending": []
+        },
+        {
+          "id": 1625,
+          "size": 78,
+          "leader": 268,
+          "followers": [379, 134],
+          "pending": []
+        },
+        {
+          "id": 2805,
+          "size": 33,
+          "leader": 277,
+          "followers": [268, 37],
+          "pending": []
+        },
+        {
+          "id": 1510,
+          "size": 6,
+          "leader": 379,
+          "followers": [123, 390],
+          "pending": []
+        },
+        {
+          "id": 729,
+          "size": 48,
+          "leader": 134,
+          "followers": [37, 379],
+          "pending": []
+        },
+        {
+          "id": 1670,
+          "size": 21,
+          "leader": 8,
+          "followers": [390, 379],
+          "pending": [8]
+        },
+        {
+          "id": 2772,
+          "size": 28,
+          "leader": 379,
+          "followers": [134, 57],
+          "pending": []
+        },
+        {
+          "id": 167,
+          "size": 42,
+          "leader": 379,
+          "followers": [57, 390],
+          "pending": []
+        },
+        {
+          "id": 700,
+          "size": 46,
+          "leader": 37,
+          "followers": [268, 134],
+          "pending": []
+        },
+        {
+          "id": 989,
+          "size": 6,
+          "leader": 390,
+          "followers": [8, 134],
+          "pending": []
+        },
+        {
+          "id": 87,
+          "size": 75,
+          "leader": 37,
+          "followers": [134, 390],
+          "pending": []
+        },
+        {
+          "id": 662,
+          "size": 52,
+          "leader": 57,
+          "followers": [379, 123],
+          "pending": []
+        },
+        {
+          "id": 398,
+          "size": 11,
+          "leader": 123,
+          "followers": [277, 8],
+          "pending": []
+        },
+        {
+          "id": 2383,
+          "size": 43,
+          "leader": 277,
+          "followers": [57, 134],
+          "pending": []
+        },
+        {
+          "id": 2124,
+          "size": 66,
+          "leader": 134,
+          "followers": [57, 8],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [109, 37, 390],
+    "is_public": false
+  },
+  {
+    "id": "test-24",
+    "name": "cluster 3",
+    "inputs": {
+      "stores": [
+        {
+          "id": 324,
+          "size": 189,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 88,
+          "size": 1412,
+          "up": false,
+          "down_time": 30
+        },
+        {
+          "id": 120,
+          "size": 516,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 122,
+          "size": 554,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 241,
+          "size": 912,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 176,
+          "size": 1160,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 398,
+          "size": 672,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 320,
+          "size": 709,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 100,
+          "size": 285,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 199,
+          "size": 209,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 38,
+          "size": 457,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 373,
+          "size": 487,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 1302,
+          "size": 65,
+          "leader": 176,
+          "followers": [199, 38],
+          "pending": []
+        },
+        {
+          "id": 79,
+          "size": 81,
+          "leader": 176,
+          "followers": [88, 320],
+          "pending": []
+        },
+        {
+          "id": 1130,
+          "size": 6,
+          "leader": 241,
+          "followers": [100, 120],
+          "pending": []
+        },
+        {
+          "id": 355,
+          "size": 5,
+          "leader": 176,
+          "followers": [199, 122],
+          "pending": []
+        },
+        {
+          "id": 856,
+          "size": 38,
+          "leader": 122,
+          "followers": [241, 324],
+          "pending": []
+        },
+        {
+          "id": 2084,
+          "size": 17,
+          "leader": 38,
+          "followers": [88, 176],
+          "pending": []
+        },
+        {
+          "id": 1355,
+          "size": 49,
+          "leader": 398,
+          "followers": [88, 120],
+          "pending": []
+        },
+        {
+          "id": 2214,
+          "size": 71,
+          "leader": 100,
+          "followers": [176, 38],
+          "pending": []
+        },
+        {
+          "id": 2470,
+          "size": 24,
+          "leader": 373,
+          "followers": [320, 324],
+          "pending": []
+        },
+        {
+          "id": 1585,
+          "size": 59,
+          "leader": 241,
+          "followers": [88, 320],
+          "pending": []
+        },
+        {
+          "id": 1981,
+          "size": 79,
+          "leader": 122,
+          "followers": [88, 176],
+          "pending": []
+        },
+        {
+          "id": 161,
+          "size": 58,
+          "leader": 122,
+          "followers": [320, 176],
+          "pending": []
+        },
+        {
+          "id": 2911,
+          "size": 45,
+          "leader": 88,
+          "followers": [241, 120],
+          "pending": []
+        },
+        {
+          "id": 1495,
+          "size": 17,
+          "leader": 320,
+          "followers": [38, 120],
+          "pending": []
+        },
+        {
+          "id": 1023,
+          "size": 89,
+          "leader": 122,
+          "followers": [100, 320],
+          "pending": []
+        },
+        {
+          "id": 287,
+          "size": 18,
+          "leader": 373,
+          "followers": [88, 176],
+          "pending": []
+        },
+        {
+          "id": 2096,
+          "size": 60,
+          "leader": 320,
+          "followers": [122, 373],
+          "pending": []
+        },
+        {
+          "id": 2513,
+          "size": 44,
+          "leader": 120,
+          "followers": [38, 241],
+          "pending": []
+        },
+        {
+          "id": 1221,
+          "size": 18,
+          "leader": 100,
+          "followers": [120, 122],
+          "pending": []
+        },
+        {
+          "id": 2574,
+          "size": 48,
+          "leader": 38,
+          "followers": [120, 320],
+          "pending": []
+        },
+        {
+          "id": 2709,
+          "size": 46,
+          "leader": 120,
+          "followers": [176, 88],
+          "pending": []
+        },
+        {
+          "id": 1328,
+          "size": 80,
+          "leader": 199,
+          "followers": [120, 88],
+          "pending": []
+        },
+        {
+          "id": 2331,
+          "size": 22,
+          "leader": 38,
+          "followers": [324, 100],
+          "pending": []
+        },
+        {
+          "id": 211,
+          "size": 70,
+          "leader": 373,
+          "followers": [100, 122],
+          "pending": [373]
+        },
+        {
+          "id": 2305,
+          "size": 32,
+          "leader": 398,
+          "followers": [241, 88],
+          "pending": []
+        },
+        {
+          "id": 2984,
+          "size": 9,
+          "leader": 38,
+          "followers": [398, 373],
+          "pending": []
+        },
+        {
+          "id": 2332,
+          "size": 17,
+          "leader": 120,
+          "followers": [373, 122],
+          "pending": []
+        },
+        {
+          "id": 310,
+          "size": 28,
+          "leader": 38,
+          "followers": [176, 320],
+          "pending": []
+        },
+        {
+          "id": 2580,
+          "size": 53,
+          "leader": 241,
+          "followers": [373, 176],
+          "pending": []
+        },
+        {
+          "id": 510,
+          "size": 35,
+          "leader": 120,
+          "followers": [398, 320],
+          "pending": []
+        },
+        {
+          "id": 56,
+          "size": 90,
+          "leader": 120,
+          "followers": [241, 88],
+          "pending": []
+        },
+        {
+          "id": 965,
+          "size": 75,
+          "leader": 324,
+          "followers": [122, 320],
+          "pending": []
+        },
+        {
+          "id": 1852,
+          "size": 59,
+          "leader": 373,
+          "followers": [199, 176],
+          "pending": []
+        },
+        {
+          "id": 2259,
+          "size": 89,
+          "leader": 88,
+          "followers": [373, 241],
+          "pending": []
+        },
+        {
+          "id": 483,
+          "size": 21,
+          "leader": 324,
+          "followers": [120, 88],
+          "pending": []
+        },
+        {
+          "id": 1791,
+          "size": 9,
+          "leader": 324,
+          "followers": [100, 398],
+          "pending": []
+        },
+        {
+          "id": 274,
+          "size": 66,
+          "leader": 398,
+          "followers": [373, 320],
+          "pending": []
+        },
+        {
+          "id": 1569,
+          "size": 22,
+          "leader": 373,
+          "followers": [398, 38],
+          "pending": []
+        },
+        {
+          "id": 2954,
+          "size": 45,
+          "leader": 398,
+          "followers": [38, 122],
+          "pending": []
+        },
+        {
+          "id": 1997,
+          "size": 69,
+          "leader": 398,
+          "followers": [38, 320],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [161, 176, 324],
+    "is_public": false
+  },
+  {
+    "id": "test-25",
+    "name": "cluster 4",
+    "inputs": {
+      "stores": [
+        {
+          "id": 38,
+          "size": 449,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 167,
+          "size": 310,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 140,
+          "size": 335,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 345,
+          "size": 269,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 387,
+          "size": 459,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 377,
+          "size": 366,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 153,
+          "size": 326,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 82,
+          "size": 788,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 223,
+          "size": 1056,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 351,
+          "size": 1530,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 319,
+          "size": 838,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 294,
+          "size": 426,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 2071,
+          "size": 55,
+          "leader": 153,
+          "followers": [351, 82],
+          "pending": []
+        },
+        {
+          "id": 1626,
+          "size": 41,
+          "leader": 377,
+          "followers": [38, 82],
+          "pending": []
+        },
+        {
+          "id": 1085,
+          "size": 5,
+          "leader": 319,
+          "followers": [82, 351],
+          "pending": []
+        },
+        {
+          "id": 483,
+          "size": 8,
+          "leader": 140,
+          "followers": [294, 38],
+          "pending": []
+        },
+        {
+          "id": 952,
+          "size": 20,
+          "leader": 377,
+          "followers": [82, 38],
+          "pending": []
+        },
+        {
+          "id": 1648,
+          "size": 14,
+          "leader": 223,
+          "followers": [319, 82],
+          "pending": []
+        },
+        {
+          "id": 284,
+          "size": 36,
+          "leader": 377,
+          "followers": [294, 387],
+          "pending": []
+        },
+        {
+          "id": 1109,
+          "size": 22,
+          "leader": 223,
+          "followers": [38, 294],
+          "pending": []
+        },
+        {
+          "id": 1094,
+          "size": 48,
+          "leader": 223,
+          "followers": [377, 167],
+          "pending": []
+        },
+        {
+          "id": 2614,
+          "size": 39,
+          "leader": 82,
+          "followers": [294, 387],
+          "pending": []
+        },
+        {
+          "id": 2293,
+          "size": 23,
+          "leader": 377,
+          "followers": [223, 38],
+          "pending": []
+        },
+        {
+          "id": 1909,
+          "size": 51,
+          "leader": 387,
+          "followers": [153, 167],
+          "pending": []
+        },
+        {
+          "id": 49,
+          "size": 77,
+          "leader": 351,
+          "followers": [319, 223],
+          "pending": []
+        },
+        {
+          "id": 1372,
+          "size": 64,
+          "leader": 38,
+          "followers": [294, 223],
+          "pending": [38]
+        },
+        {
+          "id": 1409,
+          "size": 18,
+          "leader": 345,
+          "followers": [319, 351],
+          "pending": []
+        },
+        {
+          "id": 1295,
+          "size": 34,
+          "leader": 140,
+          "followers": [38, 153],
+          "pending": []
+        },
+        {
+          "id": 1999,
+          "size": 8,
+          "leader": 140,
+          "followers": [345, 351],
+          "pending": []
+        },
+        {
+          "id": 798,
+          "size": 61,
+          "leader": 377,
+          "followers": [38, 223],
+          "pending": []
+        },
+        {
+          "id": 396,
+          "size": 62,
+          "leader": 377,
+          "followers": [82, 351],
+          "pending": [351]
+        },
+        {
+          "id": 705,
+          "size": 15,
+          "leader": 387,
+          "followers": [82, 351],
+          "pending": []
+        },
+        {
+          "id": 1660,
+          "size": 66,
+          "leader": 223,
+          "followers": [82, 140],
+          "pending": [223, 82]
+        },
+        {
+          "id": 1092,
+          "size": 47,
+          "leader": 38,
+          "followers": [294, 153],
+          "pending": []
+        },
+        {
+          "id": 946,
+          "size": 75,
+          "leader": 351,
+          "followers": [167, 377],
+          "pending": [377]
+        },
+        {
+          "id": 329,
+          "size": 50,
+          "leader": 345,
+          "followers": [351, 153],
+          "pending": []
+        },
+        {
+          "id": 2242,
+          "size": 51,
+          "leader": 140,
+          "followers": [319, 387],
+          "pending": []
+        },
+        {
+          "id": 1171,
+          "size": 89,
+          "leader": 351,
+          "followers": [223, 387],
+          "pending": []
+        },
+        {
+          "id": 1321,
+          "size": 40,
+          "leader": 351,
+          "followers": [140, 38],
+          "pending": []
+        },
+        {
+          "id": 1598,
+          "size": 51,
+          "leader": 345,
+          "followers": [140, 351],
+          "pending": []
+        },
+        {
+          "id": 2908,
+          "size": 32,
+          "leader": 294,
+          "followers": [140, 351],
+          "pending": [351]
+        },
+        {
+          "id": 14,
+          "size": 24,
+          "leader": 351,
+          "followers": [82, 223],
+          "pending": []
+        },
+        {
+          "id": 895,
+          "size": 42,
+          "leader": 38,
+          "followers": [153, 387],
+          "pending": []
+        },
+        {
+          "id": 143,
+          "size": 83,
+          "leader": 319,
+          "followers": [294, 351],
+          "pending": []
+        },
+        {
+          "id": 2966,
+          "size": 47,
+          "leader": 345,
+          "followers": [38, 153],
+          "pending": [153]
+        },
+        {
+          "id": 1892,
+          "size": 50,
+          "leader": 345,
+          "followers": [294, 319],
+          "pending": [345]
+        },
+        {
+          "id": 482,
+          "size": 13,
+          "leader": 319,
+          "followers": [351, 82],
+          "pending": []
+        },
+        {
+          "id": 1937,
+          "size": 28,
+          "leader": 351,
+          "followers": [167, 387],
+          "pending": []
+        },
+        {
+          "id": 625,
+          "size": 45,
+          "leader": 140,
+          "followers": [345, 294],
+          "pending": [345]
+        },
+        {
+          "id": 2241,
+          "size": 49,
+          "leader": 319,
+          "followers": [167, 387],
+          "pending": [387]
+        },
+        {
+          "id": 2170,
+          "size": 59,
+          "leader": 319,
+          "followers": [167, 387],
+          "pending": []
+        },
+        {
+          "id": 2260,
+          "size": 40,
+          "leader": 351,
+          "followers": [223, 82],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [396, 351, 345],
+    "is_public": false
+  },
+  {
+    "id": "test-26",
+    "name": "cluster 5",
+    "inputs": {
+      "stores": [
+        {
+          "id": 71,
+          "size": 1006,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 95,
+          "size": 686,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 325,
+          "size": 964,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 331,
+          "size": 503,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 198,
+          "size": 566,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 327,
+          "size": 654,
+          "up": false,
+          "down_time": 30
+        },
+        {
+          "id": 164,
+          "size": 1094,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 108,
+          "size": 571,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 287,
+          "size": 292,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 291,
+          "size": 576,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 105,
+          "size": 710,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 89,
+          "size": 688,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 977,
+          "size": 22,
+          "leader": 291,
+          "followers": [198, 331],
+          "pending": []
+        },
+        {
+          "id": 1201,
+          "size": 15,
+          "leader": 71,
+          "followers": [291, 164],
+          "pending": []
+        },
+        {
+          "id": 640,
+          "size": 52,
+          "leader": 95,
+          "followers": [325, 108],
+          "pending": []
+        },
+        {
+          "id": 1107,
+          "size": 70,
+          "leader": 198,
+          "followers": [71, 291],
+          "pending": []
+        },
+        {
+          "id": 412,
+          "size": 16,
+          "leader": 95,
+          "followers": [331, 327],
+          "pending": []
+        },
+        {
+          "id": 1229,
+          "size": 86,
+          "leader": 291,
+          "followers": [164, 198],
+          "pending": []
+        },
+        {
+          "id": 942,
+          "size": 56,
+          "leader": 291,
+          "followers": [95, 325],
+          "pending": []
+        },
+        {
+          "id": 1607,
+          "size": 13,
+          "leader": 105,
+          "followers": [164, 327],
+          "pending": []
+        },
+        {
+          "id": 1339,
+          "size": 45,
+          "leader": 71,
+          "followers": [287, 95],
+          "pending": []
+        },
+        {
+          "id": 1955,
+          "size": 29,
+          "leader": 287,
+          "followers": [164, 71],
+          "pending": []
+        },
+        {
+          "id": 424,
+          "size": 73,
+          "leader": 327,
+          "followers": [164, 331],
+          "pending": []
+        },
+        {
+          "id": 506,
+          "size": 66,
+          "leader": 164,
+          "followers": [108, 287],
+          "pending": []
+        },
+        {
+          "id": 332,
+          "size": 66,
+          "leader": 291,
+          "followers": [89, 108],
+          "pending": []
+        },
+        {
+          "id": 2698,
+          "size": 74,
+          "leader": 95,
+          "followers": [327, 331],
+          "pending": []
+        },
+        {
+          "id": 1914,
+          "size": 23,
+          "leader": 287,
+          "followers": [198, 327],
+          "pending": []
+        },
+        {
+          "id": 2497,
+          "size": 68,
+          "leader": 331,
+          "followers": [325, 71],
+          "pending": []
+        },
+        {
+          "id": 2520,
+          "size": 27,
+          "leader": 331,
+          "followers": [198, 105],
+          "pending": []
+        },
+        {
+          "id": 571,
+          "size": 75,
+          "leader": 164,
+          "followers": [71, 325],
+          "pending": []
+        },
+        {
+          "id": 1466,
+          "size": 45,
+          "leader": 198,
+          "followers": [71, 164],
+          "pending": []
+        },
+        {
+          "id": 622,
+          "size": 42,
+          "leader": 89,
+          "followers": [331, 291],
+          "pending": []
+        },
+        {
+          "id": 419,
+          "size": 65,
+          "leader": 105,
+          "followers": [287, 71],
+          "pending": []
+        },
+        {
+          "id": 1775,
+          "size": 16,
+          "leader": 327,
+          "followers": [291, 287],
+          "pending": []
+        },
+        {
+          "id": 2000,
+          "size": 65,
+          "leader": 198,
+          "followers": [89, 327],
+          "pending": []
+        },
+        {
+          "id": 2541,
+          "size": 48,
+          "leader": 105,
+          "followers": [198, 327],
+          "pending": []
+        },
+        {
+          "id": 187,
+          "size": 10,
+          "leader": 108,
+          "followers": [89, 327],
+          "pending": []
+        },
+        {
+          "id": 1650,
+          "size": 74,
+          "leader": 327,
+          "followers": [291, 325],
+          "pending": []
+        },
+        {
+          "id": 2469,
+          "size": 22,
+          "leader": 105,
+          "followers": [108, 331],
+          "pending": []
+        },
+        {
+          "id": 2485,
+          "size": 62,
+          "leader": 164,
+          "followers": [95, 108],
+          "pending": []
+        },
+        {
+          "id": 2717,
+          "size": 20,
+          "leader": 95,
+          "followers": [331, 105],
+          "pending": []
+        },
+        {
+          "id": 2654,
+          "size": 34,
+          "leader": 71,
+          "followers": [291, 108],
+          "pending": []
+        },
+        {
+          "id": 1712,
+          "size": 48,
+          "leader": 108,
+          "followers": [325, 287],
+          "pending": []
+        },
+        {
+          "id": 642,
+          "size": 13,
+          "leader": 331,
+          "followers": [198, 327],
+          "pending": []
+        },
+        {
+          "id": 1661,
+          "size": 85,
+          "leader": 331,
+          "followers": [105, 108],
+          "pending": []
+        },
+        {
+          "id": 1905,
+          "size": 84,
+          "leader": 108,
+          "followers": [327, 89],
+          "pending": []
+        },
+        {
+          "id": 532,
+          "size": 77,
+          "leader": 89,
+          "followers": [291, 327],
+          "pending": []
+        },
+        {
+          "id": 1270,
+          "size": 41,
+          "leader": 325,
+          "followers": [164, 331],
+          "pending": []
+        },
+        {
+          "id": 1662,
+          "size": 57,
+          "leader": 71,
+          "followers": [105, 198],
+          "pending": []
+        },
+        {
+          "id": 1710,
+          "size": 18,
+          "leader": 105,
+          "followers": [291, 95],
+          "pending": []
+        },
+        {
+          "id": 836,
+          "size": 42,
+          "leader": 164,
+          "followers": [108, 198],
+          "pending": []
+        },
+        {
+          "id": 1841,
+          "size": 68,
+          "leader": 198,
+          "followers": [325, 327],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [424, 164, 287],
+    "is_public": false
+  },
+  {
+    "id": "test-27",
+    "name": "cluster 6",
+    "inputs": {
+      "stores": [
+        {
+          "id": 231,
+          "size": 545,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 227,
+          "size": 425,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 81,
+          "size": 494,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 363,
+          "size": 304,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 20,
+          "size": 490,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 263,
+          "size": 908,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 236,
+          "size": 471,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 189,
+          "size": 392,
+          "up": true,
+          "down_time": 0
+        },
+        {
+          "id": 361,
+          "size": 392,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 323,
+          "size": 553,
+          "up": true,
+          "down_time": 30
+        },
+        {
+          "id": 77,
+          "size": 344,
+          "up": true,
+          "down_time": 1801
+        },
+        {
+          "id": 283,
+          "size": 691,
+          "up": true,
+          "down_time": 0
+        }
+      ],
+      "regions": [
+        {
+          "id": 614,
+          "size": 53,
+          "leader": 263,
+          "followers": [283, 236],
+          "pending": []
+        },
+        {
+          "id": 1987,
+          "size": 20,
+          "leader": 361,
+          "followers": [227, 323],
+          "pending": []
+        },
+        {
+          "id": 440,
+          "size": 27,
+          "leader": 283,
+          "followers": [231, 189],
+          "pending": []
+        },
+        {
+          "id": 257,
+          "size": 80,
+          "leader": 263,
+          "followers": [323, 231],
+          "pending": []
+        },
+        {
+          "id": 1317,
+          "size": 34,
+          "leader": 189,
+          "followers": [283, 363],
+          "pending": []
+        },
+        {
+          "id": 1298,
+          "size": 54,
+          "leader": 323,
+          "followers": [227, 361],
+          "pending": []
+        },
+        {
+          "id": 2931,
+          "size": 54,
+          "leader": 231,
+          "followers": [81, 227],
+          "pending": []
+        },
+        {
+          "id": 751,
+          "size": 77,
+          "leader": 231,
+          "followers": [189, 236],
+          "pending": []
+        },
+        {
+          "id": 2590,
+          "size": 10,
+          "leader": 283,
+          "followers": [20, 236],
+          "pending": []
+        },
+        {
+          "id": 378,
+          "size": 39,
+          "leader": 323,
+          "followers": [283, 81],
+          "pending": [283]
+        },
+        {
+          "id": 996,
+          "size": 29,
+          "leader": 227,
+          "followers": [231, 189],
+          "pending": []
+        },
+        {
+          "id": 1703,
+          "size": 64,
+          "leader": 77,
+          "followers": [363, 236],
+          "pending": []
+        },
+        {
+          "id": 1356,
+          "size": 14,
+          "leader": 77,
+          "followers": [361, 189],
+          "pending": []
+        },
+        {
+          "id": 2699,
+          "size": 57,
+          "leader": 20,
+          "followers": [81, 189],
+          "pending": []
+        },
+        {
+          "id": 1930,
+          "size": 11,
+          "leader": 363,
+          "followers": [20, 283],
+          "pending": [283]
+        },
+        {
+          "id": 2310,
+          "size": 72,
+          "leader": 283,
+          "followers": [323, 361],
+          "pending": []
+        },
+        {
+          "id": 2719,
+          "size": 87,
+          "leader": 77,
+          "followers": [283, 236],
+          "pending": []
+        },
+        {
+          "id": 2192,
+          "size": 60,
+          "leader": 20,
+          "followers": [227, 77],
+          "pending": [20]
+        },
+        {
+          "id": 968,
+          "size": 66,
+          "leader": 227,
+          "followers": [361, 81],
+          "pending": []
+        },
+        {
+          "id": 599,
+          "size": 61,
+          "leader": 20,
+          "followers": [77, 283],
+          "pending": []
+        },
+        {
+          "id": 1219,
+          "size": 23,
+          "leader": 263,
+          "followers": [81, 363],
+          "pending": []
+        },
+        {
+          "id": 1444,
+          "size": 65,
+          "leader": 189,
+          "followers": [231, 283],
+          "pending": [231, 283]
+        },
+        {
+          "id": 2948,
+          "size": 60,
+          "leader": 231,
+          "followers": [323, 227],
+          "pending": []
+        },
+        {
+          "id": 2344,
+          "size": 67,
+          "leader": 323,
+          "followers": [283, 81],
+          "pending": []
+        },
+        {
+          "id": 867,
+          "size": 45,
+          "leader": 231,
+          "followers": [236, 263],
+          "pending": []
+        },
+        {
+          "id": 1119,
+          "size": 33,
+          "leader": 363,
+          "followers": [20, 263],
+          "pending": []
+        },
+        {
+          "id": 1667,
+          "size": 25,
+          "leader": 323,
+          "followers": [81, 363],
+          "pending": []
+        },
+        {
+          "id": 340,
+          "size": 69,
+          "leader": 81,
+          "followers": [263, 231],
+          "pending": []
+        },
+        {
+          "id": 2874,
+          "size": 10,
+          "leader": 236,
+          "followers": [77, 283],
+          "pending": []
+        },
+        {
+          "id": 138,
+          "size": 24,
+          "leader": 263,
+          "followers": [81, 323],
+          "pending": []
+        },
+        {
+          "id": 65,
+          "size": 48,
+          "leader": 77,
+          "followers": [323, 236],
+          "pending": []
+        },
+        {
+          "id": 680,
+          "size": 13,
+          "leader": 263,
+          "followers": [236, 20],
+          "pending": []
+        },
+        {
+          "id": 2500,
+          "size": 64,
+          "leader": 283,
+          "followers": [236, 361],
+          "pending": []
+        },
+        {
+          "id": 875,
+          "size": 7,
+          "leader": 283,
+          "followers": [227, 263],
+          "pending": []
+        },
+        {
+          "id": 2459,
+          "size": 43,
+          "leader": 81,
+          "followers": [263, 189],
+          "pending": [189]
+        },
+        {
+          "id": 860,
+          "size": 46,
+          "leader": 323,
+          "followers": [189, 263],
+          "pending": []
+        },
+        {
+          "id": 473,
+          "size": 75,
+          "leader": 227,
+          "followers": [363, 361],
+          "pending": []
+        },
+        {
+          "id": 2287,
+          "size": 18,
+          "leader": 263,
+          "followers": [323, 283],
+          "pending": [323]
+        },
+        {
+          "id": 1341,
+          "size": 27,
+          "leader": 283,
+          "followers": [361, 81],
+          "pending": []
+        },
+        {
+          "id": 1392,
+          "size": 39,
+          "leader": 231,
+          "followers": [283, 363],
+          "pending": []
+        }
+      ],
+      "max_down_time": 1800
+    },
+    "expected": [340, 263, 189],
+    "is_public": false
+  }
+]
