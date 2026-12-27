@@ -6,6 +6,7 @@ import rehypeKatex, { type Options as KatexOptions } from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { cn } from "@/lib/cn";
 import { DisplayMaths } from "./display-maths";
+import { ScrollableTable } from "./scrollable-table";
 import { remarkDisplayMath } from "./remark-display-math";
 
 const remarkPlugins = [remarkGfm, remarkMath, remarkDisplayMath];
@@ -67,11 +68,8 @@ export const mathsComponents: Components = {
 const defaultComponents: Components = {
   ...mathsComponents,
   pre: ({ children, className }) => <ScrollablePre className={className}>{children}</ScrollablePre>,
-  // Wide tables scroll inside their own box instead of widening the page.
   table: ({ children, className }) => (
-    <div className="table-scroll">
-      <table className={className}>{children}</table>
-    </div>
+    <ScrollableTable className={className}>{children}</ScrollableTable>
   ),
 };
 

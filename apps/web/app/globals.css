@@ -311,6 +311,11 @@ main:has([data-full-height]) + footer {
     max-width: 100%;
     overflow-x: auto;
   }
+  /* "anywhere" lets a column shrink to one letter; whole words make the table scroll instead.
+     Only for tables with a scroll box: a lab in a lesson brings tables without one. */
+  & .table-scroll > table {
+    overflow-wrap: break-word;
+  }
   & table {
     border-collapse: collapse;
     font-size: 0.9rem;
