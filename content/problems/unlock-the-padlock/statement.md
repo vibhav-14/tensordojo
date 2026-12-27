@@ -10,14 +10,14 @@ The series of operations must satisfy the following condition:
 
 Example of a valid sequence of operations to unlock a padlock with initial combination $[1, 1, 2, 2, 3, 3]$:
 
-- Rotate range $[5, 6]$ downwards.
-- Rotate range $[3, 6]$ downwards.
-- Rotate range $[1, 6]$ downwards.
+1. Rotate range $[5, 6]$ downwards.
+2. Rotate range $[3, 6]$ downwards.
+3. Rotate range $[1, 6]$ downwards.
 
 The following are some operations that cannot be performed:
 
-- Rotating range $[1, 4]$ after $[6, 9]$, because $[6, 9]$ is not completely contained in $[1, 4]$ (does not satisfy $r_{i-1} \le r_{i}$ where $r_{i-1} = 9$ and $r_i = 4$).
-- Rotating range $[3, 6]$ after $[2, 7]$.
+1. Rotating range $[1, 4]$ after $[6, 9]$, because $[6, 9]$ is not completely contained in $[1, 4]$ (does not satisfy $r_{i-1} \le r_{i}$ where $r_{i-1} = 9$ and $r_i = 4$).
+2. Rotating range $[3, 6]$ after $[2, 7]$.
 
 The goal for you is to output the *minimum* number of valid operations needed to make all dials in the padlock set to $0$.
 
@@ -56,14 +56,14 @@ Case #2: 2
 
 In Sample Case #1, the minimum number of operations needed to unlock the padlock is $3$. We can unlock it using the following operations:
 
-- Rotate range $[4, 4]$ downwards.
-- Rotate range $[3, 5]$ downwards.
-- Rotate range $[1, 6]$ downwards.
+1. Rotate range $[4, 4]$ downwards.
+2. Rotate range $[3, 5]$ downwards.
+3. Rotate range $[1, 6]$ downwards.
 
 In Sample Case #2, the minimum number of operations needed to unlock the padlock is $2$. We can unlock it using the following operations:
 
-- Rotate range $[3, 4]$ upwards.
-- Rotate range $[2, 6]$ downwards.
+1. Rotate range $[3, 4]$ upwards.
+2. Rotate range $[2, 6]$ downwards.
 
 **Additional sample input**
 
@@ -84,15 +84,15 @@ Case #2: 3
 
 In Sample Case #1, the minimum number of operations needed to unlock the padlock is $3$. We can unlock it using the following operations:
 
-- Rotate range $[5, 6]$ downwards.
-- Rotate range $[3, 6]$ downwards.
-- Rotate range $[1, 6]$ downwards.
+1. Rotate range $[5, 6]$ downwards.
+2. Rotate range $[3, 6]$ downwards.
+3. Rotate range $[1, 6]$ downwards.
 
 In Sample Case #2, the minimum number of operations needed to unlock the padlock is $3$. We can unlock it using the following operations:
 
-- Rotate range $[3, 4]$ upwards.
-- Rotate range $[3, 4]$ upwards.
-- Rotate range $[1, 6]$ downwards.
+1. Rotate range $[3, 4]$ upwards.
+2. Rotate range $[3, 4]$ upwards.
+3. Rotate range $[1, 6]$ downwards.
 
 ## Constraints
 

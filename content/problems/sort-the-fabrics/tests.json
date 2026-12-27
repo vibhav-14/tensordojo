@@ -15,7 +15,7 @@
   },
   {
     "id": "test-3",
-    "name": "more small cases from Google's tests",
+    "name": "small cases from Google's tests",
     "stdin": "5\n1\nyifitwi 2 2\n2\nmuofkk 2 1\nhkrvcjpjm 2 2\n2\nvs 1 1\nvs 2 2\n2\npfdpzaoiem 2 2\ndeqvjqetuv 2 1\n1\njzelo 2 2\n",
     "expected_stdout": "Case #1: 1\nCase #2: 0\nCase #3: 2\nCase #4: 2\nCase #5: 1\n",
     "is_public": true

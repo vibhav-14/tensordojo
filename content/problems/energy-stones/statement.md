@@ -81,7 +81,7 @@ So the answer is 500.
 - $1 \le E_i \le 10^5$.
 - $0 \le L_i \le 10^5$.
 - Test Set 1: All stones take the same amount of time to eat. That is: $S_i = S_j$ for all $i$ and $j$.
-- Test Set 2: There are no additional constraints beyond the general limits.
+- Test Set 2: There are no additional constraints beyond the general Limits.
 - TensorDojo allows 3 seconds and 256 MB of memory per test.
 - The judge compares the words and numbers in your output exactly and ignores extra whitespace.
 

@@ -38,20 +38,20 @@ Case #3: 1
 
 In Sample Case #1, there are $N$ = 3 bus routes and Bucket must arrive by day $D$ = 10. She could:
 
-- Take the 1st bus on day 6 (**X_1** = 3),
-- Take the 2nd bus on day 7 (**X_2** = 7) and
-- Take the 3rd bus on day 8 (**X_3** = 2).
+- Take the 1st bus on day 6 ($X_1$ = 3),
+- Take the 2nd bus on day 7 ($X_2$ = 7) and
+- Take the 3rd bus on day 8 ($X_3$ = 2).
 
 In Sample Case #2, there are $N$ = 4 bus routes and Bucket must arrive by day $D$ = 100. She could:
 
-- Take the 1st bus on day 99 (**X_1** = 11),
-- Take the 2nd bus on day 100 (**X_2** = 10),
-- Take the 3rd bus on day 100 (**X_3** = 5) and
-- Take the 4th bus on day 100 (**X_4** = 50),
+- Take the 1st bus on day 99 ($X_1$ = 11),
+- Take the 2nd bus on day 100 ($X_2$ = 10),
+- Take the 3rd bus on day 100 ($X_3$ = 5) and
+- Take the 4th bus on day 100 ($X_4$ = 50),
 
 In Sample Case #3, there is $N$ = 1 bus route and Bucket must arrive by day $D$ = 1. She could:
 
-- Take the 1st bus on day 1 (**X_1** = 1).
+- Take the 1st bus on day 1 ($X_1$ = 1).
 
 ## Constraints
 
