@@ -67,9 +67,9 @@ export const mathsComponents: Components = {
 const defaultComponents: Components = {
   ...mathsComponents,
   pre: ({ children, className }) => <ScrollablePre className={className}>{children}</ScrollablePre>,
-  // Wide tables scroll inside their own box instead of widening the page.
+  // Wide tables scroll inside their own box, from the keyboard too, instead of widening the page.
   table: ({ children, className }) => (
-    <div className="table-scroll">
+    <div className="table-scroll" tabIndex={0}>
       <table className={className}>{children}</table>
     </div>
   ),

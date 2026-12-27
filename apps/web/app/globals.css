@@ -312,6 +312,8 @@ main:has([data-full-height]) + footer {
     overflow-x: auto;
   }
   & table {
+    /* "anywhere" lets a column shrink to one letter; whole words make the table scroll instead. */
+    overflow-wrap: break-word;
     border-collapse: collapse;
     font-size: 0.9rem;
   }
