@@ -52,6 +52,14 @@ Unrated contests get the locked editor and nothing else: no notice, no fullscree
 - There is no read route, not even for one's own events. `listIntegrityEvents` in [`integrity.ts`](../apps/api/src/contests/integrity.ts) is the query for the moderators' review view in D3.
 - The record is kept with the contest and deleted with it or with the account. The screen and camera are never recorded.
 
+## Practice runs in the browser, contests on the judge
+
+A practice problem gives its tests and reference solution to the browser, so the API hands them out only for a problem in no unfinished contest, and a seed refuses a contest whose problems were already open ([`contest-sync.ts`](../apps/api/src/content/contest-sync.ts)).
+
+The two run different versions: Pyodide has Python 3.14 and NumPy 2.4, the judge's image Python 3.12 and NumPy 2.5. Code that uses syntax newer than 3.12 works in practice and is a compile error in a contest. Align them when either is next upgraded.
+
+Pasted code must not be able to act as the signed-in learner. The worker that runs it is served with its own policy (`pythonWorkerCsp` in [`csp.ts`](../apps/web/lib/csp.ts)): it can load Python's files and connect to nothing else, not even our API. A host that serves the site without `next.config.ts` must send the same header for `/python/python.worker.js`.
+
 ## Content-Security-Policy
 
 `next.config.ts` sends this for `/compete/:slug/:label` only ([`csp.ts`](../apps/web/lib/csp.ts)):
@@ -69,7 +77,7 @@ Unrated contests get the locked editor and nothing else: no notice, no fullscree
 
 The API origin comes from `NEXT_PUBLIC_API_URL` when the config loads, so it is fixed at build time like the client's own API URL.
 
-A header applies to the document it arrived with, and a client-side navigation keeps the old document. So the solve view reloads itself once when it was reached by a client-side navigation from a page without the policy (it checks the navigation entry's URL). The other way round, the policy stays with the document when someone goes on to a practice page; nothing there needs a source it forbids. After that, moving between the contest's problems and its page stays in the same document, policy and fullscreen included.
+A header applies to the document it arrived with, and a client-side navigation keeps the old document. So the solve view reloads itself once when it was reached by a client-side navigation from a page without the policy (it checks the navigation entry's URL). The other way round, the policy stays with the document when someone goes on to a practice page; nothing there needs a source it forbids (Python runs in a worker, which has a policy of its own). After that, moving between the contest's problems and its page stays in the same document, policy and fullscreen included.
 
 With `'unsafe-inline'` scripts this policy limits where code and data come from and go to; it is not a defence against injected inline scripts. Nonces would let `script-src` drop `'unsafe-inline'`; that needs a proxy (middleware) to mint one per request and is left for later.
 

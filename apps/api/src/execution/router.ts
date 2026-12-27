@@ -5,12 +5,10 @@ import {
   type JudgeExecuteResponse,
   type ProgrammingLanguage,
   type RunResultDto,
-  type SubmissionSummaryDto,
   type SubmitResultDto,
 } from "@tensordojo/shared";
 import type { Context } from "hono";
 import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { Db } from "../db/index.js";
 import type { AppEnv } from "../env.js";
@@ -40,21 +38,21 @@ import {
 import {
   findExecutableProblem,
   findTestCases,
-  listSubmissions,
   recordSubmission,
   type ExecutableProblem,
 } from "./queries.js";
 import { createRateLimiter, type RateLimit, type RateLimiter } from "./rate-limit.js";
+import {
+  MAX_INPUTS_BYTES,
+  byteLength,
+  codeSchema,
+  invalid,
+  limitBody,
+  parseBody,
+} from "./request.js";
 
-const MAX_CODE_BYTES = 64 * 1024;
 const MAX_CUSTOM_CASES = 20;
 const MAX_CASE_ID_LENGTH = 64;
-const MAX_INPUTS_BYTES = 64 * 1024;
-const MAX_INPUT_DEPTH = 32;
-// Containers around an input value in a run body: the body, testCases, a case, its inputs.
-const RUN_BODY_ENVELOPE_DEPTH = 4;
-// Room for the largest valid body (code plus inputs, JSON-escaped); larger ones are not read.
-const MAX_BODY_BYTES = 4 * (MAX_CODE_BYTES + MAX_INPUTS_BYTES);
 const MINUTE_MS = 60_000;
 
 export interface ExecutionRateLimits {
@@ -69,15 +67,6 @@ export const DEFAULT_RATE_LIMITS: ExecutionRateLimits = {
 
 const JUDGE_BUSY_MESSAGE = "The judge is busy, try again in a moment";
 const JUDGE_UNAVAILABLE_MESSAGE = "The judge is unavailable right now. Please try again shortly.";
-const TOO_DEEP_MESSAGE = `inputs may nest at most ${MAX_INPUT_DEPTH} levels`;
-
-const byteLength = (s: string) => Buffer.byteLength(s, "utf8");
-
-const codeSchema = z
-  .string()
-  .min(1, "must not be empty")
-  .refine((code) => byteLength(code) <= MAX_CODE_BYTES, `must be at most ${MAX_CODE_BYTES} bytes`);
-
 const languageSchema = z.enum(["python", "cpp"]).optional();
 
 const runBodySchema = z.object({
@@ -117,18 +106,6 @@ function chooseLanguage(
   );
 }
 
-/** True when `value` nests more than `limit` arrays/objects; iterative, so any depth is safe. */
-function nestsDeeperThan(value: unknown, limit: number): boolean {
-  const stack: [unknown, number][] = [[value, 0]];
-  while (stack.length > 0) {
-    const [item, depth] = stack.pop()!;
-    if (typeof item !== "object" || item === null) continue;
-    if (depth + 1 > limit) return true;
-    for (const child of Object.values(item)) stack.push([child, depth + 1]);
-  }
-  return false;
-}
-
 /**
  * Counts one request for `userId` and returns when it was counted (to refund it exactly), or
  * once the window is full, a 429 with Retry-After.
@@ -143,40 +120,6 @@ function takeSlot(limiter: RateLimiter, userId: string): number | Response {
   );
   res.headers.set("Retry-After", String(result.retryAfterSeconds));
   return res;
-}
-
-const limitBody = bodyLimit({
-  maxSize: MAX_BODY_BYTES,
-  onError: () => fail("Request body is too large", "VALIDATION", 413),
-});
-
-const invalid = (detail: string) => fail(`Invalid request: ${detail}`, "VALIDATION", 400);
-
-async function parseBody<T>(c: Context, schema: z.ZodType<T>): Promise<T | Response> {
-  let raw: unknown;
-  try {
-    raw = await c.req.json();
-  } catch {
-    return fail("Request body must be JSON", "VALIDATION", 400);
-  }
-  // Validation and JSON.stringify recurse, so deep nesting is refused before they see it; the
-  // RangeError catch is the backstop for any recursion this pre-scan does not foresee.
-  if (nestsDeeperThan(raw, MAX_INPUT_DEPTH + RUN_BODY_ENVELOPE_DEPTH)) {
-    return invalid(TOO_DEEP_MESSAGE);
-  }
-  let parsed: z.ZodSafeParseResult<T>;
-  try {
-    parsed = schema.safeParse(raw);
-  } catch (err) {
-    if (err instanceof RangeError) return invalid(TOO_DEEP_MESSAGE);
-    throw err;
-  }
-  if (!parsed.success) {
-    return invalid(
-      parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "),
-    );
-  }
-  return parsed.data;
 }
 
 /** A message naming the first custom case whose input keys differ from the parameters. */
@@ -294,8 +237,7 @@ export interface ExecutionDeps {
  *  - POST /problems/:slug/run          the public cases, or the caller's own inputs graded
  *                                      against the reference solution (function problems);
  *  - POST /problems/:slug/submit       every case, hidden ones reduced to a status; stores a
- *                                      submission;
- *  - GET  /problems/:slug/submissions  the caller's latest submissions, newest first.
+ *                                      submission.
  */
 export function executionRouter({
   judge,
@@ -397,15 +339,9 @@ export function executionRouter({
       total: result.total,
       runtimeMs: result.runtimeMs,
       details: submissionDetails(visible, hidden, result),
+      verified: true,
     });
     return ok<SubmitResultDto>({ ...result, ...recorded });
-  });
-
-  router.get("/problems/:slug/submissions", requireUser, async (c) => {
-    const db = c.get("db");
-    const problem = await findExecutableProblem(db, c.req.param("slug"), c.get("clock")());
-    if (!problem) return problemNotFound();
-    return ok<SubmissionSummaryDto[]>(await listSubmissions(db, c.get("user").id, problem.id));
   });
 
   return router;

@@ -1,7 +1,13 @@
 // Read-side queries for the problem catalogue. Every query selects only the columns a DTO
 // needs and maps rows to DTOs field by field: reference solutions, expected outputs and
 // hidden test cases are never read here, so no later change to a table can leak them.
-import type { CompanyDto, ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
+import type {
+  CompanyDto,
+  ProblemDetailDto,
+  ProblemKind,
+  ProblemListDto,
+  TagDto,
+} from "@tensordojo/shared";
 import {
   and,
   asc,
@@ -16,7 +22,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { Db } from "../db/index.js";
-import { notHiddenByContest } from "../contests/visibility.js";
+import { inUnfinishedContest, notHiddenByContest } from "../contests/visibility.js";
 import { problem, problemTag, solved, tag, testCase } from "../db/schema/index.js";
 import { notationNotes } from "../notation/notes.js";
 
@@ -246,6 +252,11 @@ async function relatedProblems(
   });
 }
 
+/** Where a problem's code runs: see ProblemDetailDto. */
+export function runsIn(kind: ProblemKind, inContest: boolean): ProblemDetailDto["runsIn"] {
+  return kind === "function" && !inContest ? "browser" : "judge";
+}
+
 /** A problem listed at `now` with its public test cases only, or null when there is none. */
 export async function getProblemDetail(
   db: Db,
@@ -269,6 +280,7 @@ export async function getProblemDetail(
       relatedSlugs: problem.relatedSlugs,
       notationSlugs: problem.notationSlugs,
       solved: solvedBy(db, userId),
+      inContest: sql<boolean>`${inUnfinishedContest(db, now)}`,
     })
     .from(problem)
     .where(and(eq(problem.slug, slug), listed(db, now)));
@@ -294,6 +306,7 @@ export async function getProblemDetail(
     statementMd: row.statementMd,
     visualizationKey: row.visualizationKey,
     publicTestCases: cases.map((c) => ({ id: c.caseKey, name: c.name, inputs: c.inputs })),
+    runsIn: runsIn(row.kind, row.inContest),
     related,
     notation,
     solved: row.solved,

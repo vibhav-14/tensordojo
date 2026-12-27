@@ -974,6 +974,7 @@ describe("GET /problems/:slug/submissions", () => {
       passed: 1,
       total: 9,
       runtimeMs: 24,
+      verified: true,
       createdAt: "2026-01-01T00:24:00.000Z",
     });
   });

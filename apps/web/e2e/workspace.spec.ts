@@ -7,7 +7,8 @@ import { expect, test } from "./fixtures";
 
 // The problem detail comes from the real API (server-side, seeded catalogue). Run, submit and
 // submissions are mocked in the browser, so the tests need no judge and can stage any outcome,
-// failures included.
+// failures included. That works for sigmoid because it is in the suite's running contest, whose
+// problems go to the judge; see practice.spec for the ones that run in the browser.
 
 const randomOctet = () => 1 + Math.floor(Math.random() * 254);
 
@@ -70,39 +71,17 @@ const ACCEPTED_SUBMIT: SubmitResultDto = {
   firstSolve: true,
 };
 
-const SOFTMAX_WRONG_ANSWER: RunResultDto = {
-  verdict: "wrong_answer",
-  passed: 1,
-  total: 2,
-  runtimeMs: 18,
-  stderr: "",
-  cases: [
-    {
-      id: "test-1",
-      name: "small 1-D vector",
-      status: "failed",
-      inputs: { logits: [1, 2, 3] },
-      expected: [0.09003057317038046, 0.24472847105479764, 0.6652409557748218],
-      actual: [0.09003057317038046, 0.3333333333333333, 0.6652409557748218],
-      stdout: "row sums: [1.09]\n",
-      error: null,
-      runtimeMs: 9,
-      hidden: false,
-    },
-    {
-      id: "test-2",
-      name: "equal logits give a uniform distribution",
-      status: "passed",
-      inputs: { logits: [0.5, 0.5, 0.5, 0.5] },
-      expected: [0.25, 0.25, 0.25, 0.25],
-      actual: [0.25, 0.25, 0.25, 0.25],
-      stdout: "",
-      error: null,
-      runtimeMs: 9,
-      hidden: false,
-    },
-  ],
-};
+// Right except for the value at index 1. This problem runs in the browser, with real Python.
+const WRONG_SOFTMAX = [
+  "import numpy as np",
+  "",
+  "def stable_softmax(logits):",
+  "    e = np.exp(np.asarray(logits, dtype=float))",
+  "    out = (e / e.sum()).tolist()",
+  "    print('sum:', sum(out))",
+  "    return [out[0], 0.3333333333333333, *out[2:]]",
+  "",
+].join("\n");
 
 interface Reply {
   status: number;
@@ -453,8 +432,8 @@ test("with a wrong answer showing: screenshot at 1280 px dark, no WCAG A/AA viol
 }) => {
   await page.addInitScript(() => localStorage.setItem("tensordojo-theme", "dark"));
   await page.setViewportSize({ width: 1280, height: 860 });
-  await mockApi(page, "/api/problems/stable-softmax/run", () => success(SOFTMAX_WRONG_ANSWER));
-  await signUpAndReturn(page, "stable-softmax");
+  await openProblem(page, "stable-softmax");
+  await setCode(page, WRONG_SOFTMAX);
   await page.getByRole("button", { name: "Run" }).click();
   // The 5 s default races the result render when other suites load the machine.
   await expect(page.getByText("Differs at index 1")).toBeVisible({ timeout: 30_000 });

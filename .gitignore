@@ -14,3 +14,7 @@ coverage/
 
 # parallel slice worktrees
 .worktrees/
+
+# written by apps/web/scripts/prepare-python.ts
+apps/web/public/pyodide/
+apps/web/public/python/

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   ProblemDetailDto,
   ProblemSummaryDto,
@@ -23,12 +23,14 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
 import { MAX_CUSTOM_CASES, casesForRun, newCaseText, type CustomCase } from "./custom-cases";
+import { browserExecutor, judgeExecutor } from "./executors";
 import { ProblemStatement } from "./problem-statement";
 import { problemDetailQuery } from "./queries";
 import { ResultsPanel, VERDICT_BANNER_ID } from "./results-panel";
 import { SubmissionsPanel } from "./submissions-panel";
 import { ADD_CASE_BUTTON_ID, TestCasesPanel, customCaseInputId } from "./test-cases-panel";
 import { useExecution, type Outcome } from "./use-execution";
+import { usePythonRunner } from "./use-python-runner";
 import { LanguagePicker, LANGUAGE_LABELS } from "./language-picker";
 import { codeStorageKey, useSavedCode } from "./use-saved-code";
 import { VERDICTS } from "./verdicts";
@@ -52,7 +54,8 @@ function announce(outcome: Outcome): string {
   if (outcome.status === "error") return `${outcome.error.title}. ${outcome.error.message}`;
   const { verdict, passed, total } = outcome.result;
   const what = outcome.mode === "run" ? "Run" : "Submission";
-  return `${what} finished: ${VERDICTS[verdict].label}, ${passed} of ${total} tests passed.`;
+  const unsaved = outcome.status === "unsaved" ? ` ${outcome.error.title}.` : "";
+  return `${what} finished: ${VERDICTS[verdict].label}, ${passed} of ${total} tests passed.${unsaved}`;
 }
 
 const subscribeToNothing = () => () => {};
@@ -132,9 +135,18 @@ function WorkspaceView({
     contestKey ?? codeStorageKey(slug, program ? language : undefined),
     problem.kind === "program" ? (problem.starterCodes[language] ?? "") : problem.starterCode,
   );
-  const { outcome, running, submitting, solvedNow, run, submit } = useExecution(
+  const queryClient = useQueryClient();
+  const { runner, waiting: pythonStarting } = usePythonRunner();
+  // A contest's code always goes to the judge.
+  const inBrowser = problem.runsIn === "browser" && !submitTarget;
+  const submitter = submitTarget?.submit;
+  const executor = useMemo(
+    () => (inBrowser ? browserExecutor(slug, runner, queryClient) : judgeExecutor(slug, submitter)),
+    [inBrowser, queryClient, runner, slug, submitter],
+  );
+  const { outcome, running, submitting, solvedNow, run, submit, saveAgain } = useExecution(
     slug,
-    submitTarget?.submit,
+    executor,
   );
   const submitBlocked = submitTarget?.blockedReason ?? null;
   const parameterNames = useMemo(
@@ -195,8 +207,15 @@ function WorkspaceView({
     return true;
   };
 
+  const changeCode = (next: string) => {
+    // Python is a large download, so it starts with the first edit, not for every reader.
+    if (inBrowser) runner.warmUp();
+    setCode(next);
+  };
+
   const handleRun = () => {
-    if (submitting || !canExecute()) return;
+    // Running in the browser needs no account.
+    if (submitting || !(inBrowser || canExecute())) return;
     const cases = casesForRun(customCases, parameterNames);
     if (!cases.ok) {
       showConsoleTab("tests");
@@ -217,7 +236,11 @@ function WorkspaceView({
     void submit(code, program ? language : undefined);
   };
 
-  const retry = () => (lastAction.current === "run" ? handleRun() : handleSubmit());
+  const retry = () => {
+    if (outcome.status === "unsaved") void saveAgain();
+    else if (lastAction.current === "run") handleRun();
+    else handleSubmit();
+  };
 
   const addCase = () => {
     if (customCases.length >= MAX_CUSTOM_CASES) return;
@@ -240,6 +263,12 @@ function WorkspaceView({
     setSelectedCaseId(neighbour?.id ?? "");
     focusSoon(ADD_CASE_BUTTON_ID);
   };
+
+  let busyLabel: string | null = null;
+  if (submitting || running) {
+    if (pythonStarting) busyLabel = "Starting Python in your browser…";
+    else busyLabel = submitting ? "Grading your submission…" : "Running your code…";
+  }
 
   const editorPane = (
     <div className="flex h-full min-h-0 flex-col">
@@ -268,7 +297,7 @@ function WorkspaceView({
               variant="secondary"
               size="sm"
               onClick={handleRun}
-              disabled={sessionLoading || submitting}
+              disabled={(sessionLoading && !inBrowser) || submitting}
               aria-busy={running || undefined}
               aria-keyshortcuts="Control+Enter Meta+Enter"
             >
@@ -294,7 +323,7 @@ function WorkspaceView({
       <div className="min-h-0 flex-1">
         <CodeEditor
           value={code}
-          onChange={setCode}
+          onChange={changeCode}
           onRun={handleRun}
           onSubmit={handleSubmit}
           ariaLabel="Solution code"
@@ -367,9 +396,7 @@ function WorkspaceView({
               <ResultsPanel
                 program={program !== null}
                 outcome={outcome}
-                busyLabel={
-                  submitting ? "Grading your submission…" : running ? "Running your code…" : null
-                }
+                busyLabel={busyLabel}
                 onRetry={retry}
                 signInHref={signInHref}
                 place={
@@ -420,8 +447,12 @@ function WorkspaceView({
 
       <Dialog open={signInPromptOpen} onOpenChange={setSignInPromptOpen}>
         <DialogContent
-          title="Sign in to run your code"
-          description="Running and submitting need a free account, so your results and solved problems are kept. Your code stays saved in this browser."
+          title={inBrowser ? "Sign in to submit your code" : "Sign in to run your code"}
+          description={
+            inBrowser
+              ? "Submitting needs a free account, so your results and solved problems are kept. Running does not. Your code stays saved in this browser."
+              : "Running and submitting need a free account, so your results and solved problems are kept. Your code stays saved in this browser."
+          }
         >
           <div className="flex flex-wrap justify-end gap-2">
             <DialogClose asChild>

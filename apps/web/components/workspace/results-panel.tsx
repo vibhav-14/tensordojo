@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/cn";
-import type { ExecutionMode, FriendlyError } from "./errors";
+import type { FriendlyError } from "./errors";
 import { LitBlock, type CityPlace } from "./lit-block";
 import { findMismatch, formatValue, outputText, stdinOf } from "./format";
 import type { Outcome } from "./use-execution";
@@ -330,23 +330,28 @@ function Banner({
   );
 }
 
+/** What went wrong, and what to do about it. `id` makes it the place focus moves to. */
 function ErrorNotice({
-  mode,
+  id,
+  label,
   error,
+  retryLabel = "Try again",
   onRetry,
   signInHref,
 }: {
-  mode: ExecutionMode;
+  id?: string;
+  label: string;
   error: FriendlyError;
+  retryLabel?: string;
   onRetry: () => void;
   signInHref: string;
 }) {
   return (
     <div
-      id={VERDICT_BANNER_ID}
+      id={id}
       tabIndex={-1}
       role="group"
-      aria-label={mode === "run" ? "Run failed" : "Submission failed"}
+      aria-label={label}
       className="flex flex-col items-start gap-2 rounded-lg border border-danger/40 bg-danger/5 px-4 py-3"
     >
       <p className="flex items-center gap-2 text-sm font-semibold">
@@ -361,7 +366,7 @@ function ErrorNotice({
       ) : null}
       {error.action === "retry" ? (
         <Button size="sm" variant="secondary" onClick={onRetry}>
-          Try again
+          {retryLabel}
         </Button>
       ) : null}
     </div>
@@ -410,7 +415,8 @@ export function ResultsPanel({
       ) : null}
       {outcome.status === "error" ? (
         <ErrorNotice
-          mode={outcome.mode}
+          id={VERDICT_BANNER_ID}
+          label={outcome.mode === "run" ? "Run failed" : "Submission failed"}
           error={outcome.error}
           onRetry={onRetry}
           signInHref={signInHref}
@@ -425,6 +431,15 @@ export function ResultsPanel({
             program={program}
             place={place}
           />
+          {outcome.status === "unsaved" ? (
+            <ErrorNotice
+              label="Not saved"
+              error={outcome.error}
+              retryLabel="Save again"
+              onRetry={onRetry}
+              signInHref={signInHref}
+            />
+          ) : null}
           <CaseList cases={outcome.result.cases} program={program} />
         </div>
       )}

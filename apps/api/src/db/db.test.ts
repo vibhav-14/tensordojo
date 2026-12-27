@@ -125,6 +125,25 @@ describe("migrations", () => {
   }, 60_000);
 });
 
+describe("migration 0009", () => {
+  // Catches: everyone who solved a problem before it dropping off the leaderboard.
+  it("counts the solves made before it as verified when they were made", async () => {
+    const migration = await readFile(
+      path.join(MIGRATIONS_DIR, "0009_practice_results.sql"),
+      "utf8",
+    );
+    const backfill = migration.split("--> statement-breakpoint").at(-1)!;
+    await insertUser();
+    const { id: problemId } = await insertProblem();
+    const firstSolvedAt = new Date("2026-02-03T04:05:06Z");
+    await t.db.insert(solved).values({ userId: "u1", problemId, firstSolvedAt });
+    await t.db.execute(sql.raw(backfill));
+    expect(await t.db.select().from(solved)).toMatchObject([
+      { firstSolvedAt, verifiedAt: firstSolvedAt },
+    ]);
+  });
+});
+
 describe("createDb with a postgres:// URL", () => {
   // Catches: an idle connection dropped by the server crashing the whole API process
   // (an EventEmitter "error" with no listener throws), and requests hanging forever

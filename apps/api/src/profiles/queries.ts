@@ -237,27 +237,28 @@ export interface LeaderboardRow {
 }
 
 /**
- * Users with a username and at least one solved non-archived problem, ranked by solved count
+ * Users with a username and at least one verified solve of a non-archived problem (a practice
+ * solve is only the browser's word, so it does not count here), ranked by solved count
  * (more first), then by when they reached that count (the latest first solve; earlier first).
  * Standard competition ranking ("1, 2, 2, 4"): users equal on both share a rank and the next
  * rank skips. Username only orders users who share a rank, so pages are stable.
  */
 function rankedUsers(db: Db) {
   const solvedCount = count();
-  const lastSolvedAt = sql`max(${solved.firstSolvedAt})`;
+  const lastSolvedAt = sql`max(${solved.verifiedAt})`;
   return db
     .select({
       id: user.id,
       username: sql<string>`${user.username}`.as("username"),
       name: user.name,
       solved: solvedCount.as("solved"),
-      lastSolvedAt: lastSolvedAt.mapWith(solved.firstSolvedAt).as("last_solved_at"),
+      lastSolvedAt: lastSolvedAt.mapWith(solved.verifiedAt).as("last_solved_at"),
       rank: sql<number>`rank() over (order by ${solvedCount} desc, ${lastSolvedAt} asc)`
         .mapWith(Number)
         .as("rank"),
     })
     .from(user)
-    .innerJoin(solved, eq(solved.userId, user.id))
+    .innerJoin(solved, and(eq(solved.userId, user.id), isNotNull(solved.verifiedAt)))
     .innerJoin(problem, and(eq(problem.id, solved.problemId), notArchived))
     .where(isNotNull(user.username))
     .groupBy(user.id)

@@ -334,6 +334,7 @@ describe("GET /api/problems/:slug", () => {
     const detail = await getData<ProblemDetailDto>(anonymous, "/api/problems/stable-softmax");
     expect(detail).toEqual({
       kind: "function",
+      runsIn: "browser",
       slug: "stable-softmax",
       title: source.title,
       difficulty: "medium",
@@ -632,6 +633,7 @@ describe("secrecy", () => {
         "prevSlug",
         "publicTestCases",
         "related",
+        "runsIn",
         "slug",
         "solved",
         "statementMd",

@@ -1,6 +1,6 @@
 # TensorDojo
 
-A coding-practice platform for NumPy and ML problems. Users solve problems in a browser editor and a server-side judge grades their submissions.
+A coding-practice platform for NumPy and ML problems. Practice code runs in the learner's own browser; contest submissions, and problems that are whole programs, are graded by a server-side judge.
 
 ## Layout
 
@@ -10,6 +10,10 @@ A coding-practice platform for NumPy and ML problems. Users solve problems in a 
 | `apps/api`        | Hono API on Node, port 4000                             |
 | `apps/judge`      | Python judge package (pytest)                           |
 | `packages/shared` | Shared TypeScript types and the API response envelope   |
+
+## Where code runs
+
+A practice problem that asks for a function runs in a Web Worker in the browser, with [Pyodide](https://pyodide.org) (Python and NumPy compiled for the web, MPL-2.0, served unmodified). It uses the judge's own `harness.py` and `compare.py`, so changing either changes both. `apps/web/scripts/prepare-python.ts` puts the files into `apps/web/public/` when Next starts or builds; the first time it downloads NumPy (about 3 MB) and checks its hash. A result the browser worked out is stored as not verified and does not count on the leaderboard. See [docs/architecture.md](docs/architecture.md).
 
 ## Prerequisites
 

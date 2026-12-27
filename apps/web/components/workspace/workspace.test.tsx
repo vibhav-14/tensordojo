@@ -29,6 +29,7 @@ const STARTER = "def sigmoid(x):\n    pass\n";
 
 const PROBLEM: ProblemDetailDto = {
   kind: "function",
+  runsIn: "judge",
   slug: "sigmoid",
   title: "Sigmoid Activation",
   difficulty: "easy",
@@ -773,6 +774,7 @@ describe("Workspace", () => {
           passed: 2,
           total: 5,
           runtimeMs: 40,
+          verified: false,
           createdAt: new Date().toISOString(),
         },
       ];

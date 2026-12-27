@@ -1,7 +1,8 @@
 // Writes loaded contests into the database inside syncContent's transaction. Contests are
 // matched by slug and never deleted: one that leaves the content tree is archived, because
 // registrations and attempts keep referencing it.
-import { and, eq, inArray, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, not, notInArray, or, sql } from "drizzle-orm";
+import { inUnfinishedContest } from "../contests/visibility.js";
 import type { Db } from "../db/index.js";
 import { contest, contestProblem, problem, solved, submission } from "../db/schema/index.js";
 import { CONTESTS_DIR, type LoadedContest } from "./contest-loader.js";
@@ -72,10 +73,62 @@ async function refuseToHidePractisedProblems(
 }
 
 /**
+ * Refuses a contest that has not ended at `now` with a function problem that was open before this
+ * sync: practice hands out the tests and reference solution of an open problem to anyone (see
+ * practice/router.ts), so entrants could have them. Open means neither new in this sync nor
+ * already held closed by a live contest that has not ended. So a contest can only be extended
+ * before it ends.
+ */
+async function refuseOpenProblems(
+  tx: Db,
+  contests: LoadedContest[],
+  problemIds: Map<string, string>,
+  now: Date,
+): Promise<void> {
+  const unfinished = contests.filter((c) => c.endsAt > now);
+  const ids = [
+    ...new Set(unfinished.flatMap((c) => c.problems.map((p) => problemIds.get(p.slug)!))),
+  ];
+  if (ids.length === 0) return;
+  const open = new Set(
+    (
+      await tx
+        .select({ id: problem.id })
+        .from(problem)
+        .where(
+          and(
+            inArray(problem.id, ids),
+            eq(problem.kind, "function"),
+            // Rows of this transaction carry its own now().
+            sql`${problem.createdAt} < now()`,
+            not(inUnfinishedContest(tx, now)),
+          ),
+        )
+    ).map((r) => r.id),
+  );
+  const issues = unfinished.flatMap((c) =>
+    c.problems.flatMap((p, i) =>
+      open.has(problemIds.get(p.slug)!)
+        ? [
+            {
+              problem: `${CONTESTS_DIR}/${c.slug}.yaml`,
+              message:
+                `problems.${i}.slug: problem "${p.slug}" is already open for practice, so its ` +
+                "tests and solution are public; use a new problem",
+            },
+          ]
+        : [],
+    ),
+  );
+  if (issues.length > 0) throw new ContentError(issues);
+}
+
+/**
  * Upserts contests by slug. A contest whose content hash is unchanged (and that is not
  * archived) is not touched; any other has its row rewritten and its problem list replaced.
  * Contests missing from `contests` are archived. Throws a ContentError, writing nothing, for a
- * contest still to start at `now` that would hide a practised problem.
+ * contest still to start at `now` that would hide a practised problem, or one not over by `now`
+ * whose problem is already open.
  */
 export async function writeContests(
   tx: Db,
@@ -85,6 +138,7 @@ export async function writeContests(
   const summary: RowCounts = { created: 0, updated: 0, unchanged: 0, archived: 0 };
   const problemIds = await problemIdsFor(tx, contests);
   await refuseToHidePractisedProblems(tx, contests, problemIds, now);
+  await refuseOpenProblems(tx, contests, problemIds, now);
   const existing = new Map(
     (
       await tx
