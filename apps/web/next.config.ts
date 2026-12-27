@@ -19,7 +19,8 @@ function apiOrigin(): string | null {
 export default async function config(phase: string): Promise<NextConfig> {
   if (phase === PHASE_DEVELOPMENT_SERVER) {
     await preparePython();
-    return devHosting(apiOrigin());
+    // agentRules: without this Next writes an AGENTS.md into the source.
+    return { ...devHosting(apiOrigin()), agentRules: false };
   }
   // `next typegen` comes with the same phase, but builds nothing.
   if (phase === PHASE_PRODUCTION_BUILD && process.argv.includes("build")) {
