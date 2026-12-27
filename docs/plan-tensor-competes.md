@@ -29,7 +29,7 @@ A new top-level tab, **Compete** (`/compete`), for timed programming contests. I
 | **Practice / virtual** | Unrated, same scoring | Anyone, anytime |
 
 There are two problem types:
-- classic competitive programming problems that read stdin and write stdout;
+- programs that read stdin and write stdout, for backend and data-processing tasks (no traditional algorithm puzzles: see "What belongs in the catalogue" in [`content/README.md`](../content/README.md));
 - the existing TensorDojo function-style problems, for ML-flavoured contests.
 
 ## 3. The judge, extended

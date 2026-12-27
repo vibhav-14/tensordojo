@@ -766,7 +766,7 @@ describe("POST /problems/:slug/submit", () => {
 });
 
 describe("program problems", () => {
-  const SLUG = "sum-of-pairs";
+  const SLUG = "count-distinct-lines";
   const CODE = "print(3)\n";
 
   async function programCases() {
@@ -801,7 +801,7 @@ describe("program problems", () => {
         language: "python",
         code: CODE,
         cases: publicCases.map((c) => ({ id: c.key, stdin: c.stdin, expected_stdout: c.stdout })),
-        checker: "tokens",
+        checker: "exact",
         tolerance: { rtol: 1e-6, atol: 1e-8 },
         limits: { time_ms: 2000, memory_mb: 256 },
       },
@@ -827,7 +827,7 @@ describe("program problems", () => {
   // Catches: a language the problem does not offer reaching the judge (C++ for a function
   // problem would run Python code paths with C++ source), or an unknown one being accepted.
   it.each([
-    ["sum-of-pairs", "java", /language: /],
+    ["count-distinct-lines", "java", /language: /],
     ["sigmoid", "cpp", /language: cpp is not offered for this problem \(choose python\)/],
   ])("refuses %s in %s without calling the judge", async (slug, language, message) => {
     const { cookie } = await newUser();
@@ -912,13 +912,13 @@ describe("submit deadlines", () => {
   // Catches (S3): a program submit whose two judge calls can together take longer than the
   // fixed 60 s deadline, so a slow but correct C++ submission is cut off.
   it("covers both judge calls of a program problem", async () => {
-    const [row] = await db.select().from(problem).where(eq(problem.slug, "sum-of-pairs"));
+    const [row] = await db.select().from(problem).where(eq(problem.slug, "count-distinct-lines"));
     const exec = (await import("./queries.js")).findExecutableProblem;
-    const program = (await exec(db, "sum-of-pairs", new Date()))!;
+    const program = (await exec(db, "count-distinct-lines", new Date()))!;
     expect(row).toBeDefined();
     const { submitBudgetMs } = await import("./router.js");
     const { programCallBudgetMs } = await import("./mapping.js");
-    if (program.kind !== "program") throw new Error("sum-of-pairs is a program problem");
+    if (program.kind !== "program") throw new Error("count-distinct-lines is a program problem");
     const slow = { ...program, program: { ...program.program, timeMs: 10_000 } };
     const both =
       programCallBudgetMs(slow.program, "cpp", 3) + programCallBudgetMs(slow.program, "cpp", 6);

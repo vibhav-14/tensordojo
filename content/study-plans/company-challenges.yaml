@@ -1,12 +1,21 @@
 slug: company-challenges
 title: "Company Challenges"
-description: "Practise with three exercises published by Microsoft and Google. These are public exercises and contest problems. No interview use is claimed. Each problem credits the original and explains the changes for this judge. The optional links take you to more challenges on their publishers' sites."
+description: "Practise on work that engineering companies have published: course exercises, and problems built from their open-source code and papers. Each problem credits its source and says what was changed. None of them is claimed to be an interview question."
 is_premium: false
 position: 4
 sections:
-  - title: "Matrix operations"
-    description: "Build a matrix from blocks in Microsoft's Quantum Katas. For a GPU exercise, [NVIDIA's segmented mean notebook](https://github.com/NVIDIA/accelerated-computing-hub/blob/bb3d1dbc6bda28922afe3a4dfe56b75b23df7857/tutorials/cuda-cpp/notebooks/01.05-Serial-vs-Parallel/01.05.03-Exercise-Segmented-Mean.ipynb) covers reductions in CUDA C++."
-    problems: [tensor-product]
-  - title: "Programming competitions"
-    description: "Count buses serving each city and choose a football squad in two Google Kick Start problems. Continue with [Meta's 2011 Facebook Hacker Cup finals](https://engineering.fb.com/2011/03/12/web/facebook-hacker-cup-finals-a-champion-is-crowned/) for Alien Game, Safest Place and Party Time."
-    problems: [gbus-count, team-training]
+  - title: "Machine learning foundations"
+    description: "Exercises from Google DeepMind's summer school, and one from Microsoft's Quantum Katas."
+    problems: [posterior-belief, early-stopping, em-gaussian-mixture, tensor-product]
+  - title: "Neural networks"
+    description: "Write the core step of an autoencoder and of two graph networks."
+    problems: [autoencoder-backprop, graph-convolution, graph-attention]
+  - title: "Reinforcement learning"
+    description: "Score an episode, then update an agent that learns from its own rewards."
+    problems: [discounted-returns, q-learning-agent]
+  - title: "Inside language models"
+    description: "Split text into tokens as OpenAI does, shrink a KV cache with NVIDIA's method and place experts as DeepSeek does."
+    problems: [bpe-encode, knorm-press, expert-replicas]
+  - title: "Backend services"
+    description: "Give out IDs, spread keys and limit traffic with methods published by Twitter, Google, Cloudflare and Netflix."
+    problems: [snowflake-ids, jump-hash, sliding-request-rate, gradient-limit]

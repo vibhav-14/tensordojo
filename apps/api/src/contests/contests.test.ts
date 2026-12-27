@@ -442,7 +442,7 @@ describe("contest submit", () => {
   // Catches: a program problem in a contest judged in the wrong language (the forwarded body
   // dropping `language`), so a C++ entry is run as Python.
   it("forwards the chosen language for a program problem", async () => {
-    const c = await insertContest(["sum-of-pairs"], 0, 60);
+    const c = await insertContest(["count-distinct-lines"], 0, 60);
     const { cookie } = await newUser();
     await register(c.slug, cookie);
     now = at(2);

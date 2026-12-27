@@ -2,9 +2,9 @@ slug: count-distinct-lines
 title: "Count Distinct Lines"
 difficulty: easy
 kind: program
-tags: [competitive-programming]
+tags: [data-processing, infrastructure]
 languages: [python, cpp]
 checker: exact
 is_premium: false
 visualization: null
-related: [sum-of-pairs]
+related: [redact-emails, schema-check]

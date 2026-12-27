@@ -14,14 +14,14 @@ test.beforeEach(async ({ page }) => {
 
 const CORRECT = [
   "import sys",
-  "data = sys.stdin.read().split()",
-  "n = int(data[0])",
-  "print('\\n'.join(str(int(data[1 + 2 * i]) + int(data[2 + 2 * i])) for i in range(n)))",
+  "lines = sys.stdin.read().split('\\n')",
+  "n = int(lines[0])",
+  "print(len(set(lines[1 : n + 1])))",
   "",
 ].join("\n");
 
-// Subtracts instead of adding: right only when every b is zero.
-const WRONG = CORRECT.replace("+ int(data[2", "- int(data[2");
+// Counts every line instead of the distinct ones: right only when no line repeats.
+const WRONG = CORRECT.replace("len(set(lines[1 : n + 1]))", "len(lines[1 : n + 1])");
 
 const editor = (page: Page) => page.getByRole("textbox", { name: "Solution code" });
 
@@ -31,19 +31,21 @@ async function setCode(page: Page, code: string) {
   await page.keyboard.insertText(code);
 }
 
-test("solve sum-of-pairs in Python against the real judge", async ({ page }) => {
+test("solve count-distinct-lines in Python against the real judge", async ({ page }) => {
   test.setTimeout(180_000);
   const email = `program-${Date.now()}-${test.info().workerIndex}@example.com`;
 
-  await page.goto(`/auth?mode=signup&redirect=${encodeURIComponent("/problems/sum-of-pairs")}`);
+  await page.goto(
+    `/auth?mode=signup&redirect=${encodeURIComponent("/problems/count-distinct-lines")}`,
+  );
   await page.getByLabel("Name", { exact: true }).fill("Ada Programmer");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
   await page.getByRole("button", { name: "Create account", exact: true }).click();
-  await expect(page).toHaveURL("/problems/sum-of-pairs");
+  await expect(page).toHaveURL("/problems/count-distinct-lines");
   await expect(editor(page)).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Language" })).toHaveValue("python");
-  await expect(page.getByLabel("Input (stdin) for case 1")).toContainText("1 2");
+  await expect(page.getByLabel("Input (stdin) for case 1")).toContainText("banana");
 
   const banner = page.locator("#workspace-verdict");
 

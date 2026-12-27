@@ -204,31 +204,28 @@ Files: `problem.yaml`, `statement.md`, `solution.py`, `tests.json`, plus one sta
 | `tolerance` | no | `{rtol, atol}` as above, allowed only with `checker: float`; two integer tokens always compare exactly |
 
 ```yaml
-slug: sum-of-pairs
-title: "Sum of Pairs"
+slug: count-distinct-lines
+title: "Count Distinct Lines"
 difficulty: easy
 kind: program
-tags: [competitive-programming]
+tags: [data-processing, infrastructure]
 languages: [python, cpp]
-limits:
-  time_ms: 2000
-  memory_mb: 256
-checker: tokens
+checker: exact
 is_premium: false
 visualization: null
-related: [count-distinct-lines]
+related: [redact-emails, schema-check]
 ```
 
-Tag program problems `competitive-programming`. The statement keeps the same sections; `## Input` and `## Output` describe the stdin and stdout formats, and `## Constraints` states the limits and how output is compared.
+Use this kind only when reading a stream is part of the task, such as processing a log, and tag it by its subject. The statement keeps the same sections; `## Input` and `## Output` describe the stdin and stdout formats, and `## Constraints` states the limits and how output is compared.
 
 `tests.json` cases have exactly the keys `id`, `name`, `stdin`, `expected_stdout` and `is_public`. `stdin` and `expected_stdout` are strings of at most 65536 bytes (UTF-8). Write `"expected_stdout": null` and let `gen_expected.py` fill it in by running `solution.py` on `stdin` (as `python -I -B -X utf8`, line endings normalised to LF).
 
 ```json
 {
   "id": "test-1",
-  "name": "small positive pairs",
-  "stdin": "3\n1 2\n3 4\n5 6\n",
-  "expected_stdout": "3\n7\n11\n",
+  "name": "repeated words",
+  "stdin": "4\napple\nbanana\napple\ncherry\n",
+  "expected_stdout": "3\n",
   "is_public": true
 }
 ```
@@ -244,6 +241,17 @@ A program's stack may grow to a quarter of its memory limit (at most 256 MB), so
 Starters read the input and print nothing, so they cannot pass. `validate.py` runs `solution.py` on every case (its output must pass the checker) and `starter.py` on the first case (it must not). It checks that `starter.cpp` exists and is formatted, but does not compile it.
 
 `validate.py` and the API loader apply the same program rules with the same messages; `apps/api/src/content/program-format.test.ts` runs both on the same broken problems.
+
+## What belongs in the catalogue
+
+Problems teach the work that companies now hire for:
+
+- **AI and machine learning,** including natural language processing, computer vision and the maths behind them;
+- **AI infrastructure and LLM serving;**
+- **backend and data engineering:** databases, caching, queues, rate limits, streaming, log and data processing;
+- **system design.**
+
+A problem should be a piece of a real system or model, and its statement should say where the learner would meet it. **Do not add traditional algorithm puzzles:** no contest questions, and nothing whose only point is a data structure or a trick (arrays, strings, graphs, dynamic programming, number games). An algorithm is welcome when the job needs it, such as a hash ring that spreads keys over servers.
 
 ## Adding a problem
 
@@ -275,13 +283,13 @@ All content must be original. Standard concepts (sigmoid, softmax, cross-entropy
 
 A problem or self-check may come from a company's own published work when all of these hold:
 
-1. **The company published it itself**, in a repository, paper, course or contest archive of its own.
+1. **The company published it itself**, in a repository, paper or course of its own.
 2. **Its licence allows changing and sharing it**, such as MIT, Apache 2.0 or CC BY. A page with no licence is not enough: link to it, or write an original problem from the idea.
 3. **It is credited where the learner sees it.** A problem ends with a `## Source` section: the publisher, the original's name, a link pinned to a commit or version, the licence, and what was changed. A self-check has a one-line credit directly above it.
 4. **`problem.yaml` names the company** in `company`, so learners can find it with the company filter.
 5. **The licence text is in `licenses/`**, named after the source, with its copyright line if it has one. If the source has a `NOTICE` file, include that too.
 
-Prefer a complete question the company wrote, with its own wording, samples and tests, over a problem built from its code. Google's [contest archive](https://github.com/google/coding-competitions-archive) (Apache 2.0) has hundreds. Keep the original wording, and check the reference solution against the original answers.
+Prefer a complete exercise the company wrote, such as one from its courses, with its own wording and numbers, over a problem built from its code. Check the reference solution against the original answers where there are any. The rules in "What belongs in the catalogue" apply here too, so contest archives are not a source.
 
 Never use leaked, confidential or remembered interview questions, and never say or suggest that a company asks a question in its interviews.
 
