@@ -48,16 +48,10 @@ async function choose(page: Page, filter: string, option: string) {
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-test("the first page is rendered on the server with the URL's filters", async ({
-  page,
-  request,
-}) => {
-  const all = await (await page.request.get("/problems")).text();
-  for (const title of titlesOf(await listFor(request))) expect(all).toContain(title);
-
-  const filtered = await (await page.request.get("/problems?difficulty=medium&q=soft")).text();
-  expect(filtered).toContain("Numerically Stable Softmax");
-  expect(filtered).not.toContain("Sigmoid Activation");
+// Catches: a page that shows search engines and slow connections only a skeleton.
+test("the built page holds the whole first list", async ({ page, request }) => {
+  const html = await (await page.request.get("/problems")).text();
+  for (const title of titlesOf(await listFor(request))) expect(html).toContain(title);
 });
 
 test("lists the problems in catalogue order with the counts", async ({ page, request }) => {

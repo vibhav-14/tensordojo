@@ -47,10 +47,12 @@ export function FilterBar({
     if (text.trim() !== (filters.q ?? "")) setText(filters.q ?? "");
   }
 
-  // Text typed before the page's scripts loaded stays in the field without React reporting it.
+  // Text typed before the page's scripts loaded stays in the field without React reporting it. An
+  // empty field says nothing: the built page has one whatever the URL asks for, and copying it here
+  // would undo the search the URL brings in the meantime.
   const searchField = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (searchField.current) setText(searchField.current.value);
+    if (searchField.current?.value) setText(searchField.current.value);
   }, []);
 
   useEffect(() => {
