@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import inspect
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -62,6 +63,7 @@ TOP_LEVEL_KEYS = {
     "difficulty": True,
     "kind": False,
     "tags": True,
+    "company": False,
     "function": True,
     "tolerance": False,
     "is_premium": True,
@@ -71,6 +73,8 @@ TOP_LEVEL_KEYS = {
 }
 # A program problem has no `function`; `languages` and `checker` are checked by check_program_meta.
 PROGRAM_ONLY_KEYS = ("languages", "limits", "checker")
+# Letters, digits, spaces, & . and -, starting and ending with a letter or digit.
+COMPANY_RE = re.compile(r"(?=.{1,40}\Z)[A-Za-z0-9]+([ &.-]+[A-Za-z0-9]+)*\Z")
 PARAMETER_KEYS = ("name", "type", "description", "example")
 CASE_KEYS = ("id", "name", "inputs", "expected", "is_public")
 PROGRAM_CASE_KEYS = ("id", "name", "stdin", "expected_stdout", "is_public")
@@ -123,7 +127,7 @@ def validate_problem(problem: Path, all_slugs: set[str], notation_slugs: set[str
 
     has_starter = check_starter_files(c, problem, ["python"], missing_message="missing files: starter.py")
     params = check_meta(c, meta, problem.name, all_slugs, notation_slugs)
-    check_statement(c, (problem / "statement.md").read_text(encoding="utf-8"))
+    check_statement(c, (problem / "statement.md").read_text(encoding="utf-8"), "company" in meta)
 
     try:
         cases = load_json_strict((problem / "tests.json").read_text(encoding="utf-8"))
@@ -199,6 +203,11 @@ def check_meta(c: Checker, meta: dict, folder: str, all_slugs: set[str], notatio
         isinstance(tags, list) and bool(tags) and all(isinstance(t, str) and KEBAB_RE.match(t) for t in tags),
         "problem.yaml: tags must be a non-empty list of kebab-case strings",
     )
+    if "company" in meta:
+        company = meta["company"]
+        c.check(isinstance(company, str) and bool(COMPANY_RE.match(company)),
+                "problem.yaml: company: must be at most 40 letters, digits, spaces, & . or -, "
+                "starting and ending with a letter or digit")
     c.check(isinstance(meta.get("is_premium"), bool), "problem.yaml: is_premium must be true or false")
     vis = meta.get("visualization")
     c.check(vis is None or (isinstance(vis, str) and bool(KEBAB_RE.match(vis))), "problem.yaml: visualization must be null or kebab-case")
@@ -268,8 +277,10 @@ def check_function(c: Checker, func: Any) -> list[str] | None:
     return names
 
 
-def check_statement(c: Checker, text: str) -> None:
+def check_statement(c: Checker, text: str, from_company: bool) -> None:
     lines = text.split("\n")
+    c.check(not from_company or "## Source" in lines,
+            "statement.md: a problem with a company needs a '## Source' section")
     c.check(not any(line.startswith("# ") for line in lines), "statement.md: no top-level '#' title (the app renders it)")
     positions = []
     for heading in STATEMENT_SECTIONS:
@@ -349,7 +360,7 @@ def validate_program(c: Checker, problem: Path, meta: dict, all_slugs: set[str],
     languages = check_program_meta(c, meta)
     # Starters are checked against valid languages only, as the API loader does.
     has_python_starter = bool(languages) and check_starter_files(c, problem, languages) and "python" in languages
-    check_statement(c, (problem / "statement.md").read_text(encoding="utf-8"))
+    check_statement(c, (problem / "statement.md").read_text(encoding="utf-8"), "company" in meta)
     try:
         cases = load_json_strict((problem / "tests.json").read_text(encoding="utf-8"))
     except (ContentError, ValueError) as exc:

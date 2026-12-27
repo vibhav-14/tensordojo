@@ -1,4 +1,4 @@
-import type { ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
+import type { CompanyDto, ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../app.js";
@@ -40,12 +40,13 @@ const ALICE_SOLVED: ReadonlySet<string> = new Set(["sigmoid", "stable-softmax"])
 interface Filter {
   difficulty?: (typeof DIFFICULTIES)[number];
   tag?: string;
+  company?: string;
   q?: string;
   status?: "solved" | "unsolved";
 }
 
 /**
- * The list a filter should return and its counts. Tag, search and status narrow the counts;
+ * The list a filter should return and its counts. Tag, company, search and status narrow the counts;
  * difficulty narrows only the items, so the difficulty tabs keep their totals.
  */
 function expectedList(filter: Filter, solvedSlugs: ReadonlySet<string> = new Set()) {
@@ -53,6 +54,7 @@ function expectedList(filter: Filter, solvedSlugs: ReadonlySet<string> = new Set
   const pool = catalogueOrder(content).filter(
     (p) =>
       (!filter.tag || p.tags.includes(filter.tag)) &&
+      (!filter.company || p.company === filter.company) &&
       (!q || p.title.toLowerCase().includes(q) || p.slug.includes(q)) &&
       (!filter.status || (filter.status === "solved") === solvedSlugs.has(p.slug)),
   );
@@ -80,6 +82,14 @@ function expectedTags(problems: LoadedProblem[]): TagDto[] {
 }
 
 const ALL_TAGS = expectedTags(content);
+
+/** Every company the given problems name, with its number of problems, sorted ignoring case. */
+function expectedCompanies(problems: LoadedProblem[]): CompanyDto[] {
+  const names = problems.flatMap((p) => (p.company === null ? [] : [p.company]));
+  return [...new Set(names)]
+    .map((name) => ({ name, problemCount: names.filter((n) => n === name).length }))
+    .sort((a, b) => byCode(a.name.toLowerCase(), b.name.toLowerCase()));
+}
 
 /** The slugs either side of `slug` in a catalogue order. */
 function around(order: string[], slug: string) {
@@ -199,6 +209,13 @@ describe("GET /api/problems", () => {
       keeps: ["binary-cross-entropy", "stable-softmax"],
     },
     { query: "tag=no-such-tag", filter: { tag: "no-such-tag" }, keeps: [] },
+    { query: "company=NVIDIA", filter: { company: "NVIDIA" }, keeps: ["knorm-press"] },
+    { query: "company=nvidia", filter: { company: "nvidia" }, keeps: [] },
+    {
+      query: "company=Netflix&tag=system-design",
+      filter: { company: "Netflix", tag: "system-design" },
+      keeps: ["vegas-limit"],
+    },
     { query: "q=soft", filter: { q: "soft" }, keeps: ["stable-softmax"] },
     { query: "q=SIGMOID", filter: { q: "SIGMOID" }, keeps: ["sigmoid"] },
     // Only the slug contains "gd-step", so this proves search reads slugs as well as titles.
@@ -214,7 +231,7 @@ describe("GET /api/problems", () => {
       filter: { difficulty: "medium", q: "soft" },
       keeps: ["stable-softmax"],
     },
-    { query: "difficulty=&tag=&q=&status=", filter: {}, keeps: ALL_SLUGS },
+    { query: "difficulty=&tag=&company=&q=&status=", filter: {}, keeps: ALL_SLUGS },
   ])("filters by $query", async ({ query, filter, keeps }) => {
     const { slugs, counts } = expectedList(filter);
     expect(slugs).toEqual(expect.arrayContaining(keeps));
@@ -298,6 +315,8 @@ describe("GET /api/problems", () => {
     { query: `q=${"x".repeat(101)}`, field: "q" },
     { query: "status=done", field: "status" },
     { query: "q=soft%00max", field: "q" },
+    { query: `company=${"x".repeat(41)}`, field: "company" },
+    { query: "company=Net%00flix", field: "company" },
   ])("rejects $query with a VALIDATION envelope naming $field", async ({ query, field }) => {
     const res = await anonymous.request(`/api/problems?${query}`);
     expect(res.status).toBe(400);
@@ -390,6 +409,21 @@ describe("GET /api/tags", () => {
   // Catches: wrong counts, unsorted tags, or a missing mount.
   it("lists every tag with its problem count, sorted by name", async () => {
     expect(await getData<TagDto[]>(anonymous, "/api/tags")).toEqual(ALL_TAGS);
+  });
+});
+
+describe("GET /api/companies", () => {
+  // Catches: wrong counts, a null entry for problems without a company, or a missing mount.
+  it("lists every company with its problem count, sorted by name", async () => {
+    const companies = await getData<CompanyDto[]>(anonymous, "/api/companies");
+    expect(companies.map((c) => c.name)).toEqual(expect.arrayContaining(["Meta", "Netflix"]));
+    expect(companies).toEqual(expectedCompanies(content));
+  });
+
+  // Catches: "Nvidia" beside "NVIDIA", which would split one company into two filter options.
+  it("spells each company one way", () => {
+    const names = expectedCompanies(content).map((c) => c.name.toLowerCase());
+    expect(new Set(names).size).toBe(names.length);
   });
 });
 
@@ -502,6 +536,12 @@ describe("archived problems", () => {
     const tags = await getData<TagDto[]>(app, "/api/tags");
     expect(tags.map((tag) => tag.slug)).not.toContain(GONE_TAG);
     expect(tags).toEqual(expectedTags(remaining));
+  });
+
+  // Catches: a company whose only problems are archived still offered as a filter.
+  it("are not counted in companies", async () => {
+    const companies = await getData<CompanyDto[]>(app, "/api/companies");
+    expect(companies).toEqual(expectedCompanies(remaining));
   });
 });
 

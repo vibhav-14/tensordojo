@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 function renderBar(filters: CatalogueFilters, onChange = vi.fn()) {
-  const props = { onChange, onClear: vi.fn(), tags: [], showStatus: false };
+  const props = { onChange, onClear: vi.fn(), tags: [], companies: [], showStatus: false };
   const view = render(<FilterBar filters={filters} {...props} />);
   return {
     onChange,

@@ -93,9 +93,7 @@ export function ExploreCard({
           className="flex w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left transition-colors hover:bg-surface-2"
         >
           <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold tracking-wide text-fg-muted uppercase">
-              Explore
-            </span>{" "}
+            <span className="text-lg font-bold">Explore</span>{" "}
             <span className="text-sm text-fg-subtle">
               An interactive sketch of the maths in this problem
             </span>

@@ -4,6 +4,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/page-header";
 import { ChevronLeftIcon } from "@/components/icons";
 import { problemListQuery, tagsQuery } from "@/components/problems/queries";
 import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
@@ -42,8 +43,10 @@ export default async function TopicPage({ params }: PageProps<"/problem-list/[ta
   const cookie = (await headers()).get("cookie") ?? undefined;
   const queryClient = new QueryClient();
   queryClient.setQueryData(tagsQuery().queryKey, tags);
-  const viewer = await queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => null);
-  await queryClient.prefetchQuery(problemListQuery(topicFilters(slug), viewer?.id ?? null, cookie));
+  const viewer = await queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => undefined);
+  // undefined: the session lookup failed, so who this is is unknown.
+  const viewerId = viewer === undefined ? undefined : (viewer?.id ?? null);
+  await queryClient.prefetchQuery(problemListQuery(topicFilters(slug), viewerId, cookie));
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
@@ -56,25 +59,19 @@ export default async function TopicPage({ params }: PageProps<"/problem-list/[ta
           All topics
         </Link>
       </nav>
-      <header className="flex flex-col gap-2">
-        <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
-          Topic · {tag.problemCount} {tag.problemCount === 1 ? "problem" : "problems"}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">{tag.name}</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
-          Every problem tagged {tag.name.toLowerCase()}, easiest first. Take them in any order, or
-          follow a{" "}
-          <Link
-            href="/study-plans"
-            className="rounded-sm text-accent underline underline-offset-3 hover:text-accent-hover"
-          >
-            study plan
-          </Link>{" "}
-          for a guided route.
-        </p>
-      </header>
+      <PageHeader title={tag.name}>
+        Every problem tagged {tag.name.toLowerCase()}, easiest first: {tag.problemCount} in all.
+        Take them in any order, or follow a{" "}
+        <Link
+          href="/study-plans"
+          className="rounded-sm text-accent underline underline-offset-3 hover:text-accent-hover"
+        >
+          study plan
+        </Link>{" "}
+        for a guided route.
+      </PageHeader>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <TopicProblems tag={slug} serverViewerId={viewer?.id ?? null} />
+        <TopicProblems tag={slug} serverViewerId={viewerId} />
       </HydrationBoundary>
     </div>
   );

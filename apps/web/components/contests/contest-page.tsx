@@ -155,8 +155,10 @@ function ContestView({ contest, signedIn }: { contest: ContestDetailDto; signedI
         </Link>
       </nav>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-3xl font-semibold tracking-tight text-balance">{contest.title}</h1>
+        <div className="flex min-w-0 flex-col gap-3">
+          <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-5xl">
+            {contest.title}
+          </h1>
           <p className="text-sm text-fg-muted">
             <time dateTime={contest.startsAt}>{formatContestTime(contest.startsAt)}</time>
             {" · "}
@@ -179,7 +181,7 @@ function ContestView({ contest, signedIn }: { contest: ContestDetailDto; signedI
       <Markdown className="text-fg-muted">{contest.summaryMd}</Markdown>
 
       <section aria-labelledby="contest-problems" className="flex flex-col gap-3">
-        <h2 id="contest-problems" className="text-xl font-semibold tracking-tight">
+        <h2 id="contest-problems" className="text-2xl font-extrabold tracking-[-0.03em]">
           Problems
         </h2>
         {phase === "upcoming" ? (
@@ -189,7 +191,7 @@ function ContestView({ contest, signedIn }: { contest: ContestDetailDto; signedI
       </section>
 
       <section aria-labelledby="contest-scoreboard" className="flex flex-col gap-3">
-        <h2 id="contest-scoreboard" className="text-xl font-semibold tracking-tight">
+        <h2 id="contest-scoreboard" className="text-2xl font-extrabold tracking-[-0.03em]">
           Scoreboard
         </h2>
         <p className="text-sm text-fg-muted">

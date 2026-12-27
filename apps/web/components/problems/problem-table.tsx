@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { CheckIcon } from "@/components/icons";
 import { StarButton } from "@/components/engagement/star-button";
+import { cn } from "@/lib/cn";
 
 interface ProblemTableProps {
   items: ProblemSummaryDto[];
@@ -33,24 +34,28 @@ function starState(
   return starredSlugs?.has(slug);
 }
 
+/** A block, as in the city: lit once the problem is solved. */
 function SolvedMark({ solved }: { solved: boolean }) {
-  if (solved) {
-    return (
-      <span className="flex text-accepted">
-        <CheckIcon strokeWidth={2.5} />
-        <span className="sr-only">Solved</span>
-      </span>
-    );
-  }
   return (
     <span className="flex">
-      <span aria-hidden="true" className="size-3.5 rounded-full border border-border-strong" />
-      <span className="sr-only">Not solved</span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex size-5 items-center justify-center rounded-sm border-2",
+          solved ? "border-action bg-action text-action-fg" : "border-border-strong",
+        )}
+      >
+        {solved ? <CheckIcon width={12} height={12} strokeWidth={3.5} /> : null}
+      </span>
+      <span className="sr-only">{solved ? "Solved" : "Not solved"}</span>
     </span>
   );
 }
 
-/** The problem list. Below the md breakpoint the topics column folds into the title cell. */
+/**
+ * The problem list. Below the md breakpoint the topics column folds into the title cell. The
+ * cells set their padding side by side (pl, pr) because px would lose to the table's own px.
+ */
 export function ProblemTable({
   items,
   tagNames,
@@ -63,13 +68,13 @@ export function ProblemTable({
       <caption className="sr-only">Problems</caption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="w-10 pr-0">
+          <TableHead className="w-10 pr-0 pl-3 sm:pl-4">
             <span className="sr-only">Status</span>
           </TableHead>
-          <TableHead>Title</TableHead>
-          <TableHead className="w-28">Difficulty</TableHead>
+          <TableHead className="pr-2 pl-2 sm:pr-4 sm:pl-4">Title</TableHead>
+          <TableHead className="w-24 pr-2 pl-2 sm:w-28 sm:pr-4 sm:pl-4">Difficulty</TableHead>
           <TableHead className="hidden md:table-cell">Topics</TableHead>
-          <TableHead className="w-11 px-1">
+          <TableHead className="w-11 pr-1 pl-1">
             <span className="sr-only">Star</span>
           </TableHead>
         </TableRow>
@@ -79,14 +84,14 @@ export function ProblemTable({
           const tags = item.tags.map((slug) => tagNames.get(slug) ?? slug);
           return (
             <TableRow key={item.slug}>
-              <TableCell className="pr-0">
+              <TableCell className="pr-0 pl-3 sm:pl-4">
                 <SolvedMark solved={item.solved} />
               </TableCell>
-              <TableCell>
+              <TableCell className="pr-2 pl-2 sm:pr-4 sm:pl-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/problems/${item.slug}`}
-                    className="rounded-sm font-medium text-fg transition-colors hover:text-accent"
+                    className="rounded-sm font-semibold text-fg sm:text-base transition-colors hover:text-accent"
                   >
                     {item.title}
                   </Link>
@@ -94,7 +99,7 @@ export function ProblemTable({
                 </div>
                 <p className="mt-1 text-xs text-fg-muted md:hidden">{tags.join(" · ")}</p>
               </TableCell>
-              <TableCell>
+              <TableCell className="pr-2 pl-2 sm:pr-4 sm:pl-4">
                 <DifficultyBadge difficulty={item.difficulty} />
               </TableCell>
               <TableCell className="hidden md:table-cell">
@@ -106,7 +111,7 @@ export function ProblemTable({
                   ))}
                 </ul>
               </TableCell>
-              <TableCell className="px-1 py-1">
+              <TableCell className="pt-1 pr-1 pb-1 pl-1">
                 <StarButton
                   problem={item}
                   starred={starState(item.slug, viewerId, starredSlugs)}

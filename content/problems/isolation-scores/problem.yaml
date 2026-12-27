@@ -1,0 +1,26 @@
+slug: isolation-scores
+title: "Isolation Forest Scores"
+difficulty: medium
+tags: [ensembles, decision-trees]
+company: LinkedIn
+function:
+  name: isolation_scores
+  parameters:
+    - name: trees
+      type: "list[dict]"
+      description: "The trained trees, as nested dictionaries."
+      example: "[{\"feature\": 0, \"value\": 5, \"left\": {\"size\": 7}, \"right\": {\"size\": 1}}]"
+    - name: points
+      type: "list[list[float]]"
+      description: "The points to score, one row of features each."
+      example: "[[3], [9]]"
+    - name: num_samples
+      type: "int"
+      description: "How many training points each tree was built from."
+      example: "8"
+  returns:
+    type: "list[float]"
+    description: "The outlier score of each point, between 0 and 1."
+is_premium: false
+visualization: null
+related: [best-split, majority-vote, zscore-outliers]

@@ -142,6 +142,8 @@
   --color-action: var(--action);
   --color-action-hover: var(--action-hover);
   --color-action-fg: var(--action-fg);
+  /* Text on a course's own colour, the same in both themes. */
+  --color-ink: #1a1650;
   --color-data: var(--data);
   --color-ring: var(--ring);
   --color-danger: var(--danger);
@@ -327,6 +329,17 @@ main:has([data-full-height]) + footer {
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0.25em 0;
+  }
+}
+
+/* A block falling onto its tower. The reduced-motion rule above makes it appear in place. */
+.iso-drop {
+  animation: iso-drop 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes iso-drop {
+  from {
+    transform: translateY(-60px);
+    opacity: 0;
   }
 }
 

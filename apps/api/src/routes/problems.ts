@@ -8,12 +8,19 @@ const MAX_PAGE_SIZE = 100;
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_QUERY_LENGTH = 100;
 const MAX_TAG_LENGTH = 64;
+const MAX_COMPANY_LENGTH = 40;
 // Far past any real catalogue; keeps the OFFSET a small, safe integer.
 const MAX_PAGE = 10_000;
 
 // An empty query parameter (`?difficulty=`) means "no filter", as a cleared form field sends it.
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
+
+// Postgres text cannot hold NUL, so a query containing one would fail as a 500.
+const withoutNul = [
+  (value: string) => !value.includes("\u0000"),
+  "must not contain NUL characters",
+] as const;
 
 const listQuerySchema = z.object({
   page: optional(z.coerce.number().int().min(1).max(MAX_PAGE)).transform((v) => v ?? 1),
@@ -27,13 +34,18 @@ const listQuerySchema = z.object({
       .max(MAX_TAG_LENGTH)
       .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be a tag slug"),
   ),
-  // Postgres text cannot hold NUL, so a query containing one would fail as a 500.
+  company: optional(
+    z
+      .string()
+      .max(MAX_COMPANY_LENGTH)
+      .refine(...withoutNul),
+  ),
   q: optional(
     z
       .string()
       .trim()
       .max(MAX_QUERY_LENGTH)
-      .refine((v) => !v.includes("\u0000"), "must not contain NUL characters"),
+      .refine(...withoutNul),
   ).transform((v) => v || undefined),
   status: optional(z.enum(["solved", "unsolved"])),
 });

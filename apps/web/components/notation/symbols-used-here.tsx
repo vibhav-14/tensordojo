@@ -73,9 +73,7 @@ export function SymbolsUsedHere({ notation }: { notation: NotationNoteDto[] }) {
               <MarkdownText>{entry.meaning}</MarkdownText>
               {entry.exampleLatex ? (
                 <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span className="shrink-0 text-xs font-semibold tracking-wide uppercase">
-                    Example
-                  </span>
+                  <span className="shrink-0 text-sm font-semibold">Example</span>
                   <Formula
                     latex={entry.exampleLatex}
                     label={`Example for ${entry.reading}`}

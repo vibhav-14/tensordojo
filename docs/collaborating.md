@@ -78,7 +78,7 @@ The order follows the prerequisites: each course builds on the ones before it. Y
 1. **Correct.** Every formula, worked number and self-check answer is right. Check worked numbers with a quick NumPy script.
 2. **Exactly one right answer per self-check.** Each wrong choice gets an explanation that is actually true.
 3. **Symbols defined before use.** No symbol appears before the lesson (or an earlier lesson) explains it.
-4. **Original.** Write everything yourself: prose, examples, numbers, exercises. Do not copy or closely paraphrase any book, course, documentation page or website, including NumPy, PyTorch and scikit-learn docs and other learning platforms. Invent your own numbers for worked examples instead of reusing famous ones. Cite real sources only as further reading. This rule matters most of all, because the project will be open-sourced.
+4. **Original.** Write everything yourself: prose, examples, numbers, exercises. Do not copy or closely paraphrase any book, course, documentation page or website, including NumPy, PyTorch and scikit-learn docs and other learning platforms. Invent your own numbers for worked examples instead of reusing famous ones. Cite real sources only as further reading. This rule matters most of all, because the project will be open-sourced. The one exception is openly licensed questions that a company published itself: follow "Questions published by companies" in [`content/README.md`](../content/README.md).
 5. **Right length.** A lesson's stated reading time should roughly match its word count (about 200 words per minute, plus time for the maths). Lessons so far run 1,000–1,500 words with 2–4 checks.
 6. **Safe Markdown only.** No raw HTML, no images, and links only to allowed schemes. The validator enforces this.
 

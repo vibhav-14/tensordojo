@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/page-header";
 import { starListQuery } from "@/components/engagement/queries";
 import { StarredList } from "@/components/engagement/starred-list";
 import { tagsQuery } from "@/components/problems/queries";
@@ -30,13 +31,10 @@ export default async function StarredPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Starred problems</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
-          The problems you marked to come back to, most recent first. Unstar one once it has done
-          its job.
-        </p>
-      </header>
+      <PageHeader title="Starred problems">
+        The problems you marked to come back to, most recent first. Unstar one once it has done its
+        job.
+      </PageHeader>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <StarredList viewerId={viewer.id} />
       </HydrationBoundary>

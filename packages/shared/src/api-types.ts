@@ -33,6 +33,12 @@ export interface TagDto {
   problemCount: number;
 }
 
+/** GET /api/companies item: a company whose published work listed problems are built from. */
+export interface CompanyDto {
+  name: string;
+  problemCount: number;
+}
+
 /** One row of the problem list; `solved` is always false for an anonymous caller. */
 export interface ProblemSummaryDto {
   slug: string;
@@ -49,6 +55,8 @@ export interface ProblemListQuery {
   pageSize?: number;
   difficulty?: Difficulty;
   tag?: string;
+  /** A company's name, exactly as GET /api/companies gives it. */
+  company?: string;
   q?: string;
   status?: "solved" | "unsolved";
 }

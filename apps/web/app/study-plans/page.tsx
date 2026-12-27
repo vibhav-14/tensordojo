@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { PageHeader } from "@/components/layout/page-header";
 import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
 import { PlanList } from "@/components/study-plans/plan-list";
 import { studyPlansQuery } from "@/components/study-plans/queries";
@@ -24,13 +25,10 @@ export default async function StudyPlansPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Study plans</h1>
-        <p className="max-w-2xl text-pretty text-fg-muted">
-          A plan is a short, ordered route through the problem set. Each one builds a skill step by
-          step, so you always know which problem to open next.
-        </p>
-      </header>
+      <PageHeader title="Study plans">
+        A plan is a short, ordered route through the problem set. Each one builds a skill step by
+        step, so you always know which problem to open next.
+      </PageHeader>
       <HydrationBoundary state={dehydrate(queryClient)}>
         <PlanList serverViewerId={viewer?.id ?? null} />
       </HydrationBoundary>

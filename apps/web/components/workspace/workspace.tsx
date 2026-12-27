@@ -372,6 +372,11 @@ function WorkspaceView({
                 }
                 onRetry={retry}
                 signInHref={signInHref}
+                place={
+                  submitTarget || !engagementViewer
+                    ? undefined
+                    : { tags: summary.tags, viewerId: engagementViewer }
+                }
               />
             </TabsContent>
             <TabsContent value="submissions" className="pt-3">

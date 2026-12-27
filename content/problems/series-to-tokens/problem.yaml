@@ -1,0 +1,30 @@
+slug: series-to-tokens
+title: "Turn a Series into Tokens"
+difficulty: medium
+tags: [time-series, data-processing]
+company: Amazon
+function:
+  name: series_to_tokens
+  parameters:
+    - name: values
+      type: "list[float | None]"
+      description: "The series, with None for a missing value."
+      example: "[2, -2, 6, null, -6]"
+    - name: low
+      type: "float"
+      description: "The first bin centre."
+      example: "-4"
+    - name: high
+      type: "float"
+      description: "The last bin centre."
+      example: "4"
+    - name: n_tokens
+      type: "int"
+      description: "The number of token IDs, counting the three that are not bins."
+      example: "12"
+  returns:
+    type: "dict"
+    description: "`tokens`: the token ID of each value. `scale`: the number the series was divided by."
+is_premium: false
+visualization: null
+related: [lag-features, quantize-dequantize, bpe-encode]

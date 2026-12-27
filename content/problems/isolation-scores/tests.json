@@ -1,0 +1,1072 @@
+[
+  {
+    "id": "test-1",
+    "name": "one split, one outlier",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 5,
+          "left": {
+            "size": 7
+          },
+          "right": {
+            "size": 1
+          }
+        }
+      ],
+      "points": [
+        [3],
+        [9]
+      ],
+      "num_samples": 8
+    },
+    "expected": [0.429080778118934, 0.8103545144490715],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "two trees are averaged",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 5,
+          "left": {
+            "feature": 1,
+            "value": 2,
+            "left": {
+              "size": 1
+            },
+            "right": {
+              "size": 6
+            }
+          },
+          "right": {
+            "size": 1
+          }
+        },
+        {
+          "feature": 1,
+          "value": 7,
+          "left": {
+            "size": 7
+          },
+          "right": {
+            "size": 1
+          }
+        }
+      ],
+      "points": [
+        [1, 4],
+        [9, 8]
+      ],
+      "num_samples": 8
+    },
+    "expected": [0.39934908161982197, 0.8103545144490715],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "exactly on the split goes right",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 5,
+          "left": {
+            "size": 7
+          },
+          "right": {
+            "size": 1
+          }
+        }
+      ],
+      "points": [
+        [5],
+        [4.999]
+      ],
+      "num_samples": 8
+    },
+    "expected": [0.8103545144490715, 0.429080778118934],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "no points",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 5,
+          "left": {
+            "size": 7
+          },
+          "right": {
+            "size": 1
+          }
+        }
+      ],
+      "points": [],
+      "num_samples": 8
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "a tree that is only a leaf",
+    "inputs": {
+      "trees": [
+        {
+          "size": 16
+        }
+      ],
+      "points": [
+        [0],
+        [100]
+      ],
+      "num_samples": 16
+    },
+    "expected": [0.5, 0.5],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "leaves of size two",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 0,
+          "left": {
+            "size": 2
+          },
+          "right": {
+            "size": 2
+          }
+        }
+      ],
+      "points": [
+        [-1],
+        [1]
+      ],
+      "num_samples": 4
+    },
+    "expected": [0.6491128014565261, 0.6491128014565261],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "an empty leaf",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": -9,
+          "left": {
+            "size": 0
+          },
+          "right": {
+            "size": 5
+          }
+        }
+      ],
+      "points": [
+        [-10],
+        [0]
+      ],
+      "num_samples": 5
+    },
+    "expected": [0.7423985733390756, 0.3711992866695378],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "two training points per tree",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 1.5,
+          "left": {
+            "size": 1
+          },
+          "right": {
+            "size": 1
+          }
+        }
+      ],
+      "points": [
+        [1],
+        [2]
+      ],
+      "num_samples": 2
+    },
+    "expected": [0.011238785878451838, 0.011238785878451838],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "average the paths, not the scores",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 5,
+          "left": {
+            "size": 7
+          },
+          "right": {
+            "size": 1
+          }
+        },
+        {
+          "size": 8
+        },
+        {
+          "size": 8
+        }
+      ],
+      "points": [
+        [9],
+        [1]
+      ],
+      "num_samples": 8
+    },
+    "expected": [0.5873158051084049, 0.47514521067984467],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "a small forest",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 0.62,
+          "left": {
+            "feature": 1,
+            "value": 2.11,
+            "left": {
+              "feature": 1,
+              "value": 0.62,
+              "left": {
+                "feature": 0,
+                "value": -1.13,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 8
+                }
+              },
+              "right": {
+                "feature": 1,
+                "value": 0.76,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              }
+            },
+            "right": {
+              "size": 1
+            }
+          },
+          "right": {
+            "feature": 1,
+            "value": 1.26,
+            "left": {
+              "feature": 1,
+              "value": -0.08,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 0,
+                "value": 0.86,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              }
+            },
+            "right": {
+              "size": 1
+            }
+          }
+        },
+        {
+          "feature": 0,
+          "value": -0.46,
+          "left": {
+            "feature": 1,
+            "value": 0.56,
+            "left": {
+              "feature": 1,
+              "value": -1.28,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 1,
+                "value": -0.07,
+                "left": {
+                  "size": 4
+                },
+                "right": {
+                  "size": 2
+                }
+              }
+            },
+            "right": {
+              "size": 1
+            }
+          },
+          "right": {
+            "feature": 0,
+            "value": 0.38,
+            "left": {
+              "feature": 0,
+              "value": -0.06,
+              "left": {
+                "feature": 0,
+                "value": -0.35,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              },
+              "right": {
+                "feature": 0,
+                "value": 0.18,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 2
+                }
+              }
+            },
+            "right": {
+              "feature": 1,
+              "value": 0.17,
+              "left": {
+                "feature": 0,
+                "value": 1.64,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              },
+              "right": {
+                "size": 1
+              }
+            }
+          }
+        },
+        {
+          "feature": 1,
+          "value": 0.1,
+          "left": {
+            "feature": 1,
+            "value": -0.92,
+            "left": {
+              "feature": 0,
+              "value": -0.75,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 1,
+                "value": -1.68,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              }
+            },
+            "right": {
+              "feature": 0,
+              "value": -1.21,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 1,
+                "value": -0.03,
+                "left": {
+                  "size": 2
+                },
+                "right": {
+                  "size": 1
+                }
+              }
+            }
+          },
+          "right": {
+            "feature": 0,
+            "value": 2.21,
+            "left": {
+              "feature": 1,
+              "value": 2.1,
+              "left": {
+                "feature": 0,
+                "value": -0.83,
+                "left": {
+                  "size": 2
+                },
+                "right": {
+                  "size": 5
+                }
+              },
+              "right": {
+                "size": 1
+              }
+            },
+            "right": {
+              "size": 1
+            }
+          }
+        },
+        {
+          "feature": 1,
+          "value": -1.8,
+          "left": {
+            "size": 1
+          },
+          "right": {
+            "feature": 0,
+            "value": -0.38,
+            "left": {
+              "feature": 1,
+              "value": -0.95,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 1,
+                "value": 0.13,
+                "left": {
+                  "size": 4
+                },
+                "right": {
+                  "size": 2
+                }
+              }
+            },
+            "right": {
+              "feature": 1,
+              "value": -1.14,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 1,
+                "value": 0.11,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 6
+                }
+              }
+            }
+          }
+        },
+        {
+          "feature": 1,
+          "value": -1.36,
+          "left": {
+            "feature": 0,
+            "value": 1.3,
+            "left": {
+              "size": 1
+            },
+            "right": {
+              "size": 1
+            }
+          },
+          "right": {
+            "feature": 1,
+            "value": -0.86,
+            "left": {
+              "feature": 0,
+              "value": -0.11,
+              "left": {
+                "feature": 1,
+                "value": -1.12,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              },
+              "right": {
+                "size": 1
+              }
+            },
+            "right": {
+              "feature": 1,
+              "value": -0.19,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 0,
+                "value": 0.0,
+                "left": {
+                  "size": 5
+                },
+                "right": {
+                  "size": 5
+                }
+              }
+            }
+          }
+        },
+        {
+          "feature": 0,
+          "value": -2.33,
+          "left": {
+            "size": 1
+          },
+          "right": {
+            "feature": 1,
+            "value": 0.75,
+            "left": {
+              "feature": 1,
+              "value": -0.66,
+              "left": {
+                "feature": 1,
+                "value": -1.28,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 3
+                }
+              },
+              "right": {
+                "feature": 0,
+                "value": 0.82,
+                "left": {
+                  "size": 3
+                },
+                "right": {
+                  "size": 2
+                }
+              }
+            },
+            "right": {
+              "feature": 1,
+              "value": 0.93,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 0,
+                "value": 1.17,
+                "left": {
+                  "size": 4
+                },
+                "right": {
+                  "size": 1
+                }
+              }
+            }
+          }
+        }
+      ],
+      "points": [
+        [0, 0],
+        [4, 4],
+        [-3, 0.5],
+        [0.2, -0.1],
+        [1.1, -2.6]
+      ],
+      "num_samples": 16
+    },
+    "expected": [0.46835477217635113, 0.553606015997228, 0.5569304373144398, 0.4648092456698914, 0.6422000682079733],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "three features",
+    "inputs": {
+      "trees": [
+        {
+          "feature": 0,
+          "value": 2.03,
+          "left": {
+            "feature": 0,
+            "value": -1.25,
+            "left": {
+              "feature": 2,
+              "value": 0.26,
+              "left": {
+                "feature": 0,
+                "value": -2.6,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "feature": 0,
+                  "value": -2.13,
+                  "left": {
+                    "size": 2
+                  },
+                  "right": {
+                    "size": 1
+                  }
+                }
+              },
+              "right": {
+                "feature": 0,
+                "value": -1.67,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              }
+            },
+            "right": {
+              "feature": 0,
+              "value": -1.14,
+              "left": {
+                "feature": 2,
+                "value": -0.89,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              },
+              "right": {
+                "feature": 1,
+                "value": -1.01,
+                "left": {
+                  "feature": 0,
+                  "value": 0.85,
+                  "left": {
+                    "size": 3
+                  },
+                  "right": {
+                    "size": 1
+                  }
+                },
+                "right": {
+                  "feature": 2,
+                  "value": -0.46,
+                  "left": {
+                    "size": 10
+                  },
+                  "right": {
+                    "size": 9
+                  }
+                }
+              }
+            }
+          },
+          "right": {
+            "size": 1
+          }
+        },
+        {
+          "feature": 0,
+          "value": 0.74,
+          "left": {
+            "feature": 0,
+            "value": -1.44,
+            "left": {
+              "feature": 1,
+              "value": -0.21,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "size": 1
+              }
+            },
+            "right": {
+              "feature": 2,
+              "value": 0.35,
+              "left": {
+                "feature": 0,
+                "value": -0.73,
+                "left": {
+                  "feature": 1,
+                  "value": 0.18,
+                  "left": {
+                    "size": 2
+                  },
+                  "right": {
+                    "size": 3
+                  }
+                },
+                "right": {
+                  "feature": 2,
+                  "value": -1.16,
+                  "left": {
+                    "size": 2
+                  },
+                  "right": {
+                    "size": 10
+                  }
+                }
+              },
+              "right": {
+                "feature": 1,
+                "value": -1.09,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "feature": 2,
+                  "value": 0.72,
+                  "left": {
+                    "size": 6
+                  },
+                  "right": {
+                    "size": 2
+                  }
+                }
+              }
+            }
+          },
+          "right": {
+            "feature": 2,
+            "value": 0.4,
+            "left": {
+              "feature": 1,
+              "value": -0.3,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "size": 1
+              }
+            },
+            "right": {
+              "feature": 0,
+              "value": 1.38,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "size": 1
+              }
+            }
+          }
+        },
+        {
+          "feature": 1,
+          "value": 1.1,
+          "left": {
+            "feature": 0,
+            "value": 0.13,
+            "left": {
+              "feature": 2,
+              "value": 1.0,
+              "left": {
+                "feature": 0,
+                "value": -1.09,
+                "left": {
+                  "feature": 2,
+                  "value": -0.41,
+                  "left": {
+                    "size": 1
+                  },
+                  "right": {
+                    "size": 1
+                  }
+                },
+                "right": {
+                  "feature": 1,
+                  "value": 0.37,
+                  "left": {
+                    "size": 5
+                  },
+                  "right": {
+                    "size": 3
+                  }
+                }
+              },
+              "right": {
+                "feature": 0,
+                "value": -1.22,
+                "left": {
+                  "size": 0
+                },
+                "right": {
+                  "feature": 2,
+                  "value": 1.37,
+                  "left": {
+                    "size": 1
+                  },
+                  "right": {
+                    "size": 2
+                  }
+                }
+              }
+            },
+            "right": {
+              "feature": 1,
+              "value": -0.29,
+              "left": {
+                "feature": 0,
+                "value": 0.68,
+                "left": {
+                  "feature": 0,
+                  "value": 0.41,
+                  "left": {
+                    "size": 2
+                  },
+                  "right": {
+                    "size": 1
+                  }
+                },
+                "right": {
+                  "feature": 0,
+                  "value": 1.08,
+                  "left": {
+                    "size": 1
+                  },
+                  "right": {
+                    "size": 1
+                  }
+                }
+              },
+              "right": {
+                "feature": 1,
+                "value": 0.41,
+                "left": {
+                  "feature": 2,
+                  "value": 0.47,
+                  "left": {
+                    "size": 4
+                  },
+                  "right": {
+                    "size": 4
+                  }
+                },
+                "right": {
+                  "feature": 2,
+                  "value": -0.69,
+                  "left": {
+                    "size": 1
+                  },
+                  "right": {
+                    "size": 3
+                  }
+                }
+              }
+            }
+          },
+          "right": {
+            "feature": 2,
+            "value": 0.61,
+            "left": {
+              "size": 1
+            },
+            "right": {
+              "size": 1
+            }
+          }
+        },
+        {
+          "feature": 1,
+          "value": -1.54,
+          "left": {
+            "feature": 1,
+            "value": -2.0,
+            "left": {
+              "size": 1
+            },
+            "right": {
+              "size": 1
+            }
+          },
+          "right": {
+            "feature": 0,
+            "value": 1.19,
+            "left": {
+              "feature": 0,
+              "value": -1.06,
+              "left": {
+                "feature": 1,
+                "value": -0.34,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              },
+              "right": {
+                "feature": 0,
+                "value": -0.57,
+                "left": {
+                  "feature": 0,
+                  "value": -0.74,
+                  "left": {
+                    "size": 1
+                  },
+                  "right": {
+                    "size": 1
+                  }
+                },
+                "right": {
+                  "feature": 2,
+                  "value": 0.25,
+                  "left": {
+                    "size": 15
+                  },
+                  "right": {
+                    "size": 8
+                  }
+                }
+              }
+            },
+            "right": {
+              "feature": 1,
+              "value": -1.07,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "feature": 1,
+                "value": -0.06,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "feature": 0,
+          "value": 1.92,
+          "left": {
+            "feature": 0,
+            "value": 0.75,
+            "left": {
+              "feature": 0,
+              "value": -0.86,
+              "left": {
+                "feature": 0,
+                "value": -1.18,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "size": 1
+                }
+              },
+              "right": {
+                "feature": 1,
+                "value": -2.16,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "feature": 0,
+                  "value": -0.22,
+                  "left": {
+                    "size": 6
+                  },
+                  "right": {
+                    "size": 13
+                  }
+                }
+              }
+            },
+            "right": {
+              "feature": 1,
+              "value": 0.1,
+              "left": {
+                "feature": 2,
+                "value": -1.83,
+                "left": {
+                  "size": 1
+                },
+                "right": {
+                  "feature": 1,
+                  "value": -1.24,
+                  "left": {
+                    "size": 1
+                  },
+                  "right": {
+                    "size": 2
+                  }
+                }
+              },
+              "right": {
+                "feature": 1,
+                "value": 0.51,
+                "left": {
+                  "feature": 0,
+                  "value": 0.82,
+                  "left": {
+                    "size": 1
+                  },
+                  "right": {
+                    "size": 1
+                  }
+                },
+                "right": {
+                  "size": 1
+                }
+              }
+            }
+          },
+          "right": {
+            "feature": 0,
+            "value": 2.39,
+            "left": {
+              "feature": 2,
+              "value": -0.97,
+              "left": {
+                "size": 1
+              },
+              "right": {
+                "size": 1
+              }
+            },
+            "right": {
+              "size": 1
+            }
+          }
+        }
+      ],
+      "points": [
+        [0, 0, 0],
+        [5, 0, 0],
+        [0, -5, 0],
+        [1, 1, 1],
+        [-2, 2, -2]
+      ],
+      "num_samples": 32
+    },
+    "expected": [0.37156802439699366, 0.6811838438527782, 0.5249960968834427, 0.5044089235746305, 0.6635937026568269],
+    "is_public": false
+  }
+]

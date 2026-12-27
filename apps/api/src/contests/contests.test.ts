@@ -1,4 +1,5 @@
 import type {
+  CompanyDto,
   ContestDetailDto,
   ContestListDto,
   ContestRegistrationDto,
@@ -189,6 +190,8 @@ const scoreboard = async (slug: string) =>
 
 describe("hidden problems of upcoming contests", () => {
   const HIDDEN = "leaky-relu";
+  /** Given to HIDDEN alone. */
+  const COMPANY = "Test Company";
   // Content that points at HIDDEN: a study plan, a lesson's practice list, sigmoid's related.
   const PLAN = "neural-network-building-blocks";
   const LESSON = "mathematics-for-machine-learning/lessons/derivatives";
@@ -200,6 +203,7 @@ describe("hidden problems of upcoming contests", () => {
       await client.get(`/api/problems?q=${HIDDEN}`, cookie),
     );
     const tags = await dataOf<TagDto[]>(await client.get("/api/tags"));
+    const companies = await dataOf<CompanyDto[]>(await client.get("/api/companies"));
     const res = {
       catalogue: list.items.some((p) => p.slug === HIDDEN),
       detail: (await client.get(`/api/problems/${HIDDEN}`, cookie)).status,
@@ -209,6 +213,7 @@ describe("hidden problems of upcoming contests", () => {
         .status,
       submissions: (await client.get(`/api/problems/${HIDDEN}/submissions`, cookie)).status,
       tagCount: tags.reduce((n, tag) => n + tag.problemCount, 0),
+      company: companies.some((c) => c.name === COMPANY),
       star: (await client.put(`/api/problems/${HIDDEN}/star`, {}, cookie)).status,
       note: (await client.get(`/api/problems/${HIDDEN}/note`, cookie)).status,
       starredList: (await dataOf<{ slug: string }[]>(await client.get("/api/me/stars", cookie)))
@@ -230,11 +235,12 @@ describe("hidden problems of upcoming contests", () => {
   }
 
   // Catches: a contest problem leaking before the start through any public route (the
-  // catalogue, its detail page, tag counts, running and submitting code, its star and note
+  // catalogue, its detail page, tag counts, companies, running and submitting code, its star and note
   // routes, the starred list, a study plan, a lesson or a related link), or staying hidden
   // once the contest has started or ended.
   it("hides the problem from the catalogue, detail, run and submit until the start", async () => {
     const { cookie } = await newUser();
+    await db.update(problem).set({ company: COMPANY }).where(eq(problem.slug, HIDDEN));
     now = at(-1);
     const before = await publicView(cookie);
     const ownTags = await tagsOf(HIDDEN);
@@ -248,6 +254,7 @@ describe("hidden problems of upcoming contests", () => {
       submit: 404,
       submissions: 404,
       tagCount: before.tagCount - ownTags,
+      company: false,
       star: 404,
       note: 404,
       starredList: false,
@@ -265,6 +272,7 @@ describe("hidden problems of upcoming contests", () => {
       submit: 200,
       submissions: 200,
       tagCount: before.tagCount,
+      company: true,
       star: 200,
       note: 200,
       starredList: true,

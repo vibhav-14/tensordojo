@@ -29,7 +29,9 @@ export default function ProblemsError({
       role="alert"
       className="mx-auto flex w-full max-w-xl flex-1 flex-col items-start justify-center gap-4 px-4 py-20 sm:px-6"
     >
-      <h1 className="text-3xl font-semibold tracking-tight">The problem list is unavailable</h1>
+      <h1 className="text-3xl font-extrabold tracking-[-0.03em]">
+        The problem list is unavailable
+      </h1>
       <p className="text-fg-muted">
         Something went wrong while showing the catalogue. Trying again usually helps; if it keeps
         happening, please report it.

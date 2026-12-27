@@ -46,7 +46,7 @@ function FunctionSignature({ problem }: { problem: FunctionProblemDetailDto }) {
   return (
     <section aria-labelledby="signature-heading" className="flex flex-col gap-3">
       <SectionHeading id="signature-heading">Function signature</SectionHeading>
-      <pre className="rounded-md border border-border bg-code px-4 py-3 font-mono text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+      <pre className="rounded-xl bg-code px-5 py-4 font-mono text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
         <code>{signature(problem)}</code>
       </pre>
       <dl className="flex flex-col gap-3 text-sm">
@@ -80,7 +80,7 @@ function FunctionSignature({ problem }: { problem: FunctionProblemDetailDto }) {
 
 function SectionHeading({ id, children }: { id: string; children: string }) {
   return (
-    <h2 id={id} className="text-sm font-semibold tracking-wide text-fg-muted uppercase">
+    <h2 id={id} className="text-lg font-bold">
       {children}
     </h2>
   );
@@ -95,12 +95,18 @@ export function ProblemStatement({
   solved: boolean;
 }) {
   return (
-    <article aria-labelledby="problem-title" className="flex flex-col gap-8 px-5 py-6 sm:px-6">
+    <article
+      aria-labelledby="problem-title"
+      className="flex max-w-3xl flex-col gap-9 px-5 py-7 sm:px-8"
+    >
       <header className="flex flex-col gap-3">
-        <h1 id="problem-title" className="text-2xl font-semibold tracking-tight text-balance">
+        <h1
+          id="problem-title"
+          className="text-3xl leading-tight font-extrabold tracking-tight text-balance"
+        >
           {problem.title}
         </h1>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <DifficultyBadge difficulty={problem.difficulty} />
           {problem.isPremium ? <Badge tone="accent">Pro</Badge> : null}
           {solved ? (
@@ -109,16 +115,16 @@ export function ProblemStatement({
               Solved
             </span>
           ) : null}
+          {problem.tags.length > 0 ? (
+            <ul aria-label="Topics" className="flex flex-wrap gap-x-1.5 text-sm text-fg-muted">
+              {problem.tags.map((tag) => (
+                <li key={tag.slug} className="not-last:after:content-[',']">
+                  {tag.name}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
-        {problem.tags.length > 0 ? (
-          <ul aria-label="Topics" className="flex flex-wrap gap-1.5">
-            {problem.tags.map((tag) => (
-              <li key={tag.slug}>
-                <Badge>{tag.name}</Badge>
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </header>
 
       <SymbolsUsedHere notation={problem.notation} />
@@ -136,12 +142,12 @@ export function ProblemStatement({
       {problem.related.length > 0 ? (
         <section aria-labelledby="related-heading" className="flex flex-col gap-3">
           <SectionHeading id="related-heading">Related problems</SectionHeading>
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl bg-surface">
             {problem.related.map((item) => (
               <li key={item.slug}>
                 <Link
                   href={`/problems/${item.slug}`}
-                  className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm font-medium transition-colors hover:bg-surface-2 hover:text-accent"
+                  className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold -outline-offset-2 transition-colors hover:bg-surface-2 hover:text-accent"
                 >
                   {item.title}
                   <DifficultyBadge difficulty={item.difficulty} />

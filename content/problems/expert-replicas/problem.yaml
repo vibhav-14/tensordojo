@@ -1,0 +1,26 @@
+slug: expert-replicas
+title: "Balance Experts over GPUs"
+difficulty: medium
+tags: [ai-infra, llm-serving]
+company: DeepSeek
+function:
+  name: expert_replicas
+  parameters:
+    - name: loads
+      type: "list[int]"
+      description: "How much work each expert received."
+      example: "[90, 30, 20, 20]"
+    - name: copies_total
+      type: "int"
+      description: "How many expert copies to place, counting the originals."
+      example: "6"
+    - name: gpus
+      type: "int"
+      description: "How many GPUs there are. It divides copies_total."
+      example: "2"
+  returns:
+    type: "dict"
+    description: "`experts`: the expert IDs on each GPU, in the order placed. `loads`: the load of each GPU."
+is_premium: false
+visualization: null
+related: [rider-assignment, power-of-two-choices, continuous-batching]

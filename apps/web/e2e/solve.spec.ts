@@ -69,6 +69,8 @@ test("sign up, solve sigmoid against the real judge, and see it ticked", async (
 
   await page.getByRole("button", { name: "Submit" }).click();
   await expect(banner).toContainText("First solve!", { timeout: 60_000 });
+  // Catches: the block never falling into place beside the verdict.
+  await expect(banner.locator(".iso-drop").first()).toBeVisible();
   await expect(banner.getByRole("img", { name: "Verdict: Accepted" })).toBeVisible();
   await expect(page.getByText("Solved", { exact: true })).toBeVisible();
 

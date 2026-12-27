@@ -39,7 +39,7 @@ test("labs: the index lists every lab and links to each", async ({ page, request
   expect(labs.length).toBeGreaterThan(0);
   await page.goto("/labs");
   await expect(page.getByRole("heading", { level: 1, name: "Labs" })).toBeVisible();
-  await expect(main(page).locator("article h3")).toHaveText(labs.map((l) => l.title));
+  await expect(main(page).locator("article h2")).toHaveText(labs.map((l) => l.title));
   const first = labs[0]!;
   await main(page).getByRole("link", { name: first.title, exact: true }).click();
   await expect(page).toHaveURL(`/labs/${first.key}`);

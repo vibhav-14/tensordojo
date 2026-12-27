@@ -1,0 +1,30 @@
+slug: snowflake-ids
+title: "Snowflake IDs"
+difficulty: easy
+tags: [system-design, infrastructure]
+company: Twitter
+function:
+  name: snowflake_ids
+  parameters:
+    - name: clock_ms
+      type: "list[int]"
+      description: "The clock reading at each request, in milliseconds since 1970."
+      example: "[1288834974658, 1288834974658, 1288834974659]"
+    - name: datacenter_id
+      type: "int"
+      description: "This machine's data centre, from 0 to 31."
+      example: "1"
+    - name: worker_id
+      type: "int"
+      description: "This machine's number within the data centre, from 0 to 31."
+      example: "2"
+    - name: sequence_bits
+      type: "int"
+      description: "How many bits the per-millisecond counter has."
+      example: "12"
+  returns:
+    type: "list[str]"
+    description: "Each ID as a decimal string, or \"rejected\"."
+is_premium: false
+visualization: null
+related: [jump-hash, backoff-schedule]

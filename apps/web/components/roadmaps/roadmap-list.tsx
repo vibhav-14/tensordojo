@@ -3,55 +3,42 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import type { RoadmapSummaryDto } from "@tensordojo/shared";
-import { AlertIcon, ChevronRightIcon } from "@/components/icons";
-import { Markdown } from "@/components/markdown/markdown";
-import { demoteHeadings } from "@/components/study-plans/markdown-headings";
-import { Badge } from "@/components/ui/badge";
+import { roadmapArt } from "@/components/art/course-art";
+import { PictureCard } from "@/components/art/cover";
+import { AlertIcon } from "@/components/icons";
+import { LessonCells, lessonsText } from "@/components/learn/lesson-cells";
+import { MarkdownText } from "@/components/learn/markdown-text";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useViewerId } from "@/lib/use-viewer-id";
 import { roadmapsQuery, sectionLabel } from "./queries";
-import { RoadmapProgress } from "./roadmap-progress";
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function RoadmapCard({ roadmap, signedIn }: { roadmap: RoadmapSummaryDto; signedIn: boolean }) {
-  const titleId = `roadmap-${roadmap.slug}`;
   return (
     <li>
-      <article
-        aria-labelledby={titleId}
-        className="flex h-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-sm transition-colors hover:border-border-strong"
+      <PictureCard
+        art={roadmapArt}
+        href={`/roadmaps/${roadmap.slug}`}
+        title={roadmap.title}
+        heading="h2"
+        id={`roadmap-${roadmap.slug}`}
       >
-        <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-xl font-semibold tracking-tight text-balance">
-            <Link
-              href={`/roadmaps/${roadmap.slug}`}
-              className="group inline-flex items-center gap-1 rounded-sm hover:text-accent"
-            >
-              {roadmap.title}
-              <ChevronRightIcon className="text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
-            </Link>
-          </h2>
-          <Badge>{sectionLabel(roadmap.section)}</Badge>
+        <div className="mt-2 mb-5 flex flex-col gap-2 text-base leading-snug">
+          <MarkdownText>{roadmap.summary}</MarkdownText>
         </div>
-        <Markdown className="text-sm text-fg-muted [&_p]:text-fg-muted">
-          {demoteHeadings(roadmap.summary)}
-        </Markdown>
-        <div className="mt-auto flex flex-col gap-3 border-t border-border pt-4">
-          <p className="text-sm text-fg-muted tabular-nums">
-            {plural(roadmap.lessonCount, "lesson", "lessons")}
+        <div className="mt-auto flex flex-col gap-3">
+          <LessonCells
+            total={roadmap.lessonCount}
+            completed={roadmap.completedCount}
+            label={signedIn ? `${roadmap.title} progress` : undefined}
+          />
+          <p className="flex justify-between gap-4 text-sm font-semibold tabular-nums">
+            <span>{lessonsText(signedIn, roadmap)}</span>
+            <span>{sectionLabel(roadmap.section)}</span>
           </p>
-          {signedIn ? (
-            <RoadmapProgress
-              completed={roadmap.completedCount}
-              total={roadmap.lessonCount}
-              label={`${roadmap.title} progress`}
-            />
-          ) : null}
         </div>
-      </article>
+      </PictureCard>
     </li>
   );
 }
@@ -61,12 +48,7 @@ function RoadmapListSkeleton() {
     <div aria-busy="true" className="grid gap-5 md:grid-cols-2">
       <span className="sr-only">Loading roadmaps</span>
       {[0, 1].map((key) => (
-        <div key={key} className="flex flex-col gap-4 rounded-lg border border-border p-6">
-          <Skeleton className="h-7 w-2/3" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-          <Skeleton className="mt-4 h-4 w-24" />
-        </div>
+        <Skeleton key={key} className="h-112 rounded-xl" />
       ))}
     </div>
   );

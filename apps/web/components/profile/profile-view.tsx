@@ -1,5 +1,7 @@
 import type { DifficultyCounts, PublicProfileDto } from "@tensordojo/shared";
 import Link from "next/link";
+import { IsoPicture } from "@/components/art/iso-picture";
+import { towerBoxes, towerSide } from "@/components/city/tower-boxes";
 import { DifficultyBadge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
@@ -14,14 +16,10 @@ import {
 } from "./format";
 
 const DIFFICULTIES = [
-  { key: "easy", label: "Easy", bar: "bg-easy", text: "text-easy" },
-  { key: "medium", label: "Medium", bar: "bg-medium", text: "text-medium" },
-  { key: "hard", label: "Hard", bar: "bg-hard", text: "text-hard" },
+  { key: "easy", label: "Easy", color: "var(--easy)", text: "text-easy" },
+  { key: "medium", label: "Medium", color: "var(--medium)", text: "text-medium" },
+  { key: "hard", label: "Hard", color: "var(--hard)", text: "text-hard" },
 ] as const;
-
-function percent(part: number, whole: number): number {
-  return whole === 0 ? 0 : Math.round((part / whole) * 100);
-}
 
 function SolvedCard({
   solved,
@@ -30,6 +28,7 @@ function SolvedCard({
   solved: DifficultyCounts;
   available: DifficultyCounts;
 }) {
+  const side = towerSide(Math.max(available.easy, available.medium, available.hard));
   return (
     <Card>
       <CardHeader>
@@ -37,24 +36,24 @@ function SolvedCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-sm text-fg-muted">
-          <span className="text-3xl font-semibold text-fg tabular-nums">{solved.total}</span>
+          <span className="text-4xl font-extrabold text-fg tabular-nums">{solved.total}</span>
           <span className="tabular-nums"> / {available.total} problems</span>
         </p>
-        <ul className="flex flex-col gap-3">
-          {DIFFICULTIES.map(({ key, label, bar, text }) => (
-            <li key={key} className="flex flex-col gap-1.5">
-              <div className="flex justify-between text-sm">
-                <span className={cn("font-medium", text)}>{label}</span>
-                <span className="text-fg-muted tabular-nums">
-                  {solved[key]} / {available[key]}
-                </span>
-              </div>
-              <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-surface-2">
-                <div
-                  className={cn("h-full rounded-full", bar)}
-                  style={{ width: `${percent(solved[key], available[key])}%` }}
-                />
-              </div>
+        <ul className="grid grid-cols-3 items-end gap-4">
+          {DIFFICULTIES.map(({ key, label, color, text }) => (
+            <li key={key} className="flex flex-col items-center gap-2 text-sm">
+              <IsoPicture
+                boxes={towerBoxes(
+                  { color, total: available[key], solved: solved[key] },
+                  side,
+                  true,
+                )}
+                className="w-16"
+              />
+              <span className={cn("font-semibold", text)}>{label}</span>
+              <span className="-mt-1.5 text-fg-muted tabular-nums">
+                {solved[key]} / {available[key]}
+              </span>
             </li>
           ))}
         </ul>
@@ -67,7 +66,7 @@ function Figure({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className="text-2xl font-semibold text-fg tabular-nums">{value}</dd>
+      <dd className="text-2xl font-bold text-fg tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -124,12 +123,12 @@ export function ProfileView({ profile, today }: { profile: PublicProfileDto; tod
         <div
           aria-hidden="true"
           data-testid="profile-initial"
-          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent-soft text-2xl font-semibold text-accent uppercase"
+          className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-action text-3xl font-extrabold text-action-fg uppercase"
         >
           {initialOf(name)}
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">
+          <h1 className="truncate text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">
             <bdi>{name}</bdi>
           </h1>
           <p className="text-sm text-fg-muted">

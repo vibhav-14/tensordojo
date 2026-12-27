@@ -160,7 +160,7 @@ export function PlanDetail({
       <header className="grid gap-8 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start">
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            <h1 className="text-4xl leading-none font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-5xl">
               {plan.title}
             </h1>
             {plan.isPremium ? <Badge tone="accent">Pro</Badge> : null}
@@ -173,10 +173,7 @@ export function PlanDetail({
             {plural(plan.sections.length, "section", "sections")}
           </p>
         </div>
-        <aside
-          aria-label="Your progress"
-          className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-5 shadow-sm"
-        >
+        <aside aria-label="Your progress" className="flex flex-col gap-5 rounded-xl bg-surface p-5">
           {signedIn ? (
             <PlanProgress
               solved={plan.solvedCount}
@@ -206,11 +203,11 @@ export function PlanDetail({
             <li key={headingId}>
               <section aria-labelledby={headingId} className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
-                  <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">
+                  <p className="text-sm font-semibold text-fg-muted">
                     Section {index + 1}
                     {signedIn ? ` · ${solved}/${section.problems.length} solved` : null}
                   </p>
-                  <h2 id={headingId} className="text-xl font-semibold tracking-tight">
+                  <h2 id={headingId} className="text-2xl font-extrabold tracking-[-0.03em]">
                     {section.title}
                   </h2>
                   {section.description ? (

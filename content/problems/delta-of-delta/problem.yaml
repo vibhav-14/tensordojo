@@ -1,0 +1,18 @@
+slug: delta-of-delta
+title: "Delta-of-Delta Timestamps"
+difficulty: medium
+tags: [data-processing, infrastructure, time-series]
+company: Meta
+function:
+  name: delta_of_delta
+  parameters:
+    - name: timestamps
+      type: "list[int]"
+      description: "Unix times in seconds, in order."
+      example: "[1450000000, 1450000060, 1450000120, 1450000181]"
+  returns:
+    type: "str"
+    description: "The compressed bits, as a string of 0s and 1s."
+is_premium: false
+visualization: null
+related: [exp-golomb-decode, lag-features]

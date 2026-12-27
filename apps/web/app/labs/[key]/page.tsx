@@ -47,10 +47,10 @@ export default async function LabPage({ params }: PageProps<"/labs/[key]">) {
         All labs
       </Link>
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{lab.title}</h1>
+        <h1 className="text-3xl font-extrabold tracking-[-0.03em]">{lab.title}</h1>
         <Markdown className="max-w-2xl text-pretty text-fg-muted">{lab.summary}</Markdown>
       </header>
-      <section aria-label="Lab" className="rounded-lg border border-border bg-surface p-4 sm:p-6">
+      <section aria-label="Lab" className="rounded-xl bg-surface p-4 sm:p-6">
         <LabView labKey={lab.key} />
       </section>
       <section aria-labelledby="used-in" className="flex flex-col gap-2">

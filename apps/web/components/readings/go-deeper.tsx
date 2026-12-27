@@ -25,10 +25,7 @@ export function GoDeeper({ readings }: { readings: ReadingDto[] }) {
       </div>
       {groupByLevel(readings).map(([level, group]) => (
         <section key={level} aria-labelledby={`go-deeper-${level}`} className="flex flex-col gap-2">
-          <h3
-            id={`go-deeper-${level}`}
-            className="font-mono text-xs tracking-wider text-fg-subtle uppercase"
-          >
+          <h3 id={`go-deeper-${level}`} className="text-sm font-semibold text-fg-muted">
             {LEVEL_LABELS[level]}
           </h3>
           <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   doublePrecision,
   index,
   integer,
@@ -71,6 +72,8 @@ export const problem = pgTable(
     rtol: doublePrecision("rtol").notNull(),
     atol: doublePrecision("atol").notNull(),
     isPremium: boolean("is_premium").notNull(),
+    /** The company whose published work the problem is built from, if any. */
+    company: text("company"),
     visualizationKey: text("visualization_key"),
     relatedSlugs: jsonb("related_slugs").$type<string[]>().notNull(),
     /** Notation entries the statement uses, in reading order; resolved by slug when read. */
@@ -112,9 +115,18 @@ export const problemTag = pgTable(
 );
 
 /**
+ * A jsonb value that may be a bare string. The drivers already parse jsonb, and Drizzle's own
+ * `jsonb` parses a string a second time, which turns the answer "101" into the number 101.
+ */
+const jsonValue = customType<{ data: JsonValue; driverData: unknown }>({
+  dataType: () => "jsonb",
+  toDriver: (value) => JSON.stringify(value),
+  fromDriver: (value) => value as JsonValue,
+});
+
+/**
  * A problem's test cases. A function problem's `inputs` are keyword arguments and `expected` the
- * return value; a program problem's `inputs` are `{ stdin }` and `expected` is `{ stdout }`
- * (an object: a bare JSON string does not survive every Postgres driver as jsonb).
+ * return value; a program problem's `inputs` are `{ stdin }` and `expected` is `{ stdout }`.
  */
 export const testCase = pgTable(
   "test_case",
@@ -126,7 +138,7 @@ export const testCase = pgTable(
     caseKey: text("case_key").notNull(),
     name: text("name").notNull(),
     inputs: jsonb("inputs").$type<Record<string, JsonValue>>().notNull(),
-    expected: jsonb("expected").$type<JsonValue>().notNull(),
+    expected: jsonValue("expected").notNull(),
     isPublic: boolean("is_public").notNull(),
     position: integer("position").notNull(),
   },

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { PageHeader } from "@/components/layout/page-header";
 import { LeaderboardPagination } from "@/components/profile/leaderboard-pagination";
 import { LeaderboardTable } from "@/components/profile/leaderboard-table";
 import { fetchLeaderboard } from "@/components/profile/queries";
@@ -37,16 +38,13 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/lead
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Leaderboard</h1>
-        <p className="max-w-2xl text-fg-muted">
-          Ranked by problems solved. When two people have solved the same number, whoever got there
-          first ranks higher; people level on both share a rank.
-        </p>
-      </div>
+      <PageHeader title="Leaderboard">
+        Ranked by problems solved. When two people have solved the same number, whoever got there
+        first ranks higher; people level on both share a rank.
+      </PageHeader>
 
       {viewer && viewer.username === null ? (
-        <div className="flex flex-col items-start gap-3 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col items-start gap-3 rounded-xl bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-fg">
             You&apos;re not on the leaderboard yet: choose a username in Settings to join it.
           </p>

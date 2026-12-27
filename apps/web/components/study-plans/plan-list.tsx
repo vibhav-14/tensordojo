@@ -22,10 +22,10 @@ function PlanCard({ plan, signedIn }: { plan: StudyPlanSummaryDto; signedIn: boo
     <li>
       <article
         aria-labelledby={titleId}
-        className="flex h-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-sm transition-colors hover:border-border-strong"
+        className="flex h-full flex-col gap-4 rounded-xl bg-surface p-6"
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-xl font-semibold tracking-tight text-balance">
+          <h2 id={titleId} className="text-2xl font-extrabold tracking-[-0.03em] text-balance">
             <Link
               href={`/study-plans/${plan.slug}`}
               className="group inline-flex items-center gap-1 rounded-sm hover:text-accent"
@@ -61,7 +61,7 @@ function PlanListSkeleton() {
     <div aria-busy="true" className="grid gap-5 md:grid-cols-2">
       <span className="sr-only">Loading study plans</span>
       {[0, 1].map((key) => (
-        <div key={key} className="flex flex-col gap-4 rounded-lg border border-border p-6">
+        <div key={key} className="flex flex-col gap-4 rounded-xl bg-surface p-6">
           <Skeleton className="h-7 w-2/3" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-5/6" />

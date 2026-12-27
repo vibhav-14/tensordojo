@@ -18,7 +18,7 @@ export function Table({
     : undefined;
   return (
     <div
-      className="relative w-full overflow-x-auto rounded-lg border border-border"
+      className="relative w-full overflow-x-auto rounded-xl border border-border"
       {...scrollable}
     >
       <table className={cn("w-full border-collapse text-sm", className)} {...props} />
@@ -42,10 +42,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
   return (
     <th
       scope="col"
-      className={cn(
-        "px-4 py-2.5 text-xs font-semibold tracking-wide text-fg-muted uppercase",
-        className,
-      )}
+      className={cn("px-4 py-2.5 text-sm font-semibold text-fg-muted", className)}
       {...props}
     />
   );

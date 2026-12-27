@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { PageHeader } from "@/components/layout/page-header";
 import { UsernameForm } from "@/components/profile/username-form";
 import { fetchSessionUser } from "@/lib/session-shared";
 
@@ -14,10 +15,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10 sm:px-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-fg-muted">Signed in as {user.email}.</p>
-      </div>
+      <PageHeader title="Settings">Signed in as {user.email}.</PageHeader>
       <UsernameForm initialUsername={user.username} name={user.name} />
     </div>
   );

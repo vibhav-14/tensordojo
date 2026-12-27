@@ -1,10 +1,10 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { hashKey, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ProblemListDto, StarredProblemDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Catalogue } from "./catalogue";
 import { parseFilters } from "./filters";
-import { problemListQuery, tagsQuery } from "./queries";
+import { companiesQuery, problemListQuery, tagsQuery } from "./queries";
 import { starListKey, starStateKey } from "@/components/engagement/queries";
 import { ToastProvider } from "@/components/ui/toast";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
@@ -65,12 +65,13 @@ function renderWith(
     { slug: "activation-functions", name: "Activation functions", problemCount: 1 },
     { slug: "probability", name: "Probability", problemCount: 1 },
   ]);
+  client.setQueryData(companiesQuery().queryKey, [{ name: "Netflix", problemCount: 1 }]);
   client.setQueryData(SESSION_QUERY_KEY, viewer);
   if (viewer) client.setQueryData(starListKey(viewer.id), stars);
   render(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <Catalogue />
+        <Catalogue serverViewerId={viewer?.id ?? null} />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -89,6 +90,16 @@ describe("sessionPrefetchQuery", () => {
   // header and the status filter would flash signed out and refetch on every page load.
   it("uses the same query key as useSession", () => {
     expect(sessionPrefetchQuery().queryKey).toEqual(SESSION_QUERY_KEY);
+  });
+});
+
+describe("problemListQuery", () => {
+  // Catches: a list fetched while the session lookup failed, which carries the cookie owner's
+  // solved ticks, being shown to the next visitor on the same tab.
+  it("keeps an unknown viewer's list apart from a visitor's", () => {
+    const hash = (viewerId: string | null | undefined) =>
+      hashKey(problemListQuery(parseFilters(new URLSearchParams()), viewerId).queryKey);
+    expect(hash(undefined)).not.toBe(hash(null));
   });
 });
 
@@ -238,6 +249,17 @@ describe("Catalogue", () => {
     act(() => vi.advanceTimersByTime(300));
     expect(replace).toHaveBeenCalledWith(null, "", "/problems?q=soft");
     expect(push).not.toHaveBeenCalled();
+  });
+
+  // Catches: a search typed just before choosing another filter being thrown away.
+  it("keeps a search still being typed when another filter changes", () => {
+    const push = vi.spyOn(window.history, "pushState");
+    renderWith(null);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search problems" }), {
+      target: { value: "soft" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Medium" }));
+    expect(push).toHaveBeenCalledWith(null, "", "/problems?q=soft&difficulty=medium");
   });
 
   // Catches: the next page opening scrolled to the bottom, where the pagination was.

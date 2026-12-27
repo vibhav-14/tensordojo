@@ -1,0 +1,17 @@
+slug: merge-cards
+title: "Merge Cards"
+difficulty: medium
+kind: program
+tags: [competitive-programming, probability]
+company: Google
+languages: [python, cpp]
+limits:
+  time_ms: 2000
+  memory_mb: 256
+checker: float
+tolerance:
+  rtol: 1.0e-6
+  atol: 1.0e-6
+is_premium: false
+visualization: null
+related: [wandering-robot, plates]

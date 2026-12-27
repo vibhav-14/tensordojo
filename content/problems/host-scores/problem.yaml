@@ -1,0 +1,30 @@
+slug: host-scores
+title: "Score Servers by Failures"
+difficulty: medium
+tags: [system-design, infrastructure]
+company: Palantir
+function:
+  name: host_scores
+  parameters:
+    - name: times_s
+      type: "list[int]"
+      description: "When each event happens, in seconds, in order."
+      example: "[0, 1, 2, 2, 30, 50]"
+    - name: events
+      type: "list[str]"
+      description: "What happens: \"start\", \"ok\", \"client_error\" or \"server_error\"."
+      example: "[\"start\", \"start\", \"server_error\", \"start\", \"ok\", \"ok\"]"
+    - name: hosts
+      type: "list[int]"
+      description: "Which server each event belongs to."
+      example: "[0, 1, 0, 1, 1, 1]"
+    - name: host_count
+      type: "int"
+      description: "How many servers there are."
+      example: "2"
+  returns:
+    type: "list[list[int]]"
+    description: "After each event, the score of every server."
+is_premium: false
+visualization: null
+related: [replica-router, power-of-two-choices, cautious-limiter]

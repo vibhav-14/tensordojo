@@ -34,7 +34,7 @@ function Shell({
       className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5"
     >
       <div className="flex flex-col gap-1">
-        <p className="font-mono text-xs tracking-wider text-fg-subtle uppercase">Check yourself</p>
+        <p className="text-sm font-semibold text-fg-muted">Check yourself</p>
         <div id={questionId} className="font-medium [&>p]:m-0">
           <MarkdownText>{question}</MarkdownText>
         </div>

@@ -3,7 +3,7 @@ import { Slot } from "radix-ui";
 import { cn } from "@/lib/cn";
 import { Spinner } from "./spinner";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "ink";
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -11,6 +11,8 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary: "bg-surface-2 text-fg border border-border hover:border-border-strong",
   ghost: "text-fg-muted hover:text-fg hover:bg-surface-2",
   danger: "bg-danger text-danger-fg hover:opacity-90 shadow-sm",
+  // For a course's coloured ground, where the other variants would clash.
+  ink: "bg-ink text-white hover:bg-ink/85",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

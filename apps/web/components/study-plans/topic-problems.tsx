@@ -21,7 +21,7 @@ export function TopicProblems({
   serverViewerId,
 }: {
   tag: string;
-  serverViewerId: string | null;
+  serverViewerId: string | null | undefined;
 }) {
   const viewerId = useViewerId(serverViewerId);
   const list = useQuery(problemListQuery(topicFilters(tag), viewerId));
