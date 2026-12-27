@@ -1,0 +1,18 @@
+slug: protobuf-person
+title: "Decode a Protobuf Message"
+difficulty: medium
+tags: [data-processing, infrastructure]
+company: Google
+function:
+  name: protobuf_person
+  parameters:
+    - name: message
+      type: "str"
+      description: "The bytes of one Person message, two hexadecimal digits per byte."
+      example: "0a044576616e1016"
+  returns:
+    type: "dict"
+    description: "`name` and `id` of the person, and `phones`: a list of dictionaries with `number` and `type`."
+is_premium: false
+visualization: null
+related: [bpe-encode, exp-golomb-decode, schema-check]

@@ -1,0 +1,26 @@
+slug: region-rebalance
+title: "Move a Region to an Emptier Store"
+difficulty: medium
+tags: [system-design, infrastructure]
+company: PingCAP
+function:
+  name: region_rebalance
+  parameters:
+    - name: stores
+      type: "list[dict]"
+      description: "The servers, each with `id`, `size`, `up` and `down_time`."
+      example: "[{\"id\": 1, \"size\": 90, \"up\": true, \"down_time\": 0}]"
+    - name: regions
+      type: "list[dict]"
+      description: "The regions, each with `id`, `size`, `leader`, `followers` and `pending`."
+      example: "[{\"id\": 5, \"size\": 10, \"leader\": 1, \"followers\": [2], \"pending\": []}]"
+    - name: max_down_time
+      type: "int"
+      description: "How long a store may be out of contact, in seconds."
+      example: "1800"
+  returns:
+    type: "list[int]"
+    description: "The region to move, the store to take it from and the store to put it on, or an empty list."
+is_premium: false
+visualization: null
+related: [stale-heartbeats, expert-replicas, hash-ring-lookup]

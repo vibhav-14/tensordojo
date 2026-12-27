@@ -1,0 +1,26 @@
+slug: cohort-retention
+title: "Retention by Signup Month"
+difficulty: easy
+tags: [metrics, data-processing]
+company: Confluent
+function:
+  name: cohort_retention
+  parameters:
+    - name: created
+      type: "list[str]"
+      description: "The day each player signed up."
+      example: "[\"2025-01-15\", \"2025-01-31\"]"
+    - name: last_login
+      type: "list[str]"
+      description: "The day each player last logged in."
+      example: "[\"2025-04-20\", \"2025-02-28\"]"
+    - name: months
+      type: "list[int]"
+      description: "After how many months to measure retention."
+      example: "[1, 3, 6, 9, 12]"
+  returns:
+    type: "dict[str, dict]"
+    description: "For every signup month, `signups` and `retention`, a list with one percentage per entry of `months`."
+is_premium: false
+visualization: null
+related: [group-metrics, lag-features, population-stability-index]

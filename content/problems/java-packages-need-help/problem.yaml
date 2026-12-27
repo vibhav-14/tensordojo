@@ -1,0 +1,22 @@
+slug: java-packages-need-help
+title: "Java Packages That Need Help"
+difficulty: medium
+tags: [data-processing, ranking]
+company: Google
+function:
+  name: java_packages_need_help
+  parameters:
+    - name: files
+      type: "list[str]"
+      description: "The source text of each Java file."
+      example: "[\"package com.a;\\nimport com.b.X;\\n// TODO: test\"]"
+    - name: top_n
+      type: "int"
+      description: "How many of the most used packages count as popular."
+      example: "1000"
+  returns:
+    type: "dict[str, float]"
+    description: "The score of every package that is popular and needs help."
+is_premium: false
+visualization: null
+related: [partition-skew, count-distinct-lines, ndcg-at-k]

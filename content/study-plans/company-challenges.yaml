@@ -19,3 +19,12 @@ sections:
   - title: "Backend services"
     description: "Give out IDs, spread keys and limit traffic with methods published by Twitter, Google, Cloudflare and Netflix."
     problems: [snowflake-ids, jump-hash, sliding-request-rate, gradient-limit]
+  - title: "Data pipelines"
+    description: "Follow players of Confluent's kart-racing game, and mine Java source code as in a Google Cloud lab."
+    problems: [cohort-retention, off-track-winners, java-packages-need-help]
+  - title: "Inside a distributed database"
+    description: "Decode messages as in Google's Rust course, then build two parts of the scheduler from PingCAP's TinyKV course."
+    problems: [protobuf-person, stale-heartbeats, region-rebalance]
+  - title: "Transactions and query plans"
+    description: "Commit safely across many keys, and drop the indexes that cannot win. Both are from PingCAP."
+    problems: [percolator-transactions, index-candidates]

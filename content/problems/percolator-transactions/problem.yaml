@@ -1,0 +1,18 @@
+slug: percolator-transactions
+title: "Transactions on a Key-Value Store"
+difficulty: hard
+tags: [system-design, infrastructure]
+company: PingCAP
+function:
+  name: percolator_transactions
+  parameters:
+    - name: commands
+      type: "list[dict]"
+      description: "The commands in the order they arrive."
+      example: "[{\"op\": \"prewrite\", \"start_ts\": 1, \"writes\": [[\"a\", 5]]}, {\"op\": \"get\", \"key\": \"a\", \"ts\": 2}]"
+  returns:
+    type: "list[int | str]"
+    description: "The result of every command."
+is_premium: false
+visualization: null
+related: [lru-cache, stale-heartbeats, replica-router]

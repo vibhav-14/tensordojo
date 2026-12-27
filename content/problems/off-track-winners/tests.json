@@ -1,0 +1,4389 @@
+[
+  {
+    "id": "test-1",
+    "name": "a minute with three",
+    "inputs": {
+      "events": [
+        {
+          "time": 5000,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 7,
+          "place": 4
+        },
+        {
+          "time": 20000,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 7,
+          "place": 4
+        },
+        {
+          "time": 59999,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 7,
+          "place": 4
+        },
+        {
+          "time": 30000,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 8,
+          "place": 2
+        },
+        {
+          "time": 59000,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 8,
+          "place": 2
+        },
+        {
+          "time": 60000,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 8,
+          "place": 2
+        },
+        {
+          "time": 200000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 7,
+          "place": 1
+        },
+        {
+          "time": 205000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 8,
+          "place": 2
+        }
+      ],
+      "min_off_track": 3,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 1, 7, 3, 1]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "one millisecond too late",
+    "inputs": {
+      "events": [
+        {
+          "time": 60000,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 4,
+          "place": 6
+        },
+        {
+          "time": 119999,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 4,
+          "place": 6
+        },
+        {
+          "time": 720000,
+          "type": "completed_race",
+          "game": 2,
+          "player": 4,
+          "place": 1
+        }
+      ],
+      "min_off_track": 2,
+      "max_place": 3
+    },
+    "expected": [],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "several games, out of order",
+    "inputs": {
+      "events": [
+        {
+          "time": 300000,
+          "type": "completed_race",
+          "game": 2,
+          "player": 5,
+          "place": 3
+        },
+        {
+          "time": 61000,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 9
+        },
+        {
+          "time": 62000,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 9
+        },
+        {
+          "time": 1000,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 5,
+          "place": 9
+        },
+        {
+          "time": 90000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 5,
+          "place": 1
+        },
+        {
+          "time": 2000,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 5,
+          "place": 9
+        },
+        {
+          "time": 3000,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 9
+        },
+        {
+          "time": 3001,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 9
+        },
+        {
+          "time": 3002,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 5,
+          "place": 8
+        }
+      ],
+      "min_off_track": 2,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 1, 5, 2, 1],
+      [0, 2, 5, 2, 3],
+      [60000, 2, 5, 2, 3]
+    ],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "the last time that matches",
+    "inputs": {
+      "events": [
+        {
+          "time": 60000,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 4,
+          "place": 6
+        },
+        {
+          "time": 119999,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 4,
+          "place": 6
+        },
+        {
+          "time": 719999,
+          "type": "completed_race",
+          "game": 2,
+          "player": 4,
+          "place": 1
+        }
+      ],
+      "min_off_track": 2,
+      "max_place": 3
+    },
+    "expected": [
+      [60000, 2, 4, 2, 1]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "the first time that matches",
+    "inputs": {
+      "events": [
+        {
+          "time": 120000,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 1,
+          "place": 9
+        },
+        {
+          "time": 130000,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 1,
+          "place": 9
+        },
+        {
+          "time": 119999,
+          "type": "completed_race",
+          "game": 3,
+          "player": 1,
+          "place": 2
+        },
+        {
+          "time": 180005,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 180006,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 179998,
+          "type": "completed_race",
+          "game": 3,
+          "player": 2,
+          "place": 1
+        }
+      ],
+      "min_off_track": 2,
+      "max_place": 3
+    },
+    "expected": [
+      [120000, 3, 1, 2, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "the finishing place counts, not the place on the track",
+    "inputs": {
+      "events": [
+        {
+          "time": 1,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 1,
+          "place": 1
+        },
+        {
+          "time": 2,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 1,
+          "place": 1
+        },
+        {
+          "time": 3,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 1,
+          "place": 1
+        },
+        {
+          "time": 4,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 1,
+          "place": 1
+        },
+        {
+          "time": 5000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 1,
+          "place": 4
+        },
+        {
+          "time": 1,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 8
+        },
+        {
+          "time": 2,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 8
+        },
+        {
+          "time": 3,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 8
+        },
+        {
+          "time": 4,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 8
+        },
+        {
+          "time": 5000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 2,
+          "place": 3
+        }
+      ],
+      "min_off_track": 4,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 1, 2, 4, 3]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "the same player in another game",
+    "inputs": {
+      "events": [
+        {
+          "time": 10,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 20,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 30,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 40,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 50000,
+          "type": "completed_race",
+          "game": 2,
+          "player": 9,
+          "place": 1
+        },
+        {
+          "time": 10,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 20,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 10,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 3,
+          "place": 9
+        },
+        {
+          "time": 20,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 3,
+          "place": 9
+        },
+        {
+          "time": 30,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 3,
+          "place": 9
+        },
+        {
+          "time": 40,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 3,
+          "place": 9
+        },
+        {
+          "time": 50000,
+          "type": "completed_race",
+          "game": 2,
+          "player": 3,
+          "place": 2
+        }
+      ],
+      "min_off_track": 4,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 2, 3, 4, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "never finished",
+    "inputs": {
+      "events": [
+        {
+          "time": 10,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 20,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 30,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 40,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 50,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 9,
+          "place": 9
+        },
+        {
+          "time": 10,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 20,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 30,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 40,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 99999,
+          "type": "completed_race",
+          "game": 1,
+          "player": 2,
+          "place": 1
+        }
+      ],
+      "min_off_track": 4,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 1, 2, 4, 1]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "several minutes of one player",
+    "inputs": {
+      "events": [
+        {
+          "time": 100,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 200,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 300,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 60100,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 60200,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 60300,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 60400,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 120000,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 120001,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 6,
+          "place": 9
+        },
+        {
+          "time": 130000,
+          "type": "completed_race",
+          "game": 4,
+          "player": 6,
+          "place": 2
+        }
+      ],
+      "min_off_track": 2,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 4, 6, 3, 2],
+      [60000, 4, 6, 4, 2],
+      [120000, 4, 6, 2, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "other events do not count",
+    "inputs": {
+      "events": [
+        {
+          "time": 0,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 3,
+          "place": 2
+        },
+        {
+          "time": 100,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 3,
+          "place": 2
+        },
+        {
+          "time": 200,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 3,
+          "place": 2
+        },
+        {
+          "time": 300,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 3,
+          "place": 2
+        },
+        {
+          "time": 400,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 3,
+          "place": 2
+        },
+        {
+          "time": 500,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 3,
+          "place": 2
+        },
+        {
+          "time": 900,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 3,
+          "place": 9
+        },
+        {
+          "time": 901,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 3,
+          "place": 9
+        },
+        {
+          "time": 902,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 3,
+          "place": 9
+        },
+        {
+          "time": 9000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 3,
+          "place": 1
+        }
+      ],
+      "min_off_track": 4,
+      "max_place": 3
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "sorted by time, then game, then player",
+    "inputs": {
+      "events": [
+        {
+          "time": 5,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 1,
+          "place": 9
+        },
+        {
+          "time": 6,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 1,
+          "place": 9
+        },
+        {
+          "time": 7,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 30,
+          "place": 9
+        },
+        {
+          "time": 8,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 30,
+          "place": 9
+        },
+        {
+          "time": 9,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 4,
+          "place": 9
+        },
+        {
+          "time": 10,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 4,
+          "place": 9
+        },
+        {
+          "time": 60001,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 1,
+          "place": 9
+        },
+        {
+          "time": 60002,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 1,
+          "place": 9
+        },
+        {
+          "time": 70000,
+          "type": "completed_race",
+          "game": 2,
+          "player": 1,
+          "place": 1
+        },
+        {
+          "time": 70000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 30,
+          "place": 2
+        },
+        {
+          "time": 70000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 4,
+          "place": 3
+        },
+        {
+          "time": 70000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 1,
+          "place": 1
+        }
+      ],
+      "min_off_track": 2,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 1, 4, 2, 3],
+      [0, 1, 30, 2, 2],
+      [0, 2, 1, 2, 1],
+      [60000, 1, 1, 2, 1]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "the race ends long after the minute",
+    "inputs": {
+      "events": [
+        {
+          "time": 10,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 1,
+          "place": 9
+        },
+        {
+          "time": 20,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 1,
+          "place": 9
+        },
+        {
+          "time": 700000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 1,
+          "place": 1
+        },
+        {
+          "time": 10,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 20,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 650000,
+          "type": "completed_race",
+          "game": 1,
+          "player": 2,
+          "place": 2
+        }
+      ],
+      "min_off_track": 2,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 1, 2, 2, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "no events",
+    "inputs": {
+      "events": [],
+      "min_off_track": 4,
+      "max_place": 3
+    },
+    "expected": [],
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "a large time",
+    "inputs": {
+      "events": [
+        {
+          "time": 999960000,
+          "type": "went_off_track",
+          "game": 8,
+          "player": 8,
+          "place": 9
+        },
+        {
+          "time": 999960001,
+          "type": "went_off_track",
+          "game": 8,
+          "player": 8,
+          "place": 9
+        },
+        {
+          "time": 999970000,
+          "type": "went_off_track",
+          "game": 8,
+          "player": 8,
+          "place": 9
+        },
+        {
+          "time": 999999999,
+          "type": "went_off_track",
+          "game": 8,
+          "player": 8,
+          "place": 9
+        },
+        {
+          "time": 1000000000,
+          "type": "completed_race",
+          "game": 8,
+          "player": 8,
+          "place": 3
+        }
+      ],
+      "min_off_track": 4,
+      "max_place": 3
+    },
+    "expected": [
+      [999960000, 8, 8, 4, 3]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "every off-track event counts",
+    "inputs": {
+      "events": [
+        {
+          "time": 42,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 43,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 2,
+          "place": 9
+        },
+        {
+          "time": 44,
+          "type": "completed_race",
+          "game": 1,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 42,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 3,
+          "place": 9
+        },
+        {
+          "time": 45,
+          "type": "completed_race",
+          "game": 1,
+          "player": 3,
+          "place": 2
+        }
+      ],
+      "min_off_track": 1,
+      "max_place": 3
+    },
+    "expected": [
+      [0, 1, 2, 2, 1],
+      [0, 1, 3, 1, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-16",
+    "name": "many races",
+    "inputs": {
+      "events": [
+        {
+          "time": 528429,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 49,
+          "place": 3
+        },
+        {
+          "time": 718005,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 5
+        },
+        {
+          "time": 819797,
+          "type": "completed_race",
+          "game": 2,
+          "player": 40,
+          "place": 3
+        },
+        {
+          "time": 652649,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 5
+        },
+        {
+          "time": 930092,
+          "type": "completed_race",
+          "game": 5,
+          "player": 20,
+          "place": 5
+        },
+        {
+          "time": 810844,
+          "type": "completed_race",
+          "game": 4,
+          "player": 54,
+          "place": 1
+        },
+        {
+          "time": 618073,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 4
+        },
+        {
+          "time": 808615,
+          "type": "completed_race",
+          "game": 2,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 820396,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 26,
+          "place": 4
+        },
+        {
+          "time": 794852,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 19,
+          "place": 3
+        },
+        {
+          "time": 763630,
+          "type": "collected_powerup",
+          "game": 5,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 649818,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 25,
+          "place": 4
+        },
+        {
+          "time": 610284,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 40,
+          "place": 2
+        },
+        {
+          "time": 1492117,
+          "type": "completed_race",
+          "game": 3,
+          "player": 14,
+          "place": 7
+        },
+        {
+          "time": 471944,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 26,
+          "place": 6
+        },
+        {
+          "time": 573979,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 2
+        },
+        {
+          "time": 1131811,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 1085659,
+          "type": "completed_race",
+          "game": 4,
+          "player": 25,
+          "place": 6
+        },
+        {
+          "time": 539459,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 14,
+          "place": 1
+        },
+        {
+          "time": 617073,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 4
+        },
+        {
+          "time": 762458,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 12,
+          "place": 5
+        },
+        {
+          "time": 794954,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 575986,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 504726,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 40,
+          "place": 1
+        },
+        {
+          "time": 660236,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 1
+        },
+        {
+          "time": 942493,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 38,
+          "place": 7
+        },
+        {
+          "time": 986498,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 886342,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 14,
+          "place": 1
+        },
+        {
+          "time": 602937,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 25,
+          "place": 1
+        },
+        {
+          "time": 613491,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 2
+        },
+        {
+          "time": 536847,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 6
+        },
+        {
+          "time": 1293972,
+          "type": "completed_race",
+          "game": 1,
+          "player": 47,
+          "place": 6
+        },
+        {
+          "time": 586285,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 25,
+          "place": 1
+        },
+        {
+          "time": 743154,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 5
+        },
+        {
+          "time": 1386950,
+          "type": "completed_race",
+          "game": 1,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 637898,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 1
+        },
+        {
+          "time": 736525,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 3
+        },
+        {
+          "time": 857821,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 14,
+          "place": 3
+        },
+        {
+          "time": 717407,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 7
+        },
+        {
+          "time": 783852,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 20,
+          "place": 4
+        },
+        {
+          "time": 978038,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 1
+        },
+        {
+          "time": 595950,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 4
+        },
+        {
+          "time": 612391,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 1
+        },
+        {
+          "time": 757632,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 9,
+          "place": 4
+        },
+        {
+          "time": 699766,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 5,
+          "place": 6
+        },
+        {
+          "time": 831658,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 486464,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 40,
+          "place": 1
+        },
+        {
+          "time": 668773,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 7
+        },
+        {
+          "time": 598949,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 835034,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 57,
+          "place": 6
+        },
+        {
+          "time": 666397,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 727291,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 3
+        },
+        {
+          "time": 1140859,
+          "type": "completed_race",
+          "game": 3,
+          "player": 3,
+          "place": 1
+        },
+        {
+          "time": 585959,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 2
+        },
+        {
+          "time": 574253,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 19,
+          "place": 1
+        },
+        {
+          "time": 813980,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 26,
+          "place": 4
+        },
+        {
+          "time": 535445,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 12,
+          "place": 3
+        },
+        {
+          "time": 618881,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 25,
+          "place": 1
+        },
+        {
+          "time": 659054,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 49,
+          "place": 4
+        },
+        {
+          "time": 792498,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 823221,
+          "type": "completed_race",
+          "game": 2,
+          "player": 9,
+          "place": 2
+        },
+        {
+          "time": 988154,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 636585,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 1
+        },
+        {
+          "time": 1120958,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 43,
+          "place": 7
+        },
+        {
+          "time": 913715,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 8,
+          "place": 1
+        },
+        {
+          "time": 1158949,
+          "type": "completed_race",
+          "game": 3,
+          "player": 57,
+          "place": 2
+        },
+        {
+          "time": 843460,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 43,
+          "place": 1
+        },
+        {
+          "time": 935956,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 14,
+          "place": 3
+        },
+        {
+          "time": 927386,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 723562,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 7
+        },
+        {
+          "time": 1008221,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 681090,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 2,
+          "place": 6
+        },
+        {
+          "time": 934690,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 50,
+          "place": 1
+        },
+        {
+          "time": 820616,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 14,
+          "place": 6
+        },
+        {
+          "time": 614069,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 4
+        },
+        {
+          "time": 600913,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 39,
+          "place": 5
+        },
+        {
+          "time": 959935,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 1
+        },
+        {
+          "time": 811616,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 954887,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 1
+        },
+        {
+          "time": 836644,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 752913,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 699763,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 3
+        },
+        {
+          "time": 607073,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 25,
+          "place": 1
+        },
+        {
+          "time": 689019,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 5,
+          "place": 7
+        },
+        {
+          "time": 803447,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 551745,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 39,
+          "place": 1
+        },
+        {
+          "time": 511051,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 40,
+          "place": 1
+        },
+        {
+          "time": 900956,
+          "type": "completed_race",
+          "game": 4,
+          "player": 30,
+          "place": 3
+        },
+        {
+          "time": 1195908,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 50,
+          "place": 2
+        },
+        {
+          "time": 806255,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 26,
+          "place": 4
+        },
+        {
+          "time": 1018311,
+          "type": "completed_race",
+          "game": 5,
+          "player": 2,
+          "place": 6
+        },
+        {
+          "time": 791387,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 539699,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 19,
+          "place": 4
+        },
+        {
+          "time": 990335,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 743825,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 3
+        },
+        {
+          "time": 658714,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 5
+        },
+        {
+          "time": 612529,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 4
+        },
+        {
+          "time": 525895,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 49,
+          "place": 3
+        },
+        {
+          "time": 668661,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 5
+        },
+        {
+          "time": 817527,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 47,
+          "place": 5
+        },
+        {
+          "time": 457634,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 990063,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 805316,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 641703,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 4
+        },
+        {
+          "time": 585673,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 2
+        },
+        {
+          "time": 415510,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 9,
+          "place": 5
+        },
+        {
+          "time": 824754,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 28,
+          "place": 1
+        },
+        {
+          "time": 1153765,
+          "type": "completed_race",
+          "game": 2,
+          "player": 5,
+          "place": 7
+        },
+        {
+          "time": 772489,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 834790,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 776589,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 3,
+          "place": 3
+        },
+        {
+          "time": 1279621,
+          "type": "completed_race",
+          "game": 3,
+          "player": 8,
+          "place": 4
+        },
+        {
+          "time": 784592,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 1077086,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 3,
+          "place": 6
+        },
+        {
+          "time": 783334,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 28,
+          "place": 2
+        },
+        {
+          "time": 904153,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 22,
+          "place": 6
+        },
+        {
+          "time": 801958,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 49,
+          "place": 2
+        },
+        {
+          "time": 1249435,
+          "type": "completed_race",
+          "game": 1,
+          "player": 14,
+          "place": 2
+        },
+        {
+          "time": 716253,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 5
+        },
+        {
+          "time": 1013002,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 660260,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 1
+        },
+        {
+          "time": 504904,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 26,
+          "place": 6
+        },
+        {
+          "time": 603944,
+          "type": "collected_powerup",
+          "game": 5,
+          "player": 42,
+          "place": 7
+        },
+        {
+          "time": 841131,
+          "type": "completed_race",
+          "game": 2,
+          "player": 39,
+          "place": 5
+        },
+        {
+          "time": 1249759,
+          "type": "completed_race",
+          "game": 3,
+          "player": 22,
+          "place": 3
+        },
+        {
+          "time": 1449992,
+          "type": "completed_race",
+          "game": 1,
+          "player": 33,
+          "place": 5
+        },
+        {
+          "time": 495629,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 40,
+          "place": 1
+        },
+        {
+          "time": 639919,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 7
+        },
+        {
+          "time": 650992,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 1
+        },
+        {
+          "time": 973603,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 1
+        },
+        {
+          "time": 764953,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 8,
+          "place": 6
+        },
+        {
+          "time": 581531,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 25,
+          "place": 1
+        },
+        {
+          "time": 451547,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 40,
+          "place": 5
+        },
+        {
+          "time": 660227,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 1
+        },
+        {
+          "time": 1305939,
+          "type": "completed_race",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 887550,
+          "type": "completed_race",
+          "game": 2,
+          "player": 23,
+          "place": 6
+        },
+        {
+          "time": 885110,
+          "type": "completed_race",
+          "game": 5,
+          "player": 42,
+          "place": 3
+        },
+        {
+          "time": 685369,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 5
+        },
+        {
+          "time": 602079,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 25,
+          "place": 1
+        },
+        {
+          "time": 718720,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 3
+        },
+        {
+          "time": 848398,
+          "type": "completed_race",
+          "game": 5,
+          "player": 26,
+          "place": 4
+        },
+        {
+          "time": 1255123,
+          "type": "completed_race",
+          "game": 3,
+          "player": 28,
+          "place": 5
+        },
+        {
+          "time": 802832,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 3
+        },
+        {
+          "time": 625490,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 7
+        },
+        {
+          "time": 1015151,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 652699,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 39,
+          "place": 2
+        },
+        {
+          "time": 524177,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 17,
+          "place": 3
+        },
+        {
+          "time": 977926,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 1
+        },
+        {
+          "time": 898644,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 38,
+          "place": 4
+        },
+        {
+          "time": 662282,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 5
+        },
+        {
+          "time": 1006724,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 765110,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 789612,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 22,
+          "place": 1
+        },
+        {
+          "time": 906554,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 57,
+          "place": 5
+        },
+        {
+          "time": 1213352,
+          "type": "completed_race",
+          "game": 1,
+          "player": 50,
+          "place": 1
+        },
+        {
+          "time": 534113,
+          "type": "collected_powerup",
+          "game": 5,
+          "player": 42,
+          "place": 6
+        },
+        {
+          "time": 976030,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 1
+        },
+        {
+          "time": 686418,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 20,
+          "place": 7
+        },
+        {
+          "time": 501094,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 40,
+          "place": 1
+        },
+        {
+          "time": 808980,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 962683,
+          "type": "completed_race",
+          "game": 4,
+          "player": 19,
+          "place": 4
+        },
+        {
+          "time": 1021210,
+          "type": "completed_race",
+          "game": 5,
+          "player": 14,
+          "place": 7
+        },
+        {
+          "time": 703849,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 23,
+          "place": 1
+        },
+        {
+          "time": 575089,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 2
+        },
+        {
+          "time": 838875,
+          "type": "completed_race",
+          "game": 4,
+          "player": 12,
+          "place": 2
+        },
+        {
+          "time": 614631,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 2
+        },
+        {
+          "time": 435766,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 13,
+          "place": 6
+        },
+        {
+          "time": 614559,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 2
+        },
+        {
+          "time": 726472,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 5
+        },
+        {
+          "time": 974168,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 450306,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 30,
+          "place": 5
+        },
+        {
+          "time": 617929,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 4
+        },
+        {
+          "time": 536727,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 54,
+          "place": 3
+        },
+        {
+          "time": 1104965,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 33,
+          "place": 4
+        },
+        {
+          "time": 893200,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 33,
+          "place": 5
+        },
+        {
+          "time": 789594,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 26,
+          "place": 4
+        },
+        {
+          "time": 671068,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 5
+        },
+        {
+          "time": 505160,
+          "type": "collected_powerup",
+          "game": 5,
+          "player": 26,
+          "place": 6
+        },
+        {
+          "time": 640126,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 39,
+          "place": 2
+        },
+        {
+          "time": 697014,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 5
+        },
+        {
+          "time": 640357,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 1
+        },
+        {
+          "time": 602379,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 25,
+          "place": 1
+        },
+        {
+          "time": 524914,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 17,
+          "place": 7
+        },
+        {
+          "time": 975567,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 813583,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 557561,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 30,
+          "place": 6
+        },
+        {
+          "time": 782289,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 468199,
+          "type": "collected_powerup",
+          "game": 5,
+          "player": 2,
+          "place": 6
+        },
+        {
+          "time": 659372,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 25,
+          "place": 7
+        },
+        {
+          "time": 528821,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 49,
+          "place": 3
+        },
+        {
+          "time": 602393,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 2
+        },
+        {
+          "time": 856561,
+          "type": "completed_race",
+          "game": 5,
+          "player": 49,
+          "place": 2
+        },
+        {
+          "time": 818924,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 683654,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 17,
+          "place": 7
+        },
+        {
+          "time": 490409,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 19,
+          "place": 6
+        },
+        {
+          "time": 793867,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 26,
+          "place": 4
+        },
+        {
+          "time": 689960,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 9,
+          "place": 6
+        },
+        {
+          "time": 538853,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 49,
+          "place": 3
+        },
+        {
+          "time": 1032224,
+          "type": "completed_race",
+          "game": 4,
+          "player": 17,
+          "place": 5
+        },
+        {
+          "time": 688656,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 13,
+          "place": 5
+        },
+        {
+          "time": 695271,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 5
+        },
+        {
+          "time": 795528,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 413145,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 54,
+          "place": 2
+        },
+        {
+          "time": 834965,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 26,
+          "place": 4
+        },
+        {
+          "time": 873040,
+          "type": "completed_race",
+          "game": 4,
+          "player": 9,
+          "place": 7
+        },
+        {
+          "time": 1114167,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 50,
+          "place": 4
+        },
+        {
+          "time": 691671,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 7
+        },
+        {
+          "time": 1095098,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 37,
+          "place": 7
+        },
+        {
+          "time": 641813,
+          "type": "bumped_player",
+          "game": 5,
+          "player": 19,
+          "place": 7
+        },
+        {
+          "time": 699171,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 5
+        },
+        {
+          "time": 657875,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 13,
+          "place": 3
+        },
+        {
+          "time": 728693,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 19,
+          "place": 2
+        },
+        {
+          "time": 533044,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 19,
+          "place": 1
+        },
+        {
+          "time": 723296,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 7
+        },
+        {
+          "time": 707473,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 3
+        },
+        {
+          "time": 735715,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 3
+        },
+        {
+          "time": 773960,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 435426,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 19,
+          "place": 1
+        },
+        {
+          "time": 823193,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 40,
+          "place": 2
+        },
+        {
+          "time": 598358,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 2
+        },
+        {
+          "time": 723200,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 9,
+          "place": 6
+        },
+        {
+          "time": 666640,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 5,
+          "place": 7
+        },
+        {
+          "time": 980330,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 754100,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 710549,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 30,
+          "place": 7
+        },
+        {
+          "time": 833029,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 26,
+          "place": 4
+        },
+        {
+          "time": 606000,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 556624,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 23,
+          "place": 6
+        },
+        {
+          "time": 521056,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 40,
+          "place": 1
+        },
+        {
+          "time": 666483,
+          "type": "went_off_track",
+          "game": 5,
+          "player": 42,
+          "place": 5
+        },
+        {
+          "time": 1323226,
+          "type": "completed_race",
+          "game": 1,
+          "player": 38,
+          "place": 3
+        },
+        {
+          "time": 789936,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 43,
+          "place": 6
+        },
+        {
+          "time": 899218,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 37,
+          "place": 7
+        }
+      ],
+      "min_off_track": 4,
+      "max_place": 3
+    },
+    "expected": [
+      [480000, 2, 40, 6, 3],
+      [480000, 5, 49, 4, 2],
+      [600000, 5, 42, 6, 3],
+      [660000, 4, 30, 10, 3],
+      [660000, 5, 42, 5, 3],
+      [720000, 4, 30, 8, 3],
+      [960000, 1, 14, 4, 2]
+    ],
+    "is_public": false
+  },
+  {
+    "id": "test-17",
+    "name": "many races, a stricter place",
+    "inputs": {
+      "events": [
+        {
+          "time": 711442,
+          "type": "completed_race",
+          "game": 1,
+          "player": 45,
+          "place": 7
+        },
+        {
+          "time": 463266,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 44,
+          "place": 1
+        },
+        {
+          "time": 503584,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 8,
+          "place": 3
+        },
+        {
+          "time": 255916,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 23,
+          "place": 5
+        },
+        {
+          "time": 594289,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 4
+        },
+        {
+          "time": 315492,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 4,
+          "place": 5
+        },
+        {
+          "time": 621247,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 4
+        },
+        {
+          "time": 592505,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 44,
+          "place": 5
+        },
+        {
+          "time": 489510,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 2
+        },
+        {
+          "time": 274975,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 50,
+          "place": 7
+        },
+        {
+          "time": 421799,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 18,
+          "place": 7
+        },
+        {
+          "time": 290761,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 18,
+          "place": 3
+        },
+        {
+          "time": 204086,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 6
+        },
+        {
+          "time": 465985,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 25,
+          "place": 1
+        },
+        {
+          "time": 629881,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 35,
+          "place": 4
+        },
+        {
+          "time": 278473,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 353341,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 28,
+          "place": 6
+        },
+        {
+          "time": 476319,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 6
+        },
+        {
+          "time": 615342,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 35,
+          "place": 4
+        },
+        {
+          "time": 328930,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 246214,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 20,
+          "place": 7
+        },
+        {
+          "time": 798388,
+          "type": "completed_race",
+          "game": 2,
+          "player": 47,
+          "place": 6
+        },
+        {
+          "time": 116048,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 50,
+          "place": 7
+        },
+        {
+          "time": 337640,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 6
+        },
+        {
+          "time": 434635,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 54,
+          "place": 7
+        },
+        {
+          "time": 354496,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 48,
+          "place": 1
+        },
+        {
+          "time": 189709,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 6
+        },
+        {
+          "time": 336463,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 409743,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 6
+        },
+        {
+          "time": 132095,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 2
+        },
+        {
+          "time": 476196,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 500647,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 193018,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 6
+        },
+        {
+          "time": 634525,
+          "type": "completed_race",
+          "game": 1,
+          "player": 43,
+          "place": 4
+        },
+        {
+          "time": 360301,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 7
+        },
+        {
+          "time": 295157,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 50,
+          "place": 7
+        },
+        {
+          "time": 281334,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 361240,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 1
+        },
+        {
+          "time": 499791,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 527148,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 50,
+          "place": 3
+        },
+        {
+          "time": 360724,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 1
+        },
+        {
+          "time": 536236,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 7
+        },
+        {
+          "time": 535945,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 583617,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 4
+        },
+        {
+          "time": 602869,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 5
+        },
+        {
+          "time": 419054,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 5
+        },
+        {
+          "time": 533797,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 7
+        },
+        {
+          "time": 541577,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 424248,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 54,
+          "place": 2
+        },
+        {
+          "time": 143954,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 2
+        },
+        {
+          "time": 536084,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 47,
+          "place": 4
+        },
+        {
+          "time": 742890,
+          "type": "completed_race",
+          "game": 2,
+          "player": 35,
+          "place": 7
+        },
+        {
+          "time": 320462,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 232719,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 23,
+          "place": 5
+        },
+        {
+          "time": 251071,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 3
+        },
+        {
+          "time": 776095,
+          "type": "completed_race",
+          "game": 4,
+          "player": 41,
+          "place": 7
+        },
+        {
+          "time": 157228,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 2
+        },
+        {
+          "time": 628334,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 48,
+          "place": 4
+        },
+        {
+          "time": 386542,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 5
+        },
+        {
+          "time": 545951,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 41,
+          "place": 7
+        },
+        {
+          "time": 664789,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 4,
+          "place": 7
+        },
+        {
+          "time": 426686,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 58,
+          "place": 2
+        },
+        {
+          "time": 668570,
+          "type": "completed_race",
+          "game": 4,
+          "player": 47,
+          "place": 2
+        },
+        {
+          "time": 288269,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 2,
+          "place": 5
+        },
+        {
+          "time": 549793,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 5
+        },
+        {
+          "time": 400299,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 6
+        },
+        {
+          "time": 544022,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 50,
+          "place": 3
+        },
+        {
+          "time": 515307,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 5
+        },
+        {
+          "time": 365036,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 1
+        },
+        {
+          "time": 423476,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 5
+        },
+        {
+          "time": 313262,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 461697,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 6
+        },
+        {
+          "time": 283426,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 310379,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 56,
+          "place": 3
+        },
+        {
+          "time": 533918,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 7
+        },
+        {
+          "time": 325055,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 5
+        },
+        {
+          "time": 384598,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 35,
+          "place": 6
+        },
+        {
+          "time": 705266,
+          "type": "completed_race",
+          "game": 2,
+          "player": 28,
+          "place": 3
+        },
+        {
+          "time": 354471,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 309286,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 430664,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 35,
+          "place": 7
+        },
+        {
+          "time": 474960,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 44,
+          "place": 1
+        },
+        {
+          "time": 564831,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 28,
+          "place": 3
+        },
+        {
+          "time": 248676,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 45,
+          "place": 7
+        },
+        {
+          "time": 544027,
+          "type": "completed_race",
+          "game": 3,
+          "player": 49,
+          "place": 3
+        },
+        {
+          "time": 665533,
+          "type": "completed_race",
+          "game": 4,
+          "player": 4,
+          "place": 1
+        },
+        {
+          "time": 545423,
+          "type": "completed_race",
+          "game": 3,
+          "player": 58,
+          "place": 5
+        },
+        {
+          "time": 253864,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 43,
+          "place": 5
+        },
+        {
+          "time": 188607,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 40,
+          "place": 3
+        },
+        {
+          "time": 239757,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 3
+        },
+        {
+          "time": 468273,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 6
+        },
+        {
+          "time": 450079,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 6
+        },
+        {
+          "time": 301509,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 50,
+          "place": 5
+        },
+        {
+          "time": 282407,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 3
+        },
+        {
+          "time": 203459,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 20,
+          "place": 3
+        },
+        {
+          "time": 483529,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 44,
+          "place": 1
+        },
+        {
+          "time": 617299,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 4
+        },
+        {
+          "time": 343259,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 1
+        },
+        {
+          "time": 546514,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 5
+        },
+        {
+          "time": 532329,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 7
+        },
+        {
+          "time": 463646,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 137409,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 2
+        },
+        {
+          "time": 553634,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 432232,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 18,
+          "place": 4
+        },
+        {
+          "time": 350128,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 18,
+          "place": 5
+        },
+        {
+          "time": 597826,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 34,
+          "place": 6
+        },
+        {
+          "time": 254055,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 3
+        },
+        {
+          "time": 562710,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 34,
+          "place": 7
+        },
+        {
+          "time": 270725,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 310916,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 56,
+          "place": 3
+        },
+        {
+          "time": 348090,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 1
+        },
+        {
+          "time": 543896,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 50,
+          "place": 3
+        },
+        {
+          "time": 248774,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 18,
+          "place": 5
+        },
+        {
+          "time": 509832,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 50,
+          "place": 3
+        },
+        {
+          "time": 258141,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 3
+        },
+        {
+          "time": 439907,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 18,
+          "place": 4
+        },
+        {
+          "time": 487451,
+          "type": "completed_race",
+          "game": 3,
+          "player": 50,
+          "place": 1
+        },
+        {
+          "time": 467831,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 35,
+          "place": 1
+        },
+        {
+          "time": 387898,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 35,
+          "place": 5
+        },
+        {
+          "time": 622939,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 50,
+          "place": 7
+        },
+        {
+          "time": 468491,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 186716,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 49,
+          "place": 7
+        },
+        {
+          "time": 556748,
+          "type": "completed_race",
+          "game": 1,
+          "player": 18,
+          "place": 5
+        },
+        {
+          "time": 592237,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 28,
+          "place": 3
+        },
+        {
+          "time": 879141,
+          "type": "completed_race",
+          "game": 4,
+          "player": 54,
+          "place": 5
+        },
+        {
+          "time": 249004,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 23,
+          "place": 5
+        },
+        {
+          "time": 345390,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 497617,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 2
+        },
+        {
+          "time": 664274,
+          "type": "completed_race",
+          "game": 2,
+          "player": 8,
+          "place": 5
+        },
+        {
+          "time": 681544,
+          "type": "completed_race",
+          "game": 4,
+          "player": 48,
+          "place": 4
+        },
+        {
+          "time": 801808,
+          "type": "completed_race",
+          "game": 4,
+          "player": 44,
+          "place": 6
+        },
+        {
+          "time": 394635,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 40,
+          "place": 6
+        },
+        {
+          "time": 460781,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 570635,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 28,
+          "place": 3
+        },
+        {
+          "time": 369623,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 45,
+          "place": 7
+        },
+        {
+          "time": 562539,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 28,
+          "place": 3
+        },
+        {
+          "time": 337384,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 41,
+          "place": 4
+        },
+        {
+          "time": 363784,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 1
+        },
+        {
+          "time": 385282,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 5
+        },
+        {
+          "time": 280341,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 118343,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 2
+        },
+        {
+          "time": 190824,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 20,
+          "place": 3
+        },
+        {
+          "time": 284878,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 518115,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 463964,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 4,
+          "place": 3
+        },
+        {
+          "time": 373044,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 439791,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 41,
+          "place": 3
+        },
+        {
+          "time": 455445,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 47,
+          "place": 2
+        },
+        {
+          "time": 510990,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 5
+        },
+        {
+          "time": 707646,
+          "type": "completed_race",
+          "game": 3,
+          "player": 56,
+          "place": 6
+        },
+        {
+          "time": 488056,
+          "type": "completed_race",
+          "game": 1,
+          "player": 41,
+          "place": 1
+        },
+        {
+          "time": 640028,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 5
+        },
+        {
+          "time": 587320,
+          "type": "completed_race",
+          "game": 1,
+          "player": 14,
+          "place": 3
+        },
+        {
+          "time": 170137,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 608357,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 4
+        },
+        {
+          "time": 460450,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 4,
+          "place": 3
+        },
+        {
+          "time": 361145,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 7
+        },
+        {
+          "time": 635849,
+          "type": "completed_race",
+          "game": 3,
+          "player": 20,
+          "place": 4
+        },
+        {
+          "time": 304792,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 58,
+          "place": 6
+        },
+        {
+          "time": 340797,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 5
+        },
+        {
+          "time": 345252,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 28,
+          "place": 5
+        },
+        {
+          "time": 650508,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 50,
+          "place": 2
+        },
+        {
+          "time": 376069,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 8,
+          "place": 4
+        },
+        {
+          "time": 303834,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 386622,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 6
+        },
+        {
+          "time": 401492,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 6
+        },
+        {
+          "time": 202498,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 20,
+          "place": 3
+        },
+        {
+          "time": 370057,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 2
+        },
+        {
+          "time": 453620,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 498308,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 201433,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 36,
+          "place": 7
+        },
+        {
+          "time": 333111,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 45,
+          "place": 7
+        },
+        {
+          "time": 260060,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 23,
+          "place": 5
+        },
+        {
+          "time": 198492,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 56,
+          "place": 7
+        },
+        {
+          "time": 211542,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 23,
+          "place": 5
+        },
+        {
+          "time": 320107,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 206498,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 36,
+          "place": 1
+        },
+        {
+          "time": 495663,
+          "type": "completed_race",
+          "game": 1,
+          "player": 36,
+          "place": 2
+        },
+        {
+          "time": 373130,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 7
+        },
+        {
+          "time": 375507,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 1
+        },
+        {
+          "time": 575152,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 2,
+          "place": 5
+        },
+        {
+          "time": 271432,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 56,
+          "place": 3
+        },
+        {
+          "time": 397681,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 4,
+          "place": 5
+        },
+        {
+          "time": 570652,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 28,
+          "place": 3
+        },
+        {
+          "time": 364542,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 2
+        },
+        {
+          "time": 309253,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 259003,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 23,
+          "place": 5
+        },
+        {
+          "time": 241470,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 56,
+          "place": 6
+        },
+        {
+          "time": 483254,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 6
+        },
+        {
+          "time": 455822,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 616454,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 35,
+          "place": 4
+        },
+        {
+          "time": 260881,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 3
+        },
+        {
+          "time": 426979,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 5
+        },
+        {
+          "time": 178186,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 20,
+          "place": 3
+        },
+        {
+          "time": 160201,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 14,
+          "place": 4
+        },
+        {
+          "time": 185824,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 49,
+          "place": 7
+        },
+        {
+          "time": 266937,
+          "type": "bumped_player",
+          "game": 4,
+          "player": 47,
+          "place": 7
+        },
+        {
+          "time": 484957,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 2
+        },
+        {
+          "time": 310774,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 4,
+          "place": 1
+        },
+        {
+          "time": 496186,
+          "type": "collected_powerup",
+          "game": 2,
+          "player": 47,
+          "place": 2
+        },
+        {
+          "time": 126646,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 20,
+          "place": 4
+        },
+        {
+          "time": 454947,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 4,
+          "place": 3
+        },
+        {
+          "time": 241515,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 3
+        },
+        {
+          "time": 342805,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 23,
+          "place": 6
+        },
+        {
+          "time": 305787,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 56,
+          "place": 3
+        },
+        {
+          "time": 104879,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 41,
+          "place": 4
+        },
+        {
+          "time": 574237,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 2,
+          "place": 5
+        },
+        {
+          "time": 256719,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 2,
+          "place": 4
+        },
+        {
+          "time": 597033,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 8,
+          "place": 5
+        },
+        {
+          "time": 314946,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 449506,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 41,
+          "place": 1
+        },
+        {
+          "time": 268282,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 5
+        },
+        {
+          "time": 344930,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 23,
+          "place": 3
+        },
+        {
+          "time": 614874,
+          "type": "bumped_player",
+          "game": 2,
+          "player": 2,
+          "place": 6
+        },
+        {
+          "time": 350711,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 1
+        },
+        {
+          "time": 313701,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 325516,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 1
+        },
+        {
+          "time": 414321,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 43,
+          "place": 7
+        },
+        {
+          "time": 524673,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 50,
+          "place": 3
+        },
+        {
+          "time": 326348,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 1
+        },
+        {
+          "time": 337575,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 5
+        },
+        {
+          "time": 356519,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 2
+        },
+        {
+          "time": 190786,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 20,
+          "place": 3
+        },
+        {
+          "time": 524668,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 5
+        },
+        {
+          "time": 357058,
+          "type": "bumped_player",
+          "game": 1,
+          "player": 45,
+          "place": 1
+        },
+        {
+          "time": 332610,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 34,
+          "place": 1
+        },
+        {
+          "time": 656779,
+          "type": "completed_race",
+          "game": 2,
+          "player": 18,
+          "place": 2
+        },
+        {
+          "time": 391147,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 2
+        },
+        {
+          "time": 459720,
+          "type": "bumped_player",
+          "game": 3,
+          "player": 49,
+          "place": 7
+        },
+        {
+          "time": 206226,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 14,
+          "place": 2
+        },
+        {
+          "time": 109630,
+          "type": "collected_powerup",
+          "game": 1,
+          "player": 14,
+          "place": 2
+        },
+        {
+          "time": 213354,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 49,
+          "place": 6
+        },
+        {
+          "time": 343202,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 58,
+          "place": 7
+        },
+        {
+          "time": 804413,
+          "type": "completed_race",
+          "game": 3,
+          "player": 25,
+          "place": 7
+        },
+        {
+          "time": 573294,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 2,
+          "place": 5
+        },
+        {
+          "time": 440647,
+          "type": "collected_powerup",
+          "game": 4,
+          "player": 44,
+          "place": 4
+        },
+        {
+          "time": 282064,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 23,
+          "place": 6
+        },
+        {
+          "time": 614078,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 28,
+          "place": 5
+        },
+        {
+          "time": 496053,
+          "type": "completed_race",
+          "game": 3,
+          "player": 23,
+          "place": 2
+        },
+        {
+          "time": 302059,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 18,
+          "place": 6
+        },
+        {
+          "time": 358317,
+          "type": "went_off_track",
+          "game": 1,
+          "player": 41,
+          "place": 2
+        },
+        {
+          "time": 618498,
+          "type": "completed_race",
+          "game": 2,
+          "player": 2,
+          "place": 1
+        },
+        {
+          "time": 291509,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 514181,
+          "type": "went_off_track",
+          "game": 4,
+          "player": 47,
+          "place": 3
+        },
+        {
+          "time": 103345,
+          "type": "collected_powerup",
+          "game": 3,
+          "player": 25,
+          "place": 2
+        },
+        {
+          "time": 635162,
+          "type": "went_off_track",
+          "game": 2,
+          "player": 2,
+          "place": 7
+        },
+        {
+          "time": 752783,
+          "type": "completed_race",
+          "game": 4,
+          "player": 50,
+          "place": 3
+        },
+        {
+          "time": 320732,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 56,
+          "place": 3
+        },
+        {
+          "time": 161475,
+          "type": "went_off_track",
+          "game": 3,
+          "player": 25,
+          "place": 2
+        }
+      ],
+      "min_off_track": 2,
+      "max_place": 1
+    },
+    "expected": [
+      [180000, 1, 41, 3, 1],
+      [240000, 3, 50, 2, 1],
+      [300000, 1, 41, 2, 1],
+      [360000, 1, 41, 7, 1],
+      [420000, 4, 4, 3, 1],
+      [540000, 2, 2, 3, 1]
+    ],
+    "is_public": false
+  }
+]

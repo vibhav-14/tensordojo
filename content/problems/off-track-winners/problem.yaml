@@ -1,0 +1,26 @@
+slug: off-track-winners
+title: "Off Track, Yet on the Podium"
+difficulty: medium
+tags: [data-processing, time-series]
+company: Confluent
+function:
+  name: off_track_winners
+  parameters:
+    - name: events
+      type: "list[dict]"
+      description: "What happened in the races, in any order."
+      example: "[{\"time\": 5000, \"type\": \"went_off_track\", \"game\": 1, \"player\": 7, \"place\": 4}]"
+    - name: min_off_track
+      type: "int"
+      description: "How often a player must leave the track within a minute."
+      example: "4"
+    - name: max_place
+      type: "int"
+      description: "The worst finishing place that is suspicious."
+      example: "3"
+  returns:
+    type: "list[list[int]]"
+    description: "One row per flagged minute: start of the minute, game, player, times off the track, and finishing place."
+is_premium: false
+visualization: null
+related: [lag-features, sliding-request-rate, group-metrics]

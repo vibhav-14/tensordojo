@@ -1,0 +1,18 @@
+slug: stale-heartbeats
+title: "Ignore Stale Heartbeats"
+difficulty: medium
+tags: [system-design, infrastructure]
+company: PingCAP
+function:
+  name: stale_heartbeats
+  parameters:
+    - name: heartbeats
+      type: "list[dict]"
+      description: "The heartbeats in the order they arrive."
+      example: "[{\"region\": 1, \"start\": 0, \"end\": 100, \"version\": 1, \"conf_ver\": 1, \"leader\": 2}]"
+  returns:
+    type: "dict"
+    description: "`accepted`: one boolean per heartbeat, and `regions`: the final `[region, start, end, leader]` rows, sorted by start."
+is_premium: false
+visualization: null
+related: [region-rebalance, hash-ring-lookup, replica-router]

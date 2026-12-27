@@ -1,0 +1,734 @@
+[
+  {
+    "id": "test-1",
+    "name": "a range, and nothing else",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["f"],
+        ["f", "g"],
+        ["g"]
+      ],
+      "select": ["f"],
+      "filters": {
+        "f": ">"
+      },
+      "order_by": []
+    },
+    "expected": [1, 2],
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "all columns are needed",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["f", "g"],
+        ["f"]
+      ],
+      "select": ["a", "f", "g", "h"],
+      "filters": {
+        "f": "=",
+        "g": ">"
+      },
+      "order_by": []
+    },
+    "expected": [0, 1],
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "sorted by an index",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["g", "f"],
+        ["f"],
+        ["h"]
+      ],
+      "select": ["a", "f", "g", "h"],
+      "filters": {
+        "g": "="
+      },
+      "order_by": ["f"]
+    },
+    "expected": [0, 1],
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "SELECT * FROM t",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": ["a", "b", "c", "d", "e", "f", "g", "h", "c_str", "d_str", "e_str"],
+      "filters": {},
+      "order_by": []
+    },
+    "expected": [0],
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "SELECT * FROM t ORDER BY f",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": ["a", "b", "c", "d", "e", "f", "g", "h", "c_str", "d_str", "e_str"],
+      "filters": {},
+      "order_by": ["f"]
+    },
+    "expected": [0, 2, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "SELECT * FROM t WHERE a > 1",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": ["a", "b", "c", "d", "e", "f", "g", "h", "c_str", "d_str", "e_str"],
+      "filters": {
+        "a": ">"
+      },
+      "order_by": []
+    },
+    "expected": [0],
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "SELECT * FROM t WHERE a > 1 ORDER BY f",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": ["a", "b", "c", "d", "e", "f", "g", "h", "c_str", "d_str", "e_str"],
+      "filters": {
+        "a": ">"
+      },
+      "order_by": ["f"]
+    },
+    "expected": [0, 2, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "SELECT * FROM t WHERE f > 1",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": ["a", "b", "c", "d", "e", "f", "g", "h", "c_str", "d_str", "e_str"],
+      "filters": {
+        "f": ">"
+      },
+      "order_by": []
+    },
+    "expected": [0, 2, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "SELECT f FROM t WHERE f > 1",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": ["f"],
+      "filters": {
+        "f": ">"
+      },
+      "order_by": []
+    },
+    "expected": [2, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "SELECT f FROM t WHERE f > 1 ORDER BY a",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": ["f"],
+      "filters": {
+        "f": ">"
+      },
+      "order_by": ["a"]
+    },
+    "expected": [0, 2, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-11",
+    "name": "SELECT * FROM t WHERE f > 1 AND g > 1",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": ["a", "b", "c", "d", "e", "f", "g", "h", "c_str", "d_str", "e_str"],
+      "filters": {
+        "f": ">",
+        "g": ">"
+      },
+      "order_by": []
+    },
+    "expected": [0, 2, 3, 4],
+    "is_public": false
+  },
+  {
+    "id": "test-12",
+    "name": "SELECT count(1) FROM t",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "d", "e"],
+        ["f"],
+        ["g"],
+        ["f", "g"],
+        ["c_str", "d_str", "e_str"],
+        ["e_str", "d_str", "c_str"]
+      ],
+      "select": [],
+      "filters": {},
+      "order_by": []
+    },
+    "expected": [0, 1, 2, 3, 4, 5, 6],
+    "is_public": false
+  },
+  {
+    "id": "test-13",
+    "name": "a range ends the access columns",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "c", "d"],
+        ["c", "b"],
+        ["c", "d"]
+      ],
+      "select": ["a", "b", "c", "d", "h"],
+      "filters": {
+        "b": "=",
+        "c": ">",
+        "d": "="
+      },
+      "order_by": []
+    },
+    "expected": [0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-14",
+    "name": "a gap ends the access columns",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "x", "c"],
+        ["b"],
+        ["c"]
+      ],
+      "select": ["a", "b", "c", "h"],
+      "filters": {
+        "b": "=",
+        "c": "="
+      },
+      "order_by": []
+    },
+    "expected": [0, 1, 2, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-15",
+    "name": "a range column is not skipped for the order",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "c"],
+        ["c"],
+        ["d", "c"]
+      ],
+      "select": ["a", "b", "c", "d", "h"],
+      "filters": {
+        "b": ">",
+        "d": "="
+      },
+      "order_by": ["c"]
+    },
+    "expected": [0, 1, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-16",
+    "name": "several columns in the order",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "c", "d"],
+        ["b", "d", "c"],
+        ["c", "d"],
+        ["c"]
+      ],
+      "select": ["a", "b", "c", "d", "h"],
+      "filters": {
+        "b": "="
+      },
+      "order_by": ["c", "d"]
+    },
+    "expected": [0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-17",
+    "name": "the order may start with a fixed column",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "c"],
+        ["c", "b"],
+        ["b", "d"]
+      ],
+      "select": ["a", "b", "c", "h"],
+      "filters": {
+        "b": "="
+      },
+      "order_by": ["b", "c"]
+    },
+    "expected": [0, 1],
+    "is_public": false
+  },
+  {
+    "id": "test-18",
+    "name": "only the first sort column fits",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c"],
+        ["c", "d"],
+        ["c", "e", "d"]
+      ],
+      "select": ["a", "b", "c", "d", "e", "h"],
+      "filters": {},
+      "order_by": ["c", "d"]
+    },
+    "expected": [0, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-19",
+    "name": "the primary key needs no second lookup",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["f"],
+        ["g"]
+      ],
+      "select": ["a", "f"],
+      "filters": {
+        "f": "="
+      },
+      "order_by": []
+    },
+    "expected": [1],
+    "is_public": false
+  },
+  {
+    "id": "test-20",
+    "name": "filter columns must be covered too",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["f"],
+        ["f", "g"]
+      ],
+      "select": ["f"],
+      "filters": {
+        "f": "=",
+        "g": ">"
+      },
+      "order_by": []
+    },
+    "expected": [2],
+    "is_public": false
+  },
+  {
+    "id": "test-21",
+    "name": "sort columns must be covered too",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["f"],
+        ["f", "g"],
+        ["g"]
+      ],
+      "select": ["f"],
+      "filters": {
+        "f": ">"
+      },
+      "order_by": ["g"]
+    },
+    "expected": [2, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-22",
+    "name": "neither contains the other",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "c"],
+        ["c", "d"],
+        ["b"],
+        ["d"]
+      ],
+      "select": ["h"],
+      "filters": {
+        "b": "=",
+        "c": "=",
+        "d": "="
+      },
+      "order_by": []
+    },
+    "expected": [0, 1, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-23",
+    "name": "the primary key and an index are filtered",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b"],
+        ["b", "c"]
+      ],
+      "select": ["a", "b", "c", "h"],
+      "filters": {
+        "a": "=",
+        "b": "="
+      },
+      "order_by": ["a"]
+    },
+    "expected": [0, 1, 2],
+    "is_public": false
+  },
+  {
+    "id": "test-24",
+    "name": "sorted by the primary key and more",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b"]
+      ],
+      "select": ["a", "b"],
+      "filters": {
+        "b": "="
+      },
+      "order_by": ["a", "b"]
+    },
+    "expected": [1],
+    "is_public": false
+  },
+  {
+    "id": "test-25",
+    "name": "no indexes",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [],
+      "select": ["a", "b"],
+      "filters": {
+        "b": ">"
+      },
+      "order_by": []
+    },
+    "expected": [0],
+    "is_public": false
+  },
+  {
+    "id": "test-26",
+    "name": "query 1",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["f", "b"],
+        ["f"],
+        ["b", "e"],
+        ["b", "e", "f", "c"],
+        ["c", "b", "f"],
+        ["f", "c", "e", "g"]
+      ],
+      "select": ["d", "c"],
+      "filters": {
+        "a": "=",
+        "e": "="
+      },
+      "order_by": ["b", "f"]
+    },
+    "expected": [0],
+    "is_public": false
+  },
+  {
+    "id": "test-27",
+    "name": "query 2",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["d", "g"],
+        ["d", "e", "c", "f"],
+        ["c", "f"],
+        ["f", "e", "b", "d"],
+        ["g", "d"],
+        ["b", "f", "g", "c"],
+        ["b", "e", "f", "d"],
+        ["c", "g", "b"]
+      ],
+      "select": [],
+      "filters": {},
+      "order_by": ["c"]
+    },
+    "expected": [3, 8],
+    "is_public": false
+  },
+  {
+    "id": "test-28",
+    "name": "query 3",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["g"],
+        ["d"],
+        ["e", "g", "f", "c"],
+        ["b", "f", "c", "g"],
+        ["e"],
+        ["c", "d", "b"],
+        ["b", "d"],
+        ["g", "f", "c", "b"],
+        ["g", "b", "d", "e"],
+        ["g", "f", "e"]
+      ],
+      "select": ["f", "e", "b"],
+      "filters": {},
+      "order_by": ["f", "c"]
+    },
+    "expected": [0],
+    "is_public": false
+  },
+  {
+    "id": "test-29",
+    "name": "query 4",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["g", "f", "e", "c"],
+        ["b", "c", "g", "f"],
+        ["e", "c", "f", "b"],
+        ["e", "c", "b"],
+        ["b", "e"],
+        ["g", "d", "f", "b"],
+        ["f", "c"],
+        ["g"],
+        ["d", "c"],
+        ["e"],
+        ["c", "b"],
+        ["g", "f", "b", "c"]
+      ],
+      "select": ["c", "e", "g"],
+      "filters": {
+        "a": "=",
+        "f": ">"
+      },
+      "order_by": []
+    },
+    "expected": [0, 7],
+    "is_public": false
+  },
+  {
+    "id": "test-30",
+    "name": "query 5",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["c", "b", "e", "d"],
+        ["c", "e", "d", "f"],
+        ["g", "b"],
+        ["d"],
+        ["b", "g"],
+        ["e", "g", "c"],
+        ["e"],
+        ["f", "d", "c", "e"],
+        ["d", "f", "e"],
+        ["c", "f", "d"],
+        ["g", "e", "f", "b"],
+        ["g", "f"],
+        ["d", "g", "c", "f"],
+        ["c", "d", "f", "b"]
+      ],
+      "select": ["c", "d"],
+      "filters": {
+        "b": ">",
+        "c": "=",
+        "g": "="
+      },
+      "order_by": ["g"]
+    },
+    "expected": [0, 1, 3],
+    "is_public": false
+  },
+  {
+    "id": "test-31",
+    "name": "query 6",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "f"],
+        ["g", "f", "b"],
+        ["d", "g", "c", "b"],
+        ["g", "f", "d"],
+        ["g", "f", "c", "e"],
+        ["c", "d"],
+        ["f", "g", "c"],
+        ["e"],
+        ["b", "c"],
+        ["b", "g", "e"],
+        ["d", "e", "g"],
+        ["f", "d", "e", "g"],
+        ["e", "b"],
+        ["f", "e", "b", "d"],
+        ["f"],
+        ["d", "g"]
+      ],
+      "select": [],
+      "filters": {
+        "d": ">"
+      },
+      "order_by": ["g", "f"]
+    },
+    "expected": [3, 4, 11, 16],
+    "is_public": false
+  },
+  {
+    "id": "test-32",
+    "name": "query 7",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "e"],
+        ["g", "b", "c"],
+        ["f", "c", "d"],
+        ["d", "b"],
+        ["c", "f", "d"],
+        ["g", "b", "c", "f"],
+        ["g", "c", "b"],
+        ["e"],
+        ["b"],
+        ["b", "e", "g"],
+        ["f"],
+        ["d"],
+        ["e", "f", "g", "c"],
+        ["b", "g"],
+        ["e", "d", "f"],
+        ["g", "e", "b"],
+        ["d", "b", "f", "c"],
+        ["e", "b", "g"],
+        ["e", "d"],
+        ["g", "c"]
+      ],
+      "select": ["e"],
+      "filters": {},
+      "order_by": ["d"]
+    },
+    "expected": [0, 4, 12, 15, 17, 19],
+    "is_public": false
+  },
+  {
+    "id": "test-33",
+    "name": "query 8",
+    "inputs": {
+      "primary_key": "a",
+      "indexes": [
+        ["b", "e", "f"],
+        ["c", "b", "g", "e"],
+        ["b", "g", "e"],
+        ["b", "d"],
+        ["c", "g", "d"],
+        ["b"],
+        ["c"],
+        ["b", "f"],
+        ["b", "d", "g"],
+        ["d", "e", "b", "f"],
+        ["d", "f", "b"],
+        ["c", "e"],
+        ["e", "g", "b"],
+        ["f", "c", "g", "b"],
+        ["f", "c", "b", "d"],
+        ["e"],
+        ["f"],
+        ["c", "g"],
+        ["g", "d", "c"],
+        ["d", "f", "b", "g"],
+        ["f", "e"],
+        ["d"],
+        ["e", "d"],
+        ["g", "e", "f", "b"]
+      ],
+      "select": ["f"],
+      "filters": {
+        "c": ">"
+      },
+      "order_by": []
+    },
+    "expected": [0, 2, 5, 7, 12, 14, 15, 18],
+    "is_public": false
+  }
+]
