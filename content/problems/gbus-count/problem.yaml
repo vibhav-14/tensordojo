@@ -11,5 +11,5 @@ limits:
 checker: tokens
 is_premium: false
 visualization: null
-related: [team-training]
+related: [sliding-request-rate]
 notation: [closed-interval]

@@ -1,12 +1,12 @@
 slug: company-challenges
 title: "Company Challenges"
-description: "Practise with three exercises published by Microsoft and Google. These are public exercises and contest problems. No interview use is claimed. Each problem credits the original and explains the changes for this judge. The optional links take you to more challenges on their publishers' sites."
+description: "Practise matrix operations and interval counting with exercises published by Microsoft and Google. Each problem links to the original and explains the changes for this judge. No interview use is claimed."
 is_premium: false
 position: 4
 sections:
   - title: "Matrix operations"
     description: "Build a matrix from blocks in Microsoft's Quantum Katas. For a GPU exercise, [NVIDIA's segmented mean notebook](https://github.com/NVIDIA/accelerated-computing-hub/blob/bb3d1dbc6bda28922afe3a4dfe56b75b23df7857/tutorials/cuda-cpp/notebooks/01.05-Serial-vs-Parallel/01.05.03-Exercise-Segmented-Mean.ipynb) covers reductions in CUDA C++."
     problems: [tensor-product]
-  - title: "Programming competitions"
-    description: "Count buses serving each city and choose a football squad in two Google Kick Start problems. Continue with [Meta's 2011 Facebook Hacker Cup finals](https://engineering.fb.com/2011/03/12/web/facebook-hacker-cup-finals-a-champion-is-crowned/) for Alien Game, Safest Place and Party Time."
-    problems: [gbus-count, team-training]
+  - title: "Interval counting"
+    description: "Count how many bus routes serve each city in Google's GBus count. Pay attention to cities where one route ends and another begins."
+    problems: [gbus-count]
