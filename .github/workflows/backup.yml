@@ -49,6 +49,11 @@ jobs:
           export DATABASE_URL
           file="tensordojo-$(date -u +%Y-%m-%dT%H%M%SZ).dump.age"
           bash deploy/backup.sh "$file"
-          gcloud storage cp "$file" "gs://$BUCKET/$file"
+          # Not `gcloud storage cp`: that wants to look into the bucket first, and this job may only
+          # add to it.
+          { printf 'Authorization: Bearer ' && gcloud auth print-access-token; } |
+            curl -fsS --retry 5 -o /dev/null -X POST -T "$file" -H @- \
+              -H "Content-Type: application/octet-stream" \
+              "https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&ifGenerationMatch=0&name=$file"
           docker run --rm -i --network host -e DATABASE_URL postgres:18 \
             sh -c 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q' < deploy/cleanup.sql

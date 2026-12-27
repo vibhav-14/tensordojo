@@ -44,7 +44,7 @@ flowchart LR
 
 1. **A page view never touches the database.** The free database plan includes 100 compute hours a month and sleeps when idle; anonymous reading must not wake it.
 2. **Your own progress loads after the page.** The page is the same file for everyone; solved marks, stars and notes are fetched separately, only when signed in. If the API is down, reading and practising still work.
-3. **The site is built from this repository**, against an embedded database filled from `content/`. Publishing content is a build, not a change to the live database.
+3. **The site is built from this repository**, against a database that is filled from `content/` and thrown away afterwards. Publishing content is a build, not a change to the live database.
 4. **No state in API memory.** Sessions and sign-in limits live in the database. We do not cache sessions in a cookie: that saves one short lookup but keeps a signed-out session working for some minutes.
 5. **API and database sit in the same city.** A request makes several queries, and each one pays the distance.
 6. **Every limit has a planned answer:** a friendly "try again shortly" with `Retry-After`, never a hung page.

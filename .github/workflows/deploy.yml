@@ -1,5 +1,5 @@
-# Puts `main` online after CI has passed on it, and rebuilds the site every night, because problems
-# of a finished contest become public and get their pages then. Does nothing until the repository
+# Puts `main` online after CI has passed on it, and builds the pages of what is online again every
+# night, because problems of a finished contest become public and get their pages then. Does nothing until the repository
 # variable DEPLOY_ENABLED is "true". Setting it up, going back, and what to do when it fails:
 # docs/deploying.md.
 name: Deploy
@@ -21,24 +21,51 @@ defaults:
   run:
     shell: bash
 
-# One release at a time, and never one stopped halfway.
+# One release at a time, and never one stopped halfway. Only one more can wait, and a newer one takes
+# its place, so runs that will release nothing (a failed CI, a fork's branch named main) stay out of
+# this line, and so does the nightly build.
 concurrency:
-  group: deploy
+  group: >-
+    ${{ github.event_name == 'schedule' && 'nightly' ||
+    (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    && 'release' || format('skipped-{0}', github.run_id) }}
   cancel-in-progress: false
 
-env:
-  REF: ${{ github.event.workflow_run.head_sha || github.sha }}
-
 jobs:
-  # Holds no secrets: it runs the packages' own install and build scripts.
-  site:
-    name: Build the site
+  commit:
+    name: Choose the commit
     if: >-
       vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ref: ${{ steps.choose.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          ref=$(bash deploy/choose-commit.sh)
+          echo "ref=$ref" | tee -a "$GITHUB_OUTPUT"
+
+  # Holds no secrets: it runs the packages' own install and build scripts.
+  site:
+    name: Build the site
+    needs: commit
+    if: needs.commit.outputs.ref != ''
+    runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      REF: ${{ needs.commit.outputs.ref }}
     services:
       # Filled from content/ and thrown away: the site never reads the real database.
       postgres:
@@ -76,6 +103,7 @@ jobs:
           trap 'kill %1' EXIT
           curl -fsS --retry 20 --retry-delay 1 --retry-all-errors "$API_URL/api/health"
           pnpm --filter @tensordojo/web build
+          echo "$REF" > apps/web/out/version.txt
       - uses: actions/upload-artifact@v7
         with:
           name: site
@@ -86,7 +114,7 @@ jobs:
 
   release:
     name: Release
-    needs: site
+    needs: [commit, site]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -97,11 +125,12 @@ jobs:
       # Signs in to Google as this job, without a stored key.
       id-token: write
     env:
+      REF: ${{ needs.commit.outputs.ref }}
       REGION: ${{ vars.GCP_REGION }}
       SERVICE: tensordojo-api
       SITE_URL: ${{ vars.SITE_URL }}
       IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/tensordojo/api
-      # The nightly rebuild brings new pages, not a new API.
+      # At night there is nothing new but pages.
       WITH_API: ${{ github.event_name != 'schedule' }}
     steps:
       - uses: actions/checkout@v4
@@ -129,7 +158,8 @@ jobs:
         if: env.WITH_API == 'true'
         run: |
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build -f apps/api/Dockerfile -t "$IMAGE:$REF" .
+          # Without provenance one push is one version in the registry, which keeps the newest ten.
+          docker build --provenance=false -f apps/api/Dockerfile -t "$IMAGE:$REF" .
           docker push --quiet "$IMAGE:$REF"
 
       # Before the new API: a migration must also work with the version that is still running.
@@ -150,11 +180,22 @@ jobs:
           service() { gcloud run services "$1" "$SERVICE" --region="$REGION" "${@:2}"; }
           serving=$(service describe --format=json | jq -r \
             '[.status.traffic[] | select((.percent // 0) > 0)] | max_by(.percent).revisionName')
-          gcloud run deploy "$SERVICE" --region="$REGION" --image="$IMAGE:$REF" --no-traffic --tag=next --quiet
+          # This API and the Worker published below get the same version of the secret between them,
+          # also when a new one is added later or this release is taken back.
+          secret=$(gcloud secrets versions access latest --secret=origin-secret --format='value(name.basename())')
+          gcloud run deploy "$SERVICE" --region="$REGION" --image="$IMAGE:$REF" --no-traffic --tag=next --quiet \
+            --update-secrets="ORIGIN_SECRET=origin-secret:$secret"
           next=$(service describe --format=json | jq -r '.status.traffic[] | select(.tag == "next").url')
-          curl -fsS --retry 5 --retry-delay 2 --retry-all-errors "$next/api/health"
-          echo "previous=$serving" >> "$GITHUB_OUTPUT"
+          # Asks the database too, as the visitors' requests will.
+          { printf 'x-origin-secret: ' && gcloud secrets versions access "$secret" --secret=origin-secret; } |
+            curl -fsS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -H @- "$next/api/problems?pageSize=1"
+          { echo "previous=$serving" && echo "secret=$secret"; } >> "$GITHUB_OUTPUT"
           service update-traffic --to-latest --quiet
+
+      # A release may have finished while tonight's pages were built.
+      - name: Make sure this commit is still the one online
+        if: env.WITH_API == 'false'
+        run: '[ "$(curl -fsS --retry 5 --retry-all-errors "$SITE_URL/version.txt")" = "$REF" ]'
 
       - name: Publish the site and its Worker
         id: site
@@ -162,34 +203,50 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          SECRET: ${{ steps.api.outputs.secret }}
         run: |
+          # Fails before the first release, when there is no version to go back to.
+          previous=$(pnpm exec wrangler deployments status --json |
+            jq -r '.versions | max_by(.percentage).version_id') || previous=""
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
           origin=$(gcloud run services describe "$SERVICE" --region="$REGION" --format='value(status.url)')
-          secrets=$(mktemp)
-          trap 'rm -f "$secrets"' EXIT
-          gcloud secrets versions access latest --secret=origin-secret |
-            jq -Rs '{ORIGIN_SECRET: .}' > "$secrets"
-          pnpm exec wrangler deploy --var "API_ORIGIN:$origin" --secrets-file "$secrets" --message "$REF"
+          options=(--var "API_ORIGIN:$origin" --message "$REF")
+          host=${SITE_URL#https://}
+          if [[ $host != *.workers.dev ]]; then options+=(--domain "$host"); fi
+          # Without a new API the Worker keeps the secret it has.
+          if [ -n "$SECRET" ]; then
+            secrets=$(mktemp)
+            trap 'rm -f "$secrets"' EXIT
+            gcloud secrets versions access "$SECRET" --secret=origin-secret |
+              jq -Rs '{ORIGIN_SECRET: .}' > "$secrets"
+            options+=(--secrets-file "$secrets")
+          fi
+          pnpm exec wrangler deploy "${options[@]}"
 
       - name: Check what visitors get
         id: check
-        run: bash deploy/check-site.sh "$SITE_URL"
+        run: bash deploy/check-site.sh "$SITE_URL" "$REF"
 
       # The database stays as it is; see the comment on migrations above.
       - name: Go back to the previous version
-        if: failure() && (steps.site.outcome == 'failure' || steps.check.outcome == 'failure')
+        if: >-
+          failure() && (steps.api.outcome == 'failure' || steps.site.outcome == 'failure' ||
+          steps.check.outcome == 'failure')
         working-directory: apps/edge
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           PREVIOUS: ${{ steps.api.outputs.previous }}
-          PUBLISHED: ${{ steps.site.outcome == 'success' }}
+          PREVIOUS_SITE: ${{ steps.site.outputs.previous }}
         run: |
           status=0
           if [ -n "$PREVIOUS" ]; then
             gcloud run services update-traffic "$SERVICE" --region="$REGION" \
               --to-revisions="$PREVIOUS=100" --quiet || status=1
           fi
-          if [ "$PUBLISHED" = true ]; then
-            pnpm exec wrangler rollback --yes --message "Release $REF failed its check" || status=1
+          # A deploy that failed may have published all the same, so this does not ask whether it did.
+          if [ -n "$PREVIOUS_SITE" ]; then
+            pnpm exec wrangler rollback "$PREVIOUS_SITE" --yes --message "Release $REF failed" || status=1
           fi
           exit $status

@@ -13,6 +13,8 @@ set -euo pipefail
 REGION=${REGION:-asia-southeast1}         # The database must be in the same city.
 BACKUP_REGION=${BACKUP_REGION:-us-central1} # One of the three with free storage, far from the database.
 REPOSITORY=${REPOSITORY:-vibhav-14/tensordojo}
+# `gh api repos/<repository> --jq .id`. Unlike the name, nobody else can ever have it.
+REPOSITORY_ID=${REPOSITORY_ID:-1475814081}
 SERVICE=tensordojo-api
 IMAGES=tensordojo
 MAX_COPIES=3
@@ -27,7 +29,7 @@ RUNTIME=api-runtime@$PROJECT.iam.gserviceaccount.com
 
 echo "== Services"
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
-  secretmanager.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
+  secretmanager.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
   storage.googleapis.com monitoring.googleapis.com
 
 echo "== Accounts for the API, the release and the backup"
@@ -73,13 +75,13 @@ for name in database-url better-auth-secret origin-secret; do read_secret "$name
 for name in database-url-direct origin-secret; do read_secret "$name" "$DEPLOYER"; done
 read_secret database-url-direct "$BACKUP"
 
-echo "== Images: the newest three are kept"
+echo "== Images: the newest ten are kept, to go back to"
 gcloud artifacts repositories describe "$IMAGES" --location="$REGION" >/dev/null 2>&1 ||
   gcloud artifacts repositories create "$IMAGES" --location="$REGION" --repository-format=docker
 policy=$(mktemp)
 cat >"$policy" <<'JSON'
 [
-  { "name": "keep-newest", "action": { "type": "Keep" }, "mostRecentVersions": { "keepCount": 3 } },
+  { "name": "keep-newest", "action": { "type": "Keep" }, "mostRecentVersions": { "keepCount": 10 } },
   { "name": "delete-rest", "action": { "type": "Delete" }, "condition": { "tagState": "any" } }
 ]
 JSON
@@ -122,7 +124,7 @@ gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
 echo "== GitHub signs in without a key: only this repository's jobs in the 'production' environment"
 gcloud iam workload-identity-pools describe github --location=global >/dev/null 2>&1 ||
   gcloud iam workload-identity-pools create github --location=global --display-name=GitHub
-condition="assertion.repository == '$REPOSITORY' && assertion.environment == 'production'"
+condition="assertion.repository_id == '$REPOSITORY_ID' && assertion.environment == 'production'"
 mapping="google.subject=assertion.sub,attribute.workflow=assertion.workflow_ref"
 if gcloud iam workload-identity-pools providers describe actions --location=global \
   --workload-identity-pool=github >/dev/null 2>&1; then

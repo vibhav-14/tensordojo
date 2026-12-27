@@ -1,6 +1,6 @@
-# How much one copy of the API can answer, with as much processor and memory as the real one. The numbers in
-# docs/architecture.md come from here. Start it by hand (Actions > Load test) after a change that
-# could make the API slower.
+# How much one copy of the API can answer, with as much processor and memory as the real one. The
+# numbers under "What one copy can do" in docs/architecture.md come from here. Start it by hand
+# (Actions > Load test) after a change that could make the API slower.
 name: Load test
 
 on:

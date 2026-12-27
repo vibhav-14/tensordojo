@@ -15,7 +15,7 @@ You need accounts at Cloudflare, Neon and Google Cloud. Google asks for a paymen
 ### 1. The address
 
 - Free: in Cloudflare, open **Workers & Pages** once and choose your `workers.dev` name. The site will be `https://tensordojo.<your name>.workers.dev`.
-- With your own domain: add the domain to Cloudflare. After the first release, add it to the Worker under **Settings > Domains & Routes**. The address is then `https://<your domain>`.
+- With your own domain: add the domain to Cloudflare and wait until it is active there. The address is then `https://<your domain>`, and the release connects it to the Worker.
 
 This address is `SITE_URL` below. Changing it later means running step 3 again, changing the GitHub variable and releasing.
 
@@ -50,7 +50,7 @@ Backups are encrypted with a key that only you have. On your own computer, insta
 
 ### 6. Release
 
-**Actions > Deploy > Run workflow**. It builds the site, updates the database, starts the API, publishes and then checks the site as a visitor sees it. From then on this happens after every merge to `main` that passes CI, and every night, when only the pages are built again. Afterwards run **Backup** once by hand too, and open the file once (see below).
+**Actions > Deploy > Run workflow**. It builds the site, updates the database, starts the API, publishes and then checks the site as a visitor sees it. From then on this happens after every merge to `main` that passes CI, and every night, when only the pages of the version that is online are built again. When you merge several changes within minutes, the ones in between show as cancelled: the last one holds them all. Afterwards run **Backup** once by hand too, and open the file once (see below).
 
 ### 7. Alerts
 
@@ -66,7 +66,9 @@ The release checks the site and goes back by itself when the check fails. When y
 - **Site and Worker:** Cloudflare, the Worker's **Deployments**, choose the version before and **Rollback**.
 - **API:** Google Cloud, Cloud Run, `tensordojo-api`, **Revisions**, **Manage traffic**, and give the older revision 100%.
 
-Then revert the change on `main`; the next release would bring it back otherwise. The database is never taken back. That is why a migration must also work with the version before it: first add the new column and release, and remove the old one in a later release.
+Google keeps the newest ten versions of the API. The nightly build leaves the version you chose in place, but the next merge brings the bad change back, so revert it on `main` first.
+
+The database is never taken back, and neither is the content in it. If the bad release changed a problem's tests, saving a result for that problem says "the tests have changed" until the next good release. That is why a migration must also work with the version before it: first add the new column and release, and remove the old one in a later release.
 
 ### Restoring the data
 
@@ -83,11 +85,11 @@ Restore into a new database, look at it, and only then change the two addresses 
 
 ### Changing a secret
 
-Add a new version in **Secret Manager** and release again. `origin-secret` is given to both sides by the release; for the moments in between, saving answers "try again shortly". A new `better-auth-secret` signs everybody out.
+Add a new version in **Secret Manager** and start **Deploy** by hand right away. Each release fixes which version of `origin-secret` the API and the Worker use, so a new one changes nothing before that; for the few seconds between the two, signed-in people see errors. The other secrets are read whenever a copy of the API starts. A new `better-auth-secret` signs everybody out.
 
 ### Everything stopped
 
 - **Nothing is released any more:** GitHub switches off nightly runs after 60 days without a commit. Switch them on again under **Actions**.
 - **"The server is not answering" for everyone:** look at Cloud Run's logs first, then at Neon's dashboard: the free plan stops when its monthly hours are used up.
 - **No more releases:** set `DEPLOY_ENABLED` to `false`. The site stays as it is, and there are no backups either.
-- **Take the site offline:** in Cloudflare, the Worker's **Settings > Domains & Routes**, disable its address. The API then refuses everybody, because only the Worker knows its secret.
+- **Take the site offline:** set `DEPLOY_ENABLED` to `false` first, or the next release puts it back. Then, in Cloudflare, the Worker's **Settings > Domains & Routes**, disable its address. The API then refuses everybody, because only the Worker knows its secret.
