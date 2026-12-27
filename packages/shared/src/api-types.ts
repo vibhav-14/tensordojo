@@ -7,7 +7,7 @@ export type Difficulty = "easy" | "medium" | "hard";
 
 /**
  * A function problem asks for one Python function, called with JSON inputs; a program problem
- * asks for a whole program that reads stdin and writes stdout (competitive-programming style).
+ * asks for a whole program that reads stdin and writes stdout.
  */
 export type ProblemKind = "function" | "program";
 

@@ -2,7 +2,7 @@
 
 <!-- prettier-ignore-start -->
 
-**Updated 2026-12-26 (second version of the day). The work is split again.** The maintainer now builds the whole app and nine of the courses. You build the rest of the content.
+**Updated 2026-12-27. New rule: no algorithm puzzles, and Code Jam is cancelled (see lane C).** The work split has not changed. The maintainer now builds the whole app and nine of the courses. You build the rest of the content.
 
 > **Stop any work on lane P** (the judge, the maths labs PR, the Library, the contest editor, the simulation engine, the redesign, contests). It is the maintainer's now. If you already changed something there, push it to a branch of its own and say so on the PR, so it isn't lost.
 
@@ -16,7 +16,7 @@ There are four lanes. Keep **at most one open PR per lane**, and work in another
 |---|---|---|
 | **A: system design** | `system-design` problems and simulators | A1, wave 3 part 2 |
 | **B: courses** | five courses, 217 lessons | B1, Deep Learning Foundations module 1 |
-| **C: problem bank** | databases and maths problems | C1, databases part 1 |
+| **C: problem bank** | databases, NLP and maths problems | C1, databases part 1 |
 | **D: labs** | labs your lessons need | with the lesson that uses each |
 
 **If you can only do one thing at a time, do B1 first.** Most other courses build on it.
@@ -25,7 +25,7 @@ Rules for every PR:
 - Open it as a draft. Have a **fresh** agent, one that did not write the code, review it. Fix what it finds, put its verdict in the PR, then mark it ready.
 - CI must be green. The maintainer merges; never merge your own PR.
 - Commits carry no `Co-Authored-By` or "generated with" lines.
-- Never name or copy another learning platform in code, content or commits. Openly licensed questions published by a company itself are allowed: see "Questions published by companies" in [`content/README.md`](../content/README.md). Such a problem names its company in `problem.yaml` (`company: Google`), so learners can find it with the company filter. The validator then also requires the `## Source` section.
+- Never name or copy another learning platform in code, content or commits. Openly licensed questions published by a company itself are allowed: see "Questions published by companies" in [`content/README.md`](../content/README.md). Such a problem names its company in `problem.yaml` (`company: Microsoft`), so learners can find it with the company filter. The validator then also requires the `## Source` section.
 
 ## Lane A: system design
 
@@ -69,17 +69,24 @@ The AI infrastructure and production ML problems are finished. One PR per row, a
 | **C4** | Databases 4: `sstable-merge`, `keyset-page`, `binary-record-lookup`, `partition-map-route`, `crc-verify` | `content/pb-databases-4` |
 | **C5** | Maths problems, one PR per maths module | `content/pb-maths-<module>` |
 | **C6** | The new-problem ideas in the syllabi of your lane B courses, one module per PR | `content/pb-<course>-<n>` |
-| **C7** | Complete questions from Google's contest archive: Code Jam 2017 to 2022, 6 to 8 per PR | `content/pb-code-jam-<n>` |
+| **C7** | NLP problems, from Microsoft's openly licensed AI course where it has a suitable exercise | `content/pb-nlp-<n>` |
 
-### Company questions (C7)
+### What a problem may be about (new rule, 2026-12-27)
 
-Prefer a complete question that a company wrote over one of our own. "Questions published by companies" in [`content/README.md`](../content/README.md) has the rules. For a finished example, look at [`locked-doors`](../content/problems/locked-doors).
+**Only four areas: backend and data engineering, system design, AI and machine learning, and NLP.** No traditional algorithm puzzles: no contest questions, and nothing whose only point is a data structure or a trick. The full rule is "What belongs in the catalogue" in [`content/README.md`](../content/README.md).
 
-- **Yours:** Code Jam, 2017 to 2022, from `google/coding-competitions-archive` (Apache 2.0). Skip questions that are interactive, need a picture to understand, or accept several right answers.
-- **The maintainer's, so don't start them:** all of Kick Start (`gbus-count` and `training` in your open PR stay yours), and questions from Microsoft and OpenAI.
-- Keep Google's words, samples and test data. Set `company: Google`, use the tag `competitive-programming`, and don't add a tag for the contest: the company filter covers it.
-- Use the licence file that is already there, `content/licenses/google-coding-competitions-Apache-2.0.txt`.
-- Check the reference solution against every official answer file. Google's biggest files don't fit our 65,536-byte limit, so add a large hidden test of your own where they don't.
+- **Code Jam is cancelled.** Please don't open a PR for `content/pb-code-jam-1`. The Kick Start questions, including `gbus-count` and `team-training`, are removed from `main`, so `content/remove-team-training` isn't needed either.
+- **Give syllabus ideas a real setting (C6).** For example, `edit-distance` belongs in spelling correction and `dag-order` in workflow scheduling. If an idea has no such setting, skip it.
+- **Do C1 to C4 first.** The database problems are exactly what we want more of.
+
+### NLP problems (C7)
+
+- **Source:** [`microsoft/AI-For-Beginners`](https://github.com/microsoft/AI-For-Beginners), folder `lessons/5-NLP` (MIT licence). Follow "Questions published by companies" in [`content/README.md`](../content/README.md). For a finished example, look at [`early-stopping`](../content/problems/early-stopping).
+- **Topics:** TF-IDF, skip-gram and CBOW training pairs, negative sampling, entity spans from BIO tags, and BLEU and ROUGE.
+- **Build each problem once.** Where a syllabus already names one, use its slug: `rnn-forward`, `lstm-cell`, `bigram-perplexity` and `causal-mask` come with their lessons (C6).
+- About 5 problems per PR. Each is one small NumPy or plain Python function with the usual hidden tests.
+- Check that `main` has no problem on the same idea first. `bpe-encode`, `multinomial-naive-bayes`, `chunk-text`, `reciprocal-rank-fusion` and `redact-emails` already exist.
+- Where the course only explains a topic and has no exercise, write an original problem and don't name a company.
 
 ### Database specs (tag `databases`, 20 problems)
 

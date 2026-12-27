@@ -2,7 +2,7 @@ slug: gamma
 title: "Double It"
 difficulty: easy
 kind: program
-tags: [competitive-programming]
+tags: [data-processing]
 languages: [python, cpp]
 checker: tokens
 is_premium: false

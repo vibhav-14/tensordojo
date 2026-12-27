@@ -44,7 +44,7 @@ Content is code. Lessons are Markdown files with YAML front matter, and problems
 
 ## 3. What you own
 
-You own five courses, the system design, database and maths problems, and the labs those courses use. The maintainer owns all the app code and the other courses, so stay out of `apps/` except for the lab files listed in section 5. [`collab-next.md`](collab-next.md) gives the order.
+You own five courses, the system design, database, NLP and maths problems, and the labs those courses use. The maintainer owns all the app code and the other courses, so stay out of `apps/` except for the lab files listed in section 5. [`collab-next.md`](collab-next.md) gives the order.
 
 ### Stream A: courses
 
