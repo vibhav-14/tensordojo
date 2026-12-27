@@ -267,6 +267,7 @@ function WorkspaceView({
   let busyLabel: string | null = null;
   if (submitting || running) {
     if (pythonStarting) busyLabel = "Starting Python in your browser…";
+    else if (submitting && outcome.status === "unsaved") busyLabel = "Saving your result…";
     else busyLabel = submitting ? "Grading your submission…" : "Running your code…";
   }
 

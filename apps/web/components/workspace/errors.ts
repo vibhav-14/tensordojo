@@ -94,7 +94,7 @@ export function describeUnsaved(error: unknown): FriendlyError {
   }
   return {
     title,
-    message: "Your code was checked in this browser, but the server could not be reached.",
+    message: "Your code was checked in this browser, but our server could not save the result.",
     action: "retry",
   };
 }

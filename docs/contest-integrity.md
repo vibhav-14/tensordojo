@@ -58,7 +58,7 @@ A practice problem gives its tests and reference solution to the browser, so the
 
 The two run different versions: Pyodide has Python 3.14 and NumPy 2.4, the judge's image Python 3.12 and NumPy 2.5. Code that uses syntax newer than 3.12 works in practice and is a compile error in a contest. Align them when either is next upgraded.
 
-Pasted code must not be able to act as the signed-in learner. The worker that runs it is served with its own policy (`pythonWorkerCsp` in [`csp.ts`](../apps/web/lib/csp.ts)): it can load Python's files and connect to nothing else, not even our API. A host that serves the site without `next.config.ts` must send the same header for `/python/python.worker.js`.
+Pasted code must not be able to act as the signed-in learner. The worker that runs it is served with its own policy (`pythonWorkerCsp` in [`csp.ts`](../apps/web/lib/csp.ts)): it can load Python's files and connect to nothing else, not even our API. A host that serves the site without `next.config.ts` must send the same header for `/python/python.worker.js`, and a proxy in front of Next must keep the public `Host`: with another one the policy names the wrong site and Python cannot start.
 
 ## Content-Security-Policy
 
