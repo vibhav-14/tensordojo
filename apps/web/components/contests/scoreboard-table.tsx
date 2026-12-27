@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ContestScoreboardDto, ScoreboardCellDto } from "@tensordojo/shared";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -90,12 +89,12 @@ export function ScoreboardTable({
               <TableCell className="font-mono text-fg-muted tabular-nums">#{row.rank}</TableCell>
               <TableCell>
                 <span className="flex flex-wrap items-center gap-2">
-                  <Link
+                  <a
                     href={`/profiles/${row.username}`}
                     className="rounded-sm font-medium break-all hover:text-accent hover:underline"
                   >
                     <bdi>@{row.username}</bdi>
-                  </Link>
+                  </a>
                   {isViewer ? <Badge tone="accent">You</Badge> : null}
                 </span>
               </TableCell>

@@ -1,27 +1,24 @@
 import type { LeaderboardDto, PublicProfileDto, UsernameUpdateDto } from "@tensordojo/shared";
+import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 
-interface ServerFetchOptions {
-  /** The visitor's Cookie header, when a server component renders the page. */
-  cookie?: string;
-}
-
-const withCookie = (cookie?: string) => (cookie ? { cookie } : undefined);
-
-export function fetchProfile(username: string): Promise<PublicProfileDto> {
-  return apiFetch<PublicProfileDto>(`/api/profiles/${encodeURIComponent(username)}`, {
-    cache: "no-store",
+export function profileQuery(username: string) {
+  return queryOptions({
+    queryKey: ["profile", username],
+    queryFn: ({ signal }) =>
+      apiFetch<PublicProfileDto>(`/api/profiles/${encodeURIComponent(username)}`, {
+        signal,
+        cache: "no-store",
+      }),
   });
 }
 
-/** `cookie` lets the API find the viewer's own row. */
-export function fetchLeaderboard(
-  page: number,
-  { cookie }: ServerFetchOptions = {},
-): Promise<LeaderboardDto> {
-  return apiFetch<LeaderboardDto>(`/api/leaderboard?page=${page}`, {
-    cache: "no-store",
-    headers: withCookie(cookie),
+/** One page of the ranking, with the viewer's own row when they have one. */
+export function leaderboardQuery(page: number, viewerId: string | null) {
+  return queryOptions({
+    queryKey: ["leaderboard", page, viewerId],
+    queryFn: ({ signal }) =>
+      apiFetch<LeaderboardDto>(`/api/leaderboard?page=${page}`, { signal, cache: "no-store" }),
   });
 }
 

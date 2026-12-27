@@ -51,26 +51,31 @@ export class NotSavedError extends Error {
   }
 }
 
-/** Function problems in the learner's own browser; a submission's result is then saved. */
+/**
+ * Function problems in the learner's own browser; a submission's result is then saved. `visitor`:
+ * nobody is signed in, so there is only Run, and it needs no API.
+ */
 export function browserExecutor(
   slug: string,
   runner: PythonRunner,
   queryClient: QueryClient,
+  visitor: boolean,
 ): Executor {
+  const testsQuery = practiceTestsQuery(slug, visitor);
   // The API answers 409 once what this page holds is out of date; a retry then uses the new state.
   const refreshing = async <T>(request: Promise<T>): Promise<T> => {
     try {
       return await request;
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 409) throw error;
-      queryClient.removeQueries({ queryKey: practiceTestsQuery(slug).queryKey });
+      queryClient.removeQueries({ queryKey: testsQuery.queryKey });
       await queryClient.invalidateQueries({ queryKey: problemDetailKey(slug) });
       throw new ProblemChangedError(error.message);
     }
   };
   const loadTests = async () => {
     try {
-      return await refreshing(queryClient.fetchQuery(practiceTestsQuery(slug)));
+      return await refreshing(queryClient.fetchQuery(testsQuery));
     } catch (error) {
       // These two say what is wrong; anything else is the connection or our server.
       const known = error instanceof ApiError && [404, 429].includes(error.status);

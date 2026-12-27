@@ -19,7 +19,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useSession } from "@/lib/session";
-import { useViewerId } from "@/lib/use-viewer-id";
 import { ContestTimer } from "./contest-timer";
 import { contestPhase, formatContestTime, formatLength } from "./format";
 import { CONTESTS_PREFIX, contestQuery, scoreboardQuery } from "./queries";
@@ -205,15 +204,14 @@ function ContestView({ contest, signedIn }: { contest: ContestDetailDto; signedI
 }
 
 /** One contest: timer, registration, problems and the live scoreboard. */
-export function ContestPage({
-  slug,
-  serverViewerId,
-}: {
-  slug: string;
-  serverViewerId: string | null;
-}) {
-  const viewerId = useViewerId(serverViewerId);
-  const query = useQuery({ ...contestQuery(slug, viewerId), placeholderData: keepPreviousData });
+export function ContestPage({ slug }: { slug: string }) {
+  const { user, isLoading } = useSession();
+  const viewerId = user?.id ?? null;
+  const query = useQuery({
+    ...contestQuery(slug, viewerId),
+    enabled: !isLoading,
+    placeholderData: keepPreviousData,
+  });
   if (query.data) return <ContestView contest={query.data} signedIn={viewerId !== null} />;
   if (!query.isError) return <ContestDetailSkeleton />;
   return (

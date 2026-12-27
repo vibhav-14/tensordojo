@@ -1,14 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import type { StudySection } from "@tensordojo/shared";
 import { AlertIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import { CourseCards } from "./course-card";
-import { coursesQuery, sameViewerPlaceholder } from "./queries";
+import { coursesQuery } from "./queries";
 
 export const SECTIONS: { section: StudySection; title: string; blurb: string }[] = [
   {
@@ -36,11 +35,9 @@ function IndexSkeleton() {
 }
 
 /** The study home: the courses of each section, with the viewer's progress. */
-export function CourseIndex({ serverViewerId }: { serverViewerId: string | null }) {
-  const viewerId = useViewerId(serverViewerId);
-  const signedIn = viewerId !== null;
-  const placeholderData = sameViewerPlaceholder(viewerId);
-  const query = useQuery({ ...coursesQuery(viewerId), placeholderData });
+export function CourseIndex() {
+  const query = useViewerQuery(coursesQuery);
+  const signedIn = Boolean(query.viewerId);
   const courses = query.data;
 
   if (!courses) {

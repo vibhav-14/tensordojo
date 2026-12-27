@@ -1,14 +1,13 @@
 import type { LabDetailDto, LabSummaryDto } from "@tensordojo/shared";
 import { apiFetch } from "@/lib/api";
 
-// Both pages render on the server for every request; the API's own cache headers let the
-// browser and any proxy keep the answers for a few minutes.
+// For pages that are written while the site is built.
 export function fetchLabs(): Promise<LabSummaryDto[]> {
-  return apiFetch<LabSummaryDto[]>("/api/labs", { cache: "no-store" });
+  return apiFetch<LabSummaryDto[]>("/api/labs");
 }
 
 export function fetchLab(key: string): Promise<LabDetailDto> {
-  return apiFetch<LabDetailDto>(`/api/labs/${encodeURIComponent(key)}`, { cache: "no-store" });
+  return apiFetch<LabDetailDto>(`/api/labs/${encodeURIComponent(key)}`);
 }
 
 /** "linear-algebra" -> "Linear algebra": a category slug as words. */

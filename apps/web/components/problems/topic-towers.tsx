@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { IsoPicture } from "@/components/art/iso-picture";
 import { towerBoxes, towerSide } from "@/components/city/tower-boxes";
 import { topicTowersQuery } from "@/components/city/towers";
 import { cn } from "@/lib/cn";
-import { useSession } from "@/lib/session";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import { TOWERS_HEIGHT } from "./towers-height";
 import { useCatalogueFilters } from "./use-catalogue-filters";
 
@@ -15,18 +13,12 @@ import { useCatalogueFilters } from "./use-catalogue-filters";
  * The biggest topics as towers that filter the list below. They are links to the filtered list,
  * so they work before the page's scripts have loaded; the filter bar's topic menu has the other topics.
  */
-export function TopicTowers({ serverViewerId }: { serverViewerId: string | null | undefined }) {
-  const viewerId = useViewerId(serverViewerId);
-  const signedIn = Boolean(viewerId);
+export function TopicTowers() {
   const { filters, hrefFor, changeFilters } = useCatalogueFilters();
-  const session = useSession();
-  const { data: towers = [], isPending } = useQuery({
-    ...topicTowersQuery(viewerId ?? null),
-    enabled: viewerId !== undefined,
-  });
+  const { data: towers = [], isPending, viewerId } = useViewerQuery(topicTowersQuery);
+  const signedIn = Boolean(viewerId);
   // Keep the room while an answer is still to come, so the list does not jump up and down.
-  const waiting = isPending && !(viewerId === undefined && session.isError);
-  if (waiting) return <div className={TOWERS_HEIGHT} />;
+  if (isPending) return <div className={TOWERS_HEIGHT} />;
   if (towers.length === 0) return null;
   const tallest = towers.reduce((a, b) => (b.total > a.total ? b : a));
   const side = towerSide(tallest.total);

@@ -5,9 +5,8 @@ describe("safeRedirect", () => {
   // Catches: a link like /auth?redirect=//evil.com sending people to a lookalike site after
   // they sign in (open redirect), or running script via javascript:.
   it.each([
-    ["missing", undefined],
+    ["missing", null],
     ["empty", ""],
-    ["repeated parameter", ["/problems/a", "/problems/b"]],
     ["protocol-relative", "//evil.com"],
     ["protocol-relative with path", "//evil.com/problems"],
     ["backslash", "/\\evil.com"],

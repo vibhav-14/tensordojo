@@ -29,18 +29,19 @@ export const DEFAULT_API_URL = "http://localhost:4000";
 const NO_CONTENT = 204;
 
 /**
- * Where the API lives. In the browser: NEXT_PUBLIC_API_URL. On the server (server components,
- * route handlers): API_URL, which can point at an internal address, falling back to the public one.
+ * Where the API lives. In the browser: NEXT_PUBLIC_API_URL, where empty means the site's own address
+ * (production, behind the edge Worker). While the site is built, and in `next dev`: API_URL, falling
+ * back to the public one.
  */
 export function apiBaseUrl(): string {
   const publicUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (typeof window === "undefined") return process.env.API_URL ?? publicUrl ?? DEFAULT_API_URL;
+  if (typeof window === "undefined") return process.env.API_URL || publicUrl || DEFAULT_API_URL;
   return publicUrl ?? DEFAULT_API_URL;
 }
 
 /**
- * Plain fetch options pass through, e.g. `cache: "no-store"` or `next: { revalidate: 60 }` from a
- * server component. `body` is serialised as JSON; `signal` is combined with the timeout.
+ * Plain fetch options pass through, except `cache` outside the browser: pages are built once, and
+ * "no-store" would tell Next.js to render them for every request. `body` is serialised as JSON; `signal` is combined with the timeout.
  */
 export interface ApiRequestOptions extends Omit<
   RequestInit,
@@ -69,6 +70,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     headers,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     signal,
+    cache,
     ...passthrough
   } = options;
   signal?.throwIfAborted();
@@ -87,6 +89,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   try {
     response = await fetch(`${apiBaseUrl()}${path}`, {
       ...passthrough,
+      ...(typeof window === "undefined" ? {} : { cache }),
       method,
       credentials: "include",
       headers: {

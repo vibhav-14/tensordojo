@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { City, CityView } from "./city";
 import type { Tower } from "./towers";
 
-const session = vi.hoisted(() => ({ user: null, isLoading: true, isError: false }));
+const session = vi.hoisted(() => ({
+  user: null,
+  isLoading: true,
+  isError: false,
+  viewerId: undefined as string | null | undefined,
+}));
 vi.mock("@/lib/session", () => ({ useSession: () => session }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 // jsdom has no WebGL, as an old phone may not: these tests see the still picture.
@@ -43,15 +48,14 @@ afterEach(() => {
 });
 
 describe("City", () => {
-  // Catches: one learner's solved problems fetched with their cookie but stored as a visitor's,
-  // because nobody had yet said who is looking.
+  // Catches: a learner's browser loading the visitors' city too, before it is known who is looking.
   it("asks for nothing until it knows who is looking", async () => {
     const fetchMock = vi.fn(async () => Response.json({ data: [] }));
     vi.stubGlobal("fetch", fetchMock);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const city = (
       <QueryClientProvider client={client}>
-        <City serverViewerId={undefined} />
+        <City />
       </QueryClientProvider>
     );
     session.isLoading = true;
@@ -59,9 +63,10 @@ describe("City", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     session.isLoading = false;
+    session.viewerId = null;
     rerender(
       <QueryClientProvider client={client}>
-        <City serverViewerId={undefined} />
+        <City />
       </QueryClientProvider>,
     );
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());

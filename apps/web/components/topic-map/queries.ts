@@ -3,16 +3,11 @@ import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 
 // The map carries the viewer's completed lessons, so the viewer id (null for a visitor) is part
-// of the key. `cookie` forwards the session when a server component renders the page.
-export function topicMapQuery(viewerId: string | null, cookie?: string) {
+// of the key.
+export function topicMapQuery(viewerId: string | null) {
   return queryOptions({
     queryKey: ["topic-map", viewerId],
-    queryFn: ({ signal }) =>
-      apiFetch<TopicMapDto>("/api/topic-map", {
-        signal,
-        cache: "no-store",
-        headers: cookie ? { cookie } : undefined,
-      }),
+    queryFn: ({ signal }) => apiFetch<TopicMapDto>("/api/topic-map", { signal, cache: "no-store" }),
   });
 }
 

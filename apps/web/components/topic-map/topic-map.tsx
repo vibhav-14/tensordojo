@@ -1,13 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import type { TopicMapDto } from "@tensordojo/shared";
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { AlertIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import { courseInitials, neighbours, reachable } from "./graph";
 import { focusNodeIn, GraphView, type Highlight } from "./graph-view";
 import { layoutGraph } from "./layout";
@@ -218,11 +217,9 @@ function TopicMapSkeleton() {
   );
 }
 
-/** The topic map with the viewer's progress, hydrated from the server's copy. */
-export function TopicMap({ serverViewerId }: { serverViewerId: string | null }) {
-  const viewerId = useViewerId(serverViewerId);
-  // No placeholder from the previous key: that would show another viewer's completions.
-  const query = useQuery(topicMapQuery(viewerId));
+/** The topic map with the viewer's progress. */
+export function TopicMap() {
+  const query = useViewerQuery(topicMapQuery);
 
   if (query.data) {
     if (query.data.nodes.length === 0) {

@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import Link from "next/link";
-import { hashKey, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { ProblemListDto } from "@tensordojo/shared";
 import { starListQuery } from "@/components/engagement/queries";
 import { StarIcon } from "@/components/engagement/star-button";
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/cn";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import { ProblemTableSkeleton } from "./catalogue-skeleton";
 import { FilterBar } from "./filter-bar";
 import type { CatalogueFilters } from "./filters";
@@ -54,22 +54,18 @@ function CountsSummary({
 }
 
 /** The filterable problem list. Its filters live in the URL (see useCatalogueFilters). */
-export function Catalogue({ serverViewerId }: { serverViewerId: string | null | undefined }) {
+export function Catalogue() {
   const { filters, navigate, changeFilters } = useCatalogueFilters();
-  // The viewer the server rendered for until the browser's session answers, so hydration
-  // matches the server's HTML instead of flashing a signed-out list (see useViewerId).
-  // Undefined while neither could say who this is.
-  const viewerId = useViewerId(serverViewerId);
-  const signedIn = Boolean(viewerId);
-  const listQuery = problemListQuery(filters, viewerId);
-  const list = useQuery({
-    ...listQuery,
+  const list = useViewerQuery((viewer) => ({
+    ...problemListQuery(filters, viewer),
     // Keep the old page on screen while the next loads, but never across users.
-    placeholderData: (previous, previousQuery) =>
-      hashKey([previousQuery?.queryKey[2]]) === hashKey([listQuery.queryKey[2]])
-        ? previous
-        : undefined,
-  });
+    placeholderData: (
+      previous: ProblemListDto | undefined,
+      previousQuery?: { queryKey: readonly unknown[] },
+    ) => (previousQuery?.queryKey[2] === viewer ? previous : undefined),
+  }));
+  const { viewerId } = list;
+  const signedIn = Boolean(viewerId);
   const tags = useQuery(tagsQuery());
   const companies = useQuery(companiesQuery());
   // One request for every row's star; the catalogue API itself knows nothing about stars.

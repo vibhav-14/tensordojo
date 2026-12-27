@@ -6,7 +6,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import type { SessionUser } from "@/lib/session";
 import { UserMenu } from "./user-menu";
 
-const navigation = vi.hoisted(() => ({ pathname: "/", refresh: vi.fn() }));
+const navigation = vi.hoisted(() => ({ pathname: "/" }));
 // better-auth's client keeps the fetch it finds at import, so route it through a stub
 // installed before any module loads; each test sets `api.fetch`.
 const api = vi.hoisted(() => {
@@ -16,7 +16,6 @@ const api = vi.hoisted(() => {
 });
 vi.mock("next/navigation", () => ({
   usePathname: () => navigation.pathname,
-  useRouter: () => ({ refresh: navigation.refresh }),
 }));
 
 const ADA: SessionUser = {
@@ -109,8 +108,8 @@ describe("UserMenu", () => {
   });
 
   // Catches: the next person at a shared computer seeing the previous user's data (solved ticks,
-  // submissions) after they signed out, whether the browser cached it or the server rendered it.
-  it("drops every cached query and server-rendered part on sign-out", async () => {
+  // submissions) after they signed out.
+  it("drops every cached query on sign-out", async () => {
     const user = userEvent.setup();
     fakeApi(ADA);
     const client = renderMenu();
@@ -121,7 +120,6 @@ describe("UserMenu", () => {
 
     expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument();
     expect(client.getQueryData(["problems", "list", ""])).toBeUndefined();
-    expect(navigation.refresh).toHaveBeenCalled();
   });
 
   // Catches: a failed sign-out (network down) silently leaving the visitor signed in.

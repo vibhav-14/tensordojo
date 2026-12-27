@@ -1,10 +1,10 @@
-// The Content-Security-Policies that next.config.ts sends: for a contest problem
+// The Content-Security-Policies the site is served with (lib/hosting.ts): for a contest problem
 // (/compete/:slug/:label; docs/contest-integrity.md says why each source is allowed) and for the
 // worker that runs Python in the browser.
 
 export interface ContestCspOptions {
-  /** The API's origin, the only place besides our own the page may connect to. */
-  apiOrigin: string;
+  /** The API's origin, the only place besides our own the page may connect to; null if it is ours. */
+  apiOrigin: string | null;
   /** `next dev`: React's dev build needs eval, and hot reload a websocket. */
   dev: boolean;
 }
@@ -19,7 +19,7 @@ export function contestSolveCsp({ apiOrigin, dev }: ContestCspOptions): string {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", apiOrigin, ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...(apiOrigin ? [apiOrigin] : []), ...(dev ? ["ws:"] : [])],
     "object-src": ["'none'"],
     "frame-src": ["'none'"],
     "frame-ancestors": ["'none'"],

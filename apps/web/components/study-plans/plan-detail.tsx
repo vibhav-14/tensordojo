@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ProblemSummaryDto, StudyPlanDto } from "@tensordojo/shared";
 import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
@@ -13,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { demoteHeadings } from "./markdown-headings";
 import { PlanProgress } from "./plan-progress";
 import { nextUnsolved, studyPlanQuery } from "./queries";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -106,18 +105,9 @@ function PlanDetailSkeleton() {
 }
 
 /** One plan: its description, the viewer's progress and the sections as an ordered path. */
-export function PlanDetail({
-  slug,
-  serverViewerId,
-}: {
-  slug: string;
-  serverViewerId: string | null;
-}) {
-  const viewerId = useViewerId(serverViewerId);
-  const signedIn = viewerId !== null;
-  // The page hands over the server's copy; this keeps it current after sign-in or sign-out,
-  // showing the last copy while another viewer's loads.
-  const query = useQuery({ ...studyPlanQuery(slug, viewerId), placeholderData: keepPreviousData });
+export function PlanDetail({ slug }: { slug: string }) {
+  const query = useViewerQuery((viewerId) => studyPlanQuery(slug, viewerId));
+  const signedIn = Boolean(query.viewerId);
   const plan = query.data;
   if (!plan) {
     if (!query.isError) return <PlanDetailSkeleton />;
@@ -180,7 +170,7 @@ export function PlanDetail({
               total={plan.problemCount}
               label={`${plan.title} progress`}
             />
-          ) : (
+          ) : query.viewerId === undefined ? null : (
             <p className="text-sm text-fg-muted">
               <Link
                 href={signInHref}

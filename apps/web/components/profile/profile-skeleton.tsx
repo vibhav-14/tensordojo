@@ -1,7 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The profile's shape, so the real page replaces it without a jump. */
-export default function Loading() {
+export function ProfileSkeleton() {
   return (
     <div
       aria-busy="true"

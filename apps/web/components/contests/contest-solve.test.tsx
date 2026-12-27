@@ -162,7 +162,7 @@ function renderSolve(detail: ContestDetailDto) {
       <TooltipProvider>
         <ToastProvider>
           <IntegrityProvider slug={detail.slug}>
-            <ContestSolve slug={detail.slug} label="A" serverViewerId={ADA.id} />
+            <ContestSolve slug={detail.slug} label="A" />
           </IntegrityProvider>
         </ToastProvider>
       </TooltipProvider>

@@ -18,3 +18,7 @@ coverage/
 # written by apps/web/scripts/prepare-python.ts
 apps/web/public/pyodide/
 apps/web/public/python/
+# The built site, and the files next.config.ts writes for its host
+apps/web/out/
+apps/web/public/_headers
+apps/web/public/_redirects

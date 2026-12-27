@@ -109,10 +109,12 @@ beforeEach(() => {
     "/submissions": () => ok([]),
     "/star": () => ok({ starred: false }),
     "": () => ok(PROBLEM),
+    // What the site itself holds for visitors.
+    "/data/tests/double.json": () => Response.json(TESTS),
   };
   vi.stubGlobal("Worker", FakePython);
   vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
-    const path = new URL(input).pathname;
+    const path = new URL(input, "http://site.test").pathname;
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
     sent.push({ method: init?.method ?? "GET", path, body });
     const answer = answers[path.replace("/api/problems/double", "")];
@@ -148,7 +150,7 @@ it("runs in the browser without an account and sends the code nowhere", async ()
   await user.click(press("Run"));
   expect(await verdict("Accepted")).toBeVisible();
   expect(screen.getByText(/1 \/ 1 passed/)).toBeVisible();
-  expect(sent.filter((r) => r.method !== "GET")).toEqual([]);
+  expect(sent.filter((r) => r.path.startsWith("/api"))).toEqual([]);
 
   await user.click(press("Submit"));
   expect(screen.getByRole("dialog", { name: "Sign in to submit your code" })).toBeVisible();
@@ -266,7 +268,7 @@ it("says so when the site has no judge", async () => {
 
 it("does not blame the judge when the tests cannot be loaded", async () => {
   answers["/tests"] = () => failure(500, "INTERNAL", "Broken");
-  const user = open(null);
+  const user = open();
   await user.click(press("Run"));
   expect(await screen.findByText("The tests could not be loaded")).toBeVisible();
   answers["/tests"] = () => ok(TESTS);

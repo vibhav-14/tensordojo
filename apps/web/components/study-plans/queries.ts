@@ -4,38 +4,22 @@ import type { CatalogueFilters } from "@/components/problems/filters";
 import { apiFetch } from "@/lib/api";
 
 // Plans carry the viewer's solved counts, so the viewer id (null for a visitor) is part of
-// every key, as in the catalogue. `cookie` forwards the session when a server component
-// renders the page; in the browser the cookie travels with the request on its own.
+// every key, as in the catalogue.
 
 const planPath = (slug: string) => `/api/study-plans/${encodeURIComponent(slug)}`;
 
-export function studyPlansQuery(viewerId: string | null, cookie?: string) {
+export function studyPlansQuery(viewerId: string | null) {
   return queryOptions({
     queryKey: ["study-plans", "list", viewerId],
     queryFn: ({ signal }) =>
-      apiFetch<StudyPlanSummaryDto[]>("/api/study-plans", {
-        signal,
-        cache: "no-store",
-        headers: cookie ? { cookie } : undefined,
-      }),
-  });
-}
-
-export function fetchStudyPlan(
-  slug: string,
-  { cookie, signal }: { cookie?: string; signal?: AbortSignal } = {},
-): Promise<StudyPlanDto> {
-  return apiFetch<StudyPlanDto>(planPath(slug), {
-    signal,
-    cache: "no-store",
-    headers: cookie ? { cookie } : undefined,
+      apiFetch<StudyPlanSummaryDto[]>("/api/study-plans", { signal, cache: "no-store" }),
   });
 }
 
 export function studyPlanQuery(slug: string, viewerId: string | null) {
   return queryOptions({
     queryKey: ["study-plans", "detail", slug, viewerId],
-    queryFn: ({ signal }) => fetchStudyPlan(slug, { signal }),
+    queryFn: ({ signal }) => apiFetch<StudyPlanDto>(planPath(slug), { signal, cache: "no-store" }),
   });
 }
 

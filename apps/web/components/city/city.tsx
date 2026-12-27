@@ -3,12 +3,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { hasWebGL2 } from "@/components/sims/stage/webgl";
 import { DifficultyBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import { subscribeTheme } from "@/lib/theme";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import type { CityHover, CityScene } from "./city-scene";
 import { CityStill } from "./city-still";
 import { LABEL_HEIGHT, layoutCity, project, VIEW } from "./layout";
@@ -25,15 +24,12 @@ const topicHref = (tower: Tower) =>
  * a visitor sees the whole catalogue in colour. The list of topics below it does by keyboard
  * and for screen readers what the picture does by pointer.
  */
-export function City({ serverViewerId }: { serverViewerId: string | null | undefined }) {
-  const viewerId = useViewerId(serverViewerId);
-  const { data: towers } = useQuery({
-    ...cityQuery(viewerId ?? null),
-    enabled: viewerId !== undefined,
-  });
+export function City() {
+  const { data: towers, viewerId } = useViewerQuery(cityQuery);
   if (!towers || towers.length === 0) return null;
   // A new viewer is a new city: nothing of the last one's hover or lights carries over.
-  return <CityView key={viewerId} towers={towers} signedIn={Boolean(viewerId)} />;
+  // While a learner's lights are on their way it stands as it is for visitors.
+  return <CityView key={viewerId ?? "visitor"} towers={towers} signedIn={Boolean(viewerId)} />;
 }
 
 export function CityView({ towers, signedIn }: { towers: Tower[]; signedIn: boolean }) {

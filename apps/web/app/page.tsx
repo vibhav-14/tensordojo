@@ -1,14 +1,20 @@
-import { Suspense } from "react";
 import Link from "next/link";
-import { CitySection } from "@/components/city/city-section";
+import { City } from "@/components/city/city";
+import { cityQuery } from "@/components/city/towers";
 import { TodaysProblem } from "@/components/engagement/potd-card";
-import { CoursesSection } from "@/components/home/courses-section";
+import { HomeCourses } from "@/components/home/courses";
 import { RunDemo } from "@/components/home/run-demo";
+import { coursesQuery } from "@/components/learn/queries";
 import { Button } from "@/components/ui/button";
+import { Prebuilt } from "@/lib/prebuilt";
 
 export default function HomePage() {
   return (
-    <>
+    <Prebuilt
+      load={(client) =>
+        Promise.all([client.fetchQuery(cityQuery(null)), client.fetchQuery(coursesQuery(null))])
+      }
+    >
       <section className="relative flex flex-col overflow-hidden bg-ground lg:min-h-[min(50rem,calc(100dvh-4rem))]">
         {/* Clicks beside the words reach the city behind them. */}
         <div className="pointer-events-none relative z-10 mx-auto w-full max-w-6xl px-4 pt-12 sm:px-6 lg:pt-20 lg:pb-10">
@@ -27,16 +33,11 @@ export default function HomePage() {
                 <Link href="/learn">Read a lesson</Link>
               </Button>
             </div>
-            {/* Both stream in after the headline; if the API is down they are left out. */}
-            <Suspense fallback={null}>
-              <TodaysProblem />
-            </Suspense>
+            <TodaysProblem />
           </div>
         </div>
         <div className="mt-auto">
-          <Suspense fallback={<div className="h-[36rem] lg:h-36" />}>
-            <CitySection />
-          </Suspense>
+          <City />
         </div>
       </section>
 
@@ -59,9 +60,7 @@ export default function HomePage() {
         <RunDemo />
       </section>
 
-      <Suspense fallback={null}>
-        <CoursesSection />
-      </Suspense>
-    </>
+      <HomeCourses />
+    </Prebuilt>
   );
 }

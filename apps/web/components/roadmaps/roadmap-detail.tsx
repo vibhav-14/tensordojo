@@ -2,7 +2,6 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import type { RoadmapDto, RoadmapStepDto } from "@tensordojo/shared";
 import { roadmapArt } from "@/components/art/course-art";
 import { Cover } from "@/components/art/cover";
@@ -17,7 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import { LESSON_PREFETCH, lessonHref, nextLesson, roadmapQuery, sectionLabel } from "./queries";
 import { RoadmapNotFound } from "./roadmap-not-found";
 
@@ -121,18 +120,9 @@ function RoadmapDetailSkeleton() {
 }
 
 /** One roadmap: its summary, the viewer's progress and the steps as a vertical milestone path. */
-export function RoadmapDetail({
-  slug,
-  serverViewerId,
-}: {
-  slug: string;
-  serverViewerId: string | null;
-}) {
-  const viewerId = useViewerId(serverViewerId);
-  const signedIn = viewerId !== null;
-  // The page hands over the server's copy; this keeps it current after sign-in or sign-out.
-  // No placeholder from the previous key: that would show another viewer's progress.
-  const query = useQuery(roadmapQuery(slug, viewerId));
+export function RoadmapDetail({ slug }: { slug: string }) {
+  const query = useViewerQuery((viewerId) => roadmapQuery(slug, viewerId));
+  const signedIn = Boolean(query.viewerId);
   const roadmap = query.data;
   if (!roadmap) {
     if (!query.isError) return <RoadmapDetailSkeleton />;
@@ -191,7 +181,7 @@ export function RoadmapDetail({
           </Link>
         </p>
         <NextUp roadmap={roadmap} next={next} />
-        {signedIn ? null : (
+        {query.viewerId !== null ? null : (
           <p className="text-sm">
             <Link
               href={signInHref}

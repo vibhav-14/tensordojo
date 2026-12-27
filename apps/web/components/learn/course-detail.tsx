@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import type { CourseDto } from "@tensordojo/shared";
 import { courseArt } from "@/components/art/course-art";
 import { Cover } from "@/components/art/cover";
@@ -9,12 +8,12 @@ import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "@/compo
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import { SECTIONS } from "./course-index";
 import { LessonCells, lessonsText } from "./lesson-cells";
 import { LessonMark } from "./lesson-mark";
 import { MarkdownText } from "./markdown-text";
-import { courseQuery, formatMinutes, lessonHref, plural, sameViewerPlaceholder } from "./queries";
+import { courseQuery, formatMinutes, lessonHref, plural } from "./queries";
 
 const PAGE_CLASSES = "mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-6";
 
@@ -55,19 +54,9 @@ function CourseDetailSkeleton() {
 }
 
 /** One course: its summary, the viewer's progress and the modules as an ordered path. */
-export function CourseDetail({
-  slug,
-  serverViewerId,
-}: {
-  slug: string;
-  serverViewerId: string | null;
-}) {
-  const viewerId = useViewerId(serverViewerId);
-  const signedIn = viewerId !== null;
-  const query = useQuery({
-    ...courseQuery(slug, viewerId),
-    placeholderData: sameViewerPlaceholder(viewerId),
-  });
+export function CourseDetail({ slug }: { slug: string }) {
+  const query = useViewerQuery((viewerId) => courseQuery(slug, viewerId));
+  const signedIn = Boolean(query.viewerId);
   const course = query.data;
   if (!course) {
     if (!query.isError) return <CourseDetailSkeleton />;
@@ -126,7 +115,7 @@ export function CourseDetail({
           {lessonsText(signedIn, course)} · {formatMinutes(course.estimatedMinutes)}
         </p>
         <NextStep course={course} />
-        {signedIn ? null : (
+        {query.viewerId !== null ? null : (
           <p className="text-sm">
             <Link
               href={signInHref}

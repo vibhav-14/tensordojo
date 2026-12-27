@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
+import { WorkspaceSkeleton } from "./workspace-skeleton";
 import { MAX_CUSTOM_CASES, casesForRun, newCaseText, type CustomCase } from "./custom-cases";
 import { browserExecutor, judgeExecutor } from "./executors";
 import { ProblemStatement } from "./problem-statement";
@@ -100,9 +101,19 @@ interface WorkspaceProps {
   >;
 }
 
-/** The problem page's client side: statement, editor, console. The server hydrates the problem. */
+/** The problem page's client side: statement, editor, console. */
 export function Workspace({ slug, ...view }: WorkspaceProps) {
-  const { data: problem } = useQuery(problemDetailQuery(slug));
+  const queryClient = useQueryClient();
+  const { viewerId } = useSession();
+  const query = problemDetailQuery(slug);
+  // A problem's own page brings the problem as visitors see it, which is all a visitor needs. For
+  // a learner it is asked for again, for their solved mark.
+  const brought = queryClient.getQueryData(query.queryKey) !== undefined;
+  const { data: problem, isError } = useQuery({
+    ...query,
+    enabled: viewerId === null ? !brought : viewerId !== undefined,
+  });
+  if (!problem && !isError) return <WorkspaceSkeleton />;
   if (!problem) {
     return (
       <div role="alert" className="flex flex-1 items-center justify-center p-8 text-fg-muted">
@@ -140,9 +151,13 @@ function WorkspaceView({
   // A contest's code always goes to the judge.
   const inBrowser = problem.runsIn === "browser" && !submitTarget;
   const submitter = submitTarget?.submit;
+  const visitor = session.viewerId === null;
   const executor = useMemo(
-    () => (inBrowser ? browserExecutor(slug, runner, queryClient) : judgeExecutor(slug, submitter)),
-    [inBrowser, queryClient, runner, slug, submitter],
+    () =>
+      inBrowser
+        ? browserExecutor(slug, runner, queryClient, visitor)
+        : judgeExecutor(slug, submitter),
+    [inBrowser, queryClient, runner, slug, submitter, visitor],
   );
   const { outcome, running, submitting, saving, solvedNow, run, submit, saveAgain } = useExecution(
     slug,

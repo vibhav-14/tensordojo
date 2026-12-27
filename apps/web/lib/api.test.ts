@@ -185,12 +185,18 @@ describe("apiFetch", () => {
     }
   });
 
-  it("passes fetch options such as cache through", async () => {
+  // Catches: a page that Next.js refuses to write as a file because its data is "no-store".
+  it("passes fetch options through, but no cache setting while the site is built", async () => {
     const spy = vi.spyOn(globalThis, "fetch");
     try {
+      await apiFetch("/ok", { cache: "no-store", keepalive: true });
+      expect(spy.mock.calls[0]?.[1]).toMatchObject({ keepalive: true });
+      expect(spy.mock.calls[0]?.[1]).not.toHaveProperty("cache");
+      vi.stubGlobal("window", {});
       await apiFetch("/ok", { cache: "no-store" });
-      expect(spy.mock.calls[0]?.[1]).toMatchObject({ cache: "no-store" });
+      expect(spy.mock.calls[1]?.[1]).toMatchObject({ cache: "no-store" });
     } finally {
+      vi.unstubAllGlobals();
       spy.mockRestore();
     }
   });

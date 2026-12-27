@@ -9,6 +9,7 @@ import type {
 } from "@tensordojo/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
+import { fetchStaticFile } from "@/lib/static-file";
 
 // Under the catalogue's ["problems"] prefix, so invalidating that refreshes the detail too.
 export const problemDetailKey = (slug: string) => ["problems", "detail", slug] as const;
@@ -16,36 +17,29 @@ export const submissionsKey = (slug: string) => ["submissions", slug] as const;
 
 export const problemPath = (slug: string) => `/api/problems/${encodeURIComponent(slug)}`;
 
-/**
- * `cookie` forwards the visitor's session when the server component renders the page, so
- * `solved` is theirs; in the browser the cookie travels with the request on its own.
- */
-export function fetchProblemDetail(
-  slug: string,
-  { cookie, signal }: { cookie?: string; signal?: AbortSignal } = {},
-): Promise<ProblemDetailDto> {
-  return apiFetch<ProblemDetailDto>(problemPath(slug), {
-    signal,
-    cache: "no-store",
-    headers: cookie ? { cookie } : undefined,
-  });
-}
-
 export function problemDetailQuery(slug: string) {
   return queryOptions({
     queryKey: problemDetailKey(slug),
-    queryFn: ({ signal }) => fetchProblemDetail(slug, { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<ProblemDetailDto>(problemPath(slug), { signal, cache: "no-store" }),
   });
 }
 
 // As long as the API lets caches keep them, so a page left open notices a contest closing them.
 const PRACTICE_TESTS_STALE_MS = 60_000;
 
-/** The tests a browser runs by itself; its own key prefix, so solving does not refetch them. */
-export function practiceTestsQuery(slug: string) {
+/**
+ * The tests a browser runs by itself; its own key prefix, so solving does not refetch them. A
+ * visitor's come from the site's own files, as their page does. A learner's come from the API,
+ * which will check them again when it saves the result.
+ */
+export function practiceTestsQuery(slug: string, visitor: boolean) {
   return queryOptions({
-    queryKey: ["practice-tests", slug] as const,
-    queryFn: ({ signal }) => apiFetch<PracticeTestsDto>(`${problemPath(slug)}/tests`, { signal }),
+    queryKey: ["practice-tests", slug, visitor] as const,
+    queryFn: ({ signal }) =>
+      visitor
+        ? fetchStaticFile<PracticeTestsDto>(`/data/tests/${slug}.json`, signal)
+        : apiFetch<PracticeTestsDto>(`${problemPath(slug)}/tests`, { signal }),
     staleTime: PRACTICE_TESTS_STALE_MS,
   });
 }

@@ -10,21 +10,14 @@ import { problemListQuery, tagsQuery } from "@/components/problems/queries";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { topicFilters } from "./queries";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 
 /**
  * The catalogue's first page for one tag, in the catalogue's own table. A topic larger than
  * one page links on to the full, paginated catalogue view.
  */
-export function TopicProblems({
-  tag,
-  serverViewerId,
-}: {
-  tag: string;
-  serverViewerId: string | null | undefined;
-}) {
-  const viewerId = useViewerId(serverViewerId);
-  const list = useQuery(problemListQuery(topicFilters(tag), viewerId));
+export function TopicProblems({ tag }: { tag: string }) {
+  const list = useViewerQuery((viewerId) => problemListQuery(topicFilters(tag), viewerId));
   const tags = useQuery(tagsQuery());
   const tagNames = useMemo(
     () => new Map((tags.data ?? []).map((t) => [t.slug, t.name])),
@@ -38,7 +31,7 @@ export function TopicProblems({
         <ProblemTable
           items={items}
           tagNames={tagNames}
-          viewerId={viewerId}
+          viewerId={list.viewerId}
           starredSlugs={undefined}
         />
         {total > items.length ? (
