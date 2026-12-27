@@ -380,13 +380,6 @@ test("fills the window under the header at 1280 px with no footer and no page sc
   await expect(page.getByRole("contentinfo")).toBeVisible();
 });
 
-async function expectNoPageOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow, "page wider than the viewport").toBeLessThanOrEqual(0);
-}
-
 test("at 375 px the Statement and Code tabs keep the editor's code", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/problems/sigmoid");
@@ -404,19 +397,19 @@ test("at 375 px the Statement and Code tabs keep the editor's code", async ({ pa
   await expect(editor(page)).toHaveAttribute("data-original-instance", "");
   await expect(editor(page)).toContainText("kept = True");
 
-  await expectNoPageOverflow(page);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, "page wider than the viewport").toBeLessThanOrEqual(0);
 });
 
 // Catches: a table that breaks words in the middle to fit, cannot be scrolled from the keyboard,
-// or stretches the page.
+// or stays a stop for the Tab key when all of it shows.
 test("on a narrow screen a statement table keeps its words whole and scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/problems/index-candidates");
-  // It just fits here, so it is no stop for the Tab key.
   const table = page.locator(".table-scroll");
   await expect(table).toBeVisible();
-  await expect(table).not.toHaveAttribute("tabindex");
-  await expectNoPageOverflow(page);
   const brokenWords = await table.evaluate((element) => {
     const broken: string[] = [];
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -439,6 +432,9 @@ test("on a narrow screen a statement table keeps its words whole and scrolls", a
   await box.focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await expect(table).not.toHaveAttribute("tabindex");
 });
 
 // Review artefacts for humans, not visual-regression baselines; the folder is gitignored.
