@@ -144,7 +144,7 @@ function WorkspaceView({
     () => (inBrowser ? browserExecutor(slug, runner, queryClient) : judgeExecutor(slug, submitter)),
     [inBrowser, queryClient, runner, slug, submitter],
   );
-  const { outcome, running, submitting, solvedNow, run, submit, saveAgain } = useExecution(
+  const { outcome, running, submitting, saving, solvedNow, run, submit, saveAgain } = useExecution(
     slug,
     executor,
   );
@@ -267,6 +267,7 @@ function WorkspaceView({
   let busyLabel: string | null = null;
   if (submitting || running) {
     if (pythonStarting) busyLabel = "Starting Python in your browser…";
+    else if (saving) busyLabel = "Saving your result…";
     else busyLabel = submitting ? "Grading your submission…" : "Running your code…";
   }
 

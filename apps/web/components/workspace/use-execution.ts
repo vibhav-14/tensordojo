@@ -43,6 +43,7 @@ export function useExecution(slug: string, executor: Executor) {
   const [outcome, setOutcome] = useState<Outcome>({ status: "idle", seq: 0 });
   const [running, setRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [solvedNow, setSolvedNow] = useState(false);
   const runController = useRef<AbortController | null>(null);
   const submitInFlight = useRef(false);
@@ -125,10 +126,13 @@ export function useExecution(slug: string, executor: Executor) {
     [executor, grade],
   );
   const saveAgain = useCallback(async () => {
-    if (unsaved.current) await grade(unsaved.current.save);
+    if (!unsaved.current) return;
+    setSaving(true);
+    await grade(unsaved.current.save);
+    setSaving(false);
   }, [grade]);
 
   useEffect(() => () => runController.current?.abort(), []);
 
-  return { outcome, running, submitting, solvedNow, run, submit, saveAgain };
+  return { outcome, running, submitting, saving, solvedNow, run, submit, saveAgain };
 }

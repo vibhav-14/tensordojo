@@ -84,6 +84,7 @@ describe("migrations", () => {
       "note",
       "problem",
       "problem_tag",
+      "rate_limit",
       "roadmap",
       "roadmap_step",
       "roadmap_step_lesson",

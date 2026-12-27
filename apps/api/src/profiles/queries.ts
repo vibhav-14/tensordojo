@@ -6,7 +6,7 @@
 // UTC wall time whatever the session's TimeZone is, and its ::date is that day. UTC has no
 // daylight saving, so a day is always 24 hours and day arithmetic is plain date - integer.
 import type { Difficulty } from "@tensordojo/shared";
-import { and, asc, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { Db } from "../db/index.js";
 import { problem, solved, submission, user } from "../db/schema/index.js";
 
@@ -207,21 +207,39 @@ function isUniqueViolation(error: unknown): boolean {
  * `username`. The unique constraint decides who gets a name, so of two people claiming it at
  * once the loser gets "taken". The update only applies while the name is still `expected`, so
  * of two requests from the same user racing each other only one applies; the other gets
- * "stale". The old name is free for anyone the moment this commits (no hold period).
+ * "stale". The old name is free for anyone the moment this commits (no hold period). A name set
+ * less than `cooldownMs` before `now` cannot change yet: the answer is then when it can.
  */
 export async function setUsername(
   db: Db,
   userId: string,
   username: string,
   expected: string | null,
-): Promise<"ok" | "taken" | "stale"> {
+  { now, cooldownMs }: { now: Date; cooldownMs: number },
+): Promise<"ok" | "taken" | "stale" | { changeableAt: Date }> {
+  const lastChangeOver = or(
+    isNull(user.usernameChangedAt),
+    lte(user.usernameChangedAt, new Date(now.getTime() - cooldownMs)),
+  );
   try {
     const updated = await db
       .update(user)
-      .set({ username })
-      .where(and(eq(user.id, userId), sql`${user.username} is not distinct from ${expected}`))
+      .set({ username, usernameChangedAt: now })
+      .where(
+        and(
+          eq(user.id, userId),
+          sql`${user.username} is not distinct from ${expected}`,
+          lastChangeOver,
+        ),
+      )
       .returning({ id: user.id });
-    return updated.length > 0 ? "ok" : "stale";
+    if (updated.length > 0) return "ok";
+    const [current] = await db
+      .select({ changedAt: user.usernameChangedAt })
+      .from(user)
+      .where(eq(user.id, userId));
+    const changeableAt = (current?.changedAt?.getTime() ?? -Infinity) + cooldownMs;
+    return changeableAt > now.getTime() ? { changeableAt: new Date(changeableAt) } : "stale";
   } catch (error) {
     if (isUniqueViolation(error)) return "taken";
     throw error;

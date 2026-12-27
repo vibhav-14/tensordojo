@@ -33,7 +33,7 @@ describe("describeUnsaved", () => {
     [new ApiError(401, "AUTH_REQUIRED", "x"), "sign-in", /Sign in again/],
     [new ApiError(429, "RATE_LIMITED", "x", 60), "retry", /in 60 seconds/],
     [new ApiError(400, "VALIDATION", "Too long"), null, /Too long/],
-    [new ApiError(0, "NETWORK", "offline"), "retry", /could not be reached/],
+    [new ApiError(0, "NETWORK", "offline"), "retry", /could not save the result/],
   ])("says what to do about %s", (error, action, message) => {
     expect(describeUnsaved(error)).toMatchObject({
       action,

@@ -23,6 +23,7 @@ import {
   createJudgeClient,
   JudgeBusyError,
   JudgeUnavailableError,
+  noJudge,
   type JudgeClient,
 } from "./judge-client.js";
 import { executionRouter, type ExecutionRateLimits } from "./router.js";
@@ -661,6 +662,21 @@ describe("POST /problems/:slug/submit", () => {
     respond = (req) => judgeResult(req);
     expect((await submit(cookie, SIGMOID_CODE, "sigmoid", c)).status).toBe(200);
     expect((await submit(cookie, SIGMOID_CODE, "sigmoid", c)).status).toBe(429);
+  });
+
+  // Catches: a site that runs without a judge on purpose answering like a broken one: an alarm in
+  // the logs for every click, and learners told to slow down.
+  it("answers 'unavailable' without charging anyone when there is no judge", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const one = { max: 1, windowMs: 60_000 };
+    const c = authClient(buildApp(noJudge, { run: one, submit: one }));
+    const { cookie } = await newUser(c);
+    for (let i = 0; i < 2; i++) {
+      const res = await submit(cookie, SIGMOID_CODE, "sigmoid", c);
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ code: "UNAVAILABLE" });
+    }
+    expect(logged).not.toHaveBeenCalled();
   });
 
   // Catches: each judge call getting a fresh deadline, so a submit can take twice as long

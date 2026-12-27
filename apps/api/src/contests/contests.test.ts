@@ -78,10 +78,10 @@ const fakeJudge: JudgeClient = {
   },
 };
 
-function buildApp(rateLimits = GENEROUS_LIMITS) {
+function buildApp(rateLimits = GENEROUS_LIMITS, originSecret?: string) {
   const auth = createAuth({ db, env: TEST_ENV });
   return createApp(
-    { webOrigin: TEST_ENV.WEB_ORIGIN, exposeErrorDetails: true },
+    { webOrigin: TEST_ENV.WEB_ORIGIN, exposeErrorDetails: true, originSecret },
     { db, auth, judge: fakeJudge, rateLimits, clock: () => now },
   );
 }
@@ -481,6 +481,21 @@ describe("contest submit", () => {
     judged.length = 0;
     expect((await contestSubmit(c.slug, "B", cookie)).status).toBe(404);
     expect(judged).toEqual([]);
+  });
+
+  // Catches: the submission's second pass through the app losing the edge's secret and being refused.
+  it("works behind the edge", async () => {
+    const guarded = buildApp(GENEROUS_LIMITS, "edge-secret");
+    const c = await insertContest(["sigmoid"], 0, 60);
+    const { cookie } = await newUser();
+    await register(c.slug, cookie);
+    now = at(1);
+    const res = await guarded.request(`/api/contests/${c.slug}/problems/A/submit`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie, "x-origin-secret": "edge-secret" },
+      body: JSON.stringify({ code: SIGMOID_CODE }),
+    });
+    expect(res.status, await res.clone().text()).toBe(200);
   });
 
   // Catches: the contest route bypassing the submit rate limit, letting a user flood the judge

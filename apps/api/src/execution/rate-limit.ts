@@ -1,8 +1,9 @@
 // Per-user sliding-window rate limits for running code.
 //
-// Phase A only: the window lives in this process's memory, so each API process counts on its
-// own and a restart forgets every window. Several processes behind a load balancer would each
-// allow the full limit; move this to Redis before scaling out.
+// The window lives in this process's memory, so with several copies of the API a user can get up
+// to that many times the limit, and a restart forgets it. That is fine for what it protects (the
+// judge has its own queue, and the deployment caps the number of copies); a limit that must hold
+// exactly belongs in the database, like the one on usernames.
 
 export interface RateLimit {
   /** Requests allowed per window. */

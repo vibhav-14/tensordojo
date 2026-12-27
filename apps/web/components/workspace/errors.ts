@@ -63,6 +63,11 @@ export function describeError(error: unknown, mode: ExecutionMode): FriendlyErro
         action: null,
       };
     }
+    // This site has no judge at the moment, or the edge got no answer; the message says which.
+    if (error.code === "UNAVAILABLE") {
+      const message = `${error.message} Your code is saved.`;
+      return { title: "The judge is unavailable", message, action: "retry" };
+    }
   }
   return {
     title: "The judge is unavailable",
@@ -94,7 +99,7 @@ export function describeUnsaved(error: unknown): FriendlyError {
   }
   return {
     title,
-    message: "Your code was checked in this browser, but the server could not be reached.",
+    message: "Your code was checked in this browser, but our server could not save the result.",
     action: "retry",
   };
 }

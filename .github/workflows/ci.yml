@@ -62,6 +62,22 @@ jobs:
           pnpm --filter @tensordojo/api db:migrate:prod
           pnpm --filter @tensordojo/api db:seed:prod
 
+      - name: Build the API's container and run it as production does
+        run: |
+          docker build -f apps/api/Dockerfile -t tensordojo-api .
+          secret=$(openssl rand -hex 32)
+          docker run -d --name api --network host \
+            -e PORT=4999 -e DATABASE_URL \
+            -e BETTER_AUTH_SECRET="$(openssl rand -hex 32)" -e ORIGIN_SECRET="$secret" \
+            -e WEB_ORIGIN=https://site.example -e BETTER_AUTH_URL=https://site.example \
+            -e TRUSTED_IP_HEADER=x-client-ip tensordojo-api
+          trap 'docker logs api' EXIT
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors localhost:4999/api/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:4999/api/problems)" = 404
+          curl -fsS -H "x-origin-secret: $secret" "localhost:4999/api/problems?pageSize=1" | grep -q '"total"'
+          docker stop --time 10 api
+          test "$(docker inspect -f '{{.State.ExitCode}}' api)" = 0
+
       # Without the runner image the judge's Docker sandbox tests skip and prove nothing.
       - name: Build judge runner image
         run: docker build -f apps/judge/runner/Dockerfile -t tensordojo-runner:py312 apps/judge

@@ -214,6 +214,9 @@ describe("PATCH /api/me/username", () => {
     expect(limited.status).toBe(429);
     expect((await errorOf(limited)).code).toBe("RATE_LIMITED");
     expect(Number(limited.headers.get("Retry-After"))).toBe(24 * 60 * 60);
+    // Another copy of the API, or this one restarted, knows about the change too.
+    const restarted = profilesApp(db, () => clock);
+    expect((await patchUsername(cookie, { username: "second-name" }, restarted)).status).toBe(429);
 
     clock = new Date("2026-03-02T12:00:01Z");
     expect((await patch("second-name")).status).toBe(200);

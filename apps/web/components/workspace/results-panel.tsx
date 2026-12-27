@@ -429,7 +429,8 @@ export function ResultsPanel({
             result={outcome.result}
             onRetry={onRetry}
             program={program}
-            place={place}
+            // The city lights a block once the solve is saved.
+            place={outcome.status === "unsaved" ? undefined : place}
           />
           {outcome.status === "unsaved" ? (
             <ErrorNotice

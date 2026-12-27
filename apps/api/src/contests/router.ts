@@ -174,7 +174,7 @@ const limitIntegrityBody = bodyLimit({
  *                                                  registered, while running. Write-only.
  *
  * Integrity batches are rate-limited per user in this process's memory, like the run/submit
- * limits: each API process counts on its own, so move it to shared storage before scaling out.
+ * limits (execution/rate-limit.ts says why that is enough with several copies of the API).
  */
 export function contestsRouter({
   submit,

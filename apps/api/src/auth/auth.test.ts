@@ -1,7 +1,7 @@
 import { handleOAuthUserInfo } from "better-auth/oauth2";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { account, user } from "../db/index.js";
+import { account, rateLimit, user } from "../db/index.js";
 import { createTestDb, type TestDb } from "../db/testing.js";
 import { parseEnv } from "../env.js";
 import { createAuth } from "./auth.js";
@@ -217,6 +217,35 @@ describe("sign-in", () => {
     }
 
     expect(statuses).toEqual([401, 401, 401, 429]);
+  });
+
+  // Catches: the counts living in one process, so every copy of the API, or a restart, gives a
+  // password guesser a fresh start. The full count is written by hand, as another copy would have:
+  // better-auth's in-memory store is shared by every instance in this process.
+  it("counts in the database, across copies of the API", async () => {
+    const { email } = await signUp();
+    const [used, fresh] = [nextIp(), nextIp()];
+    const attempt = (ip: string) =>
+      post("/api/auth/sign-in/email", { email, password: "wrong" }, { ip });
+    await attempt(fresh);
+    const rows = await testDb.db.select().from(rateLimit);
+    const row = rows.find((r) => r.key.includes(fresh))!;
+    expect(row.count).toBe(1);
+    const key = row.key.replace(fresh, used);
+    await testDb.db.insert(rateLimit).values({ ...row, id: "other-copy", key, count: 3 });
+
+    const refused = await attempt(used);
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+
+  // Catches: made-up paths each leaving a row, until the database is full.
+  it("stores nothing for paths that do not exist", async () => {
+    const before = await testDb.db.$count(rateLimit);
+    for (const path of ["/made-up-1", "/callback/made-up", "/sign%2Din/email", "/sign-in/email/"]) {
+      expect((await post(`/api/auth${path}`, {})).status, path).toBe(404);
+    }
+    expect(await testDb.db.$count(rateLimit)).toBe(before);
   });
 });
 

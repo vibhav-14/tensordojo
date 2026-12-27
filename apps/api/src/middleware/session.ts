@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { AUTH_BASE_PATH, type Auth } from "../auth/auth.js";
 import type { AppEnv, SessionUser } from "../env.js";
 
-const HEALTH_PATH = "/api/health";
+export const HEALTH_PATH = "/api/health";
 
 type AuthUser = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>["user"];
 

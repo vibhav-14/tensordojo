@@ -5,7 +5,17 @@
 // accounts, submissions and solved rows. Problems are never deleted (they are
 // archived), so references to a problem restrict instead.
 import { sql } from "drizzle-orm";
-import { boolean, check, index, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
 
 export const planEnum = pgEnum("plan", ["free", "pro"]);
 
@@ -25,6 +35,8 @@ export const user = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
     username: text("username").unique(),
+    /** When the username was last set; changing it is limited to once a day. */
+    usernameChangedAt: timestamptz("username_changed_at"),
     plan: planEnum("plan").notNull().default("free"),
   },
   (t) => [check("user_username_lowercase", sql`${t.username} = lower(${t.username})`)],
@@ -90,3 +102,15 @@ export const verification = pgTable(
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
+
+/**
+ * better-auth's counters per client address and endpoint, in the database so that every copy of
+ * the API shares them. better-auth deletes old rows itself; losing the table's contents is harmless.
+ */
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  /** Milliseconds since 1970. */
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});

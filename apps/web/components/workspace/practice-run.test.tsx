@@ -91,7 +91,7 @@ interface Sent {
   body: unknown;
 }
 let sent: Sent[];
-let answers: Record<string, () => Response>;
+let answers: Record<string, () => Response | Promise<Response>>;
 const ok = (data: unknown) => Response.json({ status: "success", data });
 const failure = (status: number, code: string, message: string) =>
   Response.json({ status: "error", code, message }, { status });
@@ -236,6 +236,32 @@ it("shows a result it could not save, and saves just that on request", async () 
   expect(screen.queryByText("This result is not saved yet")).toBeNull();
   expect(at("/practice")[1]!.body).toEqual(first);
   expect(workers).toHaveLength(ran);
+});
+
+// Catches: saving again looking as if the code were graded again.
+it("says when only the saving is left", async () => {
+  answers["/practice"] = () => failure(500, "INTERNAL", "Broken");
+  const user = open();
+  await user.click(press("Submit"));
+  await screen.findByText("This result is not saved yet");
+  let save: (answer: Response) => void = () => {};
+  answers["/practice"] = () => new Promise<Response>((resolve) => (save = resolve));
+  await user.click(press("Save again"));
+  expect(await screen.findByText("Saving your result…")).toBeVisible();
+  save(ok({ submissionId: "s1", firstSolve: true }));
+  expect(await screen.findByText("First solve!")).toBeVisible();
+});
+
+it("says so when the site has no judge", async () => {
+  const message = "This site has no judge at the moment.";
+  answers[""] = () => ok({ ...PROBLEM, runsIn: "judge" });
+  answers["/tests"] = () => failure(409, "VALIDATION", "This problem now runs on our server.");
+  answers["/run"] = () => failure(503, "UNAVAILABLE", message);
+  const user = open();
+  await user.click(press("Run"));
+  await screen.findByText("This problem has just changed");
+  await user.click(press("Try again"));
+  expect(await screen.findByText(`${message} Your code is saved.`)).toBeVisible();
 });
 
 it("does not blame the judge when the tests cannot be loaded", async () => {
