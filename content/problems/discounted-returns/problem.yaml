@@ -1,0 +1,22 @@
+slug: discounted-returns
+title: "Discounted Returns"
+difficulty: easy
+tags: [reinforcement-learning]
+company: Google DeepMind
+function:
+  name: discounted_returns
+  parameters:
+    - name: episodes
+      type: "list[list[float]]"
+      description: "The rewards of each episode, in the order they were received."
+      example: "[[0, 0, 1], [1, 1]]"
+    - name: discount
+      type: "float"
+      description: "The discount factor, from 0 to 1."
+      example: "0.5"
+  returns:
+    type: "list[float]"
+    description: "The return of each episode."
+is_premium: false
+visualization: null
+related: [q-learning-agent, lag-features]

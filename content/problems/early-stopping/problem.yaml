@@ -1,0 +1,38 @@
+slug: early-stopping
+title: "Early Stopping"
+difficulty: medium
+tags: [optimization, regression]
+company: Google DeepMind
+function:
+  name: early_stopping
+  parameters:
+    - name: phi_train
+      type: "list[list[float]]"
+      description: "The training features, one row per sample."
+      example: "[[1], [2]]"
+    - name: y_train
+      type: "list[float]"
+      description: "The training targets."
+      example: "[2, 4]"
+    - name: phi_val
+      type: "list[list[float]]"
+      description: "The validation features."
+      example: "[[1]]"
+    - name: y_val
+      type: "list[float]"
+      description: "The validation targets."
+      example: "[1.5]"
+    - name: learning_rate
+      type: "float"
+      description: "The learning rate of gradient descent."
+      example: "0.05"
+    - name: num_steps
+      type: "int"
+      description: "The most gradient steps to take."
+      example: "10"
+  returns:
+    type: "dict"
+    description: "`weights`, their `val_loss`, and `steps`: how many gradient steps they took."
+is_premium: false
+visualization: null
+related: [linear-regression-gd-step, ridge-closed-form, polynomial-features]

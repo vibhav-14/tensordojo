@@ -1,0 +1,38 @@
+slug: graph-attention
+title: "Graph Attention"
+difficulty: hard
+tags: [neural-networks, linear-algebra]
+company: Google DeepMind
+function:
+  name: graph_attention
+  parameters:
+    - name: nodes
+      type: "list[list[float]]"
+      description: "The features of each node, F numbers per row."
+      example: "[[0], [2], [4], [6]]"
+    - name: senders
+      type: "list[int]"
+      description: "The node each edge starts from."
+      example: "[0, 1, 2, 3, 0]"
+    - name: receivers
+      type: "list[int]"
+      description: "The node each edge goes to."
+      example: "[1, 2, 0, 0, 3]"
+    - name: w
+      type: "list[list[float]]"
+      description: "The weight matrix, F' rows of F numbers."
+      example: "[[1]]"
+    - name: a
+      type: "list[float]"
+      description: "The attention vector, 2 F' numbers."
+      example: "[0, 0]"
+    - name: negative_slope
+      type: "float"
+      description: "The slope of LeakyReLU for negative inputs."
+      example: "0.2"
+  returns:
+    type: "list[list[float]]"
+    description: "The new features, one row of F' numbers per node."
+is_premium: false
+visualization: null
+related: [graph-convolution, stable-softmax, leaky-relu]

@@ -1,0 +1,22 @@
+slug: posterior-belief
+title: "Posterior Belief"
+difficulty: easy
+tags: [probability]
+company: Google DeepMind
+function:
+  name: posterior_belief
+  parameters:
+    - name: activity
+      type: "list[float]"
+      description: "How much data each source produces, in any unit."
+      example: "[1, 100]"
+    - name: likelihoods
+      type: "list[float]"
+      description: "The probability that each source generates a sample like x."
+      example: "[0.3, 0.01]"
+  returns:
+    type: "dict"
+    description: "`posterior`: the belief in each source, and `likelihood`: the likelihood of the data point."
+is_premium: false
+visualization: null
+related: [gmm-responsibilities, em-gaussian-mixture, multinomial-naive-bayes]
