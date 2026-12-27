@@ -15,6 +15,8 @@ export default tseslint.config(
       "content/**",
       "**/public/pyodide/**",
       "**/public/python/**",
+      "**/.wrangler/**",
+      "apps/web/out/**",
     ],
   },
   js.configs.recommended,

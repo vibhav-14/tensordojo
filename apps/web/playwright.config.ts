@@ -64,7 +64,7 @@ export default defineConfig({
         PORT: String(API_PORT),
         DATABASE_URL: `pglite://${process.env.E2E_DB_DIR}`,
         WEB_ORIGIN: baseURL,
-        BETTER_AUTH_URL: apiURL,
+        BETTER_AUTH_URL: baseURL,
         TRUSTED_IP_HEADER: E2E_CLIENT_IP_HEADER,
         JUDGE_URL: `http://127.0.0.1:${JUDGE_PORT}`,
         // Empty means unset: keeps Google off whatever a local .env says.
@@ -72,13 +72,17 @@ export default defineConfig({
         GOOGLE_CLIENT_SECRET: "",
       },
     },
-    // Production build, so the tests see what users get (no dev overlay, real font loading).
+    // The site as it is published: its pages built from the API above (servers start one after the
+    // other), then served with the API behind them by Cloudflare's own runtime.
     {
-      command: `pnpm exec next build && pnpm exec next start --port ${WEB_PORT}`,
+      command: [
+        "pnpm build",
+        `pnpm --filter @tensordojo/edge exec wrangler dev --port ${WEB_PORT} --var API_ORIGIN:${apiURL} --var ORIGIN_SECRET:not-checked-here`,
+      ].join(" && "),
       url: baseURL,
-      timeout: 240_000,
+      timeout: 300_000,
       reuseExistingServer: false,
-      env: { NEXT_PUBLIC_API_URL: apiURL, API_URL: apiURL },
+      env: { NEXT_PUBLIC_API_URL: "", API_URL: apiURL, SITE_URL: baseURL },
     },
   ],
 });

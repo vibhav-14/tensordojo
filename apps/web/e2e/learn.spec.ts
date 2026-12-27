@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Page } from "@playwright/test";
 import type { CourseDto, CourseSummaryDto, LessonDto } from "@tensordojo/shared";
 import { E2E_API_URL, E2E_CLIENT_IP_HEADER } from "../playwright.config";
-import { expect, test } from "./fixtures";
+import { expect, expectNoSuchPage, test } from "./fixtures";
 
 // Runs against the suite's real API and seeded database (playwright.config.ts), over the real
 // study content. Other specs add users to the same database, so signed-in tests make their own.
@@ -290,18 +290,9 @@ test("a reader marks a lesson complete and the course pages show it", async ({ p
   );
 });
 
-test("an unknown course or lesson shows a not-found page", async ({ page }) => {
-  // The root loading boundary streams every page, so a not-found page arrives with status
-  // 200 (and a noindex tag); the page itself is what a reader sees.
-  await page.goto("/learn/no-such-course");
-  await expect(page.getByRole("heading", { name: "We could not find that course" })).toBeVisible();
-
-  await page.goto(`/learn/${MATHS_SLUG}/no-such-lesson`);
-  await expect(page.getByRole("heading", { name: "We could not find that lesson" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "See all courses" })).toHaveAttribute(
-    "href",
-    "/learn",
-  );
+test("an unknown course or lesson shows the not-found page", async ({ page, consoleErrors }) => {
+  await expectNoSuchPage(page, consoleErrors, "/learn/no-such-course");
+  await expectNoSuchPage(page, consoleErrors, `/learn/${MATHS_SLUG}/no-such-lesson`);
 });
 
 const PAGES = [

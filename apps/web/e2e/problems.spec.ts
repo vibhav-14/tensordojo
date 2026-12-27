@@ -4,7 +4,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import type { ProblemDetailDto, ProblemListDto, TagDto } from "@tensordojo/shared";
 import { TOWERS_HEIGHT } from "../components/problems/towers-height";
 import { E2E_API_URL } from "../playwright.config";
-import { expect, test } from "./fixtures";
+import { expect, forgive, test } from "./fixtures";
 
 // Runs against the suite's API and seeded database (playwright.config.ts). Other specs add
 // users to the same database, so nothing here depends on who else exists, and the signed-in
@@ -141,24 +141,21 @@ test("a visitor's towers claim no progress", async ({ page }) => {
   await expect(towers(page).getByText("solved")).toHaveCount(0);
 });
 
-test("the filters show what they are set to before the scripts load", async ({
+// Catches: a published page that is an empty shell until its scripts run.
+test("the whole list and its towers are there before the scripts load", async ({
   page,
   request,
   consoleErrors,
 }) => {
   await page.route("**/_next/static/chunks/**/*.js", (route) => route.abort());
-  await page.goto("/problems?tag=probability&difficulty=easy");
-  await expect(page.getByRole("combobox", { name: "Topic" })).toHaveText(
-    await topicOption(request, "probability"),
-  );
-  await expect(page.getByRole("radio", { name: "Easy" })).toBeChecked();
+  await page.goto("/problems");
+  await expect(titles(page)).toHaveText(titlesOf(await listFor(request)));
   // The towers are plain links, so they work already.
   await towers(page).getByRole("link", { name: "Metrics" }).click();
-  await expect(page).toHaveURL(/\/problems\?difficulty=easy&tag=metrics$/);
+  await expect(page).toHaveURL(/\/problems\?tag=metrics$/);
   await page.waitForLoadState("load");
   // The browser logs each script it was refused; the fixture must still catch anything else.
-  const unexpected = consoleErrors.filter((message) => !message.includes("/_next/static/chunks/"));
-  consoleErrors.splice(0, consoleErrors.length, ...unexpected);
+  await forgive(consoleErrors, "/_next/static/chunks/");
 });
 
 test("filters chosen before the scripts load still narrow the list", async ({ page, request }) => {

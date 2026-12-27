@@ -22,3 +22,5 @@ apps/web/public/python/
 apps/web/out/
 apps/web/public/_headers
 apps/web/public/_redirects
+# What `wrangler dev` keeps between runs
+apps/edge/.wrangler/

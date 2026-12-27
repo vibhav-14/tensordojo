@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { PerspectiveCamera, Vector3 } from "three";
-import { expect, test } from "./fixtures";
+import { expect, expectNoSuchPage, test } from "./fixtures";
 
 // Headless Chromium may or may not have WebGL, so nothing here depends on the 3-D view except
 // the test that checks for it first. Tests that compare states start paused, through reduced
@@ -290,14 +290,8 @@ test("with WebGL the arm's target can be dragged across the table", async ({ pag
   await expect(page.locator('p[role="status"]')).toContainText("x −0.80 m, y −0.60 m");
 });
 
-test("an unknown simulation is a 404 with a way back", async ({ page, consoleErrors }) => {
-  const response = await page.goto("/sims/no-such-sim");
-  expect(response!.status()).toBe(404);
-  await expect(page.getByRole("heading", { name: /could not find that simulation/ })).toBeVisible();
-  // The browser logs the 404 itself as an error; the fixture must still catch any other.
-  await expect.poll(() => consoleErrors.length).toBeGreaterThan(0);
-  const unexpected = consoleErrors.filter((message) => !message.includes("/sims/no-such-sim"));
-  consoleErrors.splice(0, consoleErrors.length, ...unexpected);
+test("an unknown simulation shows the not-found page", async ({ page, consoleErrors }) => {
+  await expectNoSuchPage(page, consoleErrors, "/sims/no-such-sim");
 });
 
 for (const theme of ["dark", "light"] as const) {

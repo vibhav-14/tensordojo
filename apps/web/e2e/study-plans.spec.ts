@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Page } from "@playwright/test";
 import type { ProblemListDto, StudyPlanDto, StudyPlanSummaryDto, TagDto } from "@tensordojo/shared";
 import { E2E_API_URL, E2E_CLIENT_IP_HEADER } from "../playwright.config";
-import { expect, test } from "./fixtures";
+import { expect, expectNoSuchPage, test } from "./fixtures";
 
 // Runs against the suite's real API, judge and seeded database (playwright.config.ts). Other
 // specs add users and solves to the same database, so the signed-in test makes its own user.
@@ -232,20 +232,9 @@ test("a topic page lists exactly the problems with that tag", async ({ page, req
   await expect(main(page).locator("tbody tr a")).toHaveText(titles);
 });
 
-test("an unknown topic or plan shows a not-found page", async ({ page }) => {
-  await page.goto("/problem-list/no-such-topic");
-  await expect(
-    page.getByRole("heading", { name: "We have no problems on that topic" }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "See all topics" })).toHaveAttribute(
-    "href",
-    "/problem-list",
-  );
-
-  await page.goto("/study-plans/no-such-plan");
-  await expect(
-    page.getByRole("heading", { name: "We could not find that study plan" }),
-  ).toBeVisible();
+test("an unknown topic or plan shows the not-found page", async ({ page, consoleErrors }) => {
+  await expectNoSuchPage(page, consoleErrors, "/problem-list/no-such-topic");
+  await expectNoSuchPage(page, consoleErrors, "/study-plans/no-such-plan");
 });
 
 const A11Y_PAGES = [

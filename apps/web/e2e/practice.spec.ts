@@ -151,7 +151,8 @@ test("JavaScript inside the Python worker can only load Python's own files", asy
     const scope = Object.getPrototypeOf(Object.getPrototypeOf(self));
     const get = (url) => scope.fetch.call(self, url, { mode: "no-cors" });
     const attempts = {
-      "our API": () => get("${E2E_API_URL}/api/session"),
+      "our API": () => get("${site}/api/session"),
+      "our API at its own address": () => get("${E2E_API_URL}/api/session"),
       "a page of ours": () => get("${site}/problems"),
       "another site": () => get("https://example.com/"),
       "a module of ours": () => import("${site}/_next/any.js"),

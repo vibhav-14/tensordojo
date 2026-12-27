@@ -73,7 +73,7 @@ describe("useViewerQuery", () => {
   // Catches: the visitors' copy taken for the learner's own while that is loading.
   it("shows a learner the visitors' copy as such, then their own", async () => {
     session = signedIn("alice");
-    let send = (text: string) => void text;
+    let send: (text: string) => void = () => {};
     answer = () => new Promise((resolve) => (send = resolve));
     const { result } = setup(useGreeting);
     await waitFor(() => expect(asked).toEqual(["alice"]));

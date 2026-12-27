@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page, Request } from "@playwright/test";
 import type { RunResultDto, SubmitResultDto } from "@tensordojo/shared";
 import { E2E_CLIENT_IP_HEADER } from "../playwright.config";
-import { expect, test } from "./fixtures";
+import { expect, expectNoSuchPage, test } from "./fixtures";
 
 // The problem detail comes from the real API (server-side, seeded catalogue). Run, submit and
 // submissions are mocked in the browser, so the tests need no judge and can stage any outcome,
@@ -175,15 +175,8 @@ test("opens a problem from the catalogue with its statement and starter code", a
   await expect(page.getByRole("tab", { name: "Case 1" })).toBeVisible();
 });
 
-// The status is 200, not 404: the loading boundary has already streamed the shell by the time
-// the page finds out, so Next can only swap in the not-found UI (and mark it noindex).
-test("an unknown problem shows the not-found page", async ({ page }) => {
-  await page.goto("/problems/no-such-problem");
-  await expect(page.getByRole("heading", { name: "We could not find that problem" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Browse problems" })).toHaveAttribute(
-    "href",
-    "/problems",
-  );
+test("an unknown problem shows the not-found page", async ({ page, consoleErrors }) => {
+  await expectNoSuchPage(page, consoleErrors, "/problems/no-such-problem");
 });
 
 test("sign up from the prompt, run, add a bad custom case, submit and keep the code", async ({

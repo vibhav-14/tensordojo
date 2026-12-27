@@ -9,6 +9,7 @@ import { SIMS } from "@/components/sims/sims";
 const findSim = (key: string) => SIMS.find((sim) => sim.key === key) ?? notFound();
 
 export const generateStaticParams = () => SIMS.map(({ key }) => ({ key }));
+export const dynamicParams = false;
 
 export async function generateMetadata({ params }: PageProps<"/sims/[key]">): Promise<Metadata> {
   const { title, summary } = findSim((await params).key);
