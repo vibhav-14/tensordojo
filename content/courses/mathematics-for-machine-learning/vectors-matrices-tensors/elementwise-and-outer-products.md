@@ -4,7 +4,7 @@ title: "Hadamard, outer and Kronecker products"
 summary: "Tell the element-wise product apart from the matrix product, build rank-one matrices with the outer product, meet the Kronecker product in outline, and see where each appears in gates and weight gradients."
 estimated_minutes: 15
 prerequisites: [matrix-multiplication]
-problems: [sigmoid]
+problems: [sigmoid, tensor-product]
 notation: [hadamard-product, outer-product, kronecker-product]
 ---
 
