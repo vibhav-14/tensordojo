@@ -12,7 +12,6 @@ import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import type { Db } from "../db/index.js";
 import type { AppEnv } from "../env.js";
-import { createRateLimiter } from "../execution/rate-limit.js";
 import { requireUser } from "../middleware/session.js";
 import { toActivityDay, toLeaderboardEntry, toPublicProfile, toUserStats } from "./mappers.js";
 import {
@@ -134,13 +133,10 @@ export interface ProfilesDeps {
  *  - GET   /leaderboard?page=   users with a username, ranked by problems solved.
  *
  * Setting a username is limited to once per 24 hours so handles cannot churn: after choosing
- * one, the next change is possible a day later. The limit lives in this process's memory (a
- * restart forgets it and several API processes would each allow a change); the conditional
- * update in setUsername still keeps racing requests from one user to a single change.
+ * one, the next change is possible a day later (setUsername, in one conditional update).
  * A released username can be claimed by anyone at once (accepted for Phase B).
  */
 export function profilesRouter({ now = () => new Date() }: ProfilesDeps = {}): Hono<AppEnv> {
-  const changeLimiter = createRateLimiter({ max: 1, windowMs: DAY_MS }, () => now().getTime());
   const router = new Hono<AppEnv>();
   router.use("/me/*", noStore);
   router.use("/profiles/*", publicWhenAnonymous);
@@ -155,27 +151,21 @@ export function profilesRouter({ now = () => new Date() }: ProfilesDeps = {}): H
     const caller = c.get("user");
     if (caller.username === username) return ok({ username });
 
-    // Every set takes the day's slot, the first claim included, so parallel requests cannot
-    // each slip a name through; a set that does not happen gives the slot back.
-    const db = c.get("db");
-    const slot = changeLimiter.take(caller.id);
-    if (!slot.ok) {
+    const at = now();
+    const outcome = await setUsername(c.get("db"), caller.id, username, caller.username, {
+      now: at,
+      cooldownMs: DAY_MS,
+    });
+    if (typeof outcome === "object") {
       const res = fail(
         "You can change your username once a day. Please try again later.",
         "RATE_LIMITED",
         429,
       );
-      res.headers.set("Retry-After", String(slot.retryAfterSeconds));
+      const waitMs = outcome.changeableAt.getTime() - at.getTime();
+      res.headers.set("Retry-After", String(Math.max(1, Math.ceil(waitMs / 1000))));
       return res;
     }
-    let outcome: Awaited<ReturnType<typeof setUsername>>;
-    try {
-      outcome = await setUsername(db, caller.id, username, caller.username);
-    } catch (error) {
-      changeLimiter.refund(caller.id, slot.at);
-      throw error;
-    }
-    if (outcome !== "ok") changeLimiter.refund(caller.id, slot.at);
     if (outcome === "taken") {
       return fail("That username is taken. Please choose another.", "VALIDATION", 409);
     }

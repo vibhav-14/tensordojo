@@ -30,6 +30,32 @@ describe("GET /api/health", () => {
   });
 });
 
+describe("with an origin secret", () => {
+  const guarded = createApp({
+    webOrigin: WEB_ORIGIN,
+    exposeErrorDetails: false,
+    originSecret: "the-secret-the-edge-sends-0123456789",
+  });
+  const ask = (path: string, headers: Record<string, string> = {}) =>
+    guarded.request(path, { headers });
+
+  // Catches: someone who finds the API's own address getting around the edge and its limits.
+  it("answers only requests that came through the edge", async () => {
+    const paths = ["/api/labs", "/api/session", "/api/auth/sign-in/email", "/api//labs"];
+    for (const path of paths) {
+      expect((await ask(path)).status, path).toBe(404);
+      expect((await ask(path, { "x-origin-secret": "wrong" })).status, path).toBe(404);
+    }
+    const through = { "x-origin-secret": "the-secret-the-edge-sends-0123456789" };
+    expect((await ask("/api/labs", through)).status).not.toBe(404);
+  });
+
+  // Catches: the host taking the API down because its health check has no secret.
+  it("leaves the health check open", async () => {
+    expect((await ask("/api/health")).status).toBe(200);
+  });
+});
+
 describe("CORS", () => {
   // Catches: the browser refusing every non-simple request (JSON POST, cookies) because the
   // preflight on an API route is not answered.

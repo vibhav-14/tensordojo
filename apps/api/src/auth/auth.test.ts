@@ -218,6 +218,20 @@ describe("sign-in", () => {
 
     expect(statuses).toEqual([401, 401, 401, 429]);
   });
+
+  // Catches: the counts living in one process, so every copy of the API, or a restart, gives a
+  // password guesser a fresh start.
+  it("counts across copies of the API", async () => {
+    const { email } = await signUp();
+    const ip = nextIp();
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const copy = authClient(createAuthApp(testDb.db));
+      const body = { email, password: "wrong" };
+      statuses.push((await copy.post("/api/auth/sign-in/email", body, { ip })).status);
+    }
+    expect(statuses).toEqual([401, 401, 401, 429]);
+  });
 });
 
 describe("sign-out", () => {

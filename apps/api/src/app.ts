@@ -14,6 +14,7 @@ import type { RateLimit } from "./execution/rate-limit.js";
 import { executionRouter, type ExecutionRateLimits } from "./execution/router.js";
 import { labsRouter } from "./labs/router.js";
 import { libraryRouter } from "./library/router.js";
+import { requireOriginSecret } from "./middleware/origin-secret.js";
 import { sessionMiddleware } from "./middleware/session.js";
 import { practiceRouter } from "./practice/router.js";
 import { profilesRouter } from "./profiles/router.js";
@@ -26,11 +27,19 @@ export interface AppConfig {
   webOrigin: string;
   /** Put an unhandled error's message in the 500 response (never in production). */
   exposeErrorDetails: boolean;
+  /** When set, /api answers only requests that carry it in ORIGIN_SECRET_HEADER. */
+  originSecret?: string;
 }
 
 /** The app's settings from the validated environment. */
-export function appConfigFromEnv(env: Pick<Env, "WEB_ORIGIN" | "NODE_ENV">): AppConfig {
-  return { webOrigin: env.WEB_ORIGIN, exposeErrorDetails: env.NODE_ENV !== "production" };
+export function appConfigFromEnv(
+  env: Pick<Env, "WEB_ORIGIN" | "NODE_ENV" | "ORIGIN_SECRET">,
+): AppConfig {
+  return {
+    webOrigin: env.WEB_ORIGIN,
+    exposeErrorDetails: env.NODE_ENV !== "production",
+    originSecret: env.ORIGIN_SECRET,
+  };
 }
 
 /** Services the routes need; tests pass their own (e.g. a PGlite database from createTestDb). */
@@ -50,6 +59,8 @@ export interface AppDeps {
 
 export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
+
+  if (config.originSecret) app.use("/api/*", requireOriginSecret(config.originSecret));
 
   app.use(
     "/api/*",

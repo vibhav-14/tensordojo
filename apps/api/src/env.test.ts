@@ -5,6 +5,7 @@ const SECRET = "x".repeat(32);
 const PRODUCTION = {
   NODE_ENV: "production",
   DATABASE_URL: "postgresql://u:p@db:5432/app",
+  JUDGE_URL: "https://judge.tensordojo.example",
   JUDGE_SECRET: `judge-${SECRET}`,
   BETTER_AUTH_SECRET: `auth-${SECRET}`,
   WEB_ORIGIN: "https://tensordojo.example",
@@ -50,6 +51,17 @@ describe("parseEnv", () => {
     ["BETTER_AUTH_SECRET", parseEnv({}).BETTER_AUTH_SECRET],
   ])("fails in production when %s is %j", (key, value) => {
     expect(() => parseEnv({ ...PRODUCTION, [key]: value })).toThrow(key);
+  });
+
+  // Catches: a deploy without a judge having to make one up, or quietly calling localhost.
+  it("needs no judge in production", () => {
+    const env = parseEnv({ ...PRODUCTION, JUDGE_URL: undefined, JUDGE_SECRET: undefined });
+    expect(env.JUDGE_URL).toBeUndefined();
+  });
+
+  it("refuses an ORIGIN_SECRET that could be guessed", () => {
+    expect(() => parseEnv({ ...PRODUCTION, ORIGIN_SECRET: "short" })).toThrow(/ORIGIN_SECRET/);
+    expect(parseEnv({ ...PRODUCTION, ORIGIN_SECRET: "" }).ORIGIN_SECRET).toBeUndefined();
   });
 
   // Catches: a valid production config being rejected or its values replaced by defaults.

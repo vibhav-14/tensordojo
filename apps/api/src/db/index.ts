@@ -36,7 +36,7 @@ const PGLITE_IN_MEMORY = "memory";
  * in <dir> (relative to the working directory) and `pglite://memory` an in-memory one;
  * env.ts refuses pglite:// in production.
  */
-export function createDb(url: string): DbHandle {
+export function createDb(url: string, { poolMax }: { poolMax?: number } = {}): DbHandle {
   const migrationsFolder = MIGRATIONS_DIR;
   if (url.startsWith(PGLITE_SCHEME)) {
     const location = url.slice(PGLITE_SCHEME.length);
@@ -51,7 +51,11 @@ export function createDb(url: string): DbHandle {
       close: () => client.close(),
     };
   }
-  const pool = new Pool({ connectionString: url, connectionTimeoutMillis: CONNECT_TIMEOUT_MS });
+  const pool = new Pool({
+    connectionString: url,
+    connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+    max: poolMax,
+  });
   // An idle client losing its connection emits "error" on the pool; unhandled, that would
   // crash the process. The pool discards the client and the next query reconnects.
   pool.on("error", (err) => console.error("postgres pool: idle client error", err));

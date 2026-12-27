@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { account, session, user, verification, type Db } from "../db/index.js";
+import { account, rateLimit, session, user, verification, type Db } from "../db/index.js";
 import { EnvError, type Env } from "../env.js";
 
 export const AUTH_BASE_PATH = "/api/auth";
@@ -82,7 +82,7 @@ export function createAuth({ db, env }: { db: Db; env: AuthEnv }) {
   return betterAuth({
     database: drizzleAdapter(db, {
       provider: "pg",
-      schema: { user, session, account, verification },
+      schema: { user, session, account, verification, rateLimit },
     }),
     basePath: AUTH_BASE_PATH,
     secret: env.BETTER_AUTH_SECRET,
@@ -126,8 +126,8 @@ export function createAuth({ db, env }: { db: Db; env: AuthEnv }) {
         plan: { type: ["free", "pro"], required: false, defaultValue: "free", input: false },
       },
     },
-    // Memory storage is per process: enough for one API instance in Phase A.
-    rateLimit: { enabled: true, storage: "memory" },
+    // In the database, because several copies of the API may run and each may restart any time.
+    rateLimit: { enabled: true, storage: "database" },
     advanced: {
       ipAddress: clientIpConfig(env),
       cookiePrefix: "tensordojo",

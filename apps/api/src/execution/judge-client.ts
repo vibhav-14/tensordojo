@@ -42,6 +42,12 @@ export interface JudgeClient {
   health(): Promise<JudgeHealthResponse>;
 }
 
+/** Stands in where no judge is configured: everything that needs one answers "unavailable". */
+export const noJudge: JudgeClient = {
+  execute: () => Promise.reject(new JudgeUnavailableError("no judge is configured")),
+  health: () => Promise.reject(new JudgeUnavailableError("no judge is configured")),
+};
+
 export interface JudgeClientOptions {
   /** Base URL, e.g. http://127.0.0.1:4100. */
   url: string;
