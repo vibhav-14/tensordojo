@@ -69,6 +69,6 @@ The positives of both groups get exactly the same scores, so there is no penalty
 
 ## Source
 
-Google Machine Learning Education · [Fairness in income prediction](https://github.com/google/eng-edu/blob/b2e60904ada0e8c238c519d53567a8c8667d189f/ml/cc/exercises/fairness_income.ipynb) · [Apache License 2.0](https://github.com/google/eng-edu/blob/b2e60904ada0e8c238c519d53567a8c8667d189f/LICENSE)
+Google Machine Learning Education · [Addressing Bias and Fairness Issues in ML Models](https://github.com/google/eng-edu/blob/b2e60904ada0e8c238c519d53567a8c8667d189f/ml/cc/exercises/fairness_income.ipynb) · [Apache License 2.0](https://github.com/google/eng-edu/blob/b2e60904ada0e8c238c519d53567a8c8667d189f/LICENSE)
 
 Copyright 2024 Google LLC. The explanation is Google's. The notebook creates the two subsets as an exercise and leaves the loss to Google's library [TensorFlow Model Remediation](https://github.com/tensorflow/model-remediation/blob/98e1f9b47d6da43391a2fd2efa33e5e30e0231c9/tensorflow_model_remediation/min_diff/losses/mmd_loss.py) (Copyright 2022 Google LLC, [Apache License 2.0](https://github.com/tensorflow/model-remediation/blob/98e1f9b47d6da43391a2fd2efa33e5e30e0231c9/LICENSE)). This problem follows that code, which also leaves out the square root of the MMD. TensorDojo wrote out the formulas and made the kernel length an input; the library's default is 0.1. The examples and tests are new.

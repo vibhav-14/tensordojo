@@ -78,6 +78,25 @@
   },
   {
     "id": "test-5",
+    "name": "negative coordinates, decimals are cut off",
+    "inputs": {
+      "train_locations": [
+        [-5.8, -3.9],
+        [-4.2, -1.5],
+        [-2.6, -2.2]
+      ],
+      "train_labels": [3, 5, 13],
+      "test_locations": [
+        [-3.5, -2.3],
+        [-2.9, -2.9]
+      ],
+      "resolution": 1
+    },
+    "expected": [7.0, 13.0],
+    "is_public": false
+  },
+  {
+    "id": "test-6",
     "name": "a single bucket",
     "inputs": {
       "train_locations": [
@@ -96,8 +115,8 @@
     "is_public": false
   },
   {
-    "id": "test-6",
-    "name": "around zero, decimals are cut off",
+    "id": "test-7",
+    "name": "buckets around zero",
     "inputs": {
       "train_locations": [
         [-1.8, -1.6],
@@ -119,7 +138,7 @@
     "is_public": false
   },
   {
-    "id": "test-7",
+    "id": "test-8",
     "name": "latitude and longitude are not interchangeable",
     "inputs": {
       "train_locations": [
@@ -140,7 +159,7 @@
     "is_public": false
   },
   {
-    "id": "test-8",
+    "id": "test-9",
     "name": "California",
     "inputs": {
       "train_locations": [
@@ -344,7 +363,7 @@
     "is_public": false
   },
   {
-    "id": "test-9",
+    "id": "test-10",
     "name": "two degrees",
     "inputs": {
       "train_locations": [
@@ -443,7 +462,7 @@
     "is_public": false
   },
   {
-    "id": "test-10",
+    "id": "test-11",
     "name": "one training location",
     "inputs": {
       "train_locations": [

@@ -44,7 +44,7 @@ There is one week. Day 2 stands out with a mean of 90, although the largest sing
 
 ## Constraints
 
-- 1 to 200 weeks of 2 to 31 days, and at most 5,000 values in total. The weeks are complete.
+- 1 to 200 weeks of 3 to 31 days, and at most 5,000 values in total. The weeks are complete.
 - Values are at most $10^6$ in size.
 - In every test, one day has a clearly larger difference than all others.
 - Answers are compared with a relative tolerance of $10^{-6}$ and an absolute tolerance of $10^{-8}$.

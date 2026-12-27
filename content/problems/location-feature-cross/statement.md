@@ -28,7 +28,7 @@ A list with the prediction for each test location.
 
 ## Rules
 
-1. The boundaries come from the training set only. Test locations can lie outside its range. They fall in the first or last bucket.
+1. The boundaries come from the training set only. Test locations can lie outside its range, and the same bucket rule applies to them.
 2. A cell without training examples learns nothing. Predict the mean of all training labels there.
 
 ## Examples

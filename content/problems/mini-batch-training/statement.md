@@ -63,6 +63,7 @@ A batch size of 3 covers the same dataset in one iteration per epoch.
 ## Constraints
 
 - 1 to 1,000 examples, and `batch_size` is between 1 and the number of examples.
+- The learning rate is at least 0.
 - Up to 1,000 epochs and at most 20,000 iterations in total.
 - With 0 epochs, `rmse` is empty.
 - No loss overflows.
@@ -72,4 +73,4 @@ A batch size of 3 covers the same dataset in one iteration per epoch.
 
 Google Machine Learning Education · [Simple Linear Regression with Synthetic Data](https://github.com/google/eng-edu/blob/b2e60904ada0e8c238c519d53567a8c8667d189f/ml/cc/exercises/linear_regression_with_synthetic_data.ipynb) · [Apache License 2.0](https://github.com/google/eng-edu/blob/b2e60904ada0e8c238c519d53567a8c8667d189f/LICENSE)
 
-Copyright 2020 Google LLC. The explanation of batches and epochs is Google's, from task 5 of the notebook. Google uses the RMSprop optimizer, random starting values and shuffled examples; TensorDojo asks for plain gradient descent with fixed ones, so that everybody gets the same result. Three hidden tests use Google's dataset of 12 examples. The examples and the other tests are new.
+Copyright 2020 Google LLC. The explanation of batches and epochs is Google's, from task 5 of the notebook. Google uses the RMSprop optimizer, random starting values and shuffled examples; TensorDojo asks for plain gradient descent with fixed starting values and a fixed order, so that everybody gets the same result. Three hidden tests use Google's dataset of 12 examples. The examples and the other tests are new.

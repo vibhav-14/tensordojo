@@ -28,7 +28,7 @@ function:
       example: "2"
   returns:
     type: "dict"
-    description: "The trained `weight` and `bias`, and `rmse`: the loss after each epoch."
+    description: "The trained `weight` and `bias`, and `rmse`: the root mean squared error after each epoch."
 is_premium: false
 visualization: null
 related: [linear-regression-gd-step, early-stopping, exploding-loss]

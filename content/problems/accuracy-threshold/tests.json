@@ -81,7 +81,7 @@
   },
   {
     "id": "test-6",
-    "name": "three-way tie, thresholds not sorted",
+    "name": "a four-way tie, thresholds not sorted",
     "inputs": {
       "labels": [0, 1, 1, 0, 1],
       "scores": [0.2, 0.9, 0.7, 0.8, 0.1],

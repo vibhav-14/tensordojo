@@ -50,7 +50,8 @@ All features are 0, so only the bias learns. The learning rate 0.99 swings from 
 
 - 1 to 1,000 examples with 1 to 20 features. Features are at most $10^4$ in size.
 - 1 to 100 learning rates, all positive. In every test, they are clearly above or below the limit.
-- Answers are compared with a relative tolerance of $10^{-6}$ and an absolute tolerance of $10^{-8}$.
+- Answers are compared with a relative tolerance of $10^{-6}$, because a limit can be very small.
+
 
 ## Source
 

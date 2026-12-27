@@ -17,6 +17,9 @@ function:
   returns:
     type: "dict"
     description: "`limit`: the largest learning rate that is safe, and `explodes`: one boolean per learning rate."
+tolerance:
+  rtol: 1.0e-6
+  atol: 1.0e-18
 is_premium: false
 visualization: null
-related: [mini-batch-training, linear-regression-gd-step, gradient-limit]
+related: [mini-batch-training, linear-regression-gd-step, ridge-closed-form]
