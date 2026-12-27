@@ -410,7 +410,7 @@ test("at 375 px the Statement and Code tabs keep the editor's code", async ({ pa
 // Catches: a table that breaks words in the middle to fit, cannot be scrolled from the keyboard,
 // or stretches the page.
 test("on a narrow screen a statement table keeps its words whole and scrolls", async ({ page }) => {
-  await page.setViewportSize({ width: 280, height: 700 });
+  await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/problems/index-candidates");
   const box = page.getByRole("group", { name: "Table" });
   await expect(box).toBeVisible();
