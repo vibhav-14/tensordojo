@@ -1,0 +1,172 @@
+[
+  {
+    "id": "test-1",
+    "name": "one positive in each group",
+    "inputs": {
+      "labels": [1, 1, 0],
+      "predictions": [0.8, 0.6, 0.3],
+      "sensitive": [true, false, true],
+      "loss_weight": 1,
+      "kernel_length": 0.1
+    },
+    "expected": {
+      "cross_entropy": 0.3635480396729776,
+      "min_diff": 1.9633687222225316,
+      "total": 2.326916761895509
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-2",
+    "name": "the same scores in both groups",
+    "inputs": {
+      "labels": [1, 1, 1, 1, 0],
+      "predictions": [0.7, 0.4, 0.4, 0.7, 0.2],
+      "sensitive": [true, true, false, false, false],
+      "loss_weight": 1,
+      "kernel_length": 0.1
+    },
+    "expected": {
+      "cross_entropy": 0.5538149805879969,
+      "min_diff": 0.0,
+      "total": 0.5538149805879969
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-3",
+    "name": "a small weight",
+    "inputs": {
+      "labels": [1, 0, 1, 1],
+      "predictions": [0.5, 0.25, 0.75, 0.9],
+      "sensitive": [true, true, false, false],
+      "loss_weight": 0.5,
+      "kernel_length": 0.5
+    },
+    "expected": {
+      "cross_entropy": 0.34346796028033333,
+      "min_diff": 0.6508723855211608,
+      "total": 0.6689041530409137
+    },
+    "is_public": true
+  },
+  {
+    "id": "test-4",
+    "name": "groups of different sizes",
+    "inputs": {
+      "labels": [1, 1, 1, 1, 1],
+      "predictions": [0.35, 0.8, 0.85, 0.9, 0.6],
+      "sensitive": [true, false, false, false, false],
+      "loss_weight": 2,
+      "kernel_length": 0.2
+    },
+    "expected": {
+      "cross_entropy": 0.4103341489468959,
+      "min_diff": 1.558369054499362,
+      "total": 3.52707225794562
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-5",
+    "name": "negative examples do not count for the penalty",
+    "inputs": {
+      "labels": [1, 0, 0, 1, 0, 0],
+      "predictions": [0.6, 0.1, 0.95, 0.6, 0.5, 0.02],
+      "sensitive": [true, true, true, false, false, false],
+      "loss_weight": 10,
+      "kernel_length": 0.1
+    },
+    "expected": {
+      "cross_entropy": 0.8060156541035437,
+      "min_diff": 0.0,
+      "total": 0.8060156541035437
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-6",
+    "name": "extreme predictions",
+    "inputs": {
+      "labels": [1, 1, 0, 0],
+      "predictions": [0.001, 0.999, 0.999, 0.001],
+      "sensitive": [true, false, true, false],
+      "loss_weight": 1,
+      "kernel_length": 0.01
+    },
+    "expected": {
+      "cross_entropy": 3.45437788965786,
+      "min_diff": 2.0,
+      "total": 5.454377889657859
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-7",
+    "name": "no weight",
+    "inputs": {
+      "labels": [1, 1, 0],
+      "predictions": [0.3, 0.9, 0.45],
+      "sensitive": [false, true, false],
+      "loss_weight": 0,
+      "kernel_length": 1
+    },
+    "expected": {
+      "cross_entropy": 0.635723440246461,
+      "min_diff": 0.604647347857938,
+      "total": 0.635723440246461
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-8",
+    "name": "80 people",
+    "inputs": {
+      "labels": [1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0],
+      "predictions": [0.575, 0.664, 0.735, 0.681, 0.365, 0.314, 0.213, 0.504, 0.589, 0.37, 0.69, 0.407, 0.278, 0.091, 0.507, 0.509, 0.511, 0.474, 0.224, 0.258, 0.442, 0.202, 0.321, 0.361, 0.243, 0.346, 0.375, 0.126, 0.245, 0.368, 0.454, 0.762, 0.655, 0.656, 0.407, 0.02, 0.684, 0.276, 0.611, 0.265, 0.432, 0.769, 0.353, 0.228, 0.152, 0.339, 0.716, 0.585, 0.392, 0.075, 0.747, 0.517, 0.494, 0.501, 0.425, 0.352, 0.724, 0.503, 0.211, 0.193, 0.496, 0.468, 0.632, 0.135, 0.556, 0.409, 0.485, 0.578, 0.224, 0.352, 0.249, 0.655, 0.341, 0.476, 0.02, 0.333, 0.248, 0.378, 0.444, 0.19],
+      "sensitive": [true, false, true, true, true, false, false, true, false, false, false, false, false, true, true, true, false, false, false, true, true, true, true, true, false, false, false, true, true, false, false, false, false, false, true, true, false, true, false, true, true, true, true, true, true, true, false, true, false, false, false, false, false, true, true, false, true, true, true, false, true, true, false, false, false, false, false, false, false, true, true, true, false, false, false, true, false, false, true, true],
+      "loss_weight": 1,
+      "kernel_length": 0.1
+    },
+    "expected": {
+      "cross_entropy": 0.47528211375149254,
+      "min_diff": 0.0890273448179526,
+      "total": 0.5643094585694451
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-9",
+    "name": "300 people, wide kernel",
+    "inputs": {
+      "labels": [1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0],
+      "predictions": [0.538, 0.512, 0.402, 0.311, 0.307, 0.441, 0.731, 0.295, 0.395, 0.523, 0.724, 0.756, 0.685, 0.218, 0.075, 0.085, 0.559, 0.318, 0.702, 0.419, 0.788, 0.733, 0.314, 0.366, 0.455, 0.755, 0.133, 0.255, 0.411, 0.26, 0.34, 0.322, 0.549, 0.497, 0.507, 0.027, 0.514, 0.609, 0.483, 0.063, 0.375, 0.204, 0.532, 0.898, 0.527, 0.551, 0.239, 0.023, 0.398, 0.644, 0.397, 0.641, 0.493, 0.416, 0.174, 0.67, 0.609, 0.118, 0.263, 0.626, 0.798, 0.581, 0.98, 0.539, 0.293, 0.203, 0.327, 0.282, 0.02, 0.292, 0.598, 0.224, 0.304, 0.057, 0.713, 0.404, 0.67, 0.112, 0.282, 0.227, 0.134, 0.453, 0.503, 0.698, 0.194, 0.494, 0.294, 0.471, 0.487, 0.53, 0.412, 0.526, 0.142, 0.337, 0.299, 0.357, 0.446, 0.648, 0.473, 0.668, 0.743, 0.321, 0.247, 0.647, 0.319, 0.219, 0.585, 0.536, 0.692, 0.564, 0.145, 0.845, 0.102, 0.32, 0.676, 0.422, 0.117, 0.202, 0.422, 0.504, 0.216, 0.263, 0.383, 0.309, 0.304, 0.586, 0.244, 0.534, 0.249, 0.672, 0.614, 0.248, 0.391, 0.038, 0.483, 0.301, 0.462, 0.614, 0.706, 0.361, 0.53, 0.349, 0.792, 0.502, 0.507, 0.513, 0.412, 0.239, 0.441, 0.719, 0.52, 0.611, 0.644, 0.418, 0.436, 0.299, 0.365, 0.2, 0.103, 0.273, 0.644, 0.413, 0.48, 0.282, 0.579, 0.643, 0.809, 0.188, 0.279, 0.624, 0.31, 0.268, 0.108, 0.45, 0.551, 0.497, 0.629, 0.507, 0.48, 0.02, 0.401, 0.463, 0.338, 0.684, 0.296, 0.273, 0.483, 0.185, 0.452, 0.361, 0.683, 0.364, 0.283, 0.23, 0.21, 0.442, 0.774, 0.156, 0.556, 0.611, 0.224, 0.365, 0.291, 0.391, 0.505, 0.717, 0.361, 0.58, 0.304, 0.224, 0.715, 0.411, 0.568, 0.549, 0.619, 0.301, 0.123, 0.179, 0.248, 0.19, 0.595, 0.49, 0.521, 0.583, 0.489, 0.798, 0.279, 0.498, 0.176, 0.039, 0.654, 0.02, 0.436, 0.396, 0.668, 0.122, 0.364, 0.357, 0.798, 0.55, 0.575, 0.02, 0.515, 0.406, 0.165, 0.616, 0.52, 0.375, 0.502, 0.384, 0.1, 0.323, 0.58, 0.3, 0.447, 0.553, 0.02, 0.711, 0.398, 0.446, 0.514, 0.478, 0.344, 0.729, 0.948, 0.574, 0.379, 0.631, 0.058, 0.297, 0.567, 0.474, 0.568, 0.066, 0.755, 0.743, 0.136, 0.854, 0.219, 0.231, 0.589, 0.569, 0.332, 0.861, 0.256, 0.361, 0.392, 0.665, 0.252, 0.732, 0.213, 0.689, 0.02, 0.702, 0.391, 0.276, 0.537, 0.289, 0.02, 0.296],
+      "sensitive": [true, false, false, true, false, true, false, false, false, false, true, true, true, true, false, false, false, true, false, false, false, false, true, true, false, false, false, true, true, true, false, true, true, false, true, true, false, true, true, true, false, false, true, true, true, false, false, true, true, false, false, false, true, true, true, false, true, true, true, false, false, true, false, false, true, true, false, true, false, false, false, false, true, false, false, false, true, true, false, false, false, true, true, true, true, true, true, true, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, true, false, true, false, false, false, false, false, false, false, true, false, true, true, false, false, true, false, true, false, true, false, true, true, false, true, true, true, false, false, true, false, false, true, true, true, true, false, true, true, true, true, false, false, false, false, false, true, false, false, true, false, true, true, true, true, false, false, true, false, true, true, false, false, false, true, false, true, true, false, true, false, false, false, true, true, false, false, false, true, true, false, false, true, false, false, true, true, true, false, false, true, true, false, false, true, true, true, false, true, false, false, true, false, true, false, true, true, true, false, false, true, false, false, true, true, true, true, false, true, false, false, true, true, false, true, false, true, false, false, true, false, false, true, true, true, true, false, true, true, true, false, false, false, false, true, true, true, true, true, true, true, false, true, true, false, false, true, true, true, true, false, true, true, false, true, true, false, false, false, false, false, false, false, false, true, false, false, false, true, false, false, true, false, false, false, false, false, false, true, true, false, true, true, false, false, true],
+      "loss_weight": 1.5,
+      "kernel_length": 0.4
+    },
+    "expected": {
+      "cross_entropy": 0.4608408328135002,
+      "min_diff": 0.04399119521832162,
+      "total": 0.5268276256409826
+    },
+    "is_public": false
+  },
+  {
+    "id": "test-10",
+    "name": "large weight",
+    "inputs": {
+      "labels": [1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1],
+      "predictions": [0.52, 0.441, 0.322, 0.426, 0.124, 0.498, 0.616, 0.411, 0.406, 0.25, 0.229, 0.535, 0.28, 0.859, 0.02, 0.312, 0.311, 0.224, 0.508, 0.57, 0.517, 0.611, 0.214, 0.265, 0.56, 0.625, 0.45, 0.02, 0.176, 0.163, 0.313, 0.579, 0.69, 0.509, 0.524, 0.188, 0.729, 0.103, 0.511, 0.533],
+      "sensitive": [true, false, false, true, false, false, true, false, true, false, false, false, false, false, false, false, true, true, true, false, false, false, true, true, false, false, true, true, false, false, true, true, false, false, false, true, false, false, true, true],
+      "loss_weight": 100,
+      "kernel_length": 10
+    },
+    "expected": {
+      "cross_entropy": 0.45048297839692797,
+      "min_diff": 0.00011481666225843234,
+      "total": 0.4619646446227712
+    },
+    "is_public": false
+  }
+]

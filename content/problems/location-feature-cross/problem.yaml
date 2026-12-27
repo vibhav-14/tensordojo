@@ -1,0 +1,30 @@
+slug: location-feature-cross
+title: "Location as a Feature Cross"
+difficulty: medium
+tags: [data-processing, regression]
+company: Google
+function:
+  name: location_feature_cross
+  parameters:
+    - name: train_locations
+      type: "list[list[float]]"
+      description: "Rows of [latitude, longitude]."
+      example: "[[33.5, -118.2], [35.5, -120.6]]"
+    - name: train_labels
+      type: "list[float]"
+      description: "The label of each training location."
+      example: "[10, 20]"
+    - name: test_locations
+      type: "list[list[float]]"
+      description: "The locations to predict, as [latitude, longitude]."
+      example: "[[33.9, -118.7]]"
+    - name: resolution
+      type: "float"
+      description: "The size of a bucket in degrees."
+      example: "1"
+  returns:
+    type: "list[float]"
+    description: "The prediction for each test location."
+is_premium: false
+visualization: null
+related: [polynomial-features, geohash-encode, best-split]

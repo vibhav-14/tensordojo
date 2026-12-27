@@ -1,0 +1,22 @@
+slug: best-feature
+title: "Best Candidate for a Feature"
+difficulty: easy
+tags: [statistics, regression]
+company: Google
+function:
+  name: best_feature
+  parameters:
+    - name: rows
+      type: "list[list[float]]"
+      description: "The features, one row per example."
+      example: "[[1, 9], [2, 7], [3, 8]]"
+    - name: labels
+      type: "list[float]"
+      description: "The label of each example."
+      example: "[10, 20, 30]"
+  returns:
+    type: "dict"
+    description: "`correlations`: one number per feature, and `best`: the index of the best candidate."
+is_premium: false
+visualization: null
+related: [r2-score, cosine-similarity-matrix, outlier-columns]

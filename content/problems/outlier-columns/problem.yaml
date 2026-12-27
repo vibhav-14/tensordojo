@@ -1,0 +1,26 @@
+slug: outlier-columns
+title: "Columns with Outliers"
+difficulty: easy
+tags: [statistics, data-processing]
+company: Google
+function:
+  name: outlier_columns
+  parameters:
+    - name: rows
+      type: "list[list[float]]"
+      description: "The dataset, one row per example."
+      example: "[[1, 5], [2, 6], [3, 7], [4, 8], [90, 9]]"
+    - name: spread_ratio
+      type: "float"
+      description: "How large the standard deviation must be, as a share of the mean."
+      example: "0.8"
+    - name: tail_ratio
+      type: "float"
+      description: "How much longer the upper tail must be than the lower one."
+      example: "3"
+  returns:
+    type: "list[bool]"
+    description: "One value per column: true if it might contain outliers."
+is_premium: false
+visualization: null
+related: [zscore-outliers, suspect-day, percentile-latency]
