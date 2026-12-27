@@ -65,7 +65,8 @@ export function TopicTowers({ serverViewerId }: { serverViewerId: string | null 
                   frame={frame}
                   className="h-28 w-full transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none"
                 />
-                <span className="text-sm leading-tight font-semibold text-fg">
+                {/* Room for a name on two lines, so the row is as high with short names as with long ones. */}
+                <span className="min-h-14 text-sm leading-tight font-semibold text-fg">
                   {tower.name}
                   <span className="mt-1 block font-normal text-fg-muted tabular-nums">
                     {signedIn ? `${tower.solved} / ${tower.total}` : tower.total}
