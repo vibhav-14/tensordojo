@@ -16,6 +16,7 @@ import { labsRouter } from "./labs/router.js";
 import { libraryRouter } from "./library/router.js";
 import { requireOriginSecret } from "./middleware/origin-secret.js";
 import { sessionMiddleware } from "./middleware/session.js";
+import { signedInCookie } from "./middleware/signed-in-cookie.js";
 import { practiceRouter } from "./practice/router.js";
 import { profilesRouter } from "./profiles/router.js";
 import { roadmapsRouter } from "./roadmaps/router.js";
@@ -82,6 +83,8 @@ export function createApp(config: AppConfig, deps: AppDeps = {}): Hono<AppEnv> {
 
   // Auth: resolve the session for every /api request, then better-auth and /api/me.
   if (deps.auth) {
+    // Outside the session middleware, whose session cookies it repeats.
+    app.use("/api/*", signedInCookie);
     app.use("/api/*", sessionMiddleware(deps.auth));
     app.route("/api", authRouter(deps.auth));
   }

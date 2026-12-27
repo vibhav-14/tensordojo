@@ -249,6 +249,35 @@ describe("sign-in", () => {
   });
 });
 
+describe("the signed-in cookie", () => {
+  const hint = (res: Response) =>
+    res.headers.getSetCookie().filter((c) => c.startsWith("tensordojo.signed_in="));
+
+  // Catches: the site never asking who a signed-in learner is, or asking for every visitor, which
+  // would wake the API for each of them.
+  it("comes and goes with the session, readable by the site", async () => {
+    const { res, cookie } = await signUp();
+    const [set] = hint(res);
+    expect(set).toMatch(/^tensordojo\.signed_in=1;.*Max-Age=[1-9]/);
+    expect(set).not.toMatch(/HttpOnly/i);
+    expect(hint(await get("/api/session", cookie))).toEqual([]);
+
+    const [cleared] = hint(await post("/api/auth/sign-out", {}, { cookie }));
+    expect(cleared).toMatch(/Max-Age=0/);
+  });
+
+  // Catches: a session that ended elsewhere leaving the site asking on every page for good.
+  it("is cleared when there is no session behind it", async () => {
+    const [cleared] = hint(await get("/api/session", "tensordojo.signed_in=1"));
+    expect(cleared).toMatch(/^tensordojo\.signed_in=;.*Max-Age=0/);
+    expect(hint(await get("/api/session"))).toEqual([]);
+  });
+
+  it("is not a session", async () => {
+    expect((await get("/api/me", "tensordojo.signed_in=1")).status).toBe(401);
+  });
+});
+
 describe("sign-out", () => {
   // Catches: sign-out clearing the cookie but leaving the session valid server side.
   it("ends the session, so the old cookie gets 401 from /api/me", async () => {

@@ -13,7 +13,7 @@ import { createTestDb, type TestDb } from "../db/testing.js";
 import { systemClock, type AppEnv } from "../env.js";
 import { sessionMiddleware } from "../middleware/session.js";
 import { MAX_NOTE_BYTES } from "./note-content.js";
-import { fnv1a32 } from "./potd.js";
+import { fnv1a32 } from "@tensordojo/shared";
 import { MAX_STARS_LISTED } from "./queries.js";
 import { engagementRouter, type EngagementDeps } from "./router.js";
 

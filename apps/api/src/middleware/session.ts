@@ -34,7 +34,7 @@ export function sessionMiddleware(auth: Auth) {
       session = await auth.api.getSession({ headers: c.req.raw.headers, returnHeaders: true });
     } catch (error) {
       console.error(`session lookup failed on ${c.req.method} ${c.req.path}`, error);
-      return fail("Sign-in is unavailable right now, try again shortly", "UNAVAILABLE", 503);
+      return fail("Sign-in is unavailable right now. Try again shortly.", "UNAVAILABLE", 503);
     }
     const { headers, response } = session;
     c.set("user", response ? toSessionUser(response.user) : null);

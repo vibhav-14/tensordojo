@@ -58,14 +58,16 @@ export async function handle(request: Request, env: Env, send = fetch): Promise<
 
   const headers = new Headers(request.headers);
   for (const name of DROPPED_HEADERS) headers.delete(name);
+  // fetch refuses a body on these, even an empty one.
+  const bodyless = request.method === "GET" || request.method === "HEAD";
+  if (bodyless) headers.delete("content-length");
   headers.set(OWN_HEADERS.secret, env.ORIGIN_SECRET);
   headers.set(OWN_HEADERS.ip, ip);
   try {
     const res = await send(new URL(url.pathname + url.search, env.API_ORIGIN), {
       method: request.method,
       headers,
-      // fetch refuses a body on these, even an empty one.
-      body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+      body: bodyless ? undefined : request.body,
       // A redirect is for the browser to follow.
       redirect: "manual",
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
