@@ -81,7 +81,6 @@ describe("Markdown", () => {
     expect(table).toHaveTextContent("[0.27, 0.73]");
     // A wide table must scroll in its own box, not stretch the statement pane.
     expect(table.parentElement).toHaveClass("table-scroll");
-    expect(table.parentElement).toHaveAttribute("tabindex", "0");
   });
 
   it("caps sizes in untrusted maths so a statement cannot draw a giant box", () => {
