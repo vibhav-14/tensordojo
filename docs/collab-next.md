@@ -76,14 +76,16 @@ The AI infrastructure and production ML problems are finished. One PR per row, a
 **Only four areas: backend and data engineering, system design, AI and machine learning, and NLP.** No traditional algorithm puzzles: no contest questions, and nothing whose only point is a data structure or a trick. The full rule is "What belongs in the catalogue" in [`content/README.md`](../content/README.md).
 
 - **Code Jam is cancelled.** Please don't open a PR for `content/pb-code-jam-1`. The Kick Start questions, including `gbus-count` and `team-training`, are removed from `main`, so `content/remove-team-training` isn't needed either.
+- **Give syllabus ideas a real setting (C6).** For example, `edit-distance` belongs in spelling correction and `dag-order` in workflow scheduling. If an idea has no such setting, skip it.
 - **Do C1 to C4 first.** The database problems are exactly what we want more of.
 
 ### NLP problems (C7)
 
 - **Source:** [`microsoft/AI-For-Beginners`](https://github.com/microsoft/AI-For-Beginners), folder `lessons/5-NLP` (MIT licence). Follow "Questions published by companies" in [`content/README.md`](../content/README.md). For a finished example, look at [`early-stopping`](../content/problems/early-stopping).
-- **Topics:** bag of words and TF-IDF, n-gram language models, skip-gram and CBOW training pairs, negative sampling, one RNN or LSTM step, attention masks, entity spans from BIO tags, and BLEU and ROUGE.
+- **Topics:** TF-IDF, skip-gram and CBOW training pairs, negative sampling, entity spans from BIO tags, and BLEU and ROUGE.
+- **Build each problem once.** Where a syllabus already names one, use its slug: `rnn-forward`, `lstm-cell`, `bigram-perplexity` and `causal-mask` come with their lessons (C6).
 - About 5 problems per PR. Each is one small NumPy or plain Python function with the usual hidden tests.
-- Check that `main` has no problem on the same idea first. `bpe-encode`, `chunk-text`, `reciprocal-rank-fusion` and `redact-emails` already exist.
+- Check that `main` has no problem on the same idea first. `bpe-encode`, `multinomial-naive-bayes`, `chunk-text`, `reciprocal-rank-fusion` and `redact-emails` already exist.
 - Where the course only explains a topic and has no exercise, write an original problem and don't name a company.
 
 ### Database specs (tag `databases`, 20 problems)

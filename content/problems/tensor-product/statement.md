@@ -1,4 +1,4 @@
-Implement `tensor_product(a, b)`. In this exercise the tensor product of two matrices is their **Kronecker product**. Each entry of the first matrix determines a whole block of the result. Place a copy of the second matrix in that block and multiply every value in the copy by the entry.
+Kronecker products build large structured matrices from small ones: quantum simulators combine gates with them, and compact neural network layers use them to store fewer weights. Implement `tensor_product(a, b)`. In this exercise the tensor product of two matrices is their **Kronecker product**. Each entry of the first matrix determines a whole block of the result. Place a copy of the second matrix in that block and multiply every value in the copy by the entry.
 
 ## Formula
 

@@ -208,6 +208,10 @@
 
 `unique-labels`, `points-in-region`, `mask-combine`, `hyperparameter-grid`, `compose-pipeline`, `row-argmax`, `truth-table`, `linear-combination`, `l2-normalize-rows`, `matvec`, `matmul-naive`, `trace-and-frobenius`, `einsum-batched-matmul`, `rref`, `rotate-points`, `determinant-by-elimination`, `inverse-2x2`, `triangular-solve`, `affine-layer`, `matrix-rank`, `is-orthogonal`, `project-onto-line`, `gram-schmidt`, `eigen-2x2`, `power-iteration`, `stationary-distribution`, `rank-k-approx`, `pca-project`, `cholesky`, `condition-number`, `finite-difference`, `taylor-exp`, `trapezoid-integral`, `ema`, `scalar-autodiff`, `momentum-step`, `adam-step`, `newton-root`, `soft-threshold`, `n-choose-k`, `posterior-update`, `inverse-cdf-sample`, `marginals-from-joint`, `importance-sampling-estimate`, `metropolis-step`, `wilson-interval`, `bootstrap-ci`, `permutation-test`, `entropy`, `kl-divergence`, `mutual-information`, `perplexity`, `wasserstein-1d`
 
+### Collaborator: NLP (new, not counted yet)
+
+TF-IDF, skip-gram and CBOW training pairs, negative sampling, entity spans from BIO tags, BLEU and ROUGE. See C7 in [`collab-next.md`](collab-next.md).
+
 ### From the courses
 
 Built with the module that uses them. A problem already listed above is not repeated.

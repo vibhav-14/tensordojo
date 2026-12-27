@@ -16,18 +16,18 @@ import { type SubmitTarget, Workspace } from "./workspace";
 
 vi.setConfig({ testTimeout: 30_000 });
 
-const SLUG = "sum-of-pairs";
+const SLUG = "count-distinct-lines";
 const PY_STARTER = "import sys\n# python starter\n";
 const CPP_STARTER = "#include <iostream>\n// cpp starter\n";
 
 const PROBLEM: ProblemDetailDto = {
   kind: "program",
   slug: SLUG,
-  title: "Sum of Pairs",
+  title: "Count Distinct Lines",
   difficulty: "easy",
   tags: [],
   isPremium: false,
-  statementMd: "Print the sum of each pair.",
+  statementMd: "Print the number of distinct lines.",
   visualizationKey: null,
   languages: ["python", "cpp"],
   starterCodes: { python: PY_STARTER, cpp: CPP_STARTER },

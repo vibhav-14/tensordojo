@@ -1,6 +1,6 @@
 # TensorDojo content
 
-This directory holds the practice problems served by TensorDojo. Most problems ask the user to implement one small NumPy or ML function in the browser editor (*function problems*): a server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. [Program problems](#program-problems) are competitive-programming style instead: the user writes a whole program in Python or C++ that reads stdin and writes stdout. Study plans group existing problems into guided sequences, and [contests](#contest-format) group them into timed rounds. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, notation entries (explained inline on the lessons and problems that use them) and roadmaps.
+This directory holds the practice problems served by TensorDojo. Most problems ask the user to implement one small NumPy or ML function in the browser editor (*function problems*): a server-side judge calls the user's function with the JSON inputs stored here and compares the return value with the stored expected value. [Program problems](#program-problems) work on a stream instead: the user writes a whole program in Python or C++ that reads stdin and writes stdout, for example to process a log. Study plans group existing problems into guided sequences, and [contests](#contest-format) group them into timed rounds. The [study section](#study-section) teaches the ideas behind the problems: courses of lessons, a labs index, notation entries (explained inline on the lessons and problems that use them) and roadmaps.
 
 Everything in this directory is plain files: you can add or fix a problem, a study plan or a lesson without touching application code.
 
@@ -216,6 +216,14 @@ visualization: null
 related: [redact-emails, schema-check]
 ```
 
+A problem that needs other limits lists them as a block:
+
+```yaml
+limits:
+  time_ms: 4000
+  memory_mb: 512
+```
+
 Use this kind only when reading a stream is part of the task, such as processing a log, and tag it by its subject. The statement keeps the same sections; `## Input` and `## Output` describe the stdin and stdout formats, and `## Constraints` states the limits and how output is compared.
 
 `tests.json` cases have exactly the keys `id`, `name`, `stdin`, `expected_stdout` and `is_public`. `stdin` and `expected_stdout` are strings of at most 65536 bytes (UTF-8). Write `"expected_stdout": null` and let `gen_expected.py` fill it in by running `solution.py` on `stdin` (as `python -I -B -X utf8`, line endings normalised to LF).
@@ -251,7 +259,7 @@ Problems teach the work that companies now hire for:
 - **backend and data engineering:** databases, caching, queues, rate limits, streaming, log and data processing;
 - **system design.**
 
-A problem should be a piece of a real system or model, and its statement should say where the learner would meet it. **Do not add traditional algorithm puzzles:** no contest questions, and nothing whose only point is a data structure or a trick (arrays, strings, graphs, dynamic programming, number games). An algorithm is welcome when the job needs it, such as a hash ring that spreads keys over servers.
+A problem should be a piece of a real system or model, and its statement should say where the learner would meet it. **Do not add traditional algorithm puzzles:** nothing from programming-contest archives, and nothing whose only point is a data structure or a trick (arrays, strings, graphs, dynamic programming, number games). An algorithm is welcome when the job needs it, such as a hash ring that spreads keys over servers.
 
 ## Adding a problem
 
