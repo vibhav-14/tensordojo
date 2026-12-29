@@ -78,6 +78,17 @@ jobs:
           docker stop --time 10 api
           test "$(docker inspect -f '{{.State.ExitCode}}' api)" = 0
 
+      # The nightly backup and cleanup (docs/deploying.md), on the database filled above.
+      - name: Back up the database, open the backup and clean up
+        run: |
+          sudo apt-get install -yq age
+          age-keygen -o key.txt
+          BACKUP_PUBLIC_KEY=$(age-keygen -y key.txt) bash deploy/backup.sh test.dump.age
+          age --decrypt --identity key.txt test.dump.age | docker run --rm -i postgres:18 pg_restore --list | grep -q 'TABLE DATA public problem '
+          rm key.txt test.dump.age
+          docker run --rm -i --network host -e DATABASE_URL postgres:18 \
+            sh -c 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1' < deploy/cleanup.sql
+
       # Without the runner image the judge's Docker sandbox tests skip and prove nothing.
       - name: Build judge runner image
         run: docker build -f apps/judge/runner/Dockerfile -t tensordojo-runner:py312 apps/judge

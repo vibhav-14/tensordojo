@@ -1,0 +1,59 @@
+# Every night: a copy of the database, proved by restoring it, then encrypted and stored away from
+# the database's own host. Also removes rows nobody needs any more. Does nothing until the
+# repository variable DEPLOY_ENABLED is "true". Restoring one: docs/deploying.md.
+name: Backup
+
+on:
+  schedule:
+    - cron: "43 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Named, bash also stops when the first part of a pipe fails.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_IDENTITY_PROVIDER }}
+          service_account: github-backup@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+      - run: sudo apt-get update -q && sudo apt-get install -yq age
+      - name: Copy, prove, encrypt and store
+        env:
+          BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+          BUCKET: ${{ vars.BACKUP_BUCKET }}
+        run: |
+          DATABASE_URL=$(gcloud secrets versions access latest --secret=database-url-direct)
+          echo "::add-mask::$DATABASE_URL"
+          export DATABASE_URL
+          file="tensordojo-$(date -u +%Y-%m-%dT%H%M%SZ).dump.age"
+          bash deploy/backup.sh "$file"
+          # Not `gcloud storage cp`: that wants to look into the bucket first, and this job may only
+          # add to it.
+          { printf 'Authorization: Bearer ' && gcloud auth print-access-token; } |
+            curl -fsS --retry 5 -o /dev/null -X POST -T "$file" -H @- \
+              -H "Content-Type: application/octet-stream" \
+              "https://storage.googleapis.com/upload/storage/v1/b/$BUCKET/o?uploadType=media&ifGenerationMatch=0&name=$file"
+          docker run --rm -i --network host -e DATABASE_URL postgres:18 \
+            sh -c 'psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q' < deploy/cleanup.sql

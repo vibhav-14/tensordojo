@@ -1,0 +1,60 @@
+# How much one copy of the API can answer, with as much processor and memory as the real one. The
+# numbers under "What one copy of the API can do" in docs/architecture.md come from here. Start it by hand
+# (Actions > Load test) after a change that could make the API slower.
+name: Load test
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [apps/api/scripts/load-test.ts, .github/workflows/load-test.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: tensordojo
+          POSTGRES_USER: tensordojo
+          POSTGRES_PASSWORD: tensordojo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tensordojo -d tensordojo"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://tensordojo:tensordojo@localhost:5432/tensordojo
+      WEB_ORIGIN: https://site.example
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm i --frozen-lockfile
+      - run: pnpm build:shared
+      - run: docker build -f apps/api/Dockerfile -t tensordojo-api .
+      - run: |
+          pnpm --filter @tensordojo/api db:migrate
+          pnpm --filter @tensordojo/api db:seed
+      - name: Load one copy with one processor and 512 MB
+        run: |
+          ORIGIN_SECRET=$(openssl rand -hex 32)
+          export ORIGIN_SECRET
+          docker run -d --name api --network host --cpus 1 --memory 512m \
+            -e PORT=4999 -e DATABASE_URL -e DATABASE_POOL_MAX=5 \
+            -e BETTER_AUTH_SECRET="$(openssl rand -hex 32)" -e ORIGIN_SECRET \
+            -e WEB_ORIGIN -e BETTER_AUTH_URL="$WEB_ORIGIN" \
+            -e TRUSTED_IP_HEADER=x-client-ip tensordojo-api
+          trap 'docker logs --tail 30 api' EXIT
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors localhost:4999/api/health
+          cd apps/api
+          API_URL=http://localhost:4999 pnpm exec tsx scripts/load-test.ts
+          docker stats --no-stream api
