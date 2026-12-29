@@ -117,7 +117,7 @@ explanation: "Prefill takes $1{,}000 \\times 0.16 = 160$ ms. The 10 decode steps
 
 The picture changes once several requests run together, in two ways.
 
-First, decoding many requests in one step reuses each weight once per request, just as prefill reuses it once per prompt token. Batching therefore lifts decoding out of the memory-bound region. Each user still waits at least 16 ms per token, but the device produces far more tokens in total.
+First, decoding many requests in one step reuses each weight once per request, just as prefill reuses it once per prompt token. Batching therefore moves decoding towards the compute-bound region, as far as the KV cache, which every request reads for itself, allows. Each user still waits at least 16 ms per token, but the device produces far more tokens in total.
 
 Second, the phases get in each other's way. If a new request with an 8,000-token prompt is prefilled in one go, everybody else's decoding stands still for at least 1.28 s. Their streams freeze in the middle of a sentence. Servers handle this by cutting long prefills into chunks and running decode steps in between, or by giving each phase its own machines. Both are topics of later modules. For now, remember the symptom: a stream that stalls now and then, although nobody changed the model.
 

@@ -123,11 +123,11 @@ Take 10 requests sent during 5 seconds, with targets of 500 ms for TTFT and 40 m
 
 Nine requests completed, so throughput is $9 / 5 = 1.8$ per second. Six are good, so goodput is $6 / 5 = 1.2$ per second and the fraction is $6 / 10 = 0.6$. Two details matter.
 
-**Check each request against both targets.** Of the nine that completed, eight met the TTFT target and seven the TPOT target, but only six met both. Two separate percentiles cannot tell you this, because they do not say whether the same requests failed.
+**Check each request against both targets.** Of the nine that completed, eight met the TTFT target and seven the TPOT target, but only six met both. Two separate percentiles cannot tell you this, because they do not say whether the same requests failed. (An answer of one token has no TPOT, so only its TTFT is checked.)
 
 **Failed requests count.** The timeout stays in the denominator. Imagine 1,000 requests of which 60 time out and 900 meet the targets. Among the 940 that finished, 95.7 percent are good, and a 95 percent goal looks met. Among those that users sent, it is 90 percent. The mistake is easy to make, because a request that never finished often leaves no latency in the log. Worse, an overloaded server that drops its slowest requests then appears to get *faster*. When you compute percentiles, treat a failure as infinitely slow, and report the failure rate next to them.
 
-Report the rate and the fraction together. A rate of 5.28 good requests per second sounds fine until you learn that more than half of the requests were too slow. Some papers, such as DistServe in the reading list, combine the two: they call goodput the highest request rate at which, say, 90 percent of requests still meet the targets. Say which meaning you use.
+Report the rate and the fraction together. A rate of 5.28 good requests per second sounds fine until you learn that more than half of the requests were too slow. Some papers, such as DistServe in the reading list, combine the two: they call goodput the highest request rate per GPU at which, say, 90 percent of requests still meet the targets. Say which meaning you use.
 
 ```check
 question: "In 60 seconds, clients send 240 requests, and 12 fail. Of the rest, 18 miss only the TTFT target, 14 miss only the TPOT target and 4 miss both. What is the goodput in requests per second?"

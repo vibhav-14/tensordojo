@@ -49,7 +49,7 @@ A **replica** is one complete copy of the model that can serve requests alone. H
 
 ## From a day to its busiest hour
 
-The [lesson on estimation](/learn/system-design-fundamentals/estimation-and-latency-numbers) guessed a peak factor. If you have hourly counts from a similar product, you can compute it. Suppose the busiest hour holds 12.5 percent of the day's requests:
+The [lesson on estimation](/learn/system-design-fundamentals/estimation-and-latency-numbers) guessed a peak factor, the peak rate divided by the average rate. If you have hourly counts from a similar product, you can compute it. Suppose the busiest hour holds 12.5 percent of the day's requests:
 
 - Average rate: $720{,}000 / 86{,}400 = 8.33$ requests per second.
 - Busiest hour: $0.125 \times 720{,}000 = 90{,}000$ requests, and $90{,}000 / 3{,}600 = 25$ per second.

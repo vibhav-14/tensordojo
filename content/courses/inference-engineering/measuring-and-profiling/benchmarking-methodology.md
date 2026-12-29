@@ -55,7 +55,7 @@ No number in the report was wrong. The test asked a question that nobody cares a
 
 ## A server small enough to read
 
-A simulation is ideal here, because it repeats exactly and shows everything. This one plays the example model on the example accelerator, with the lower bounds you worked out earlier as its times. A step reads 16 GB of weights and all cached tokens at 1,000 GB/s, and a prompt token costs 0.16 ms of arithmetic.
+A simulation is ideal here, because it repeats exactly and shows everything. This one plays the example model on the example accelerator, with the lower bounds you worked out earlier as its times. A step reads 16 GB of weights and all cached tokens at 1,000 GB/s, and a prompt token costs 0.16 ms of arithmetic. The simulation adds the two, as if reading and arithmetic never overlapped, which makes a step with a prefill somewhat longer than the bound.
 
 At every step, each running request gets one token. New requests join between steps, up to 32 at once, and the others wait in a queue. Save this as `bench.py`:
 
@@ -145,7 +145,7 @@ def report(name, result):
 
 ## The same rate, two results
 
-Now the team's test, and then the launch. Both use the same 4,000 requests, with about 977 prompt and 199 output tokens on average.
+Now the team's test, and then the launch. Both use the same 4,000 requests, with about 977 prompt and 199 output tokens on average. Put this in a second file, and add the later blocks to it as you go.
 
 ```python
 from bench import *
@@ -217,7 +217,7 @@ report("users", serve(work, poisson(rate, N), freeze_every=120))
 users       2.61/s  p50   0.28  p99   6.15  in flight  50  cache 6.62 GB
 ```
 
-The closed-loop $p_{99}$ is exactly what it was without freezes. During a freeze, nearly all the 16 clients are in the middle of an answer. They already have their first token, and they ask nothing new until the server moves again. The requests that would have waited were never sent, so they are missing from the data. Users who arrived in those 5 seconds waited for most of them, and there were enough of them to move $p_{99}$ from 2.36 to 6.15 s.
+The closed-loop $p_{99}$ is exactly what it was without freezes. During a freeze, nearly all of the 16 clients are in the middle of an answer. They already have their first token, and they ask nothing new until the server moves again. The requests that would have waited were never sent, so they are missing from the data. Users who arrived in those 5 seconds had to wait until the freeze was over, and then in the queue that had built up. There were enough of them to move $p_{99}$ from 2.36 to 6.15 s.
 
 This error is called **coordinated omission**: the load generator coordinates with the server, without meaning to, and omits the worst measurements. More requests do not help, since the bad moments are always the ones left out.
 
@@ -314,13 +314,13 @@ n = 8000    3.49/s  p50 169.00  p99 291.52  in flight 1093  cache 7.58 GB
 Twice the requests give about twice the $p_{99}$. The queue grows as long as the test runs, so the number describes the length of your test and not the server. When the completed rate stays below the arrival rate, report "saturated" and the completed rate, but no latency.
 
 ```check
-question: "You send 40 requests a second for 10 minutes. The server completes 31 a second, and $p_{99}$ of TTFT is 130 s. What should the report say about this rate?"
+question: "You send 40 requests a second for 10 minutes. The server completes 31 a second, and $p_{99}$ of TTFT is 170 s. What should the report say about this rate?"
 choices:
-  - "The $p_{99}$ at 40 requests a second is 130 s."
+  - "The $p_{99}$ at 40 requests a second is 170 s."
   - "The server is saturated at about 31 requests a second. The latency depends on how long the test ran."
   - "The server handles 40 requests a second, with high latency."
 answer: 1
-explanation: "Every second, 9 more requests join the queue, so a longer test gives a longer wait, and 130 s is no property of the server. It does not handle 40 a second either, since it completes 31."
+explanation: "Every second, 9 more requests join the queue, so a longer test gives a longer wait, and 170 s is no property of the server. It does not handle 40 a second either, since it completes 31."
 ```
 
 ## Requests that look like yours
@@ -337,7 +337,7 @@ all equal   2.51/s  p50   0.19  p99   0.93  in flight  39  cache 4.71 GB
 mixed       2.51/s  p50   0.22  p99   1.85  in flight  41  cache 6.61 GB
 ```
 
-The average work is the same, but the test with equal lengths halves $p_{99}$ and wants 1.90 GB less memory. Long prompts block everyone's next step, and long requests overlap by chance. So take pairs of lengths from your own logs. Keep prompt and output of a request together, because they are often related. Without logs, publish the distribution that you assumed.
+The average work is the same, but the test with equal lengths halves $p_{99}$ and wants 1.90 GB less memory. Long prompts block everyone's next step, and long requests overlap by chance. So take pairs of lengths from your own logs. Keep prompt and output of a request together, because they can be related. Without logs, publish the distribution that you assumed.
 
 Three more things to get right:
 

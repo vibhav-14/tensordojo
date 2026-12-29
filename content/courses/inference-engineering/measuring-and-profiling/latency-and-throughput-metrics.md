@@ -52,7 +52,7 @@ A client sends a request at time 0. Eight tokens arrive at these times, in milli
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Arrival | 400 | 420 | 440 | 460 | 640 | 660 | 680 | 700 |
 
-Write $t_0$ for the moment of sending, $t_i$ for the arrival of token $i$, and $N$ for the number of output tokens. Four measurements follow.
+Write $t_0$ for the moment of sending, $t_i$ for the arrival of token $i$, and $N$ for the number of output tokens (the last module's $T_{\text{out}}$). Four measurements follow.
 
 **Time to first token (TTFT)** is the wait before anything appears: $t_1 - t_0 = 400$ ms.
 
@@ -83,7 +83,7 @@ A TPOT of 42.9 ms describes no gap that occurred. Six gaps were 20 ms and one wa
 
 So keep the individual gaps, and report the largest or a high percentile next to TPOT.
 
-Check the definitions before you compare two reports. Some tools use "inter-token latency" for the average that we call TPOT. Some papers report *normalised latency*, which is $\text{E2E} / N$. For our request that is $700 / 8 = 87.5$ ms, twice the TPOT, because it spreads the first wait over all tokens.
+Check the definitions before you compare two reports. Some tools use "inter-token latency" for the average that we call TPOT. Some papers call the single gaps *time between tokens* (TBT). Some papers report *normalised latency*, which is $\text{E2E} / N$. For our request that is $700 / 8 = 87.5$ ms, twice the TPOT, because it spreads the first wait over all tokens.
 
 ```check
 question: "Two servers give the same TTFT, TPOT and end-to-end latency for a 200-token answer. Users say only one of them stutters. Which measurement would show the difference?"

@@ -194,7 +194,7 @@ GPU idle for 9.0 ms. Meanwhile, on the CPU:
   1.0 ms  launch forward pass
 ```
 
-The GPU works for 20.2 of every 29.2 ms, or 69 percent. It spends most of the rest waiting for text handling. The gap is the fixed cost $t_0$ that you fitted from outside in the last lesson, and now you can see what is in it. The code converts the *whole* answer back to text after every token, so the gap also grows as the answer gets longer. That is a prediction you can test: later steps should show a wider gap.
+The GPU works for 20.2 of every 29.2 ms, or 69 percent. It spends most of the rest waiting for text handling. In the last lesson you fitted a fixed cost $t_0$ from outside. A gap like this is what it looks like from inside, and now you can see what is in it. The code converts the *whole* answer back to text after every token, so the gap also grows as the answer gets longer. That is a prediction you can test: later steps should show a wider gap.
 
 ## What can each fix save?
 
@@ -205,7 +205,7 @@ Not every bar that gets shorter makes the step shorter. Compare four ideas:
 | Convert only the last few tokens to text | the gap | 8.0 ms |
 | Rewrite the kernels until they reach the bandwidth limit | GPU work, from 20 to 16 ms | 4.0 ms |
 | Launch kernels in half the time | the wait for the first kernel, from 1.0 to 0.5 ms | 0.5 ms |
-| Fetch the token without `.item()` | nothing, the GPU is still busy | 0 ms |
+| Fetch the token by another call than `.item()` | nothing, the GPU is still busy | 0 ms |
 
 The third row surprises people. Launching takes 9 ms of CPU time, but all except the first millisecond overlaps with a busy GPU. Work that is hidden behind other work is off the **critical path**, the chain of events that decides when the step ends. Speeding it up changes nothing.
 
@@ -256,18 +256,18 @@ Go from top to bottom, and stop as soon as you have an answer. Other vendors hav
 nsys profile --trace=cuda,nvtx,osrt --output=decode python decode.py
 ```
 
-`cuda` records launches, kernels and copies, `osrt` records calls into the operating system, such as waiting for a lock, and `nvtx` records your annotation ranges. In PyTorch you write those as `with torch.cuda.nvtx.range("forward"):`.
+`cuda` records launches, kernels and copies, `osrt` records calls into the operating system, such as waiting for a lock, and `nvtx` records your annotation ranges. In PyTorch you write those as `with torch.cuda.nvtx.range("forward"):`, in place of `record_function`.
 
-**The kernel level.** [Nsight Compute](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html) reads the hardware counters of single kernels. Pick the few that take the most GPU time in the timeline, and restrict the tool to them:
+**The kernel level.** [Nsight Compute](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html) reads the hardware counters of single kernels. It is slow, so restrict it to a few. This takes the first 20 kernels launched inside the range `forward`:
 
 ```bash
 ncu --nvtx --nvtx-include "forward/" --launch-count 20 --set full -o forward python decode.py
 ```
 
-The slash after the name belongs there: it selects ranges opened and closed in the way that `torch.cuda.nvtx.range` does. Three kinds of numbers matter first:
+The slash after the name belongs there: it selects ranges opened and closed in the way that `torch.cuda.nvtx.range` does. To pick one kernel that stood out in the timeline, add `--kernel-name` with its name. Three kinds of numbers matter first:
 
 - **Achieved throughput**, for memory and for arithmetic, as a share of the peak. Together they put the kernel on the roofline.
-- **Pipeline use**, including the tensor cores. A matrix multiplication that hardly uses them is probably running in the wrong number format or with the wrong kernel.
+- **Pipeline use**, how busy each kind of arithmetic unit is, including the tensor cores. A matrix multiplication that hardly uses them is probably running in the wrong number format or with the wrong kernel.
 - **Occupancy**, the number of active warps compared with the most that an SM can hold. Low occupancy means there are few other warps to switch to while one waits for memory. High occupancy is no goal in itself: a kernel can hold many warps that all wait.
 
 The counters do not all fit into one run, so the tool may run each kernel several times, and by default it runs kernels one after another. Trust it about one kernel. Do not read gaps or the total time of a step from it.

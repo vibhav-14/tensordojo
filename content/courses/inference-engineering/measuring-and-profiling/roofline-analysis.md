@@ -5,7 +5,7 @@ summary: "Place prefill, decode and single operations on the roofline of a real 
 estimated_minutes: 25
 prerequisites: [benchmarking-methodology, prefill-and-decode]
 problems: [arithmetic-intensity]
-notation: [ie-flops, ie-flops-per-second, ie-teraflops-per-second, ie-gigabytes-per-second, ie-time-lower-bound]
+notation: [ie-flops, ie-flops-per-second, ie-teraflops-per-second, ie-gigabytes-per-second]
 readings:
   - kind: paper
     title: "Roofline: An Insightful Visual Performance Model for Multicore Architectures"
@@ -41,9 +41,11 @@ readings:
     why: "GPU measurements showing that decoding in large batches can stay limited by memory."
 ---
 
-A server runs our example model on an NVIDIA H100, decoding for 8 users with 4,000 tokens of context each. The dashboard says 100 percent utilisation. The benchmark says 1,060 tokens a second. You multiply that by the work per token and find that the GPU does about 19 TFLOP/s, while its maker promises 989. That is 2 percent.
+A server runs our example model on an NVIDIA H100, decoding for 8 users with 4,000 tokens of context each. The dashboard says 100 percent utilisation. The benchmark says 1,060 tokens a second. You multiply that by the work per token and find that the GPU does about 19 TFLOP/s, while its peak is 989.5. That is 2 percent.
 
 Is this server broken, or is it nearly perfect? By the end of this lesson you will be able to show, on paper, that it reaches 80 percent of what this workload allows. You will also know which change would help, and which expensive one would do nothing.
+
+(The GPU's limits below are NVIDIA's. The servers and their measured times are invented, so that you can check the arithmetic.)
 
 ## Two numbers from the datasheet
 
@@ -67,7 +69,7 @@ It belongs to the work, not to the chip. The chip decides how fast work of that 
 
 $$P = \min(\pi, \beta I).$$
 
-$P$ is the highest attainable rate. If memory delivers $\beta$ bytes a second and each byte brings $I$ operations, then no more than $\beta I$ operations a second can happen. The chip's own limit $\pi$ caps the rest. This is the lower bound on time from the first module, $\max(F/\pi, D/\beta)$ for $F$ FLOPs and $D$ bytes, turned upside down: divide $F$ by it and you get $P$.
+$P$ is the highest attainable rate. (Careful: the first module wrote $P$ for the peak and $B$ for the bandwidth. Here those are $\pi$ and $\beta$, and $P$ is what the work can reach.) If memory delivers $\beta$ bytes a second and each byte brings $I$ operations, then no more than $\beta I$ operations a second can happen. The chip's own limit $\pi$ caps the rest. This is the lower bound on time from the first module, $\max(F/\pi, D/\beta)$ for $F$ FLOPs and $D$ bytes, turned upside down: divide $F$ by it and you get $P$.
 
 Plotted with both axes logarithmic, it looks like a roof. This is the H100, with TFLOP/s going up and FLOPs per byte going right:
 
@@ -148,16 +150,16 @@ At best, the GPU reaches 0.4 percent of its peak.
 
 **A prefill of 1,000 tokens (E).**
 
-- FLOPs: 1,000 times 16 GFLOP, plus 2 percent for attention: about 16.3 TFLOP.
-- Bytes: the weights once, plus 0.13 GB of new cache: about 16.1 GB.
+- FLOPs: 1,000 times 16 GFLOP, plus 0.26 TFLOP for attention, where a token looks at 500 earlier ones on average: about 16.26 TFLOP.
+- Bytes: the weights once, plus 0.13 GB of new cache: about 16.13 GB.
 - Intensity: about 1,008, well to the right of the ridge.
-- Time: at least $16.3 / 989.5$ s, or 16.4 ms. Reading the weights needs only 4.8 ms of that.
+- Time: at least $16.26 / 989.5$ s, or 16.4 ms. Reading the weights needs only 4.8 ms of that.
 
 Same model, same weights, same GPU, and almost a factor of 1,000 between the two intensities.
 
 ## What batching does, and where it stops
 
-Decode sits on the slope, so moving it right makes it faster. Batching does that. With $b$ users the FLOPs grow $b$ times and the weights are still read once. The first module concluded that a big enough batch makes decoding compute-bound. It also warned that this ignored the KV cache. Now we put the cache back.
+Decode sits on the slope, so moving it right makes it faster. Batching does that. With $b$ users the FLOPs grow $b$ times and the weights are still read once. The first module found that compute takes over at 100 users. That was for the example accelerator, and it left out the KV cache. Now we put the cache back, on the H100.
 
 ```python
 PEAK = 989.5e12  # FLOP/s, dense, 16-bit
@@ -195,7 +197,7 @@ The last row is as far as this card goes: after 16 GB of weights and 1.5 GB of w
 
 This answers the opening puzzle. With 8 users the roof is 1,327 tokens a second, and 1,060 is 80 percent of it. The server is in good shape. It looks idle because the *workload* allows only 2.4 percent of peak.
 
-Now look down the intensity column. The first 8 users multiply it by 6.5. Going from 64 to 119 adds less than a fifth. Batching shares the weights, but **nobody shares a cache**. Each new user brings their own 0.52 GB to read in every step. From about 31 users on, the caches weigh more than the weights, and soon they are nearly all that is read.
+Now look down the intensity column. The first 8 users multiply it by 6.5. Going from 64 to 119 adds less than a fifth. Batching shares the weights, but **nobody shares a cache**. Each new user brings their own 0.52 GB to read in every step. From about 31 users on, the caches weigh more than the weights. At 119 they are four fifths of everything that is read.
 
 Imagine an endless batch. The weights are spread over so many users that they cost nothing, and each user brings $16 \times 10^9$ FLOPs plus 4 for each byte of cache. For a context of $T$ tokens the intensity approaches
 
@@ -208,7 +210,9 @@ $$I_{\max} = \frac{16 \times 10^9}{131{,}072 \, T} + 4.$$
 | 4,000 | 34.5 |
 | 8,000 | 19.3 |
 
-The H100 needs 295. With 4,000 tokens of context, *no* batch size makes this model compute-bound on it. That would take contexts below about 420 tokens, and hundreds of users at once. A GPU with more FLOP/s and the same bandwidth would not add a single token a second to the table of users above.
+The H100 needs 295. With 4,000 tokens of context, *no* batch size makes this model compute-bound on it. That would take contexts below about 420 tokens, and hundreds of users at once. This refines the first module. The example accelerator needs only 100 FLOPs per byte, but 34.5 is below that too. So its "compute takes over at 100 users" is exact only without a cache. A short context moves the point to more users, and from about 1,270 tokens on, it is never reached.
+
+Replacing the H100 with a GPU that has more FLOP/s and the same bandwidth would not add a single token a second to the table of users above.
 
 There is a price as well. At 119 users the card gives 25 times the tokens of a single user, but each user waits 23.4 ms per token instead of 4.9. The roofline tells you where throughput stops growing. Your latency goals may stop you earlier.
 
@@ -233,7 +237,7 @@ One measurement cannot tell them apart. Several can. For a memory-bound step, ch
 
 $$t = t_0 + \frac{D}{\beta_{\text{real}}}.$$
 
-The fixed cost is $t_0$, the time that would remain with no bytes to move, and $\beta_{\text{real}}$ is the bandwidth you actually get. Suppose you measure 8.9 ms, 10.0 ms and 13.8 ms for 1, 8 and 32 users, where the bounds are 4.9, 6.0 and 9.8 ms. The ratio improves from 55 to 71 percent, which looks like better and better kernels. The *difference* says more: it is 4 ms every time. The kernels are fine. Something costs 4 ms per step, and no quantisation will remove it.
+The fixed cost is $t_0$, the time that would remain with no bytes to move, and $\beta_{\text{real}}$ is the bandwidth you actually get. Suppose another server takes 8.9 ms, 10.0 ms and 13.8 ms for 1, 8 and 32 users, where the bounds are 4.9, 6.0 and 9.8 ms. The ratio improves from 55 to 71 percent, which looks like better and better kernels. The *difference* says more: it is 4 ms every time. The kernels are fine. Something costs 4 ms per step, and no quantisation will remove it.
 
 Overhead bites hardest when the real work is small: small models, small batches, fast GPUs. A faster GPU makes it a larger share of the step.
 
