@@ -1,0 +1,4 @@
+slug: tensors-and-frameworks
+title: "Tensors and frameworks"
+summary: "Create and rearrange tensors, replace nested loops with array operations, trace a gradient and put the pieces together in a training loop."
+lessons: [tensor-library-basics, reshaping-indexing-joining, vectorisation-and-einsum, autograd-in-practice, training-loop-anatomy, data-input-pipelines, devices-and-checkpoints]
