@@ -1,0 +1,4 @@
+slug: measuring-and-profiling
+title: "Measuring and profiling"
+summary: "Decide what fast enough means, measure it so that the number can be trusted, find which hardware limit binds, and turn the result into a count of GPUs."
+lessons: [latency-and-throughput-metrics, slos-goodput-and-percentiles, benchmarking-methodology, roofline-analysis, profiling, capacity-planning]
