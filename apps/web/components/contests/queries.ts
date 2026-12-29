@@ -12,8 +12,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 
 // The list and detail carry the viewer's registration, so the viewer id (null for a visitor)
-// is part of their keys. The scoreboard is the same for everyone. `cookie` forwards the session
-// when a server component renders the page; in the browser the cookie travels on its own.
+// is part of their keys. The scoreboard is the same for everyone.
 
 /** How often an open contest page refreshes the scoreboard (the API caches it for 5 s). */
 export const SCOREBOARD_POLL_MS = 20_000;
@@ -24,33 +23,19 @@ export const CONTESTS_PREFIX = ["contests"] as const;
 
 const contestPath = (slug: string) => `/api/contests/${encodeURIComponent(slug)}`;
 
-interface FetchOptions {
-  cookie?: string;
-  signal?: AbortSignal;
-}
-
-const forwarded = ({ cookie, signal }: FetchOptions) => ({
-  signal,
-  cache: "no-store" as const,
-  headers: cookie ? { cookie } : undefined,
-});
-
-export function contestsQuery(viewerId: string | null, cookie?: string) {
+export function contestsQuery(viewerId: string | null) {
   return queryOptions({
     queryKey: [...CONTESTS_PREFIX, "list", viewerId],
     queryFn: ({ signal }) =>
-      apiFetch<ContestListDto>("/api/contests", forwarded({ cookie, signal })),
+      apiFetch<ContestListDto>("/api/contests", { signal, cache: "no-store" }),
   });
-}
-
-export function fetchContest(slug: string, options: FetchOptions = {}): Promise<ContestDetailDto> {
-  return apiFetch<ContestDetailDto>(contestPath(slug), forwarded(options));
 }
 
 export function contestQuery(slug: string, viewerId: string | null) {
   return queryOptions({
     queryKey: [...CONTESTS_PREFIX, "detail", slug, viewerId],
-    queryFn: ({ signal }) => fetchContest(slug, { signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<ContestDetailDto>(contestPath(slug), { signal, cache: "no-store" }),
     refetchInterval: DETAIL_POLL_MS,
   });
 }

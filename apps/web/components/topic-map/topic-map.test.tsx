@@ -3,7 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { TopicMapDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SESSION_QUERY_KEY } from "@/lib/session";
+import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { topicMapQuery } from "./queries";
 import { TopicMap } from "./topic-map";
 
@@ -37,20 +37,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/**
- * Renders the map with the server's copy cached under `serverViewerId`. The browser's session
- * is a visitor's unless `sessionPending`, when it stays loading until the test answers it.
- */
-function renderMap({ serverViewerId = null as string | null, sessionPending = false } = {}) {
+/** Renders the map as `viewer`, whose copy is cached; nothing else ever loads. */
+function renderMap(viewer: SessionUser | null = null) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  if (sessionPending) vi.stubGlobal("fetch", () => new Promise(() => {}));
-  else client.setQueryData(SESSION_QUERY_KEY, null);
-  client.setQueryData(topicMapQuery(serverViewerId).queryKey, MAP);
+  vi.stubGlobal("fetch", () => new Promise(() => {}));
+  client.setQueryData(SESSION_QUERY_KEY, viewer);
+  client.setQueryData(topicMapQuery(viewer?.id ?? null).queryKey, MAP);
   render(
     <QueryClientProvider client={client}>
-      <TopicMap serverViewerId={serverViewerId} />
+      <TopicMap />
     </QueryClientProvider>,
   );
   return client;
@@ -178,10 +175,16 @@ describe("TopicMap", () => {
 
   // Catches: another viewer's completions left on screen while this viewer's map loads (after
   // a sign-out, say), as a placeholder from the previous query key would.
-  it("shows a skeleton, not the server viewer's map, while a new viewer's map loads", async () => {
-    const client = renderMap({ serverViewerId: "alice", sessionPending: true });
+  it("shows a skeleton, not the previous viewer's map, while a new viewer's map loads", async () => {
+    const client = renderMap({
+      id: "alice",
+      email: "alice@example.com",
+      name: "Alice",
+      username: "alice",
+      plan: "free",
+    });
     expect(graph()).toBeInTheDocument();
-    // The browser's session answers: this is a visitor now, whose map is still loading.
+    // Signed out: this is a visitor now, whose map is still loading.
     act(() => client.setQueryData(SESSION_QUERY_KEY, null));
     expect(await screen.findByText("Loading the topic map")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /^Prerequisite graph/ })).not.toBeInTheDocument();

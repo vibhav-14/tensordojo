@@ -47,10 +47,12 @@ export function FilterBar({
     if (text.trim() !== (filters.q ?? "")) setText(filters.q ?? "");
   }
 
-  // Text typed before the page's scripts loaded stays in the field without React reporting it.
+  // Text typed before the page's scripts loaded stays in the field without React reporting it. An
+  // empty field says nothing: the built page has one whatever the URL asks for, and copying it here
+  // would undo the search the URL brings in the meantime.
   const searchField = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (searchField.current) setText(searchField.current.value);
+    if (searchField.current?.value) setText(searchField.current.value);
   }, []);
 
   useEffect(() => {
@@ -61,9 +63,12 @@ export function FilterBar({
   }, [text, filters.q, onChange]);
 
   // Another filter takes along a search still waiting on the debounce, or typed before the
-  // scripts loaded, instead of dropping it.
-  const change = (patch: FilterPatch) =>
-    onChange({ q: searchField.current?.value.trim() || undefined, ...patch });
+  // scripts loaded, instead of dropping it. An empty field only says something when there was a
+  // search to clear.
+  const change = (patch: FilterPatch) => {
+    const q = searchField.current?.value.trim() || undefined;
+    onChange(q !== undefined || filters.q !== undefined ? { q, ...patch } : patch);
+  };
 
   // Enter searches straight away instead of waiting for the debounce.
   const submit = (event: FormEvent) => {

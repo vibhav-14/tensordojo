@@ -5,21 +5,14 @@ import type {
   LessonProgressDto,
   LessonRefDto,
 } from "@tensordojo/shared";
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
+import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 
 // Courses and lessons carry the viewer's progress, so the viewer id (null for a visitor) is
-// the last element of every key. `cookie` forwards the session when a server component
-// renders the page; in the browser the cookie travels with the request on its own.
+// the last element of every key.
 
-interface FetchOptions {
-  cookie?: string;
-  signal?: AbortSignal;
-}
-
-const get = <T>(path: string, { cookie, signal }: FetchOptions) =>
-  apiFetch<T>(path, { signal, cache: "no-store", headers: cookie ? { cookie } : undefined });
+const get = <T>(path: string, signal: AbortSignal) =>
+  apiFetch<T>(path, { signal, cache: "no-store" });
 
 const coursePath = (course: string) => `/api/courses/${encodeURIComponent(course)}`;
 const lessonPath = (course: string, lesson: string) =>
@@ -31,60 +24,25 @@ export const LEARN_ROOT_KEY = ["learn"] as const;
 export const lessonHref = (ref: Pick<LessonRefDto, "courseSlug" | "slug">) =>
   `/learn/${ref.courseSlug}/${ref.slug}`;
 
-export const fetchCourses = (options: FetchOptions = {}) =>
-  get<CourseSummaryDto[]>("/api/courses", options);
-
-export const fetchCourse = (course: string, options: FetchOptions = {}) =>
-  get<CourseDto>(coursePath(course), options);
-
-export const fetchLesson = (course: string, lesson: string, options: FetchOptions = {}) =>
-  get<LessonDto>(lessonPath(course, lesson), options);
-
-export function coursesQuery(viewerId: string | null, cookie?: string) {
+export function coursesQuery(viewerId: string | null) {
   return queryOptions({
     queryKey: [...LEARN_ROOT_KEY, "courses", viewerId],
-    queryFn: ({ signal }) => fetchCourses({ signal, cookie }),
+    queryFn: ({ signal }) => get<CourseSummaryDto[]>("/api/courses", signal),
   });
 }
 
-export function courseQuery(course: string, viewerId: string | null, cookie?: string) {
+export function courseQuery(course: string, viewerId: string | null) {
   return queryOptions({
     queryKey: [...LEARN_ROOT_KEY, "course", course, viewerId],
-    queryFn: ({ signal }) => fetchCourse(course, { signal, cookie }),
+    queryFn: ({ signal }) => get<CourseDto>(coursePath(course), signal),
   });
 }
 
 export function lessonQuery(course: string, lesson: string, viewerId: string | null) {
   return queryOptions({
     queryKey: [...LEARN_ROOT_KEY, "lesson", course, lesson, viewerId],
-    queryFn: ({ signal }) => fetchLesson(course, lesson, { signal }),
+    queryFn: ({ signal }) => get<LessonDto>(lessonPath(course, lesson), signal),
   });
-}
-
-/**
- * keepPreviousData for these per-viewer queries: the last copy stays on screen while the next
- * loads only when it is the same viewer's, so a sign-in or sign-out never shows another
- * viewer's progress.
- */
-export function sameViewerPlaceholder(viewerId: string | null) {
-  return <T>(previous: T | undefined, previousQuery?: { queryKey: readonly unknown[] }) =>
-    previousQuery?.queryKey.at(-1) === viewerId ? previous : undefined;
-}
-
-/**
- * The viewer a server page renders for: their id, null for a visitor, or undefined when the
- * session lookup failed. Then the page must not cache what it fetched with the cookie: the key
- * would file a signed-in copy under "visitor".
- */
-export async function prefetchViewerId(
-  queryClient: QueryClient,
-  cookie: string | undefined,
-): Promise<string | null | undefined> {
-  try {
-    return (await queryClient.fetchQuery(sessionPrefetchQuery(cookie)))?.id ?? null;
-  } catch {
-    return undefined;
-  }
 }
 
 export function setLessonProgress(course: string, lesson: string, completed: boolean) {

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import type { LessonDto, LessonRefDto } from "@tensordojo/shared";
 import { courseArt } from "@/components/art/course-art";
 import { onColor } from "@/components/art/cover";
@@ -19,12 +18,12 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/cn";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import { CompleteToggle } from "./complete-toggle";
 import { tableOfContents } from "./directives";
 import { LessonMarkdown } from "./lesson-markdown";
 import { MarkdownText } from "./markdown-text";
-import { formatMinutes, lessonHref, lessonQuery, sameViewerPlaceholder } from "./queries";
+import { formatMinutes, lessonHref, lessonQuery } from "./queries";
 
 const PAGE_CLASSES =
   "mx-auto grid w-full max-w-6xl gap-12 px-4 py-10 sm:px-6 xl:grid-cols-[minmax(0,1fr)_15rem]";
@@ -191,17 +190,12 @@ function LessonSkeleton() {
 export function LessonReader({
   courseSlug,
   lessonSlug,
-  serverViewerId,
 }: {
   courseSlug: string;
   lessonSlug: string;
-  serverViewerId: string | null;
 }) {
-  const viewerId = useViewerId(serverViewerId);
-  const query = useQuery({
-    ...lessonQuery(courseSlug, lessonSlug, viewerId),
-    placeholderData: sameViewerPlaceholder(viewerId),
-  });
+  const query = useViewerQuery((viewerId) => lessonQuery(courseSlug, lessonSlug, viewerId));
+  const { viewerId } = query;
   const lesson = query.data;
   if (!lesson) {
     if (!query.isError) return <LessonSkeleton />;
@@ -242,7 +236,7 @@ export function LessonReader({
               <ClockIcon width={14} height={14} aria-hidden="true" />
               {formatMinutes(lesson.estimatedMinutes)} read
             </span>
-            {viewerId !== null && lesson.completed ? (
+            {viewerId && lesson.completed ? (
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-accepted">
                 <CheckIcon width={14} height={14} strokeWidth={2.75} aria-hidden="true" />
                 Completed
@@ -255,7 +249,7 @@ export function LessonReader({
 
         <LessonMarkdown labs={lesson.labs}>{lesson.bodyMd}</LessonMarkdown>
 
-        <PracticePanel lesson={lesson} signedIn={viewerId !== null} />
+        <PracticePanel lesson={lesson} signedIn={Boolean(viewerId)} />
 
         <GoDeeper readings={lesson.readings} />
 

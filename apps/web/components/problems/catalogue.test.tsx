@@ -1,4 +1,4 @@
-import { hashKey, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ProblemListDto, StarredProblemDto } from "@tensordojo/shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,14 +8,11 @@ import { companiesQuery, problemListQuery, tagsQuery } from "./queries";
 import { starListKey, starStateKey } from "@/components/engagement/queries";
 import { ToastProvider } from "@/components/ui/toast";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
-import { sessionPrefetchQuery } from "./session-prefetch";
 
 // The catalogue reads its filters from the URL; tests set the query string here.
 const nav = vi.hoisted(() => ({ search: "" }));
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/problems",
-  useSearchParams: () => new URLSearchParams(nav.search),
-}));
+vi.mock("next/navigation", () => ({ usePathname: () => "/problems" }));
+vi.mock("@/lib/url-search", () => ({ useUrlSearch: () => new URLSearchParams(nav.search) }));
 
 const list: ProblemListDto = {
   items: [
@@ -50,7 +47,7 @@ const alice: SessionUser = {
   plan: "free",
 };
 
-/** Renders with the cache already holding what the server page would have prefetched. */
+/** Renders with the cache already holding this viewer's list. */
 function renderWith(
   viewer: SessionUser | null,
   data: ProblemListDto = list,
@@ -71,7 +68,7 @@ function renderWith(
   render(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <Catalogue serverViewerId={viewer?.id ?? null} />
+        <Catalogue />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -85,49 +82,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("sessionPrefetchQuery", () => {
-  // Catches: the server prefetch filling a cache entry useSession() never reads, so the
-  // header and the status filter would flash signed out and refetch on every page load.
-  it("uses the same query key as useSession", () => {
-    expect(sessionPrefetchQuery().queryKey).toEqual(SESSION_QUERY_KEY);
-  });
-});
-
-describe("problemListQuery", () => {
-  // Catches: a list fetched while the session lookup failed, which carries the cookie owner's
-  // solved ticks, being shown to the next visitor on the same tab.
-  it("keeps an unknown viewer's list apart from a visitor's", () => {
-    const hash = (viewerId: string | null | undefined) =>
-      hashKey(problemListQuery(parseFilters(new URLSearchParams()), viewerId).queryKey);
-    expect(hash(undefined)).not.toBe(hash(null));
-  });
-});
-
 describe("Catalogue", () => {
-  // Catches: the catalogue rendering signed out (no status filter, no solved marks) while the
-  // browser's session lookup is still pending, over a page the server rendered signed in,
-  // which is a hydration mismatch and a visible flash on every load.
-  it("keeps the server's viewer while the browser session is still loading", () => {
+  // Catches: a learner told they have solved nothing, or offered a sign-in, while the page still
+  // shows the list every visitor gets.
+  it("claims no progress until the learner's own list is here", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise<Response>(() => {})),
     );
-    const client = new QueryClient({
-      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
-    });
-    const filters = parseFilters(new URLSearchParams(nav.search));
-    client.setQueryData(problemListQuery(filters, alice.id).queryKey, list);
-    client.setQueryData(tagsQuery().queryKey, []);
-    client.setQueryData(starListKey(alice.id), []);
-    render(
-      <QueryClientProvider client={client}>
-        <ToastProvider>
-          <Catalogue serverViewerId={alice.id} />
-        </ToastProvider>
-      </QueryClientProvider>,
-    );
-    expect(screen.getByRole("combobox", { name: "Status" })).toBeInTheDocument();
-    expect(screen.getByText("1 / 2 solved")).toBeInTheDocument();
+    const client = renderWith(null);
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    // The page knows who this is once it asks for their list.
+    await waitFor(() => expect(client.isFetching({ queryKey: ["problems"] })).toBe(1));
+    expect(screen.getByRole("link", { name: "Sigmoid Activation" })).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ \/ \d+ solved/)).not.toBeInTheDocument();
   });
 
   // Catches: signed-in users losing the status filter, solved count or solved marks.

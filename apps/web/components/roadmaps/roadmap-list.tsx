@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import type { RoadmapSummaryDto } from "@tensordojo/shared";
 import { roadmapArt } from "@/components/art/course-art";
 import { PictureCard } from "@/components/art/cover";
@@ -11,7 +10,7 @@ import { MarkdownText } from "@/components/learn/markdown-text";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 import { roadmapsQuery, sectionLabel } from "./queries";
 
 function RoadmapCard({ roadmap, signedIn }: { roadmap: RoadmapSummaryDto; signedIn: boolean }) {
@@ -55,10 +54,8 @@ function RoadmapListSkeleton() {
 }
 
 /** Every roadmap as a card; signed-in viewers also see how far along each one they are. */
-export function RoadmapList({ serverViewerId }: { serverViewerId: string | null }) {
-  const viewerId = useViewerId(serverViewerId);
-  // No placeholder from the previous key: that would show another viewer's progress.
-  const roadmaps = useQuery(roadmapsQuery(viewerId));
+export function RoadmapList() {
+  const roadmaps = useViewerQuery(roadmapsQuery);
 
   if (roadmaps.data) {
     if (roadmaps.data.length === 0) {
@@ -77,7 +74,7 @@ export function RoadmapList({ serverViewerId }: { serverViewerId: string | null 
     return (
       <ul className="grid gap-5 md:grid-cols-2">
         {roadmaps.data.map((roadmap) => (
-          <RoadmapCard key={roadmap.slug} roadmap={roadmap} signedIn={viewerId !== null} />
+          <RoadmapCard key={roadmap.slug} roadmap={roadmap} signedIn={Boolean(roadmaps.viewerId)} />
         ))}
       </ul>
     );

@@ -118,7 +118,8 @@ test("a rated contest shows its notice, blocks an outside paste and stores the e
   const response = await page.goto(`${RATED}/A`);
   const policy = response?.headers()["content-security-policy"] ?? "";
   expect(policy).toContain("frame-ancestors 'none'");
-  expect(policy).toContain(`connect-src 'self' ${E2E_API_URL}`);
+  // The API is reached through the site's own address.
+  expect(policy).toMatch(/connect-src 'self'(;|$)/);
 
   // The notice comes first, with no editor behind it.
   await expect(page.getByRole("heading", { name: NOTICE })).toBeVisible();

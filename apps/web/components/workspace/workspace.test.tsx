@@ -17,7 +17,7 @@ import { AUTOSAVE_DELAY_MS } from "@/components/engagement/use-note-autosave";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
-import { problemDetailKey, submissionsKey } from "./queries";
+import { problemDetailQuery, submissionsQuery } from "./queries";
 import { codeStorageKey } from "./use-saved-code";
 import { type SubmitTarget, Workspace } from "./workspace";
 
@@ -174,7 +174,7 @@ function renderWorkspace({
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
   });
-  client.setQueryData(problemDetailKey("sigmoid"), PROBLEM);
+  client.setQueryData(problemDetailQuery("sigmoid", null).queryKey, PROBLEM);
   if (user === "loading" || user === "error") {
     const answered = handle;
     const session = () =>
@@ -654,7 +654,7 @@ describe("Workspace", () => {
       });
       const { client, user } = renderWorkspace();
       client.setQueryData(["problems", "list", ""], { items: [] });
-      client.setQueryData(submissionsKey("sigmoid"), []);
+      client.setQueryData(submissionsQuery("sigmoid", ADA.id).queryKey, []);
       client.setQueryData(["study-plans", "list", null], []);
       expect(screen.queryByText("Solved")).not.toBeInTheDocument();
 
@@ -665,7 +665,9 @@ describe("Workspace", () => {
       expect(client.getQueryState(["problems", "list", ""])?.isInvalidated).toBe(true);
       // Catches: study plan progress lagging behind a first solve until its cache goes stale.
       expect(client.getQueryState(["study-plans", "list", null])?.isInvalidated).toBe(true);
-      expect(client.getQueryState(submissionsKey("sigmoid"))?.isInvalidated).toBe(true);
+      expect(
+        client.getQueryState(submissionsQuery("sigmoid", ADA.id).queryKey)?.isInvalidated,
+      ).toBe(true);
       // The detail is on screen, so invalidating it refetches it straight away.
       await waitFor(() =>
         expect(requests.some((r) => r.method === "GET" && r.path === "/api/problems/sigmoid")).toBe(
@@ -762,6 +764,17 @@ describe("Workspace", () => {
       await user.click(screen.getByRole("button", { name: "Try again" }));
       await waitFor(() => expect(executions()).toHaveLength(2));
     });
+  });
+
+  // Catches: one learner's results and solved mark left on the page for the next one.
+  it("starts afresh for another account, but not when the session merely ends", async () => {
+    const { client } = renderWorkspace();
+    const editor = await editorBox();
+    act(() => client.setQueryData(SESSION_QUERY_KEY, null));
+    await act(async () => {});
+    expect(editor).toBeInTheDocument();
+    act(() => client.setQueryData(SESSION_QUERY_KEY, { ...ADA, id: "bob" }));
+    await waitFor(() => expect(editor).not.toBeInTheDocument());
   });
 
   describe("submissions tab", () => {

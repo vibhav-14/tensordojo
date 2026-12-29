@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { buttonClasses } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/components/ui/toast";
 import { authClient } from "@/lib/auth-client";
-import { useAfterSignOut, useSession, type SessionUser } from "@/lib/session";
+import { useSession, type SessionUser } from "@/lib/session";
+import { signedInMayHaveChanged } from "@/lib/signed-in";
 
 // Wide enough for the "Sign in" button, so swapping it for the account menu shifts nothing.
 const SLOT_CLASSES = "flex min-w-[4.5rem] justify-end";
@@ -46,9 +47,7 @@ export function UserMenu() {
 }
 
 function AccountMenu({ user }: { user: SessionUser }) {
-  const afterSignOut = useAfterSignOut();
   const toast = useToast();
-  const router = useRouter();
 
   async function signOut() {
     const failed = await authClient.signOut().then(
@@ -59,9 +58,7 @@ function AccountMenu({ user }: { user: SessionUser }) {
       toast({ title: "Could not sign out", description: "Please try again.", tone: "danger" });
       return;
     }
-    await afterSignOut();
-    // Pages also hold parts the server rendered for this user, such as a "Solved" tick.
-    router.refresh();
+    signedInMayHaveChanged();
   }
 
   return (
@@ -80,9 +77,11 @@ function AccountMenu({ user }: { user: SessionUser }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           {/* Without a username the profile is private, so the way to it is choosing one. */}
-          <Link href={user.username ? `/profiles/${user.username}` : "/settings"}>
-            Your profile
-          </Link>
+          {user.username ? (
+            <a href={`/profiles/${user.username}`}>Your profile</a>
+          ) : (
+            <Link href="/settings">Your profile</Link>
+          )}
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings">Settings</Link>

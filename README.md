@@ -9,6 +9,7 @@ A coding-practice platform for NumPy and ML problems. Practice code runs in the 
 | `apps/web`        | Next.js (App Router, Tailwind CSS) front end, port 3000 |
 | `apps/api`        | Hono API on Node, port 4000                             |
 | `apps/judge`      | Python judge package (pytest)                           |
+| `apps/edge`       | Cloudflare Worker: serves the site and its `/api/*`     |
 | `packages/shared` | Shared TypeScript types and the API response envelope   |
 
 ## Where code runs
@@ -42,12 +43,25 @@ Run from the repo root. Each fans out to the workspace packages with `pnpm -r`.
 | Command          | Does                                                 |
 | ---------------- | ---------------------------------------------------- |
 | `pnpm dev`       | Builds `shared`, then runs web and api in watch mode |
-| `pnpm build`     | Builds every package                                 |
+| `pnpm build`     | Builds every package except the site (see below)     |
 | `pnpm test`      | Vitest (api, shared) and pytest (judge)              |
 | `pnpm lint`      | ESLint                                               |
 | `pnpm typecheck` | `tsc --noEmit` in every TypeScript package           |
 | `pnpm format`    | Prettier                                             |
 
 `pnpm test`, `pnpm typecheck` and `pnpm dev` build `packages/shared` first, because the apps consume its compiled output.
+
+### Building the site
+
+`next dev` renders pages as you ask for them. The published site is plain files: every page is built once, from the content an API has at that moment, into `apps/web/out`. So the API must be running, with the content seeded:
+
+```sh
+cd apps/web
+API_URL=http://localhost:4000 NEXT_PUBLIC_API_URL= SITE_URL=http://localhost:3000 pnpm build
+# Serve it as Cloudflare does, with the API behind it:
+pnpm --filter @tensordojo/edge exec wrangler dev --port 3000 --var API_ORIGIN:http://localhost:4000 --var ORIGIN_SECRET:local
+```
+
+`API_URL` is where the build reads from, `SITE_URL` the address the site will have, and an empty `NEXT_PUBLIC_API_URL` means the browser finds the API on the site's own address. The browser tests build and serve the site this way.
 
 Health check: `curl http://localhost:4000/api/health` returns `{"status":"success","data":{"ok":true}}`.

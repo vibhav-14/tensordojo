@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ContestDetailDto, ProgrammingLanguage } from "@tensordojo/shared";
-import { ChevronLeftIcon } from "@/components/icons";
+import { SessionError } from "@/components/auth/session-error";
+import { AlertIcon, ChevronLeftIcon } from "@/components/icons";
 import { createClipMemory } from "@/components/editor/clip-memory";
 import { FULLSCREEN_EDITOR_EXIT_HINT } from "@/components/editor/code-editor";
 import type { BlockedDetail, BlockedInput } from "@/components/editor/locked";
@@ -13,7 +13,10 @@ import { isProblemText } from "@/components/workspace/problem-text";
 import { problemDetailQuery } from "@/components/workspace/queries";
 import { contestCodeStorageKey } from "@/components/workspace/use-saved-code";
 import { Workspace } from "@/components/workspace/workspace";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { WorkspaceSkeleton } from "@/components/workspace/workspace-skeleton";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { useSession } from "@/lib/session";
 import { ContestTimer } from "./contest-timer";
 import { contestPhase } from "./format";
 import { FullscreenBanner, IntegrityNotice, useContestIntegrity } from "./integrity";
@@ -70,7 +73,7 @@ const SOLVE_PATH = /^\/compete\/[^/]+\/[^/]+\/?$/;
 
 /**
  * Whether this document was loaded on a contest problem's URL, and so carries the
- * Content-Security-Policy next.config.ts sends for those URLs. A header applies to the
+ * Content-Security-Policy sent for those URLs (lib/hosting.ts). A header applies to the
  * document it arrived with, so a client-side navigation from elsewhere would keep the old
  * document's (lack of) policy. Without the navigation entry we cannot tell, and assume yes
  * rather than reload forever.
@@ -91,18 +94,12 @@ const subscribeToNothing = () => () => {};
  * autocomplete). A rated contest also shows its integrity notice to a registered entrant
  * before the editor opens, and logs focus and fullscreen changes after they start.
  */
-export function ContestSolve({
-  slug,
-  label,
-  serverViewerId,
-}: {
-  slug: string;
-  label: string;
-  serverViewerId: string | null;
-}) {
-  const router = useRouter();
+export function ContestSolve({ slug, label }: { slug: string; label: string }) {
   const queryClient = useQueryClient();
-  const viewerId = useViewerId(serverViewerId);
+  const session = useSession();
+  // An entrant must not be taken for a visitor, whose contest is not logged.
+  const viewerUnknown = session.viewerId === undefined;
+  const viewerId = session.viewerId ?? null;
   const integrity = useContestIntegrity();
   // Starting from the notice removes the pressed button, so focus goes to the editor. Arriving
   // on a later problem of a started session leaves focus alone.
@@ -126,22 +123,23 @@ export function ContestSolve({
   useEffect(() => {
     if (needsCspReload) window.location.reload();
   }, [needsCspReload]);
-  const { data: contest } = useQuery({
+  const contestState = useQuery({
     ...contestQuery(slug, viewerId),
+    enabled: !viewerUnknown,
     placeholderData: keepPreviousData,
   });
+  const contest = contestState.data;
   const now = useServerNow(contest?.serverTime ?? new Date(0).toISOString());
   const phase = contest ? contestPhase(now, contest.startsAt, contest.endsAt) : "upcoming";
   const problemSlug = contest?.problems.find((p) => p.label === label)?.slug ?? null;
 
-  // Crossing the start or the end: refetch, and once the problem opens render it server-side.
+  // Crossing the start or the end: refetch, which also opens the problem.
   const shownPhase = useRef(phase);
   useEffect(() => {
     if (!contest || phase === shownPhase.current) return;
     shownPhase.current = phase;
     void queryClient.invalidateQueries({ queryKey: CONTESTS_PREFIX });
-    if (phase === "running") router.refresh();
-  }, [contest, phase, queryClient, router]);
+  }, [contest, phase, queryClient]);
 
   const submit = useCallback(
     async (code: string, language?: ProgrammingLanguage) => {
@@ -164,21 +162,44 @@ export function ContestSolve({
   const logged = contest?.rated === true && contest.registration !== null && phase === "running";
   useQueries({
     queries: (logged ? contest.problems : []).flatMap(({ slug: problem }) =>
-      problem ? [{ ...problemDetailQuery(problem), staleTime: Infinity }] : [],
+      problem ? [{ ...problemDetailQuery(problem, viewerId), staleTime: Infinity }] : [],
     ),
   });
   const isContestText = useCallback(
     (text: string) =>
       (contest?.problems ?? []).some(({ slug: problem }) => {
         const detail = problem
-          ? queryClient.getQueryData(problemDetailQuery(problem).queryKey)
+          ? queryClient.getQueryData(problemDetailQuery(problem, viewerId).queryKey)
           : undefined;
         return detail !== undefined && isProblemText(detail, text);
       }),
-    [contest, queryClient],
+    [contest, queryClient, viewerId],
   );
 
-  if (!contest) return null;
+  if (viewerUnknown && session.isError) {
+    return (
+      <div className="flex flex-1 flex-col justify-center">
+        <SessionError />
+      </div>
+    );
+  }
+  if (!contest) {
+    if (!contestState.isError) return <WorkspaceSkeleton />;
+    return (
+      <div role="alert" className="flex flex-1 flex-col justify-center">
+        <EmptyState
+          icon={<AlertIcon width={28} height={28} />}
+          title="This contest did not load"
+          description={contestState.error.message}
+          action={
+            <Button loading={contestState.isFetching} onClick={() => void contestState.refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
   const blockedReason = submitBlockedReason(phase, contest.registration !== null);
   const bar = (
     <ContestBar contest={contest} label={label} now={now} blockedReason={blockedReason} />

@@ -1,31 +1,19 @@
 import type { Metadata } from "next";
 import { cache } from "react";
-import { headers } from "next/headers";
-import { notFound } from "next/navigation";
-import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { CourseDetail } from "@/components/learn/course-detail";
-import {
-  courseQuery,
-  fetchCourse,
-  plainSummary,
-  prefetchViewerId,
-} from "@/components/learn/queries";
-import { ApiError } from "@/lib/api";
+import { courseQuery, coursesQuery, plainSummary } from "@/components/learn/queries";
+import { Prebuilt } from "@/lib/prebuilt";
 
-/**
- * One fetch per request, shared by generateMetadata and the page, with the visitor's cookie
- * forwarded so the progress is theirs. A missing course renders this segment's not-found
- * page; any other failure reaches the error boundary.
- */
-const loadCourse = cache(async (slug: string) => {
-  const cookie = (await headers()).get("cookie") ?? undefined;
-  try {
-    return await fetchCourse(slug, { cookie });
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) notFound();
-    throw error;
-  }
-});
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  const courses = await new QueryClient().fetchQuery(coursesQuery(null));
+  return courses.map(({ slug }) => ({ course: slug }));
+}
+
+/** Fetched once for both the metadata and the page. */
+const loadCourse = cache((slug: string) => new QueryClient().fetchQuery(courseQuery(slug, null)));
 
 export async function generateMetadata({
   params,
@@ -36,19 +24,10 @@ export async function generateMetadata({
 
 export default async function CoursePage({ params }: PageProps<"/learn/[course]">) {
   const { course: slug } = await params;
-  const cookie = (await headers()).get("cookie") ?? undefined;
-  const queryClient = new QueryClient();
-  const [course, viewerId] = await Promise.all([
-    loadCourse(slug),
-    prefetchViewerId(queryClient, cookie),
-  ]);
-  if (viewerId !== undefined) {
-    queryClient.setQueryData(courseQuery(slug, viewerId).queryKey, course);
-  }
-
+  const course = await loadCourse(slug);
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <CourseDetail slug={slug} serverViewerId={viewerId ?? null} />
-    </HydrationBoundary>
+    <Prebuilt load={(client) => client.setQueryData(courseQuery(slug, null).queryKey, course)}>
+      <CourseDetail slug={slug} />
+    </Prebuilt>
   );
 }

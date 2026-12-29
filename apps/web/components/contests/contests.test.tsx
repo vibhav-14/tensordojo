@@ -106,7 +106,7 @@ function renderPage(detail: ContestDetailDto, viewer: SessionUser | null = ALICE
   client.setQueryData(scoreboardQuery(detail.slug).queryKey, BOARD);
   render(
     <QueryClientProvider client={client}>
-      <ContestPage slug={detail.slug} serverViewerId={viewer?.id ?? null} />
+      <ContestPage slug={detail.slug} />
     </QueryClientProvider>,
   );
   return userEvent.setup();

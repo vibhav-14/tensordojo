@@ -47,33 +47,27 @@ function planWith(solved: string[]): StudyPlanDto {
   };
 }
 
-/**
- * "pending" is the session as the page sees it while hydrating: the site header has already
- * started the browser's own session query, which has not answered yet.
- */
-type Viewer = SessionUser | null | "pending";
+type Viewer = SessionUser | null;
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Renders `ui` with the cache holding what the server page would have handed over. */
+/** Renders `ui` for `viewer` with the cache filled. */
 function renderWith(ui: React.ReactNode, viewer: Viewer, fill: (c: QueryClient) => void) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  if (viewer === "pending") vi.stubGlobal("fetch", () => new Promise(() => {}));
-  else client.setQueryData(SESSION_QUERY_KEY, viewer);
+  client.setQueryData(SESSION_QUERY_KEY, viewer);
   fill(client);
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
   return client;
 }
 
-/** The plan as the server page renders it for `serverViewer`, seen by `viewer` in the browser. */
-function renderDetail(viewer: Viewer, plan: StudyPlanDto, serverViewer = viewer) {
-  const serverViewerId = typeof serverViewer === "object" ? (serverViewer?.id ?? null) : null;
-  renderWith(<PlanDetail slug={plan.slug} serverViewerId={serverViewerId} />, viewer, (c) =>
-    c.setQueryData(studyPlanQuery(plan.slug, serverViewerId).queryKey, plan),
+/** The page as `viewer` sees it once their copy is there. */
+function renderDetail(viewer: Viewer, plan: StudyPlanDto) {
+  return renderWith(<PlanDetail slug={plan.slug} />, viewer, (c) =>
+    c.setQueryData(studyPlanQuery(plan.slug, viewer?.id ?? null).queryKey, plan),
   );
 }
 
@@ -124,15 +118,18 @@ describe("PlanDetail", () => {
     );
   });
 
-  // Catches: a hydration mismatch. While the browser's session query is still pending, the
-  // page must render what the server did for its viewer, not a signed-out or empty page.
-  it("renders the server's viewer while the browser's session is still loading", () => {
-    renderDetail("pending", planWith(["sigmoid"]), alice);
-    expect(screen.getByRole("progressbar", { name: "Building Blocks progress" })).toHaveAttribute(
-      "aria-valuetext",
-      "1 of 3 solved",
+  // Catches: a signed-in learner invited to sign in, or shown a progress of 0, while the page
+  // still holds the copy every visitor gets.
+  it("shows neither progress nor a sign-in while the learner's own copy loads", async () => {
+    stubApi({});
+    const client = renderDetail(null, planWith([]));
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole("link", { name: "Continue" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "One GD Step" })).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
   // Catches: a progress bar shown to visitors (always 0) instead of a way to sign in.
@@ -162,10 +159,9 @@ describe("PlanList", () => {
     },
   ];
 
-  function renderList(viewer: Viewer, serverViewer = viewer) {
-    const serverViewerId = typeof serverViewer === "object" ? (serverViewer?.id ?? null) : null;
-    renderWith(<PlanList serverViewerId={serverViewerId} />, viewer, (c) =>
-      c.setQueryData(studyPlansQuery(serverViewerId).queryKey, plans),
+  function renderList(viewer: Viewer) {
+    renderWith(<PlanList />, viewer, (c) =>
+      c.setQueryData(studyPlansQuery(viewer?.id ?? null).queryKey, plans),
     );
   }
 
@@ -182,15 +178,6 @@ describe("PlanList", () => {
     expect(
       within(card).getByRole("progressbar", { name: "NumPy Foundations progress" }),
     ).toHaveAttribute("aria-valuetext", "2 of 6 solved");
-  });
-
-  // Catches: a hydration mismatch (skeleton over the server's cards) while the session loads.
-  it("renders the server's viewer while the browser's session is still loading", () => {
-    renderList("pending", alice);
-    expect(screen.getByRole("progressbar", { name: "NumPy Foundations progress" })).toHaveAttribute(
-      "aria-valuetext",
-      "2 of 6 solved",
-    );
   });
 
   // Catches: a meaningless 0-of-n progress bar shown to visitors.
@@ -227,50 +214,51 @@ function freshClient() {
 const PLAN_PATH = "/api/study-plans/building-blocks";
 
 describe("PlanDetail without data for the current viewer", () => {
-  // Catches: a blank page when the browser's session query fails although the server
-  // rendered (and prefetched) for a signed-in viewer.
-  it("keeps the server's viewer when the browser's session lookup fails", async () => {
+  // Catches: a blank page, or a signed-in learner told to sign in, when nobody can say who they
+  // are.
+  it("keeps the page when the session lookup fails", async () => {
     stubApi({ "/api/session": "fail" });
     const client = freshClient();
-    client.setQueryData(studyPlanQuery("building-blocks", "alice").queryKey, planWith(["sigmoid"]));
+    client.setQueryData(studyPlanQuery("building-blocks", null).queryKey, planWith([]));
     render(
       <QueryClientProvider client={client}>
-        <PlanDetail slug="building-blocks" serverViewerId="alice" />
+        <PlanDetail slug="building-blocks" />
       </QueryClientProvider>,
     );
     await waitFor(() => expect(client.getQueryState(SESSION_QUERY_KEY)?.status).toBe("error"));
-    expect(screen.getByRole("progressbar", { name: "Building Blocks progress" })).toHaveAttribute(
-      "aria-valuetext",
-      "1 of 3 solved",
-    );
+    expect(screen.getByRole("heading", { level: 1, name: "Building Blocks" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   });
 
-  // Catches: the page going blank when the viewer changes on the page (the query key
-  // switches) until the new viewer's copy arrives.
-  it("keeps showing the plan while another viewer's copy loads", async () => {
+  // Catches: the page going blank, or keeping the previous learner's progress, when another
+  // learner signs in on it.
+  it("shows the visitors' copy while another learner's own loads", async () => {
     const calls = stubApi({});
     const client = freshClient();
     client.setQueryData(SESSION_QUERY_KEY, alice);
+    client.setQueryData(studyPlanQuery("building-blocks", null).queryKey, planWith([]));
     client.setQueryData(studyPlanQuery("building-blocks", "alice").queryKey, planWith(["sigmoid"]));
     render(
       <QueryClientProvider client={client}>
-        <PlanDetail slug="building-blocks" serverViewerId="alice" />
+        <PlanDetail slug="building-blocks" />
       </QueryClientProvider>,
     );
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
     act(() => client.setQueryData(SESSION_QUERY_KEY, bob));
     // The page has switched to Bob's key once it asks the API for his copy.
     await waitFor(() => expect(calls).toContain(PLAN_PATH));
     expect(screen.getByRole("heading", { level: 1, name: "Building Blocks" })).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
-  // Catches: a blank page while the plan loads with nothing cached (failed server prefetch).
+  // Catches: a blank page while the plan loads with nothing cached (the page did not bring it).
   it("shows a loading state while the plan loads", () => {
     stubApi({ "/api/session": alice });
     const client = freshClient();
     client.setQueryData(SESSION_QUERY_KEY, alice);
     render(
       <QueryClientProvider client={client}>
-        <PlanDetail slug="building-blocks" serverViewerId="alice" />
+        <PlanDetail slug="building-blocks" />
       </QueryClientProvider>,
     );
     expect(screen.getByText("Loading study plan")).toBeInTheDocument();
@@ -283,40 +271,13 @@ describe("PlanDetail without data for the current viewer", () => {
     client.setQueryData(SESSION_QUERY_KEY, alice);
     render(
       <QueryClientProvider client={client}>
-        <PlanDetail slug="building-blocks" serverViewerId="alice" />
+        <PlanDetail slug="building-blocks" />
       </QueryClientProvider>,
     );
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("This study plan did not load");
     act(() => within(alert).getByRole("button", { name: "Try again" }).click());
     await waitFor(() => expect(calls.filter((c) => c === PLAN_PATH)).toHaveLength(2));
-  });
-});
-
-describe("PlanList when the viewer changes", () => {
-  // Catches: the cards vanishing into a skeleton while the new viewer's counts load.
-  it("keeps showing the plans while another viewer's copy loads", async () => {
-    const calls = stubApi({});
-    const client = freshClient();
-    client.setQueryData(SESSION_QUERY_KEY, alice);
-    client.setQueryData(studyPlansQuery("alice").queryKey, [
-      {
-        slug: "numpy-foundations",
-        title: "NumPy Foundations",
-        description: "Arrays.",
-        isPremium: false,
-        problemCount: 6,
-        solvedCount: 2,
-      },
-    ]);
-    render(
-      <QueryClientProvider client={client}>
-        <PlanList serverViewerId="alice" />
-      </QueryClientProvider>,
-    );
-    act(() => client.setQueryData(SESSION_QUERY_KEY, bob));
-    await waitFor(() => expect(calls).toContain("/api/study-plans"));
-    expect(screen.getByRole("article", { name: "NumPy Foundations" })).toBeInTheDocument();
   });
 });
 
@@ -338,7 +299,7 @@ describe("plan Markdown and empty plans", () => {
     client.setQueryData(studyPlansQuery("alice").queryKey, plans);
     render(
       <QueryClientProvider client={client}>
-        <PlanList serverViewerId="alice" />
+        <PlanList />
       </QueryClientProvider>,
     );
   }
@@ -371,7 +332,7 @@ describe("plan Markdown and empty plans", () => {
     client.setQueryData(studyPlanQuery(plan.slug, "alice").queryKey, plan);
     render(
       <QueryClientProvider client={client}>
-        <PlanDetail slug={plan.slug} serverViewerId="alice" />
+        <PlanDetail slug={plan.slug} />
       </QueryClientProvider>,
     );
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([

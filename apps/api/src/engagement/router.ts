@@ -14,7 +14,7 @@ import type { AppEnv } from "../env.js";
 import { createRateLimiter, type RateLimit } from "../execution/rate-limit.js";
 import { requireUser } from "../middleware/session.js";
 import { checkNoteContent, MAX_NOTE_BYTES, serializedSize } from "./note-content.js";
-import { utcDate } from "./potd.js";
+import { utcDate } from "@tensordojo/shared";
 import {
   addStar,
   deleteNote,

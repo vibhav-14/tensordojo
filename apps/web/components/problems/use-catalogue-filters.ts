@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useUrlSearch } from "@/lib/url-search";
 import { filtersToSearch, parseFilters, type CatalogueFilters } from "./filters";
 
 export type FilterPatch = Partial<Omit<CatalogueFilters, "page">>;
@@ -16,7 +17,7 @@ export interface ChangeOptions {
  * earlier filters.
  */
 export function useCatalogueFilters() {
-  const searchParams = useSearchParams();
+  const searchParams = useUrlSearch();
   const pathname = usePathname();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
 
@@ -34,11 +35,14 @@ export function useCatalogueFilters() {
     },
     [hrefFor],
   );
-  // Any filter change starts again from the first page.
+  // Any filter change starts again from the first page. The other filters come from the address
+  // itself: a choice made before the scripts ran is reported before `filters` has caught up.
   const changeFilters = useCallback(
-    (patch: FilterPatch, options?: ChangeOptions) =>
-      navigate({ ...filters, ...patch, page: 1 }, options),
-    [filters, navigate],
+    (patch: FilterPatch, options?: ChangeOptions) => {
+      const current = parseFilters(new URLSearchParams(window.location.search));
+      navigate({ ...current, ...patch, page: 1 }, options);
+    },
+    [navigate],
   );
   return { filters, hrefFor, navigate, changeFilters };
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { LabPicture } from "@/components/art/lab-picture";
 import { Markdown } from "@/components/markdown/markdown";
@@ -12,10 +11,8 @@ export const metadata: Metadata = {
     "Interactive sketches of the maths behind machine learning: sets, sums, matrices, activations, softmax and gradient descent.",
 };
 
-/** Every lab, one topic after another. A failed fetch reaches the app's error boundary. */
+/** Every lab, one topic after another. */
 export default async function LabsPage() {
-  // Render per request: the labs come from the API, which is not running at build time.
-  await connection();
   const labs = await fetchLabs();
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6">

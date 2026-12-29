@@ -7,7 +7,6 @@ import {
   normalizeUsername,
 } from "@tensordojo/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -128,12 +127,12 @@ export function UsernameForm({
         {saved ? (
           <p className="text-sm text-fg-muted">
             Your public profile:{" "}
-            <Link
+            <a
               href={`/profiles/${saved}`}
               className="font-mono text-accent underline underline-offset-4 hover:text-accent-hover"
             >
               /profiles/{saved}
-            </Link>
+            </a>
           </p>
         ) : (
           <p className="text-sm text-fg-muted">

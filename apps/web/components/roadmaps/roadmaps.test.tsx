@@ -15,8 +15,7 @@ const alice: SessionUser = {
   plan: "free",
 };
 
-/** "pending" is the session while hydrating: the browser's own query has not answered. */
-type Viewer = SessionUser | null | "pending";
+type Viewer = SessionUser | null;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -61,21 +60,20 @@ function renderWith(ui: React.ReactNode, viewer: Viewer, fill: (c: QueryClient) 
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  if (viewer === "pending") vi.stubGlobal("fetch", () => new Promise(() => {}));
-  else client.setQueryData(SESSION_QUERY_KEY, viewer);
+  client.setQueryData(SESSION_QUERY_KEY, viewer);
   fill(client);
   render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
   return client;
 }
 
-function renderDetail(viewer: Viewer, roadmap: RoadmapDto, serverViewer = viewer) {
-  const serverViewerId = typeof serverViewer === "object" ? (serverViewer?.id ?? null) : null;
-  return renderWith(
-    <RoadmapDetail slug={roadmap.slug} serverViewerId={serverViewerId} />,
-    viewer,
-    (c) => c.setQueryData(roadmapQuery(roadmap.slug, serverViewerId).queryKey, roadmap),
+/** The page as `viewer` sees it once their copy is there. */
+function renderDetail(viewer: Viewer, roadmap: RoadmapDto) {
+  return renderWith(<RoadmapDetail slug={roadmap.slug} />, viewer, (c) =>
+    c.setQueryData(roadmapQuery(roadmap.slug, viewer?.id ?? null).queryKey, roadmap),
   );
 }
+
+const apiNeverAnswers = () => vi.stubGlobal("fetch", () => new Promise(() => {}));
 
 describe("RoadmapDetail", () => {
   // Catches: "Next up" pointing at a completed lesson or at the first lesson, or lesson links
@@ -122,19 +120,26 @@ describe("RoadmapDetail", () => {
     expect(screen.getByText("Roadmap completed")).toBeInTheDocument();
   });
 
-  // Catches: a hydration mismatch while the browser's session query is pending.
-  it("renders the server's viewer while the browser's session is still loading", () => {
-    renderDetail("pending", roadmapWith(["reading-sets"]), alice);
-    expect(screen.getByRole("progressbar", { name: "Maths for ML progress" })).toHaveAttribute(
-      "aria-valuetext",
-      "1 of 3 lessons done",
+  // Catches: a signed-in learner invited to sign in, or shown nothing done, while the page still
+  // holds the copy every visitor gets.
+  it("shows neither progress nor a sign-in while the learner's own copy loads", async () => {
+    apiNeverAnswers();
+    const client = renderDetail(null, roadmapWith([]));
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    client.setQueryData(SESSION_QUERY_KEY, alice);
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument(),
     );
+    expect(screen.getByRole("link", { name: "Reading sets" })).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not completed")).not.toBeInTheDocument();
   });
 
-  // Catches: the server viewer's progress left on screen after the browser's session says this
-  // is someone else (a sign-out in another tab, say) while their copy loads.
+  // Catches: a learner's progress left on screen after they signed out, while the visitors' copy
+  // loads.
   it("shows a skeleton, not the previous viewer's progress, while a new viewer's copy loads", async () => {
-    const client = renderDetail("pending", roadmapWith(["reading-sets"]), alice);
+    apiNeverAnswers();
+    const client = renderDetail(alice, roadmapWith(["reading-sets"]));
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
     act(() => client.setQueryData(SESSION_QUERY_KEY, null));
     expect(await screen.findByText("Loading roadmap")).toBeInTheDocument();
@@ -152,7 +157,7 @@ describe("RoadmapDetail", () => {
         ),
       ),
     );
-    renderWith(<RoadmapDetail slug="retired" serverViewerId={null} />, null, () => {});
+    renderWith(<RoadmapDetail slug="retired" />, null, () => {});
     expect(
       await screen.findByRole("heading", { name: "We could not find that roadmap" }),
     ).toBeInTheDocument();
@@ -187,10 +192,9 @@ describe("RoadmapList", () => {
     },
   ];
 
-  function renderList(viewer: Viewer, serverViewer = viewer) {
-    const serverViewerId = typeof serverViewer === "object" ? (serverViewer?.id ?? null) : null;
-    return renderWith(<RoadmapList serverViewerId={serverViewerId} />, viewer, (c) =>
-      c.setQueryData(roadmapsQuery(serverViewerId).queryKey, roadmaps),
+  function renderList(viewer: Viewer) {
+    return renderWith(<RoadmapList />, viewer, (c) =>
+      c.setQueryData(roadmapsQuery(viewer?.id ?? null).queryKey, roadmaps),
     );
   }
 
@@ -213,7 +217,8 @@ describe("RoadmapList", () => {
 
   // Catches: the previous viewer's progress left on screen while the new viewer's list loads.
   it("shows a skeleton, not the previous viewer's progress, while a new viewer's list loads", async () => {
-    const client = renderList("pending", alice);
+    apiNeverAnswers();
+    const client = renderList(alice);
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
     act(() => client.setQueryData(SESSION_QUERY_KEY, null));
     await vi.waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());

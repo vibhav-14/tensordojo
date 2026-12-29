@@ -1,17 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { CourseCards } from "@/components/learn/course-card";
 import { coursesQuery } from "@/components/learn/queries";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 
 /** Every course that has lessons, one small square per lesson. */
-export function HomeCourses({ serverViewerId }: { serverViewerId: string | null | undefined }) {
-  const viewerId = useViewerId(serverViewerId);
-  const { data } = useQuery({
-    ...coursesQuery(viewerId ?? null),
-    enabled: viewerId !== undefined,
-  });
+export function HomeCourses() {
+  const { data, viewerId } = useViewerQuery(coursesQuery);
   const courses = data?.filter((course) => course.lessonCount > 0) ?? [];
   if (courses.length === 0) return null;
   return (

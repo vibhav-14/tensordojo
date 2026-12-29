@@ -1,27 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/page-header";
 import { ChevronLeftIcon } from "@/components/icons";
 import { problemListQuery, tagsQuery } from "@/components/problems/queries";
-import { sessionPrefetchQuery } from "@/components/problems/session-prefetch";
 import { topicFilters } from "@/components/study-plans/queries";
 import { TopicProblems } from "@/components/study-plans/topic-problems";
+import { Prebuilt } from "@/lib/prebuilt";
 
-/**
- * Every tag in use, once per request, shared by generateMetadata and the page. The API lists
- * only tags that have a non-archived problem, so a slug missing here is a 404.
- */
+export const dynamicParams = false;
+
+/** Every tag of a listed problem, fetched once for both the metadata and the page. */
 const loadTags = cache(() => new QueryClient().fetchQuery(tagsQuery()));
 
-async function loadTag(slug: string) {
-  const tag = (await loadTags()).find((t) => t.slug === slug);
-  if (!tag) notFound();
-  return tag;
+export async function generateStaticParams() {
+  return (await loadTags()).map(({ slug }) => ({ tag: slug }));
 }
+
+const loadTag = async (slug: string) =>
+  (await loadTags()).find((tag) => tag.slug === slug) ?? notFound();
 
 export async function generateMetadata({
   params,
@@ -33,21 +32,10 @@ export async function generateMetadata({
   };
 }
 
-/**
- * The catalogue's list pre-filtered to one tag, rendered on the server with the visitor's
- * cookie forwarded so solved marks are right on first paint, then hydrated.
- */
+/** The catalogue's list, filtered to one tag. */
 export default async function TopicPage({ params }: PageProps<"/problem-list/[tag]">) {
   const { tag: slug } = await params;
-  const [tag, tags] = await Promise.all([loadTag(slug), loadTags()]);
-  const cookie = (await headers()).get("cookie") ?? undefined;
-  const queryClient = new QueryClient();
-  queryClient.setQueryData(tagsQuery().queryKey, tags);
-  const viewer = await queryClient.fetchQuery(sessionPrefetchQuery(cookie)).catch(() => undefined);
-  // undefined: the session lookup failed, so who this is is unknown.
-  const viewerId = viewer === undefined ? undefined : (viewer?.id ?? null);
-  await queryClient.prefetchQuery(problemListQuery(topicFilters(slug), viewerId, cookie));
-
+  const tag = await loadTag(slug);
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
       <nav aria-label="Breadcrumb">
@@ -70,9 +58,16 @@ export default async function TopicPage({ params }: PageProps<"/problem-list/[ta
         </Link>{" "}
         for a guided route.
       </PageHeader>
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <TopicProblems tag={slug} serverViewerId={viewerId} />
-      </HydrationBoundary>
+      <Prebuilt
+        load={(client) =>
+          Promise.all([
+            client.fetchQuery(tagsQuery()),
+            client.fetchQuery(problemListQuery(topicFilters(slug), null)),
+          ])
+        }
+      >
+        <TopicProblems tag={slug} />
+      </Prebuilt>
     </div>
   );
 }

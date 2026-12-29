@@ -7,7 +7,7 @@ import { and, asc, count, desc, eq, exists, inArray, sql, type SQL } from "drizz
 import type { Db } from "../db/index.js";
 import { notHiddenByContest } from "../contests/visibility.js";
 import { note, problem, problemTag, solved, star, tag } from "../db/schema/index.js";
-import { potdIndex } from "./potd.js";
+import { potdIndex } from "@tensordojo/shared";
 
 /** GET /api/me/stars returns at most this many, newest first. */
 export const MAX_STARS_LISTED = 200;

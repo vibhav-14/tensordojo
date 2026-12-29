@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   ProblemDetailDto,
@@ -22,6 +22,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/lib/session";
+import { useViewerQuery } from "@/lib/viewer-query";
+import { WorkspaceSkeleton } from "./workspace-skeleton";
 import { MAX_CUSTOM_CASES, casesForRun, newCaseText, type CustomCase } from "./custom-cases";
 import { browserExecutor, judgeExecutor } from "./executors";
 import { ProblemStatement } from "./problem-statement";
@@ -58,22 +60,6 @@ function announce(outcome: Outcome): string {
   return `${what} finished: ${VERDICTS[verdict].label}, ${passed} of ${total} tests passed.${unsaved}`;
 }
 
-const subscribeToNothing = () => () => {};
-
-/**
- * False on the server and during hydration, true after. The server never knows the session,
- * so anything that depends on it must render as "loading" until hydration is done: the header
- * often resolves the session before this segment hydrates, and a first client render that
- * differs from the server's markup makes React throw it away and remount the workspace.
- */
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
-  );
-}
-
 /** Where Submit sends code instead of the problem's own endpoint, as a contest does. */
 export interface SubmitTarget {
   /** Keep it stable (useCallback): a new function restarts the execution hooks. */
@@ -100,9 +86,26 @@ interface WorkspaceProps {
   >;
 }
 
-/** The problem page's client side: statement, editor, console. The server hydrates the problem. */
+/** The problem page's client side: statement, editor, console. */
 export function Workspace({ slug, ...view }: WorkspaceProps) {
-  const { data: problem } = useQuery(problemDetailQuery(slug));
+  // Another account starts afresh: the results on screen are the previous one's. Signing in or out
+  // is no reason to lose them.
+  const { viewerId } = useSession();
+  const [account, setAccount] = useState({ id: viewerId ?? null, changes: 0 });
+  if (viewerId && viewerId !== account.id) {
+    setAccount({ id: viewerId, changes: account.changes + (account.id === null ? 0 : 1) });
+  }
+  // A problem's own page brings the problem as visitors see it; a learner's copy has their mark.
+  const { data, isError } = useViewerQuery((viewer) => problemDetailQuery(slug, viewer));
+  // A session that ends while somebody works must not take the editor away until the visitors' copy
+  // is here, so the last one stays, without its mark.
+  const [last, setLast] = useState(data);
+  if (data && data !== last) setLast(data);
+  const problem = useMemo(
+    () => data ?? (last?.slug === slug ? { ...last, solved: false } : undefined),
+    [data, last, slug],
+  );
+  if (!problem && !isError) return <WorkspaceSkeleton />;
   if (!problem) {
     return (
       <div role="alert" className="flex flex-1 items-center justify-center p-8 text-fg-muted">
@@ -110,7 +113,7 @@ export function Workspace({ slug, ...view }: WorkspaceProps) {
       </div>
     );
   }
-  return <WorkspaceView problem={problem} {...view} />;
+  return <WorkspaceView key={account.changes} problem={problem} {...view} />;
 }
 
 function WorkspaceView({
@@ -122,9 +125,7 @@ function WorkspaceView({
 }: Omit<WorkspaceProps, "slug"> & { problem: ProblemDetailDto }) {
   const { slug } = problem;
   const session = useSession();
-  const hydrated = useHydrated();
-  const sessionLoading = !hydrated || session.isLoading;
-  const user = sessionLoading ? null : session.user;
+  const { user, isLoading: sessionLoading } = session;
   // When the session lookup failed we do not know who this is: let the API decide, since its
   // 401 is mapped to a sign-in prompt anyway.
   const mayCallApi = user !== null || (!sessionLoading && session.isError);
@@ -140,9 +141,13 @@ function WorkspaceView({
   // A contest's code always goes to the judge.
   const inBrowser = problem.runsIn === "browser" && !submitTarget;
   const submitter = submitTarget?.submit;
+  const visitor = session.viewerId === null;
   const executor = useMemo(
-    () => (inBrowser ? browserExecutor(slug, runner, queryClient) : judgeExecutor(slug, submitter)),
-    [inBrowser, queryClient, runner, slug, submitter],
+    () =>
+      inBrowser
+        ? browserExecutor(slug, runner, queryClient, visitor)
+        : judgeExecutor(slug, submitter),
+    [inBrowser, queryClient, runner, slug, submitter, visitor],
   );
   const { outcome, running, submitting, saving, solvedNow, run, submit, saveAgain } = useExecution(
     slug,
@@ -162,13 +167,14 @@ function WorkspaceView({
     enabled: !!engagementViewer,
   });
   const starViewer = isAuthRequired(starState.error) ? null : engagementViewer;
+  const solved = problem.solved || (solvedNow && !visitor);
   const summary: ProblemSummaryDto = {
     slug,
     title: problem.title,
     difficulty: problem.difficulty,
     tags: problem.tags.map((t) => t.slug),
     isPremium: problem.isPremium,
-    solved: problem.solved || solvedNow,
+    solved,
   };
 
   const [customCases, setCustomCases] = useState<CustomCase[]>([]);
@@ -410,7 +416,7 @@ function WorkspaceView({
             <TabsContent value="submissions" className="pt-3">
               <SubmissionsPanel
                 slug={slug}
-                mayFetch={mayCallApi}
+                viewer={engagementViewer ?? null}
                 sessionLoading={sessionLoading}
                 signInHref={signInHref}
               />
@@ -430,7 +436,7 @@ function WorkspaceView({
     <div data-full-height className="flex h-[calc(100dvh-4rem)] min-h-[30rem] flex-col">
       {banner}
       <ResizableSplit
-        left={<ProblemStatement problem={problem} solved={problem.solved || solvedNow} />}
+        left={<ProblemStatement problem={problem} solved={solved} />}
         right={editorPane}
         leftLabel="Statement"
         rightLabel="Code"

@@ -107,6 +107,13 @@ describe("production cookies and CORS", () => {
     expect(cookie).toMatch(/SameSite=Lax/i);
   });
 
+  // Catches: the site not finding out about a sign-in in production, where the names differ.
+  it("sets the signed-in cookie without the prefix", async () => {
+    const { res } = await client.signUp();
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.some((c) => c.startsWith("tensordojo.signed_in=1;"))).toBe(true);
+  });
+
   // Catches: the prefixed cookie not being read back, so production users never stay signed in.
   it("recognises the prefixed cookie on /api/me", async () => {
     const { cookie } = await client.signUp();

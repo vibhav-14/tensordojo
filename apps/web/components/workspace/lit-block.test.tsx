@@ -24,7 +24,9 @@ function stubApi(reply: (path: string) => unknown) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
-      const data = reply(new URL(String(input)).pathname);
+      const path = new URL(String(input), "http://site.test").pathname;
+      const data = reply(path);
+      if (path.startsWith("/data/") && data !== undefined) return Response.json(data);
       return data === undefined
         ? Response.json({ status: "error", code: "INTERNAL", message: "No" }, { status: 500 })
         : Response.json({ status: "success", data });
@@ -32,7 +34,9 @@ function stubApi(reply: (path: string) => unknown) {
   );
 }
 const catalogue = (path: string) =>
-  path === "/api/tags" ? TAGS : { items: PROBLEMS, total: 3, page: 1, pageSize: 100 };
+  path === "/data/catalogue.json"
+    ? { problems: PROBLEMS.map((summary) => ({ summary, company: null })), tags: TAGS }
+    : { items: PROBLEMS, total: 3, page: 1, pageSize: 100 };
 
 function renderBlock(tags: string[], firstSolve = true) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });

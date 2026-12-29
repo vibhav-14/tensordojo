@@ -3,38 +3,22 @@ import { queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 
 // Roadmaps carry the viewer's progress, so the viewer id (null for a visitor) is part of every
-// key, as for study plans. `cookie` forwards the session when a server component renders the
-// page; in the browser the cookie travels with the request on its own.
+// key, as for study plans.
 
 const roadmapPath = (slug: string) => `/api/roadmaps/${encodeURIComponent(slug)}`;
 
-export function roadmapsQuery(viewerId: string | null, cookie?: string) {
+export function roadmapsQuery(viewerId: string | null) {
   return queryOptions({
     queryKey: ["roadmaps", "list", viewerId],
     queryFn: ({ signal }) =>
-      apiFetch<RoadmapSummaryDto[]>("/api/roadmaps", {
-        signal,
-        cache: "no-store",
-        headers: cookie ? { cookie } : undefined,
-      }),
-  });
-}
-
-export function fetchRoadmap(
-  slug: string,
-  { cookie, signal }: { cookie?: string; signal?: AbortSignal } = {},
-): Promise<RoadmapDto> {
-  return apiFetch<RoadmapDto>(roadmapPath(slug), {
-    signal,
-    cache: "no-store",
-    headers: cookie ? { cookie } : undefined,
+      apiFetch<RoadmapSummaryDto[]>("/api/roadmaps", { signal, cache: "no-store" }),
   });
 }
 
 export function roadmapQuery(slug: string, viewerId: string | null) {
   return queryOptions({
     queryKey: ["roadmaps", "detail", slug, viewerId],
-    queryFn: ({ signal }) => fetchRoadmap(slug, { signal }),
+    queryFn: ({ signal }) => apiFetch<RoadmapDto>(roadmapPath(slug), { signal, cache: "no-store" }),
   });
 }
 

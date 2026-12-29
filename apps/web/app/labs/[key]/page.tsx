@@ -1,27 +1,21 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ChevronLeftIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
-import { ApiError } from "@/lib/api";
-import { fetchLab, plainText } from "../labs-api";
+import { fetchLab, fetchLabs, plainText } from "../labs-api";
 import { LabView } from "./lab-view";
 
 const MAX_DESCRIPTION_LENGTH = 160;
 
-/**
- * One fetch per request, shared by generateMetadata and the page. An unknown or retired lab
- * renders this segment's not-found page; any other failure reaches the error boundary.
- */
-const loadLab = cache(async (key: string) => {
-  try {
-    return await fetchLab(key);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) notFound();
-    throw error;
-  }
-});
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  return (await fetchLabs()).map(({ key }) => ({ key }));
+}
+
+/** Fetched once for both the metadata and the page. */
+const loadLab = cache(fetchLab);
 
 export async function generateMetadata({ params }: PageProps<"/labs/[key]">): Promise<Metadata> {
   const lab = await loadLab((await params).key);

@@ -19,8 +19,8 @@ function hasUnsafeCharacter(value: string): boolean {
  * default. Rejects absolute and protocol-relative URLs, other schemes such as javascript:,
  * and the auth page itself.
  */
-export function safeRedirect(value: string | string[] | undefined): string {
-  if (typeof value !== "string" || !value.startsWith("/") || hasUnsafeCharacter(value)) {
+export function safeRedirect(value: string | null): string {
+  if (!value?.startsWith("/") || hasUnsafeCharacter(value)) {
     return DEFAULT_REDIRECT;
   }
   const url = new URL(value, PROBE_ORIGIN);

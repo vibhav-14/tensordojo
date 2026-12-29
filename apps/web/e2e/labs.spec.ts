@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Page } from "@playwright/test";
 import type { LabDetailDto, LabSummaryDto } from "@tensordojo/shared";
 import { E2E_API_URL } from "../playwright.config";
-import { expect, test } from "./fixtures";
+import { expect, expectNoSuchPage, test } from "./fixtures";
 
 // Runs against the suite's real API seeded from content/labs.
 
@@ -155,16 +155,14 @@ for (const { key, name, unit, from, to, expected } of [
 // that now explain each symbol where it is used.
 test("the old notation page redirects to Learn", async ({ page, request }) => {
   const res = await request.get("/notation", { maxRedirects: 0 });
-  expect(res.status()).toBe(308);
+  expect(res.status()).toBe(301);
   await page.goto("/notation");
   await expect(page).toHaveURL("/learn");
   await expect(page).toHaveTitle("Learn · TensorDojo");
 });
 
-test("an unknown lab shows the not-found page", async ({ page }) => {
-  await page.goto("/labs/no-such-lab");
-  await expect(page.getByRole("heading", { name: "We could not find that lab" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "See all labs" })).toHaveAttribute("href", "/labs");
+test("an unknown lab shows the not-found page", async ({ page, consoleErrors }) => {
+  await expectNoSuchPage(page, consoleErrors, "/labs/no-such-lab");
 });
 
 test("fit a Gaussian mixture inside the lesson with the keyboard at 360 px", async ({ page }) => {

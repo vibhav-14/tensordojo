@@ -6,10 +6,7 @@ import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
 import { towerBoxes } from "@/components/city/tower-boxes";
 import { TopicTowers } from "./topic-towers";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/problems",
-  useSearchParams: () => new URLSearchParams(),
-}));
+vi.mock("next/navigation", () => ({ usePathname: () => "/problems" }));
 
 const tower = (total: number, solved: number): TopicTower => ({
   tag: "metrics",
@@ -61,7 +58,7 @@ const user = (id: string): SessionUser => ({
 describe("TopicTowers", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  function renderTowers(serverViewerId: string | null | undefined) {
+  function renderTowers() {
     const client = new QueryClient({
       defaultOptions: { queries: { staleTime: Infinity, retry: false } },
     });
@@ -71,7 +68,7 @@ describe("TopicTowers", () => {
     const view = () =>
       render(
         <QueryClientProvider client={client}>
-          <TopicTowers serverViewerId={serverViewerId} />
+          <TopicTowers />
         </QueryClientProvider>,
       );
     return { client, view };
@@ -87,7 +84,7 @@ describe("TopicTowers", () => {
         return new Promise<Response>(() => {});
       }),
     );
-    const { client, view } = renderTowers(undefined);
+    const { client, view } = renderTowers();
     client.removeQueries({ queryKey: topicTowersQuery(null).queryKey });
     view();
     await waitFor(() => expect(asked).toHaveLength(1));
@@ -97,7 +94,7 @@ describe("TopicTowers", () => {
 
   // Catches: the previous user's progress left standing after an account change or a sign-out.
   it("shows each viewer their own progress and a visitor none", async () => {
-    const { client, view } = renderTowers("alice");
+    const { client, view } = renderTowers();
     client.setQueryData(SESSION_QUERY_KEY, user("alice"));
     view();
     expect(screen.getByRole("link", { name: /5 \/ 8\s*solved$/ })).toBeInTheDocument();
@@ -115,7 +112,7 @@ describe("TopicTowers", () => {
         Response.json({ status: "error", code: "INTERNAL", message: "Down" }, { status: 500 }),
       ),
     );
-    const { client, view } = renderTowers(null);
+    const { client, view } = renderTowers();
     client.setQueryData(SESSION_QUERY_KEY, null);
     client.removeQueries({ queryKey: topicTowersQuery(null).queryKey });
     const { container } = view();

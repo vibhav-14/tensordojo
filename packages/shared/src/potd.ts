@@ -1,5 +1,5 @@
-// Problem-of-the-day selection: a pure function of the UTC date and the candidate count, so
-// every API process (and every restart) picks the same problem for the same day.
+// Problem-of-the-day selection: a pure function of the UTC date and the candidate count, so every
+// API process and every browser picks the same problem for the same day.
 
 const FNV_OFFSET_BASIS = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;

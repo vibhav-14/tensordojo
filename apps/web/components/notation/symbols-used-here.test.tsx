@@ -123,11 +123,7 @@ describe("where the symbols are explained", () => {
     render(
       <QueryClientProvider client={client}>
         <ToastProvider>
-          <LessonReader
-            courseSlug={LESSON.courseSlug}
-            lessonSlug={LESSON.slug}
-            serverViewerId={null}
-          />
+          <LessonReader courseSlug={LESSON.courseSlug} lessonSlug={LESSON.slug} />
         </ToastProvider>
       </QueryClientProvider>,
     );

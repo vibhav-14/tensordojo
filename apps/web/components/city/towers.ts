@@ -1,6 +1,6 @@
-import type { Difficulty, ProblemListDto, ProblemSummaryDto, TagDto } from "@tensordojo/shared";
-import { queryOptions } from "@tanstack/react-query";
-import { apiFetch } from "@/lib/api";
+import type { Difficulty, ProblemSummaryDto, TagDto } from "@tensordojo/shared";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { fetchProblems, loadCatalogue } from "@/components/problems/static-catalogue";
 
 /** One problem, as one block of the city. */
 export interface CityBlock {
@@ -84,40 +84,27 @@ export function buildTowers(
   return towers;
 }
 
-/** The most the API gives in one page. */
-const PAGE_SIZE = 100;
-/** A page must not wait on a slow API for its picture. */
-const TIMEOUT_MS = 3_000;
-
-async function fetchTowers(cookie: string | undefined, signal: AbortSignal): Promise<Tower[]> {
-  const headers = cookie ? { cookie } : undefined;
-  const page = (n: number) =>
-    apiFetch<ProblemListDto>(`/api/problems?pageSize=${PAGE_SIZE}&page=${n}`, {
-      signal,
-      headers,
-      cache: "no-store",
-      timeoutMs: TIMEOUT_MS,
-    });
-  const [first, tags] = await Promise.all([
-    page(1),
-    apiFetch<TagDto[]>("/api/tags", { signal, cache: "no-store", timeoutMs: TIMEOUT_MS }),
+/** The topics are this build's for everyone; only the solved marks need the API. */
+async function loadTowers(
+  viewerId: string | null,
+  client: QueryClient,
+  signal: AbortSignal,
+): Promise<Tower[]> {
+  const [catalogue, own] = await Promise.all([
+    loadCatalogue(client),
+    viewerId === null ? undefined : fetchProblems({}, signal),
   ]);
-  const more = Math.ceil(first.total / PAGE_SIZE) - 1;
-  const rest = await Promise.all(Array.from({ length: more }, (_, i) => page(i + 2)));
-  return buildTowers(
-    [first, ...rest].flatMap((list) => list.items),
-    tags,
-  );
+  return buildTowers(own ?? catalogue.problems.map(({ summary }) => summary), catalogue.tags);
 }
 
 /**
  * Every problem, as towers. The solved marks are the viewer's own, so their id is in the key:
  * after a sign-out the city is a visitor's again.
  */
-export function cityQuery(viewerId: string | null, cookie?: string) {
+export function cityQuery(viewerId: string | null) {
   return queryOptions({
     queryKey: ["problems", "city", viewerId],
-    queryFn: ({ signal }) => fetchTowers(cookie, signal),
+    queryFn: ({ client, signal }) => loadTowers(viewerId, client, signal),
   });
 }
 
@@ -128,11 +115,11 @@ export type TopicTower = Omit<Tower, "tag" | "blocks"> & { tag: string };
  * The topics that have a tower of their own, with only what a filter needs: the page that shows
  * them must not carry every problem of the catalogue in its HTML.
  */
-export function topicTowersQuery(viewerId: string | null, cookie?: string) {
+export function topicTowersQuery(viewerId: string | null) {
   return queryOptions({
     queryKey: ["problems", "topic-towers", viewerId],
-    queryFn: async ({ signal }) =>
-      (await fetchTowers(cookie, signal)).flatMap(({ tag, name, color, total, solved }) =>
+    queryFn: async ({ client, signal }) =>
+      (await loadTowers(viewerId, client, signal)).flatMap(({ tag, name, color, total, solved }) =>
         tag === null ? [] : [{ tag, name, color, total, solved } satisfies TopicTower],
       ),
   });

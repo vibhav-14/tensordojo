@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Browser, Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { E2E_CLIENT_IP_HEADER } from "../playwright.config";
-import { expect, test } from "./fixtures";
+import { expect, forgive, test } from "./fixtures";
 
 // Profiles, settings and the leaderboard against the real API, database and judge.
 
@@ -180,9 +180,11 @@ test("a signed-in user without a username is invited onto the leaderboard", asyn
   await expect(page).toHaveURL("/settings");
 });
 
-test("an unknown profile is a friendly 404", async ({ page }) => {
+test("an unknown profile says so", async ({ page, consoleErrors }) => {
   await page.goto("/profiles/no-such-learner-here");
   await expect(page.getByRole("heading", { name: "We could not find that profile" })).toBeVisible();
+  // The browser logs the API's 404 itself.
+  await forgive(consoleErrors, "/api/profiles/no-such-learner-here");
 });
 
 for (const theme of ["dark", "light"] as const) {

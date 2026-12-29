@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { QueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/layout/page-header";
 import { ChevronRightIcon } from "@/components/icons";
@@ -12,11 +11,7 @@ export const metadata: Metadata = {
   description: "Browse TensorDojo problems by topic, from activation functions to optimisation.",
 };
 
-// Tags are the same for every visitor, so this page needs no session and no client cache.
 export default async function TopicsPage() {
-  // Tags live in the database and change on a content seed, so render per request rather
-  // than at build time (when no API may be running).
-  await connection();
   const tags = await new QueryClient().fetchQuery(tagsQuery());
 
   return (

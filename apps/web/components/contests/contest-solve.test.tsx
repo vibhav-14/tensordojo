@@ -5,7 +5,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContestDetailDto, IntegrityEventInput, ProblemDetailDto } from "@tensordojo/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { problemDetailKey } from "@/components/workspace/queries";
+import { problemDetailQuery } from "@/components/workspace/queries";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_QUERY_KEY, type SessionUser } from "@/lib/session";
@@ -156,13 +156,15 @@ function renderSolve(detail: ContestDetailDto) {
   });
   client.setQueryData(SESSION_QUERY_KEY, ADA);
   client.setQueryData(contestQuery(detail.slug, ADA.id).queryKey, detail);
-  client.setQueryData(problemDetailKey(PROBLEM.slug), PROBLEM);
+  for (const { id } of [ADA, BOB]) {
+    client.setQueryData(problemDetailQuery(PROBLEM.slug, id).queryKey, PROBLEM);
+  }
   const view = render(
     <QueryClientProvider client={client}>
       <TooltipProvider>
         <ToastProvider>
           <IntegrityProvider slug={detail.slug}>
-            <ContestSolve slug={detail.slug} label="A" serverViewerId={ADA.id} />
+            <ContestSolve slug={detail.slug} label="A" />
           </IntegrityProvider>
         </ToastProvider>
       </TooltipProvider>
@@ -197,6 +199,17 @@ function pasteOutsideText(text: string) {
 }
 
 describe("ContestSolve in a running rated contest", () => {
+  // Catches: an entrant treated as a visitor, who skips the notice and whose contest is not logged,
+  // because the lookup of who they are failed.
+  it("does not open the editor for somebody it cannot identify", async () => {
+    const { client } = renderSolve(runningContest());
+    await act(() => client.resetQueries({ queryKey: SESSION_QUERY_KEY }));
+    expect(await screen.findByText("We could not check who is signed in")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Solution code" })).toBeNull();
+    await signInAs(client, ADA);
+    expect(screen.getByRole("heading", { name: INTEGRITY_NOTICE_HEADING })).toBeVisible();
+  });
+
   // Catches: the editor opening before the contestant has seen what is logged, or starting
   // without the fullscreen request that the start button exists to make.
   it("shows the integrity notice first, then opens the editor in fullscreen", async () => {
@@ -286,7 +299,9 @@ describe("ContestSolve in a running rated contest", () => {
       ),
     );
     const { user, client } = renderSolve(contest);
-    await waitFor(() => expect(client.getQueryData(problemDetailKey("relu"))).toEqual(other));
+    await waitFor(() =>
+      expect(client.getQueryData(problemDetailQuery("relu", ADA.id).queryKey)).toEqual(other),
+    );
     await user.click(screen.getByRole("button", { name: "Enter fullscreen and start" }));
     await screen.findByRole("textbox", { name: "Solution code" });
 

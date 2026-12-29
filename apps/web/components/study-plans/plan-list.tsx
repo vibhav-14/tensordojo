@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { StudyPlanSummaryDto } from "@tensordojo/shared";
 import { AlertIcon, ChevronRightIcon } from "@/components/icons";
 import { Markdown } from "@/components/markdown/markdown";
@@ -12,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { demoteHeadings } from "./markdown-headings";
 import { PlanProgress } from "./plan-progress";
 import { studyPlansQuery } from "./queries";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useViewerQuery } from "@/lib/viewer-query";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -73,10 +72,8 @@ function PlanListSkeleton() {
 }
 
 /** Every study plan as a card; signed-in viewers also see how far they are in each. */
-export function PlanList({ serverViewerId }: { serverViewerId: string | null }) {
-  const viewerId = useViewerId(serverViewerId);
-  // Keeps the last copy on screen while another viewer's loads (after sign-in, say).
-  const plans = useQuery({ ...studyPlansQuery(viewerId), placeholderData: keepPreviousData });
+export function PlanList() {
+  const plans = useViewerQuery(studyPlansQuery);
 
   if (plans.data) {
     if (plans.data.length === 0) {
@@ -95,7 +92,7 @@ export function PlanList({ serverViewerId }: { serverViewerId: string | null }) 
     return (
       <ul className="grid gap-5 md:grid-cols-2">
         {plans.data.map((plan) => (
-          <PlanCard key={plan.slug} plan={plan} signedIn={viewerId !== null} />
+          <PlanCard key={plan.slug} plan={plan} signedIn={Boolean(plans.viewerId)} />
         ))}
       </ul>
     );

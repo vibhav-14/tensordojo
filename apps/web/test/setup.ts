@@ -1,6 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { SIGNED_IN_COOKIE } from "@tensordojo/shared";
+import { afterEach, beforeEach } from "vitest";
+
+// Without this cookie a browser is a visitor's and nobody asks who is signed in; with it, the tests
+// say who that is by what the session query answers, null for a visitor.
+beforeEach(() => {
+  if (typeof document !== "undefined") document.cookie = `${SIGNED_IN_COOKIE}=1; path=/`;
+});
 
 afterEach(() => {
   if (typeof window === "undefined") return;

@@ -9,7 +9,7 @@
   "scripts": {
     "build:shared": "pnpm --filter @tensordojo/shared build",
     "dev": "pnpm build:shared && pnpm --parallel --filter @tensordojo/shared --filter @tensordojo/web --filter @tensordojo/api dev",
-    "build": "pnpm -r build",
+    "build": "pnpm -r --filter '!@tensordojo/web' build",
     "test": "pnpm build:shared && pnpm -r test",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm build:shared && pnpm -r typecheck",

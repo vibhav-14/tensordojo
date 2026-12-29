@@ -54,7 +54,8 @@ export function CompleteToggle({
   viewerId,
 }: {
   lesson: LessonDto;
-  viewerId: string | null;
+  /** Undefined while the reader's own progress is still on its way. */
+  viewerId: string | null | undefined;
 }) {
   const toggle = useToggleComplete(viewerId ?? "", lesson);
   if (viewerId === null) {
@@ -77,6 +78,7 @@ export function CompleteToggle({
     <Checkbox
       label="Mark as complete"
       checked={shown}
+      disabled={viewerId === undefined}
       onCheckedChange={(completed) => toggle.mutate(completed)}
       className="[&_label]:font-medium"
     />

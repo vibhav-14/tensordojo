@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
+import { ForgetOnSignOut } from "@/lib/session";
+import { UrlSearchProvider } from "@/lib/url-search";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "@/components/ui/toast";
 
@@ -28,8 +30,11 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <UrlSearchProvider>{children}</UrlSearchProvider>
+        </ToastProvider>
       </TooltipProvider>
+      <ForgetOnSignOut />
     </QueryClientProvider>
   );
 }

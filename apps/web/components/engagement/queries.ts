@@ -1,9 +1,4 @@
-import type {
-  NoteDto,
-  ProblemOfTheDayDto,
-  StarredProblemDto,
-  StarStateDto,
-} from "@tensordojo/shared";
+import type { NoteDto, StarredProblemDto, StarStateDto } from "@tensordojo/shared";
 import { queryOptions } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api";
 
@@ -29,30 +24,14 @@ export const starStateKey = (viewerId: string, slug: string) =>
   ["stars", viewerId, "state", slug] as const;
 export const noteKey = (viewerId: string, slug: string) => ["notes", viewerId, slug] as const;
 
-// The landing page must render even when the API is slow; past this the card is left out.
-const POTD_TIMEOUT_MS = 2_000;
-
 const problemPath = (slug: string) => `/api/problems/${encodeURIComponent(slug)}`;
 
-interface ServerFetchOptions {
-  /** The visitor's Cookie header, when called from a server component. */
-  cookie?: string;
-  signal?: AbortSignal;
-}
-
-export function fetchStars({ cookie, signal }: ServerFetchOptions = {}) {
-  return apiFetch<StarredProblemDto[]>("/api/me/stars", {
-    signal,
-    cache: "no-store",
-    headers: cookie ? { cookie } : undefined,
-  });
-}
-
-/** The viewer's starred problems, newest first; `cookie` only when prefetched on the server. */
-export function starListQuery(viewerId: string, cookie?: string) {
+/** The viewer's starred problems, newest first. */
+export function starListQuery(viewerId: string) {
   return queryOptions({
     queryKey: starListKey(viewerId),
-    queryFn: ({ signal }) => fetchStars({ cookie, signal }),
+    queryFn: ({ signal }) =>
+      apiFetch<StarredProblemDto[]>("/api/me/stars", { signal, cache: "no-store" }),
   });
 }
 
@@ -93,21 +72,4 @@ export function saveNote(slug: string, content: unknown, { keepalive = false } =
     body,
     keepalive: keepalive && small,
   });
-}
-
-/** Today's problem for the visitor whose cookie is forwarded, or null if the API is unavailable. */
-export async function fetchProblemOfTheDay(cookie?: string): Promise<ProblemOfTheDayDto | null> {
-  try {
-    return await apiFetch<ProblemOfTheDayDto>("/api/potd", {
-      cache: "no-store",
-      timeoutMs: POTD_TIMEOUT_MS,
-      headers: cookie ? { cookie } : undefined,
-    });
-  } catch (error) {
-    // A 404 only means there is no problem to pick yet (an empty catalogue), not an outage.
-    if (!(error instanceof ApiError && error.status === 404)) {
-      console.warn("problem of the day unavailable", error);
-    }
-    return null;
-  }
 }

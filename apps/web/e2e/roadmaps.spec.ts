@@ -4,7 +4,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import type { RoadmapDto, RoadmapSummaryDto, TopicMapDto } from "@tensordojo/shared";
 import { neighbours, reachable } from "../components/topic-map/graph";
 import { E2E_API_URL, E2E_CLIENT_IP_HEADER } from "../playwright.config";
-import { expect, test } from "./fixtures";
+import { expect, expectNoSuchPage, test } from "./fixtures";
 
 // Runs against the suite's real API and seeded database (playwright.config.ts). The expected
 // roadmaps and lessons are read from that API, so the spec holds as the curriculum grows; the
@@ -151,13 +151,8 @@ test("a signed-in learner sees their progress, starting at zero", async ({ page,
   await expect(main(page).getByRole("link", { name: "Sign in" })).toHaveCount(0);
 });
 
-test("an unknown roadmap shows a not-found page", async ({ page }) => {
-  await page.goto("/roadmaps/no-such-roadmap");
-  await expect(page.getByRole("heading", { name: "We could not find that roadmap" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "See all roadmaps" })).toHaveAttribute(
-    "href",
-    "/roadmaps",
-  );
+test("an unknown roadmap shows the not-found page", async ({ page, consoleErrors }) => {
+  await expectNoSuchPage(page, consoleErrors, "/roadmaps/no-such-roadmap");
 });
 
 test("the topic map draws the lessons and their prerequisites", async ({ page, request }) => {

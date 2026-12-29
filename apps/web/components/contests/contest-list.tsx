@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { ContestSummaryDto } from "@tensordojo/shared";
+import type { ContestListDto, ContestSummaryDto } from "@tensordojo/shared";
 import { AlertIcon, ChevronRightIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useViewerId } from "@/lib/use-viewer-id";
+import { useSession } from "@/lib/session";
 import { ContestTimer } from "./contest-timer";
 import { formatContestTime, formatLength } from "./format";
 import { contestsQuery } from "./queries";
@@ -119,13 +119,7 @@ function ContestListSkeleton() {
   );
 }
 
-function Sections({
-  list,
-  signedIn,
-}: {
-  list: NonNullable<ReturnType<typeof useContests>["data"]>;
-  signedIn: boolean;
-}) {
+function Sections({ list, signedIn }: { list: ContestListDto; signedIn: boolean }) {
   const now = useServerNow(list.serverTime);
   return (
     <div className="flex flex-col gap-10">
@@ -154,15 +148,16 @@ function Sections({
   );
 }
 
-function useContests(viewerId: string | null) {
-  // Keeps the last copy on screen while another viewer's loads (after sign-in, say).
-  return useQuery({ ...contestsQuery(viewerId), placeholderData: keepPreviousData });
-}
-
 /** Running, upcoming and past contests, with countdowns on the server's clock. */
-export function ContestList({ serverViewerId }: { serverViewerId: string | null }) {
-  const viewerId = useViewerId(serverViewerId);
-  const contests = useContests(viewerId);
+export function ContestList() {
+  const { user, isLoading } = useSession();
+  const viewerId = user?.id ?? null;
+  const contests = useQuery({
+    ...contestsQuery(viewerId),
+    enabled: !isLoading,
+    // Keeps the last copy on screen while another viewer's loads (after sign-in, say).
+    placeholderData: keepPreviousData,
+  });
   if (contests.data) return <Sections list={contests.data} signedIn={viewerId !== null} />;
   if (!contests.isError) return <ContestListSkeleton />;
   return (

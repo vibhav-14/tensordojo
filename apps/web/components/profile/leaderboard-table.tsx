@@ -1,5 +1,4 @@
 import type { LeaderboardDto, LeaderboardEntryDto } from "@tensordojo/shared";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -32,7 +31,7 @@ function EntryRow({
       <TableCell className="w-16 font-mono text-fg-muted tabular-nums">#{entry.rank}</TableCell>
       <TableCell>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Link
+          <a
             href={`/profiles/${entry.username}`}
             className="group inline-flex min-w-0 flex-wrap items-baseline gap-x-2 rounded-sm"
           >
@@ -40,7 +39,7 @@ function EntryRow({
               {displayName(entry.name, entry.username)}
             </bdi>
             <span className="font-mono text-sm break-all text-fg-muted">@{entry.username}</span>
-          </Link>
+          </a>
           {isViewer ? <Badge tone="accent">You</Badge> : null}
         </div>
         {/* Narrow screens fold the last-solved column in here. */}
