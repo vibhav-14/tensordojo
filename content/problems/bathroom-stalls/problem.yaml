@@ -11,4 +11,4 @@ limits:
 checker: tokens
 is_premium: false
 visualization: null
-related: [tidy-numbers, locked-doors]
+related: []
